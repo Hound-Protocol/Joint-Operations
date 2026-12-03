@@ -63,6 +63,8 @@ Gates and sequence are in docs/pre-development.md.
 - [x] Desk research: how the enemy AI notices, reports and hunts (research/ai-system.md)
 - [x] Desk research: how MGSV starts and where a second player can come in, the state to sync (draft), Steam Networking Messages or Sockets (ADR 0018 proposed)
 - [x] Contract specs with acceptance criteria for all Phase 1 work (docs/contracts.md)
+- [x] Test kit: JO_Workbench 0.1.0 installs the loader, collects reports, removes it (workbench/)
+- [x] Loader 0.0.2: crash and debug-output watch, to see why a third player fails
 - [ ] Engine session spike: 3 or more players in one session (R12)
 - [ ] Steam interfaces reachable from the game process (R13)
 - [ ] Document how MGSV launches and how a second player can be introduced
