@@ -67,3 +67,21 @@ jobs:
           { cat "$NOTES"; printf '\n**SHA-256**\n```\n'; grep JO_Workbench- workbench/dist/SHA256SUMS.txt; printf '```\n'; } > /tmp/notes.md
           gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Probe $P" --notes-file /tmp/notes.md \
             workbench/dist/JO_Workbench-Probe-$P-windows.zip workbench/dist/JO_Workbench-Probe-$P-linux.tar.gz workbench/dist/SHA256SUMS.txt
+      - name: Announce the probe on Discord
+        # Optional: repository secret DISCORD_PROBE_WEBHOOK = a webhook of #probe-briefing (docs/discord.md). Skipped when unset.
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          HOOK: ${{ secrets.DISCORD_PROBE_WEBHOOK }}
+        run: |
+          [ -n "$HOOK" ] || { echo "No DISCORD_PROBE_WEBHOOK secret: not announced"; exit 0; }
+          P=$(grep -m1 'pub const PROBE' workbench/src/core.rs | cut -d'"' -f2)
+          python3 - "$P" > /tmp/msg.json <<'PY'
+          import json, sys
+          p = sys.argv[1]
+          print(json.dumps({"username": "Hound Protocol", "allowed_mentions": {"parse": []},
+              "content": f"**Probe {p} is out.**\nDownload and steps: https://hound-protocol.github.io/joint-operations-web/#/download\n"
+                         f"Probe notes: https://github.com/Hound-Protocol/Joint-Operations/releases/tag/probe-{p.lower()}\n"
+                         "Post your report zip in #probe-reports."}))
+          PY
+          curl -fsS -o /dev/null -H "Content-Type: application/json" --data @/tmp/msg.json "$HOOK" && echo "Announced"
+

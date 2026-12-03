@@ -1,5 +1,5 @@
 # Tester's Field Manual
-Code: HP-GDE-020 · Version 1.3 · Effective 2026-12-03 · Owner: Quality · For: testers and anyone asked to test a feature
+Code: HP-GDE-020 · Version 1.4 · Effective 2026-12-03 · Owner: Quality · For: testers and anyone asked to test a feature
 
 This is the hands-on manual for testing: what to click, what to try to break, and how to measure. It works for the website now and for the game from version 0.1. You do not need to code.
 
@@ -94,6 +94,15 @@ Measure, so we can compare releases.
 **Animations:** DevTools → **Performance**, set CPU to **4× slowdown**, record 10 seconds on the Roadmap and while opening a Handbook sheet. Look for long red bars (slow frames). Compare with **Options → Performance**.
 
 **Compare:** put the numbers next to the previous release's. A drop of more than 10 points, or a Core Web Vital crossing its limit, is a finding (S3 normally, S2 if a page becomes hard to use).
+
+## 6b. Probes (now, before 0.1)
+Before the first playable build we test **Probes**: kits that add our logger to the game and report what it sees. Probe names are **N-MX**: N a new test, M a deeper pass of the same test, X a small targeted variant.
+1. Get the current probe from the website's [Download](https://hound-protocol.github.io/joint-operations-web/#/download) page and follow its four steps (install, play about 5 minutes, quit fully, report).
+2. Post the report zip in **#probe-reports** on Discord with the pinned template. Ask in **#probe-help** if the Workbench misbehaves.
+3. Tick **Include crash dumps** when asked. A dump holds game memory: it is only used to find the crash and is never published.
+4. **Remove** puts the game folder back exactly as it was.
+
+The kit is described in `workbench/README.md`; results are recorded in `research/test-runs/`.
 
 ## 7. The game and the mod (from 0.1)
 **Safety first:**

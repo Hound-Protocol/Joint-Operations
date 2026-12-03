@@ -1,6 +1,6 @@
 # Discord Blueprint
 
-Status: Current · Updated: 2026-10-23 · Server name: MGSV: Joint Operations | Hound Protocol · Member guide: [HP-GDE-008](guides/HP-GDE-008-discord-members.md)
+Status: Current · Updated: 2026-12-03 · Server name: MGSV: Joint Operations | Hound Protocol · Member guide: [HP-GDE-008](guides/HP-GDE-008-discord-members.md)
 
 <!-- hp:join-discord -->
 
@@ -45,7 +45,8 @@ The server mirrors the project's four departments ([departments.md](https://gith
 | Rank S++ · S+ · S · A++ · A+ · A · B · C · D · E | Overall contractor grade: the best grade in any field | Cosmetic: shows rank in the member list. No permissions, no authority |
 | RE / Hooks · Networking · Web / App · Docs | Development units | DEVELOPMENT |
 | Windows Tester · Proton Tester · Reviewer | Quality units | QUALITY |
-| **LV2 · Member** | Everyone who joins | COMMUNITY, MODDING, VOICE Lobby |
+| Prober | Anyone who has sent a usable probe report | Cosmetic: recognition only. Given by hand by Quality or the owner |
+| **LV2 · Member** | Everyone who joins | COMMUNITY, PROBING, MODDING, VOICE Lobby |
 
 Only LV6 and LV7 roles can moderate, matching the chain of command ([HP-POL-007](guides/HP-POL-007-chain-of-command.md)). Quality, Contractor and Rank roles have no moderation or management permissions.
 
@@ -57,6 +58,11 @@ Keycard roles are shown separately in the member list, so the server reads like 
 
 **COMMUNITY**
 - #general, #showcase, #suggestions, #off-topic
+
+**PROBING** (everyone; #probe-briefing read only)
+- #probe-briefing: the current probe, its download and steps; new probes are announced here
+- #probe-reports: one message per report, with the JO-Report zip and the pinned template
+- #probe-help: Workbench and probe questions
 
 **ADMINISTRATION** (LV7, LV6)
 - #admin-board, #legal-and-funding, #mod-log
@@ -75,6 +81,11 @@ Keycard roles are shown separately in the member list, so the server reads like 
 
 **VOICE**
 - Lobby, Dev Standup (Development and contractors), Test Session (Quality, Development and contractors)
+
+## Probing phase
+Probes are public test kits (JO_Workbench, `workbench/README.md`) offered on the website's Download page. Reports arrive in **#probe-reports**; Quality (or the owner) reads them, records results in `research/test-runs/`, and gives the reporter the **Prober** role. Crash dumps in reports hold game memory: download them for analysis only, never repost or commit them.
+
+**Probe announcements (optional):** in #probe-briefing, Edit Channel → Integrations → **Webhooks** → New Webhook → Copy Webhook URL. On GitHub: Joint-Operations → Settings → Secrets and variables → Actions → **New repository secret**, name `DISCORD_PROBE_WEBHOOK`, paste the URL. The Workbench workflow then posts each new probe there. Treat the webhook URL like a password.
 
 ## Rules (post in #rules)
 1. MGSV: Joint Operations is an unofficial fan project by Hound Protocol. It is not affiliated with or endorsed by Konami.

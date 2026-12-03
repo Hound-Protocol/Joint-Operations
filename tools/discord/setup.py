@@ -175,18 +175,20 @@ def main():
         seen.add(parent.get("id"))
         cat_ids.append(parent.get("id"))
         for ch in cat.get("channels", []):
+            # a channel can be read only inside an open category (for example #probe-briefing)
+            ch_ow = overwrites(dict(cat, access=ch["access"])) if ch.get("access") else overwrites(cat)
             ex = by_name.get((TEXT, ch["name"]))
             if ex:
                 seen.add(ex["id"])
                 moved = ex.get("parent_id") != parent.get("id")
                 print(f"    {'move text    ' if moved else 'text ok      '} #{ch['name']}")
-                sync(ex, {"parent_id": parent.get("id"), "topic": ch.get("topic", ""), "permission_overwrites": overwrites(cat)}, ch["name"])
+                sync(ex, {"parent_id": parent.get("id"), "topic": ch.get("topic", ""), "permission_overwrites": ch_ow}, ch["name"])
                 created_text[ch["name"]] = (ex, False)
                 continue
             print(f"    create text   #{ch['name']}")
             if apply:
                 c = d.call("POST", f"/guilds/{gid}/channels", {"name": ch["name"], "type": TEXT, "topic": ch.get("topic", ""),
-                                                               "parent_id": parent["id"], "permission_overwrites": overwrites(cat)})
+                                                               "parent_id": parent["id"], "permission_overwrites": ch_ow})
                 created_text[ch["name"]] = (c, True)
             else:
                 created_text[ch["name"]] = ({"id": "0"}, True)
