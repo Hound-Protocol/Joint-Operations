@@ -1,0 +1,623 @@
+//! The JO_Workbench window. Everything here is drawn by the app itself: its own title bar, fonts, colours and
+//! icon, so it looks the same on Windows and Linux whatever the system theme, accent colour or installed fonts.
+//! Colours and type follow the Joint Operations website.
+
+use crate::core::*;
+use eframe::egui::{
+    self, text::LayoutJob, Align, Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Layout, Margin, Pos2, Rect,
+    Response, Sense, Shape, Stroke, StrokeKind, TextFormat, Ui, Vec2,
+};
+use std::path::PathBuf;
+use std::sync::{mpsc, Arc};
+
+// ---- palette (website: --bg, --bg-2, --fg, --fg-2, --dim, --gd, --amb, --ok, --bad) ----
+const BG: Color32 = Color32::from_rgb(0x0c, 0x0f, 0x10);
+const BG2: Color32 = Color32::from_rgb(0x12, 0x17, 0x1a);
+const PANEL: Color32 = Color32::from_rgb(0x16, 0x1d, 0x20);
+const PANEL_HI: Color32 = Color32::from_rgb(0x1c, 0x25, 0x29);
+const LINE: Color32 = Color32::from_rgb(0x26, 0x31, 0x36);
+const GD: Color32 = Color32::from_rgb(0x4d, 0x5a, 0x60);
+const FG: Color32 = Color32::from_rgb(0xe9, 0xed, 0xee);
+const FG2: Color32 = Color32::from_rgb(0xc9, 0xd0, 0xd2);
+const DIM: Color32 = Color32::from_rgb(0x8b, 0x95, 0x99);
+const AMB: Color32 = Color32::from_rgb(0xc9, 0xa2, 0x4a);
+const AMB_HI: Color32 = Color32::from_rgb(0xdd, 0xb6, 0x5c);
+const OK: Color32 = Color32::from_rgb(0x7f, 0xbf, 0x8a);
+const WARN: Color32 = Color32::from_rgb(0xd4, 0xae, 0x52);
+const BAD: Color32 = Color32::from_rgb(0xd7, 0x7a, 0x6e);
+
+const W: f32 = 780.0;
+const H: f32 = 752.0;
+const BAR: f32 = 46.0;
+
+pub fn run() -> eframe::Result {
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")).unwrap_or_default();
+    let opts = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size([W, H])
+            .with_resizable(false)
+            .with_decorations(false)
+            .with_title("JO_Workbench")
+            .with_app_id("jo-workbench")
+            .with_icon(Arc::new(icon)),
+        ..Default::default()
+    };
+    eframe::run_native("JO_Workbench", opts, Box::new(|cc| Ok(Box::new(App::new(cc)))))
+}
+
+fn mono(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Monospace)
+}
+fn mono_b(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name("mono-b".into()))
+}
+fn head(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name("head".into()))
+}
+fn body(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Proportional)
+}
+
+/// Text with letter spacing, for the small capital labels.
+fn spaced(text: &str, font: FontId, color: Color32, spacing: f32) -> LayoutJob {
+    let mut j = LayoutJob::default();
+    j.append(text, 0.0, TextFormat { font_id: font, color, extra_letter_spacing: spacing, ..Default::default() });
+    j
+}
+
+fn setup(ctx: &egui::Context) {
+    let mut fonts = FontDefinitions::default(); // egui's own fonts stay as fallback for rare symbols
+    let add = |f: &mut FontDefinitions, name: &str, bytes: &'static [u8]| {
+        f.font_data.insert(name.into(), Arc::new(FontData::from_static(bytes)));
+    };
+    add(&mut fonts, "barlow", include_bytes!("../assets/fonts/BarlowSemiCondensed-Regular.ttf"));
+    add(&mut fonts, "barlow-m", include_bytes!("../assets/fonts/BarlowSemiCondensed-Medium.ttf"));
+    add(&mut fonts, "jbm", include_bytes!("../assets/fonts/JetBrainsMono-Regular.ttf"));
+    add(&mut fonts, "jbm-b", include_bytes!("../assets/fonts/JetBrainsMono-Bold.ttf"));
+    fonts.families.get_mut(&FontFamily::Proportional).unwrap().insert(0, "barlow".into());
+    fonts.families.get_mut(&FontFamily::Monospace).unwrap().insert(0, "jbm".into());
+    let fallback = fonts.families[&FontFamily::Proportional].clone();
+    let mut h = vec!["barlow-m".to_string()];
+    h.extend(fallback.iter().cloned());
+    fonts.families.insert(FontFamily::Name("head".into()), h);
+    let mut mb = vec!["jbm-b".to_string()];
+    mb.extend(fonts.families[&FontFamily::Monospace].iter().cloned());
+    fonts.families.insert(FontFamily::Name("mono-b".into()), mb);
+    ctx.set_fonts(fonts);
+
+    // One fixed dark look; never follow the system's light/dark setting.
+    ctx.set_theme(egui::ThemePreference::Dark);
+    let mut v = egui::Visuals::dark();
+    v.panel_fill = BG;
+    v.window_fill = PANEL;
+    v.window_stroke = Stroke::new(1.0_f32, LINE);
+    v.window_corner_radius = CornerRadius::same(6);
+    v.window_shadow = egui::Shadow { offset: [0, 8], blur: 28, spread: 0, color: Color32::from_black_alpha(160) };
+    v.popup_shadow = egui::Shadow::NONE;
+    v.extreme_bg_color = BG2;
+    v.faint_bg_color = PANEL;
+    v.override_text_color = Some(FG2);
+    v.hyperlink_color = AMB;
+    v.selection.bg_fill = AMB.linear_multiply(0.35);
+    v.selection.stroke = Stroke::new(1.0_f32, AMB);
+    v.text_cursor.stroke = Stroke::new(2.0_f32, AMB);
+    for (w, fill, stroke) in [
+        (&mut v.widgets.noninteractive, PANEL, LINE),
+        (&mut v.widgets.inactive, PANEL_HI, LINE),
+        (&mut v.widgets.hovered, PANEL_HI, GD),
+        (&mut v.widgets.active, PANEL_HI, AMB),
+        (&mut v.widgets.open, PANEL_HI, AMB),
+    ] {
+        w.bg_fill = fill;
+        w.weak_bg_fill = fill;
+        w.bg_stroke = Stroke::new(1.0_f32, stroke);
+        w.corner_radius = CornerRadius::same(3);
+        w.fg_stroke = Stroke::new(1.0_f32, FG2);
+        w.expansion = 0.0;
+    }
+    v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, FG2);
+    ctx.set_visuals_of(egui::Theme::Dark, v);
+    ctx.style_mut_of(egui::Theme::Dark, |s| {
+        s.interaction.selectable_labels = false;
+        s.spacing.item_spacing = Vec2::new(8.0, 8.0);
+        s.spacing.button_padding = Vec2::new(12.0, 6.0);
+        s.spacing.interact_size.y = 30.0;
+        s.text_styles.insert(egui::TextStyle::Body, body(15.0));
+        s.text_styles.insert(egui::TextStyle::Button, mono_b(12.0));
+        s.text_styles.insert(egui::TextStyle::Monospace, mono(12.0));
+        s.text_styles.insert(egui::TextStyle::Small, mono(10.0));
+    });
+}
+
+// ---------------------------------------------------------------------------------------------------------
+
+#[derive(PartialEq)]
+enum Kind {
+    Primary,
+    Secondary,
+    Danger,
+}
+
+/// A flat, self-drawn button, so it never picks up system styling.
+fn button(ui: &mut Ui, label: &str, kind: Kind, enabled: bool, size: Vec2) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
+    let hot = enabled && resp.hovered();
+    let down = enabled && resp.is_pointer_button_down_on();
+    let (fill, stroke, text) = match (&kind, enabled) {
+        (_, false) => (PANEL, LINE, GD),
+        (Kind::Primary, _) => (if down { AMB } else if hot { AMB_HI } else { AMB }, AMB, BG),
+        (Kind::Secondary, _) => (if hot { PANEL_HI } else { PANEL }, if hot { AMB } else { GD }, FG),
+        (Kind::Danger, _) => (if hot { BAD.linear_multiply(0.15) } else { Color32::TRANSPARENT }, if hot { BAD } else { LINE }, BAD),
+    };
+    let p = ui.painter();
+    p.rect(rect, CornerRadius::same(3), fill, Stroke::new(1.0_f32, stroke), StrokeKind::Inside);
+    let g = ui.fonts(|f| f.layout_job(spaced(label, mono_b(12.0), text, 1.2)));
+    p.galley(rect.center() - g.size() / 2.0, g, text);
+    if enabled {
+        resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+    } else {
+        resp
+    }
+}
+
+fn section(ui: &mut Ui, title: &str) {
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(Vec2::new(14.0, 12.0), Sense::hover());
+        ui.painter().line_segment([Pos2::new(r.left(), r.center().y), Pos2::new(r.right() - 2.0, r.center().y)], Stroke::new(2.0_f32, AMB));
+        ui.label(spaced(title, mono(10.5), DIM, 2.0));
+        let (line, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 12.0), Sense::hover());
+        ui.painter().line_segment([Pos2::new(line.left() + 6.0, line.center().y), Pos2::new(line.right(), line.center().y)], Stroke::new(1.0_f32, LINE));
+    });
+}
+
+/// A status tile: small caption, large value, one line of detail and a coloured edge.
+fn tile(ui: &mut Ui, w: f32, cap: &str, value: &str, detail: &str, c: Color32) {
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 78.0), Sense::hover());
+    let p = ui.painter_at(rect);
+    p.rect(rect, CornerRadius::same(4), PANEL, Stroke::new(1.0_f32, LINE), StrokeKind::Inside);
+    p.rect_filled(Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())), CornerRadius { nw: 4, sw: 4, ne: 0, se: 0 }, c);
+    let x = rect.left() + 14.0;
+    let g = ui.fonts(|f| f.layout_job(spaced(cap, mono(9.5), DIM, 1.8)));
+    p.galley(Pos2::new(x, rect.top() + 11.0), g, DIM);
+    p.text(Pos2::new(x, rect.top() + 27.0), Align2::LEFT_TOP, value, head(20.0), c);
+    p.text(Pos2::new(x, rect.top() + 55.0), Align2::LEFT_TOP, detail, body(13.0), DIM);
+}
+
+fn draw_check(p: &egui::Painter, c: Pos2, s: f32, col: Color32) {
+    p.add(Shape::line(vec![c + Vec2::new(-0.45 * s, 0.0), c + Vec2::new(-0.12 * s, 0.32 * s), c + Vec2::new(0.5 * s, -0.35 * s)], Stroke::new(2.2_f32, col)));
+}
+
+fn emblem(p: &egui::Painter, c: Pos2, r: f32) {
+    let hex: Vec<Pos2> = (0..6).map(|i| {
+        let a = (60.0 * i as f32 - 90.0).to_radians();
+        c + Vec2::new(a.cos(), a.sin()) * r
+    }).collect();
+    p.add(Shape::closed_line(hex, Stroke::new(1.8_f32, AMB)));
+    for (i, dy) in [-0.22f32, 0.12].iter().enumerate() {
+        let y = c.y + dy * r;
+        let (w, h) = (0.5 * r, 0.3 * r);
+        let col = if i == 0 { AMB } else { FG };
+        p.add(Shape::line(vec![Pos2::new(c.x - w, y), Pos2::new(c.x, y + h), Pos2::new(c.x + w, y)], Stroke::new(2.4_f32, col)));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------
+
+struct App {
+    game: Option<GameInstall>,
+    status: Option<Status>,
+    manual: String,
+    tester: String,
+    exe_sha: Option<String>,
+    sha_rx: Option<mpsc::Receiver<String>>,
+    log: Vec<(Color32, String)>,
+    log_open: bool,
+    include_dumps: bool,
+    delete_logs: bool,
+    confirm_remove: bool,
+    launched: bool,
+    last_report: Option<PathBuf>,
+}
+
+impl App {
+    fn new(cc: &eframe::CreationContext) -> Self {
+        setup(&cc.egui_ctx);
+        let mut a = App {
+            game: None,
+            status: None,
+            manual: String::new(),
+            tester: load_tester(),
+            exe_sha: None,
+            sha_rx: None,
+            log: Vec::new(),
+            log_open: true,
+            include_dumps: false,
+            delete_logs: false,
+            confirm_remove: false,
+            launched: false,
+            last_report: None,
+        };
+        a.say(DIM, format!("JO_Workbench Probe {PROBE} · loader {LOADER_VERSION}"));
+        a.set_game(find_game());
+        match &a.game {
+            Some(g) => a.say(OK, format!("Found MGSV in {}", g.dir.display())),
+            None => a.say(WARN, "MGSV was not found in your Steam libraries. Paste the game folder (the one with mgsvtpp.exe) and press USE."),
+        }
+        a
+    }
+
+    fn say(&mut self, c: Color32, s: impl Into<String>) {
+        self.log.push((c, s.into()));
+    }
+
+    fn set_game(&mut self, g: Option<GameInstall>) {
+        self.game = g;
+        self.exe_sha = None;
+        self.refresh();
+        if let Some(g) = &self.game {
+            let exe = g.dir.join("mgsvtpp.exe");
+            let (tx, rx) = mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = tx.send(sha256_file(&exe).unwrap_or_else(|e| format!("error: {e}")));
+            });
+            self.sha_rx = Some(rx);
+            self.manual = g.dir.display().to_string();
+        }
+    }
+
+    fn refresh(&mut self) {
+        self.status = self.game.as_ref().map(status);
+    }
+
+    fn run(&mut self, r: Result<Vec<String>, String>) {
+        match r {
+            Ok(lines) => lines.into_iter().for_each(|l| self.say(OK, l)),
+            Err(e) => self.say(BAD, e),
+        }
+        self.refresh();
+    }
+
+    fn title_bar(&mut self, ctx: &egui::Context) {
+        egui::TopBottomPanel::top("bar").exact_height(BAR).frame(egui::Frame::new().fill(BG2)).show(ctx, |ui| {
+            let rect = ui.max_rect();
+            let drag = ui.interact(rect, ui.id().with("drag"), Sense::click_and_drag());
+            if drag.drag_started() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+            }
+            let p = ui.painter();
+            p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, LINE));
+            emblem(p, Pos2::new(rect.left() + 26.0, rect.center().y), 13.0);
+            let g = ui.fonts(|f| f.layout_job(spaced("JO_WORKBENCH", mono_b(14.0), FG, 2.2)));
+            let gw = g.size().x;
+            p.galley(Pos2::new(rect.left() + 50.0, rect.center().y - 15.0), g, FG);
+            let g2 = ui.fonts(|f| f.layout_job(spaced("MGSV: JOINT OPERATIONS · TEST KIT", mono(9.0), DIM, 1.6)));
+            p.galley(Pos2::new(rect.left() + 50.0, rect.center().y + 3.0), g2, DIM);
+
+            // probe badge
+            let label = format!("PROBE {PROBE}");
+            let bg = ui.fonts(|f| f.layout_job(spaced(&label, mono_b(10.5), AMB, 1.5)));
+            let br = Rect::from_min_size(Pos2::new(rect.left() + 64.0 + gw, rect.center().y - 15.0), bg.size() + Vec2::new(14.0, 6.0));
+            p.rect(br, CornerRadius::same(2), AMB.linear_multiply(0.08), Stroke::new(1.0_f32, AMB.linear_multiply(0.7)), StrokeKind::Inside);
+            p.galley(br.min + Vec2::new(7.0, 3.0), bg, AMB);
+
+            // window buttons
+            let bw = 46.0;
+            for (i, close) in [(0, true), (1, false)] {
+                let r = Rect::from_min_size(Pos2::new(rect.right() - bw * (i as f32 + 1.0), rect.top()), Vec2::new(bw, BAR - 1.0));
+                let resp = ui.interact(r, ui.id().with(("win", i)), Sense::click());
+                let col = if resp.hovered() {
+                    ui.painter().rect_filled(r, CornerRadius::ZERO, if close { BAD.linear_multiply(0.85) } else { PANEL_HI });
+                    FG
+                } else {
+                    DIM
+                };
+                let c = r.center();
+                if close {
+                    let s = 5.5;
+                    ui.painter().line_segment([c + Vec2::new(-s, -s), c + Vec2::new(s, s)], Stroke::new(1.4_f32, col));
+                    ui.painter().line_segment([c + Vec2::new(-s, s), c + Vec2::new(s, -s)], Stroke::new(1.4_f32, col));
+                    if resp.clicked() {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
+                } else {
+                    ui.painter().line_segment([c + Vec2::new(-6.0, 0.0), c + Vec2::new(6.0, 0.0)], Stroke::new(1.4_f32, col));
+                    if resp.clicked() {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                    }
+                }
+            }
+        });
+    }
+
+    fn activity(&mut self, ctx: &egui::Context) {
+        let h = if self.log_open { 112.0 } else { 34.0 };
+        egui::TopBottomPanel::bottom("activity")
+            .exact_height(h)
+            .frame(egui::Frame::new().fill(BG2).inner_margin(Margin { left: 20, right: 20, top: 8, bottom: 8 }))
+            .show(ctx, |ui| {
+                let top = ui.max_rect().top() - 8.0;
+                ui.painter().line_segment([Pos2::new(0.0, top), Pos2::new(W, top)], Stroke::new(1.0_f32, LINE));
+                let hdr = ui.horizontal(|ui| {
+                    ui.label(spaced(&format!("{} ACTIVITY", if self.log_open { "▾" } else { "▸" }), mono(10.0), DIM, 2.0));
+                    ui.label(spaced(&format!("{}", self.log.len()), mono(10.0), GD, 1.0));
+                });
+                if ui.interact(hdr.response.rect, ui.id().with("loghdr"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                    self.log_open = !self.log_open;
+                }
+                if self.log_open {
+                    egui::ScrollArea::vertical().stick_to_bottom(true).auto_shrink([false, false]).show(ui, |ui| {
+                        ui.spacing_mut().item_spacing.y = 3.0;
+                        for (c, l) in &self.log {
+                            ui.horizontal_top(|ui| {
+                                let (r, _) = ui.allocate_exact_size(Vec2::new(10.0, 14.0), Sense::hover());
+                                ui.painter().circle_filled(Pos2::new(r.left() + 3.0, r.center().y), 2.5, *c);
+                                ui.add(egui::Label::new(egui::RichText::new(l).font(mono(11.5)).color(if *c == DIM { DIM } else { FG2 })).wrap());
+                            });
+                        }
+                    });
+                }
+            });
+    }
+}
+
+impl eframe::App for App {
+    fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {
+        Color32::from_rgb(0x0c, 0x0f, 0x10).to_normalized_gamma_f32()
+    }
+
+    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        if let Some(rx) = &self.sha_rx {
+            if let Ok(s) = rx.try_recv() {
+                self.exe_sha = Some(s);
+                self.sha_rx = None;
+            } else {
+                ctx.request_repaint_after(std::time::Duration::from_millis(150));
+            }
+        }
+
+        self.title_bar(ctx);
+        self.activity(ctx);
+
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(Margin { left: 22, right: 22, top: 16, bottom: 12 })).show(ctx, |ui| {
+            let full = ui.available_width();
+
+            // ---- tester and game folder ----
+            section(ui, "TESTER  ·  GAME FOLDER");
+            ui.horizontal(|ui| {
+                let name = ui.add_sized(
+                    [170.0, 32.0],
+                    egui::TextEdit::singleline(&mut self.tester).font(mono(12.0)).text_color(AMB).hint_text("Your name").char_limit(24).margin(Margin::symmetric(10, 8)),
+                );
+                if name.changed() {
+                    let c = clean_name(&self.tester);
+                    save_tester(&c);
+                }
+                if name.lost_focus() {
+                    self.tester = clean_name(&self.tester);
+                }
+                let w = full - 170.0 - 2.0 * 86.0 - 24.0;
+                ui.add_sized(
+                    [w, 32.0],
+                    egui::TextEdit::singleline(&mut self.manual).font(mono(12.0)).text_color(FG2).hint_text("Folder that holds mgsvtpp.exe").margin(Margin::symmetric(10, 8)),
+                );
+                if button(ui, "USE", Kind::Secondary, true, Vec2::new(86.0, 32.0)).clicked() {
+                    match game_from_path(&PathBuf::from(self.manual.trim().trim_matches('"'))) {
+                        Ok(g) => {
+                            self.say(OK, format!("Using {}", g.dir.display()));
+                            self.set_game(Some(g));
+                        }
+                        Err(e) => self.say(BAD, e),
+                    }
+                }
+                if button(ui, "SEARCH", Kind::Secondary, true, Vec2::new(86.0, 32.0)).clicked() {
+                    let g = find_game();
+                    match &g {
+                        Some(g) => self.say(OK, format!("Found MGSV in {}", g.dir.display())),
+                        None => self.say(WARN, "Not found in any Steam library."),
+                    }
+                    self.set_game(g);
+                }
+            });
+            ui.add_space(10.0);
+
+            // ---- status ----
+            section(ui, "STATUS");
+            let st = self.status.clone();
+            let tw = (full - 3.0 * 8.0) / 4.0;
+            ui.horizontal(|ui| {
+                match (&self.game, &st) {
+                    (Some(g), Some(st)) => {
+                        let folder = g.dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                        tile(ui, tw, "GAME", "Found", &folder, OK);
+                        let (v, d, c) = match &self.exe_sha {
+                            None => ("Checking", "reading mgsvtpp.exe".to_string(), WARN),
+                            Some(s) if s == PINNED_GAME_SHA => ("1.0.15.4", "supported build".to_string(), OK),
+                            Some(s) => ("Unsupported", format!("{}… loader stays off", &s[..s.len().min(8)]), BAD),
+                        };
+                        tile(ui, tw, "BUILD", v, &d, c);
+                        let (v, d, c) = match &st.loader {
+                            LoaderState::NotInstalled => ("Not installed", "press Install".to_string(), WARN),
+                            LoaderState::Current => (
+                                "Installed",
+                                if st.backup_present { format!("{LOADER_VERSION} · your DLL backed up") } else { format!("version {LOADER_VERSION}") },
+                                OK,
+                            ),
+                            LoaderState::OlderJo(_) => ("Outdated", "press Install to update".to_string(), WARN),
+                            LoaderState::Foreign => ("Other DLL", "Install backs it up".to_string(), WARN),
+                        };
+                        tile(ui, tw, "LOADER", v, &d, c);
+                        let ended = last_session_closed(g);
+                        let d = match ended {
+                            Some(true) => "last session closed cleanly".to_string(),
+                            Some(false) => "game running or not closed".to_string(),
+                            None => "none yet".to_string(),
+                        };
+                        let c = if st.logs.is_empty() { GD } else if ended == Some(false) { WARN } else { OK };
+                        let pl = |n: usize, w: &str| format!("{n} {w}{}", if n == 1 { "" } else { "s" });
+                        let v = if st.dumps.is_empty() { pl(st.logs.len(), "log") } else { format!("{} · {}", pl(st.logs.len(), "log"), pl(st.dumps.len(), "dump")) };
+                        tile(ui, tw, "LOGS", &v, &d, c);
+                    }
+                    _ => {
+                        tile(ui, tw, "GAME", "Not found", "set the folder above", BAD);
+                        for cap in ["BUILD", "LOADER", "LOGS"] {
+                            tile(ui, tw, cap, "—", "", GD);
+                        }
+                    }
+                }
+            });
+
+            // ---- Linux launch option ----
+            if let Some(st) = &st {
+                if let Some(set) = st.launch_option {
+                    ui.add_space(4.0);
+                    egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32, LINE)).corner_radius(4).inner_margin(Margin::symmetric(14, 10)).show(ui, |ui| {
+                        ui.set_width(full - 28.0);
+                        ui.horizontal(|ui| {
+                            ui.label(spaced("PROTON LAUNCH OPTION", mono(9.5), DIM, 1.8));
+                            ui.label(egui::RichText::new(if set { "SET" } else { "MISSING" }).font(mono_b(10.0)).color(if set { OK } else { WARN }));
+                            if st.proton == Some(false) {
+                                ui.label(egui::RichText::new("· no Proton prefix yet: start the game once").font(body(13.0)).color(DIM));
+                            }
+                        });
+                        ui.horizontal(|ui| {
+                            ui.add(egui::Label::new(egui::RichText::new(LAUNCH_OPTION).font(mono(11.0)).color(FG2)).truncate());
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if button(ui, "COPY", Kind::Secondary, true, Vec2::new(70.0, 26.0)).clicked() {
+                                    ctx.copy_text(LAUNCH_OPTION.to_string());
+                                    self.say(OK, "Copied. Steam > MGSV > Properties > Launch Options: paste, replacing what is there.");
+                                }
+                            });
+                        });
+                    });
+                }
+            }
+            ui.add_space(10.0);
+
+            // ---- procedure ----
+            section(ui, "PROCEDURE");
+            let have = self.game.is_some();
+            let installed = matches!(st.as_ref().map(|s| &s.loader), Some(LoaderState::Current));
+            let sw = (full - 2.0 * 10.0) / 3.0;
+            let steps: [(&str, &str, &str, bool, bool); 3] = [
+                ("01", "INSTALL", "Puts the logger in the game folder. Any dinput8.dll you had is backed up.", installed, have),
+                ("02", "LAUNCH", "Starts MGSV through Steam. Play what you were asked, then quit the game fully.", self.launched, true),
+                ("03", "REPORT", "Packs the logs into one zip on your Desktop, named with the probe and your name. Send it back.", self.last_report.is_some(), !clean_name(&self.tester).is_empty()),
+            ];
+            let mut clicked = None;
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                for (i, (n, t, d, done, en)) in steps.iter().enumerate() {
+                    ui.allocate_ui_with_layout(Vec2::new(sw, 150.0), Layout::top_down(Align::Min), |ui| {
+                        let rect = Rect::from_min_size(ui.cursor().min, Vec2::new(sw, 150.0));
+                        let p = ui.painter();
+                        p.rect(rect, CornerRadius::same(4), PANEL, Stroke::new(1.0_f32, if *done { OK.linear_multiply(0.5) } else { LINE }), StrokeKind::Inside);
+                        p.text(rect.min + Vec2::new(14.0, 12.0), Align2::LEFT_TOP, *n, mono_b(22.0), if *done { OK } else { AMB });
+                        if *done {
+                            draw_check(p, Pos2::new(rect.right() - 22.0, rect.top() + 24.0), 12.0, OK);
+                        }
+                        let g = ui.fonts(|f| f.layout_job(spaced(t, mono_b(12.5), FG, 2.0)));
+                        p.galley(rect.min + Vec2::new(54.0, 19.0), g, FG);
+                        let galley = ui.fonts(|f| f.layout(d.to_string(), body(13.5), DIM, sw - 28.0));
+                        p.galley(rect.min + Vec2::new(14.0, 50.0), galley, DIM);
+                        ui.allocate_space(Vec2::new(sw, 150.0 - 44.0));
+                        ui.horizontal(|ui| {
+                            ui.add_space(12.0);
+                            let label = match i {
+                                2 if clean_name(&self.tester).is_empty() => "ENTER YOUR NAME",
+                                0 if installed => "REINSTALL",
+                                0 if matches!(st.as_ref().map(|s| &s.loader), Some(LoaderState::OlderJo(_))) => "UPDATE",
+                                0 => "INSTALL",
+                                1 => "LAUNCH GAME",
+                                _ => "MAKE REPORT",
+                            };
+                            let kind = if *done && i != 2 { Kind::Secondary } else { Kind::Primary };
+                            if button(ui, label, kind, *en, Vec2::new(sw - 24.0, 32.0)).clicked() {
+                                clicked = Some(i);
+                            }
+                        });
+                    });
+                }
+            });
+            match clicked {
+                Some(0) => {
+                    let r = install(self.game.as_ref().unwrap());
+                    self.run(r);
+                }
+                Some(1) => match launch() {
+                    Ok(()) => {
+                        self.launched = true;
+                        self.say(OK, "Asked Steam to start MGSV. Play, quit the game fully, then make the report.");
+                    }
+                    Err(e) => self.say(BAD, e),
+                },
+                Some(2) => {
+                    if self.game.as_ref().and_then(last_session_closed) == Some(false) {
+                        self.say(WARN, "The log has no 'game closing' line: if MGSV is still running, quit it and make the report again.");
+                    }
+                    match make_report(self.game.as_ref(), self.include_dumps, &report_dir(), &self.tester) {
+                        Ok(p) => {
+                            self.say(OK, format!("Report written: {}", p.display()));
+                            self.say(OK, "Send this zip back to whoever gave you the Workbench.");
+                            self.last_report = Some(p);
+                        }
+                        Err(e) => self.say(BAD, e),
+                    }
+                    self.refresh();
+                }
+                _ => {}
+            }
+
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut self.include_dumps, egui::RichText::new("Include crash dumps in the report (large; contains game memory)").font(body(14.0)).color(DIM));
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if button(ui, "REMOVE FROM GAME", Kind::Danger, have, Vec2::new(160.0, 28.0)).clicked() {
+                        self.confirm_remove = true;
+                    }
+                    if let Some(p) = self.last_report.clone() {
+                        if button(ui, "OPEN REPORT FOLDER", Kind::Secondary, true, Vec2::new(170.0, 28.0)).clicked() {
+                            let _ = open::that(p.parent().unwrap_or(&p));
+                        }
+                    }
+                });
+            });
+        });
+
+        if self.confirm_remove {
+            let m = egui::Modal::new(egui::Id::new("remove")).frame(
+                egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32, LINE)).corner_radius(6).inner_margin(Margin::same(20)),
+            );
+            let r = m.show(ctx, |ui| {
+                ui.set_width(380.0);
+                ui.label(spaced("REMOVE THE LOADER", mono_b(13.0), FG, 2.0));
+                ui.add_space(4.0);
+                ui.label(egui::RichText::new("Deletes the Joint Operations dinput8.dll and puts back any dinput8.dll you had before.").font(body(14.5)).color(FG2));
+                ui.checkbox(&mut self.delete_logs, egui::RichText::new("Also delete the JointOps folder and its logs").font(body(14.0)).color(DIM));
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    if button(ui, "REMOVE", Kind::Danger, true, Vec2::new(120.0, 30.0)).clicked() {
+                        let r = remove(self.game.as_ref().unwrap(), self.delete_logs);
+                        self.run(r);
+                        self.confirm_remove = false;
+                    }
+                    if button(ui, "CANCEL", Kind::Secondary, true, Vec2::new(120.0, 30.0)).clicked() {
+                        self.confirm_remove = false;
+                    }
+                });
+            });
+            if r.should_close() {
+                self.confirm_remove = false;
+            }
+        }
+
+        // a 1 px frame around the borderless window, so it reads as one object on any desktop
+        let screen = ctx.screen_rect();
+        ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("frame"))).rect_stroke(
+            screen.shrink(0.5),
+            CornerRadius::ZERO,
+            Stroke::new(1.0_f32, LINE),
+            StrokeKind::Inside,
+        );
+    }
+}

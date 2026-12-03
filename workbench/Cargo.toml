@@ -1,6 +1,6 @@
 [package]
 name = "jo-workbench"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "JO_Workbench: installs the MGSV: Joint Operations test loader, removes it, and collects test reports"
@@ -8,11 +8,15 @@ publish = false
 
 [dependencies]
 eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
 sha2 = "0.10"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 dirs = "6"
 open = "5"
 humantime = "2"
+
+[build-dependencies]
+embed-resource = "3"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"

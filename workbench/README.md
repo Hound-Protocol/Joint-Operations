@@ -1,14 +1,28 @@
 # JO_Workbench
 
-Status: 0.1.1 · used by the first tester on Windows ([test run 1](../research/test-runs/2026-12-03-windows-1.md)) · Carries loader 0.0.2
+Status: **Probe 3-0A** (app 0.2.0) · Carries loader 0.0.3 · Used on Windows by the first tester ([test runs](../research/test-runs/2026-12-03-windows-1.md))
 
-The test kit for MGSV: Joint Operations. One small program for Windows and Linux, with the [loader](../native/loader/README.md) built in. It:
+The test kit for MGSV: Joint Operations.
+
+## Probe names
+Each kit sent to testers is a **Probe N-MX**, set once in `src/core.rs` (`PROBE`) and shown in the window, the package names and every report:
+- **N**: a whole new test.
+- **M**: a deeper pass of the same test.
+- **X** (A, B, C…): a small, targeted variant on the same subject.
+
+Probes 1 and 2 were Workbench 0.1.0 and 0.1.1. The app's own version (`Cargo.toml`) is internal.
+
+## Reports
+`JO-Report_Probe-<N-MX>_<tester>_<YYYY-MM-DD>_<HHMM>Z.zip` (UTC). The tester types their name once; it is kept in the user's config folder and cleaned to letters, digits, `-` and `_`. `summary.txt` starts with `report format:` (now 2), `probe:` and `tester:`, and lists crash-dump names, sizes and times. Both the current and the previous game session's logs are included.
+
+## Look
+The window draws everything itself (title bar, buttons, colours, fonts, icon), so it looks the same on Windows and Linux whatever the system theme. Colours and the Barlow Semi Condensed face follow the website; JetBrains Mono for data. Fonts: [assets/fonts](assets/fonts/README.md). The icon is plain geometry drawn by `assets/make_icon.py`. One small program for Windows and Linux, with the [loader](../native/loader/README.md) built in. It:
 
 | Button | Does |
 |---|---|
 | **Install** | Finds MGSV in every Steam library (Windows registry, native, Flatpak and Snap Steam on Linux), backs up any `dinput8.dll` already there to `dinput8.dll.jo-backup` (often Infinite Heaven's IHHook), writes the loader and verifies it byte for byte |
 | **Launch game** | Asks Steam to start MGSV. On Linux it shows the Proton launch option with a Copy button and reads (never writes) Steam's config to say whether it is set |
-| **Make report** | `JO-report-<time>.zip` on the Desktop: summary, JointOps logs, the Proton log. Home folder and user name are scrubbed. Crash dumps only when the tester ticks the box |
+| **Make report** | The named report zip on the Desktop: summary, JointOps logs (current and previous session), the Proton log. Home folder and user name are scrubbed. Crash dumps only when the tester ticks the box |
 | **Remove** | Deletes our loader only (never a `dinput8.dll` that isn't ours), restores the backup, optionally deletes `JointOps` |
 
 The same commands run without a window: `jo-workbench status|install|remove|report|launch [--game <folder>]`.

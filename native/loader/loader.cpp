@@ -15,7 +15,7 @@
 #include <cstdarg>
 #include <cwchar>
 
-#define JO_VERSION "0.0.2"
+#define JO_VERSION "0.0.3"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -143,7 +143,7 @@ static LONG CALLBACK watch(EXCEPTION_POINTERS *ep) {
     if (n > 5) return EXCEPTION_CONTINUE_SEARCH;
     char w[MAX_PATH + 40]; where(ep->ExceptionRecord->ExceptionAddress, w, sizeof w);
     CONTEXT *c = ep->ContextRecord;
-    logf("crash: fault %ld: code 0x%08lx at %s, thread %lu", n, code, w, GetCurrentThreadId());
+    logf("crash: fault %ld: code 0x%08lx at %s, thread %lu (first chance: the game may still handle it)", n, code, w, GetCurrentThreadId());
     if (code == EXCEPTION_ACCESS_VIOLATION && ep->ExceptionRecord->NumberParameters >= 2)
         logf("crash:   %s address 0x%llx", ep->ExceptionRecord->ExceptionInformation[0] == 0 ? "reading" : ep->ExceptionRecord->ExceptionInformation[0] == 1 ? "writing" : "executing", (unsigned long long)ep->ExceptionRecord->ExceptionInformation[1]);
     logf("crash:   rax=%llx rbx=%llx rcx=%llx rdx=%llx rsi=%llx rdi=%llx", c->Rax, c->Rbx, c->Rcx, c->Rdx, c->Rsi, c->Rdi);
@@ -209,13 +209,18 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         wchar_t *slash = wcsrchr(exe, L'\\'); if (slash) *slash = 0;
         swprintf(g_dir, MAX_PATH, L"%ls\\JointOps", exe);
         CreateDirectoryW(g_dir, nullptr);
-        wchar_t lp[MAX_PATH]; swprintf(lp, MAX_PATH, L"%ls\\jointops.log", g_dir);
+        // keep the previous session's log: a crash on exit is written there, and the next start must not erase it
+        wchar_t lp[MAX_PATH], pp[MAX_PATH];
+        swprintf(lp, MAX_PATH, L"%ls\\jointops.log", g_dir); swprintf(pp, MAX_PATH, L"%ls\\jointops.previous.log", g_dir);
+        MoveFileExW(lp, pp, MOVEFILE_REPLACE_EXISTING);
         g_log = _wfopen(lp, L"w");
         logf("Joint Operations loader %s started (pid %lu)", JO_VERSION, GetCurrentProcessId());
         // Wine/Proton sets this export in ntdll; log it so Proton runs are easy to tell apart
         typedef const char *(*WV)(); WV wv = (WV)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version");
         logf("platform: %s%s", wv ? "Wine/Proton " : "Windows", wv ? wv() : "");
-        wchar_t dp[MAX_PATH]; swprintf(dp, MAX_PATH, L"%ls\\jointops-debug.log", g_dir);
+        wchar_t dp[MAX_PATH], dpp[MAX_PATH];
+        swprintf(dp, MAX_PATH, L"%ls\\jointops-debug.log", g_dir); swprintf(dpp, MAX_PATH, L"%ls\\jointops-debug.previous.log", g_dir);
+        MoveFileExW(dp, dpp, MOVEFILE_REPLACE_EXISTING);
         g_dbg = _wfopen(dp, L"w");
         AddVectoredExceptionHandler(1, watch);
         HANDLE t = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr); if (t) CloseHandle(t);

@@ -7,9 +7,14 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
+/// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
+pub const PROBE: &str = "3-0A";
+/// Version of the report zip's layout and summary fields. Raise it when either changes.
+pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.0.2";
+pub const LOADER_VERSION: &str = "0.0.3";
 /// mgsvtpp.exe 1.0.15.4 (Steam), 166,517,760 bytes. Pinned from the first tester report, 2026-12-03.
 pub const PINNED_GAME_SHA: &str = "085c2f82d1c963c40b3d2d55786661dfee2b18cbbf388a710c00fa76c5e9bb45";
 pub const BACKUP_NAME: &str = "dinput8.dll.jo-backup";
@@ -383,7 +388,7 @@ pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
     fs::write(
         jo.join(MARKER_NAME),
         format!(
-            "installed_by=JO_Workbench {WORKBENCH_VERSION}\nloader_version={LOADER_VERSION}\nloader_sha256={}\ninstalled_at={}\n",
+            "installed_by=JO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION})\nloader_version={LOADER_VERSION}\nloader_sha256={}\ninstalled_at={}\n",
             loader_sha(),
             humantime::format_rfc3339_seconds(std::time::SystemTime::now())
         ),
@@ -428,6 +433,29 @@ pub fn launch() -> Result<(), String> {
     open::that(format!("steam://rungameid/{APP_ID}")).map_err(|e| format!("Could not ask Steam to start the game: {e}"))
 }
 
+// ---------- tester name ----------
+
+fn settings_file() -> Option<PathBuf> {
+    Some(dirs::config_dir()?.join("jo-workbench").join("tester.txt"))
+}
+
+/// Letters, digits, '-' and '_' only, at most 24: safe in a file name on every system.
+pub fn clean_name(s: &str) -> String {
+    let n: String = s.trim().chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else if c == ' ' { '_' } else { '\0' }).filter(|c| *c != '\0').take(24).collect();
+    n.trim_matches('_').to_string()
+}
+
+pub fn load_tester() -> String {
+    settings_file().and_then(|p| fs::read_to_string(p).ok()).map(|s| clean_name(&s)).unwrap_or_default()
+}
+
+pub fn save_tester(name: &str) {
+    if let Some(p) = settings_file() {
+        let _ = p.parent().map(fs::create_dir_all);
+        let _ = fs::write(p, clean_name(name));
+    }
+}
+
 // ---------- report ----------
 
 pub fn proton_log() -> Option<PathBuf> {
@@ -470,9 +498,10 @@ fn tail_text(p: &Path) -> std::io::Result<String> {
     Ok(s)
 }
 
-pub fn summary(g: Option<&GameInstall>) -> String {
+pub fn summary(g: Option<&GameInstall>, tester: &str) -> String {
     let mut s = format!(
-        "JO_Workbench {WORKBENCH_VERSION}\nloader embedded: {LOADER_VERSION} sha256 {}\nos: {} {}\ntime: {}\n",
+        "report format: {REPORT_FORMAT}\nprobe: {PROBE}\ntester: {}\nJO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION})\nloader embedded: {LOADER_VERSION} sha256 {}\nos: {} {}\ntime: {}\n",
+        { let c = clean_name(tester); if c.is_empty() { "(not given)".to_string() } else { c } },
         loader_sha(),
         std::env::consts::OS,
         std::env::consts::ARCH,
@@ -493,6 +522,9 @@ pub fn summary(g: Option<&GameInstall>) -> String {
             if let Some(ended) = last_session_closed(g) {
                 s += &format!("last game session ended cleanly: {ended}\n");
             }
+            if let Some(ended) = session_closed(&g.dir.join("JointOps").join("jointops.previous.log")) {
+                s += &format!("previous game session ended cleanly: {ended}\n");
+            }
             s += &format!("loader: {:?}\nbackup present: {}\n", st.loader, st.backup_present);
             if let Some(p) = st.proton {
                 s += &format!("proton prefix: {p}\n");
@@ -501,6 +533,11 @@ pub fn summary(g: Option<&GameInstall>) -> String {
                 s += &format!("launch option set: {l}\n");
             }
             s += &format!("logs: {}  dumps: {}\n", st.logs.len(), st.dumps.len());
+            for d in &st.dumps {
+                let m = fs::metadata(d).ok();
+                let when = m.as_ref().and_then(|m| m.modified().ok()).map(|t| humantime::format_rfc3339_seconds(t).to_string()).unwrap_or_default();
+                s += &format!("  dump {} ({} KB, written {when})\n", d.file_name().unwrap().to_string_lossy(), m.map(|m| m.len() / 1024).unwrap_or(0));
+            }
         }
     }
     scrub(&s)
@@ -508,7 +545,11 @@ pub fn summary(g: Option<&GameInstall>) -> String {
 
 /// Whether the loader's log ends with its "game closing" line. None when there is no log.
 pub fn last_session_closed(g: &GameInstall) -> Option<bool> {
-    let t = fs::read_to_string(g.dir.join("JointOps").join("jointops.log")).ok()?;
+    session_closed(&g.dir.join("JointOps").join("jointops.log"))
+}
+
+fn session_closed(log: &Path) -> Option<bool> {
+    let t = fs::read_to_string(log).ok()?;
     let last_start = t.rfind("loader ")?;
     Some(t[last_start..].contains("game closing"))
 }
@@ -517,9 +558,16 @@ pub fn report_dir() -> PathBuf {
     dirs::desktop_dir().filter(|d| d.is_dir()).or_else(dirs::home_dir).unwrap_or_else(|| PathBuf::from("."))
 }
 
-pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path) -> Result<PathBuf, String> {
-    let stamp = humantime::format_rfc3339_seconds(std::time::SystemTime::now()).to_string().replace([':', 'T'], "-").replace('Z', "");
-    let path = out_dir.join(format!("JO-report-{stamp}.zip"));
+/// JO-Report_Probe-3-0A_<tester>_2026-12-03_2220Z.zip (time in UTC)
+pub fn report_name(tester: &str) -> String {
+    let now = humantime::format_rfc3339_seconds(std::time::SystemTime::now()).to_string(); // 2026-12-03T22:20:20Z
+    let stamp = format!("{}_{}{}Z", &now[..10], &now[11..13], &now[14..16]);
+    let who = clean_name(tester);
+    format!("JO-Report_Probe-{PROBE}_{}_{stamp}.zip", if who.is_empty() { "anonymous".to_string() } else { who })
+}
+
+pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path, tester: &str) -> Result<PathBuf, String> {
+    let path = out_dir.join(report_name(tester));
     let f = fs::File::create(&path).map_err(|e| format!("Could not create {}: {e}", path.display()))?;
     let mut z = zip::ZipWriter::new(f);
     let opt = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
@@ -527,7 +575,7 @@ pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path)
         z.start_file(name, opt).map_err(|e| e.to_string())?;
         z.write_all(data).map_err(|e| e.to_string())
     };
-    add("summary.txt", summary(g).as_bytes())?;
+    add("summary.txt", summary(g, tester).as_bytes())?;
     if let Some(g) = g {
         let st = status(g);
         for l in &st.logs {
@@ -634,10 +682,14 @@ mod tests {
         // logs and report
         fs::write(game.join("JointOps/jointops.log"), format!("path {}\n", dirs::home_dir().unwrap().display())).unwrap();
         fs::write(game.join("JointOps/crash-1.dmp"), b"dump").unwrap();
-        let r = make_report(Some(&g), false, &base).unwrap();
+        let r = make_report(Some(&g), false, &base, "Test Er!").unwrap();
+        assert!(r.file_name().unwrap().to_string_lossy().starts_with(&format!("JO-Report_Probe-{PROBE}_Test_Er_")));
         let mut z = zip::ZipArchive::new(fs::File::open(&r).unwrap()).unwrap();
         let names: Vec<String> = (0..z.len()).map(|i| z.by_index(i).unwrap().name().to_string()).collect();
         assert!(names.contains(&"summary.txt".to_string()));
+        let mut sm = String::new();
+        z.by_name("summary.txt").unwrap().read_to_string(&mut sm).unwrap();
+        assert!(sm.contains("tester: Test_Er") && sm.contains(&format!("report format: {REPORT_FORMAT}")) && sm.contains("dump crash-1.dmp"), "{sm}");
         assert!(names.contains(&"JointOps/jointops.log".to_string()));
         assert!(!names.iter().any(|n| n.ends_with(".dmp")), "dumps only when asked");
         let mut log = String::new();
