@@ -1,15 +1,14 @@
 # Using the Website and Documentation
-Code: HP-GDE-015 · Version 1.16 · Effective 2026-10-24 · Owner: Administration · For: everyone
+Code: HP-GDE-015 · Version 2.0 · Effective 2026-12-03 · Owner: Administration · For: everyone
 
-The website at **hound-protocol.github.io/joint-operations-web** is the project's front door. It reads most of its content live from the repository, so what you see is current. This guide explains each section, how to find anything in the documentation, and how signing in works.
+The website at **hound-protocol.github.io/joint-operations-web** is the project's front door. It reads most of its content live from the repository, so what you see is current. This guide explains each section, how to find anything in the documentation, and how your Hound ID works.
 
 ## 1. Getting around
 - **Main menu:** the first screen. Arrow keys and Enter work, as in a game menu. The panels beside it describe the project and the team.
 - **Section bar:** the row of tabs at the top of every page. The line under it describes the tab you point at.
 - **Keyboard:** ← and → switch sections, Esc returns to the menu.
 - **Position marker:** on long pages, an orange chevron beside the right-hand ruler shows how far down you are (000 to 100); it turns green at the end. It hides when the page fits, on phones and on narrow screens.
-- **Top bar:** the website's version (*Site 1.0.0*, build and commit) and the mod's stage, then **messages** (clearance changes, guest passes, requests), **View Profile**, and your **access credential**: your picture, name, card and level, in your level's colour. Visitors see *Visitor · LV1*. On phones only the messages, the profile button and a compact credential show; the version is under **Options → Site build**.
-- **Options → Sign-in relay** shows whether the sign-in service is up to date.
+- **Top bar:** the website's version (*Site 2.0.0*, build and commit) and the mod's stage, then **messages**, **View Profile**, and your **Hound ID**: once you have told the site who you are (section 5), your picture, name, card and level, in your level's colour; otherwise *Look up your card*. On phones only the messages, the profile button and a compact card show; the version is under **Options → Site build**.
 - **Options:** effects, motion, sound, text size and contrast. Choose **Performance** on older computers, or **Calm** if motion bothers you. Settings stay in your browser.
 
 ## 2. The sections
@@ -51,21 +50,19 @@ Choose **Search by Name** (file numbers and titles, the default) or **Content** 
 - The opened document highlights your words and scrolls to the first one.
 - Guides, policies and procedures live in the **Handbook**, which has its own filter (section 3).
 
-## 5. Signing in
-Everyone starts on a temporary **LV1** pass. LV1 can read every section; actions (claiming a contract, downloading a build, joining a session) ask for **LV2**: sign in with GitHub, or hold a guest pass. On each visit a welcome window explains this, until your browser has signed in with GitHub once. Signing in uses your GitHub account ([ADR 0017](../decisions/0017-hound-id-sign-in.md)).
-1. Click **Sign in with GitHub** in the welcome window, in an *LV2 needed* window, or on your Profile (the gear in the top bar). A window explains the steps; **Continue with GitHub** opens GitHub in a small window in the middle of your screen (GitHub cannot be shown inside our page).
-2. The first time, GitHub asks you to authorize **Hound ID Sign-in**. It can only read our restricted document repositories that your GitHub teams already allow; it cannot change anything.
-3. The window closes, and your keycard rises onto your **Profile** while its details decrypt. Each level has its own card design. It shows your signed staff card if you are staff, otherwise a member card (LV2). A staff card counts only after its signature checks out in your browser.
-4. **Access granted and access restricted:** your Profile lists what every level opens, split at your clearance. Restricted documents appear under the level that opens them (Staff LV3, Leads LV5, Administration LV6). If an area says GitHub has not given you access yet, ask Administration to add you to the right team.
-5. **Sign out** with the button on your Profile (it asks first), or close the tab. Your sign-in lasts at most 24 hours and lives only in that tab, unless you tick **Keep me signed in on this device (24 h)** in the sign-in window: then every tab on that browser shares it until it runs out or you sign out ([privacy](../privacy.md)).
+## 5. Your Hound ID
+Your Hound ID is your **GitHub account**. The website has no sign-in of its own ([ADR 0021](../decisions/0021-github-is-the-login.md)): everything that needs to know who you are happens on GitHub, which checks it.
+1. **See your card:** open **Profile** (the gear in the top bar), type your GitHub username and press **Show my Hound ID**. Every account holds a member card (**LV2**). Staff see their signed staff card, which counts only after its signature checks out in your browser. Your certificates and the contracts you work on show beside it.
+2. **This is me:** tick it (or press the button on a profile) and this browser remembers your username, to show your card in the top bar. It proves nothing and opens nothing, so anyone can look up anyone. **Forget me on this browser** removes it. Leave it off on shared computers.
+3. **Claim a contract:** press **Claim on GitHub** on a card. It copies `/claim` and opens the contract's issue; paste it as a comment. GitHub assigns you, and the board shows your claim within about two minutes. `/unclaim` leaves it ([HP-SOP-001](HP-SOP-001-contract-lifecycle.md)).
+4. **Restricted documents** (Staff LV3, Leads LV5, Administration LV6) live in private GitHub repositories. The Library's restricted drawers show **Open on GitHub**; GitHub opens them to the members of the matching Hound-Protocol team. GitHub shows *404* when your account is not in the team yet: ask Administration.
+5. **Guests** the owner knows are invited to the right GitHub team for as long as they need it, then removed ([HP-SOP-007](HP-SOP-007-onboarding-offboarding.md)).
 
-Allow pop-ups for the site if nothing happens when you click **Sign in with GitHub**.
-
-**Guest passes:** a short link such as `…/#/GC-00001-7KQ4XW`, at LV2, LV3, LV5 (Low Clearance) or LV6 (High Clearance), for 24 hours, no account needed. LV7 can send you one, or you can ask: **Request a guest pass**, write your name (it cannot be blank; at most one request a minute) and wait; once approved, the pass opens in your browser by itself. Opening a link shows *You have been granted temporary clearance via Guest Pass*: write your name and press **Claim**, and your credential appears. The pass then works in that browser only; anyone else opening the link is told it is in use, and by whom. An hour before the end you are warned and can ask for 24 more hours, which LV7 approves or declines. LV7 can revoke a pass at any time; you are told in a small window.
+**Access granted and access restricted:** a profile lists what every level opens, split at that person's clearance.
 
 **Roster:** the Team page lists everyone holding a signed card, grouped by clearance.
 
-**Banned accounts (LV0)** cannot sign in ([HP-SOP-012](HP-SOP-012-bans.md)).
+**Banned accounts (LV0)** cannot claim contracts or join sessions ([HP-SOP-012](HP-SOP-012-bans.md)).
 
 **New versions:** when a new release is live while you have the site open, a small notice at the top offers to reload.
 
@@ -78,15 +75,13 @@ Allow pop-ups for the site if nothing happens when you click **Sign in with GitH
 - Hard-refresh the page (Ctrl+Shift+R) after a release; your browser may be showing a cached copy.
 - **Options → Refresh now** reloads the data read from GitHub.
 - "GitHub unreachable · showing bundled data" means GitHub's API did not answer (often a rate limit). The page still works with the copy built into the site.
-- **GitHub shows a 404 page in the sign-in window:** the sign-in app is not open to accounts outside Hound-Protocol yet. Tell Administration ([sign-in setup, section 2](../signin.md)); a guest pass works meanwhile.
-- **Firewalls and privacy tools** (Portmaster, uBlock Origin, Pi-hole, NextDNS, school or work networks) can block sign-in and guest passes. The site then says it *could not reach Hound ID's relay*. Allow these addresses for your browser:
+- **Firewalls and privacy tools** (Portmaster, uBlock Origin, Pi-hole, NextDNS, school or work networks) can block GitHub's addresses. Allow these for your browser:
 
   | Address | Used for |
   |---|---|
   | `hound-protocol.github.io` | The website |
-  | `hp-signin.trueman-truetown.workers.dev` | Sign-in, guest passes and contract claims |
-  | `github.com`, `api.github.com`, `raw.githubusercontent.com` | The GitHub sign-in window, data and restricted documents |
-  | `avatars.githubusercontent.com` | Profile pictures |
+  | `api.github.com`, `raw.githubusercontent.com` | Contracts, releases, Hound IDs and documents |
+  | `github.com`, `avatars.githubusercontent.com` | Claiming contracts, restricted documents, profile pictures |
 
-  In **Portmaster**: open your browser in the app list → **Settings** → **Rules** (Outgoing Rules) and add one line per address, for example `+ hp-signin.trueman-truetown.workers.dev`. Then reload the page. **Options → Sign-in relay** shows whether your browser can reach it.
+  In **Portmaster**: open your browser in the app list → **Settings** → **Rules** (Outgoing Rules) and add one line per address, for example `+ api.github.com`. Then reload the page.
 - Still wrong? [Report it](HP-GDE-016-reporting-a-problem.md).

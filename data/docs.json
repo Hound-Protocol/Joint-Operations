@@ -165,7 +165,7 @@
     },
     {
       "id": "adr-0017",
-      "title": "0017 Hound ID and Sign-in",
+      "title": "0017 Hound ID Proof and Sign-in (partly superseded)",
       "group": "Decisions",
       "path": "docs/decisions/0017-hound-id-sign-in.md"
     },
@@ -186,6 +186,12 @@
       "title": "0020 Certificates of Service",
       "group": "Decisions",
       "path": "docs/decisions/0020-certificates-of-service.md"
+    },
+    {
+      "id": "adr-0021",
+      "title": "0021 GitHub Is the Login",
+      "group": "Decisions",
+      "path": "docs/decisions/0021-github-is-the-login.md"
     },
     {
       "id": "research",
@@ -339,7 +345,7 @@
     },
     {
       "id": "signin",
-      "title": "Sign-in Setup",
+      "title": "Hound ID and GitHub Access",
       "group": "Legal",
       "path": "docs/signin.md"
     },

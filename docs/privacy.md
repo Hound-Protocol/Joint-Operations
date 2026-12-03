@@ -1,29 +1,18 @@
 # Privacy
 
-Status: Current · Updated: 2026-10-24
+Status: Current · Updated: 2026-12-03
 
-This site does not use cookies, analytics, trackers or advertising. It collects no personal data unless you choose to sign in, and even then nothing is stored on our side.
+This site does not use cookies, analytics, trackers or advertising. It has no sign-in and collects no personal data: nothing about you is stored on our side.
 
 ## What the site stores on your device
 - Your display settings from the Options page are saved in your browser's local storage. They never leave your device. Use **Options → Reset** to clear them.
-- **Visitors (LV1):** after the welcome window, the site remembers in this tab that you have seen it. Once you have signed in with GitHub, it remembers that in local storage (only the word "verified", nothing about you), so the welcome window does not come back.
-- **Messages** in the top bar (clearance changes, guest passes, requests) are kept in your browser's local storage, at most 30. **Clear all** in the messages menu deletes them.
+- **Messages** in the top bar are kept in your browser's local storage, at most 30. **Clear all** in the messages menu deletes them.
 - Data read from GitHub is cached in your browser for a few minutes to avoid repeated requests. It is cleared when you close the tab.
-- **If you sign in:** your GitHub sign-in token, account number, user name, display name and picture address are kept in this browser tab's session storage, so the Profile page can show your keycard and your documents. They are deleted when you sign out or close the tab, and your sign-in ends on its own after at most 24 hours.
-- **Keep me signed in on this device (optional, off by default):** the same sign-in is kept in this browser's local storage instead, so every tab shares it. It is deleted when you sign out, and ends on its own after at most 24 hours. Leave it off on shared or work computers.
-
-## Sign-in
-Signing in is optional and uses your GitHub account ([how it works](signin.md), [ADR 0017](decisions/0017-hound-id-sign-in.md)).
-- GitHub shows you what the Hound ID Sign-in app may do: read the contents of our restricted document repositories that your GitHub teams already allow. It cannot write anything, and it cannot read your other repositories.
-- A small relay on Cloudflare Workers swaps GitHub's one-time sign-in code for your token. It keeps no database and does not log tokens. Cloudflare receives your IP address and browser details for that request, as it does for any site it serves.
-- Your token goes from the relay straight to this page and is used only to call GitHub's API from your browser.
-- To revoke access at any time: GitHub → Settings → Applications → Authorized GitHub Apps → Hound ID Sign-in → Revoke.
-
-## Guest passes
-- **Claiming a guest pass:** the relay keeps the pass's history: its number, level, who granted it, the **name you write** when you claim it, when you claimed it, extensions, and how it ended. It also keeps your browser's public key, which proves later requests come from your device. LV7 can delete a finished pass from the history on request (ask Administration). Your browser keeps the pass details in local storage and its private key in IndexedDB; the private key can never be read out, not even by the site. Ending the pass removes both.
-- **Asking for a guest pass:** the relay keeps the name you type, the time and the answer, for at most 2 days, so the owner can approve or decline it. It keeps no IP address. Your browser keeps the request number and a key to collect the answer in local storage, plus a device key in IndexedDB that the approved pass is bound to; the request details are removed once it is answered.
-- When you read a restricted document with a guest pass, the sign-in relay fetches it from GitHub for you. It keeps no logs of what you read.
+- **This is me (optional):** if you tell the site your GitHub username, it keeps your account number, username, display name and picture address in this browser's local storage, to show your card in the top bar. **Forget me on this browser** on your profile deletes it. It is never sent anywhere.
 - The site checks once in a while whether a new version is live, by reading its own build number. Nothing about you is sent.
+
+## Hound IDs
+A Hound ID is a GitHub account ([ADR 0021](decisions/0021-github-is-the-login.md)). Looking someone up shows their public GitHub profile (name, username, picture) together with the project's public records: staff cards, certificates and the contracts that name them. Claiming contracts and reading restricted documents happen on GitHub, under GitHub's own privacy statement.
 
 ## Certificates of service
 Certificates are public, like records: your name, GitHub account, completed contracts, grades and clearance. They are only issued on request, and you can ask for yours to be revoked.

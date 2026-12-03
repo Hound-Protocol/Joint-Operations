@@ -1,5 +1,5 @@
 # 0017: Hound ID proof and sign-in
-Status: Accepted, live since v0.0.22 · Date: 2026-10-23 · Deciders: project lead
+Status: Partly superseded: the sign-in and relay parts by [ADR 0021](0021-github-is-the-login.md) (2026-12-03); the SSH owner key in section 1 stands · Date: 2026-10-23 · Deciders: project lead
 
 ## Context
 Staff cards ([ADR 0011](0011-keycard-access.md), [contributor records](../contributor-records.md)) are public and signed. Anyone can check that a card is real, but anyone can also copy one, so a card alone does not show **who is holding it**. The project lead wants:

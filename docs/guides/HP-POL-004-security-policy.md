@@ -1,5 +1,5 @@
 # Security Policy for Team Members
-Code: HP-POL-004 · Version 1.2 · Effective 2026-10-23 · Owner: Administration · Applies to: department members, seat holders and anyone with access
+Code: HP-POL-004 · Version 1.3 · Effective 2026-12-03 · Owner: Administration · Applies to: department members, seat holders and anyone with access
 
 For reporting a vulnerability as an outsider, see [SECURITY.md](../../SECURITY.md).
 
@@ -16,7 +16,7 @@ For reporting a vulnerability as an outsider, see [SECURITY.md](../../SECURITY.m
 - Bot tokens are created for one job, used from an environment variable, and reset right after.
 - The contributor-records signing key stays on the signer's own machine ([contributor-records.md](../contributor-records.md)).
 - GitHub secret scanning and push protection stay on.
-- The sign-in app's client secret lives only in the relay's encrypted settings on Cloudflare, never in the repository, chat or a file. Rotate it every six months and at once if it may have leaked ([signin.md](../signin.md)).
+- The website runs no server and holds no secret: identity and access are GitHub's ([ADR 0021](../decisions/0021-github-is-the-login.md)). A new service that needs a secret needs a decision record first.
 - Website sign-in tokens stay in the visitor's own browser tab; nobody on the team ever needs to see one.
 
 ## 3. Access
