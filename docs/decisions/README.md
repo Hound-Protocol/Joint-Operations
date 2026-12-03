@@ -22,10 +22,11 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0014](0014-quiet-until-0-1.md) | Quiet development until 0.1: no promotion, quiet recruiting, public launch with 0.1 | Accepted |
 | [0015](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/decisions/0015-ai-agents-and-attribution.md) | AI agents are contractors' tools; work credited to the person with the agent named, detected from commit trailers | Accepted · moved to Hound Protocol |
 | [0016](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/decisions/0016-accountability.md) | Accountability: infractions for contributors and role holders, three suspend, no time limits, appeals | Accepted · moved to Hound Protocol |
-| [0017](0017-hound-id-sign-in.md) | Hound ID proof with the holder's SSH signing key; GitHub sign-in with restricted documents in private repositories (live since v0.0.22) | Accepted |
+| [0017](0017-hound-id-sign-in.md) | Hound ID proof with the holder's SSH signing key; GitHub sign-in with restricted documents in private repositories (live since v0.0.22) | Partly superseded by 0021 |
 | [0018](0018-steam-networking-sockets.md) | Steam Networking Sockets for the Steam path: listen socket on the host, poll group, lanes, status callback by config; Messages as fallback | Proposed |
 | [0019](0019-bans-across-accounts.md) | Bans (LV0) by GitHub account number, covering linked Discord and Steam accounts; enforced at the relay, GitHub, Discord and the session registry; no IP bans | Accepted |
 | [0020](0020-certificates-of-service.md) | Signed certificates of service: a summary of a person's records, grades and clearance, checked in the browser and printable on A4 | Accepted |
+| [0021](0021-github-is-the-login.md) | GitHub is the login: no sign-in or relay on the website; Hound IDs looked up by GitHub username; claims and restricted documents on GitHub | Accepted |
 
 ## Template
 ```

@@ -23,5 +23,5 @@ Likelihood and impact: High, Medium, Low.
 | 15 | Session registry down or unpaid | Low | Medium | Steam lobby search fallback in launcher and game; project-owned account; free tier (ADR 0008) | Project lead |
 | 16 | Launch arguments do not reach the game through Konami's launcher | Medium | Medium | Hand-off file read by our plugin instead of arguments (R14) | Technical lead |
 | 17 | One person holds every seat until the playable prototype | High | High | Everything written down, weekly encrypted backups (HP-SOP-009), recovery codes stored safely, seats filled after the prototype | Project lead |
-| 18 | Sign-in relay secret leaks or the relay is misused | Low | Medium | Secret only in the relay's encrypted settings; the app can only read three private document repositories; tokens expire within 8 hours; rotate the secret and revoke tokens (HP-SOP-006, ADR 0017) | Project lead |
+| 18 | ~~Sign-in relay secret leaks or the relay is misused~~ Closed 2026-12-03: the relay and its secret are retired (ADR 0021) | — | — | Delete the Cloudflare Worker and the GitHub App (signin.md section 4) | Project lead |
 | 19 | Restricted documents copied to public places | Medium | Low | Nothing secret goes in documents (secrets live in a password manager); access only through GitHub teams; removal on offboarding (HP-SOP-007) | Administration |

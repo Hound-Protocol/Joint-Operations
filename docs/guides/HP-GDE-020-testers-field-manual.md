@@ -1,5 +1,5 @@
 # Tester's Field Manual
-Code: HP-GDE-020 · Version 1.1 · Effective 2026-10-24 · Owner: Quality · For: testers and anyone asked to test a feature
+Code: HP-GDE-020 · Version 1.2 · Effective 2026-12-03 · Owner: Quality · For: testers and anyone asked to test a feature
 
 This is the hands-on manual for testing: what to click, what to try to break, and how to measure. It works for the website now and for the game from version 0.1. You do not need to code.
 
@@ -53,8 +53,7 @@ Go through every section. For each one, check the basics first, then pinch.
 | **Docs → Library** | Drawers open one at a time; documents open; Access denied shows on locked drawers | Search by Name and by Content: `adr 12`, `res 3`, one letter, a word that is nowhere, 200 characters, `<b>x</b>`; Enter, ↑ ↓ and Esc |
 | **Docs → Handbook** | Folders lay out sheets; a sheet zooms open; Print and Download PDF work | Click another folder while sheets are still flying; filter while a sheet is opening; Calm mode |
 | **Verify** | A real Hound ID and record check as valid | A made-up ID, a changed letter, an empty box |
-| **Sign in and Profile** | GitHub window opens and closes by itself; keycard reveal plays; level matches your teams | Close the GitHub window halfway; block pop-ups; sign in in two tabs; sign out and press Back |
-| **Guest pass** (LV7 grants) | The link gives a guest card with the time left | Open the link twice, in a second browser, after it is revoked, after it expired |
+| **Hound ID and Profile** | Your GitHub username shows your card, level, certificates and contracts; *This is me* puts your card in the top bar | A username that does not exist, one with symbols, 40 characters; *This is me* in two tabs; **Forget me** then Back |
 | **Options** | Each setting changes what it says, and is kept after a reload | Text size largest plus a phone-width screen; Performance plus Calm |
 | **Update notice** | A strip appears when a new build goes live while the page is open | Dismiss it, then switch sections |
 
@@ -75,7 +74,7 @@ Try these on anything new. Each line is a classic way software breaks.
 
 **Browsers:** Chromium (Chrome, Edge, Brave), Firefox, and Safari or another WebKit browser. Our checks test all three engines automatically, but people find what scripts miss.
 
-**State:** signed out, signed in at each level you can reach, a guest pass, a session that expired (leave a tab for eight hours), and after **Sign out**.
+**State:** no Hound ID remembered, *This is me* set to your account, set to someone else's, and after **Forget me on this browser**.
 
 ## 6. Benchmarking the website
 Measure, so we can compare releases.
@@ -164,6 +163,6 @@ Not tested: <what and why>
 ## 10. Pinch responsibly
 - Test only our things: our website, our builds, our sessions. Do not probe GitHub, Discord, Steam or Cloudflare themselves.
 - Do not flood the sign-in relay or the claim buttons with scripts. A handful of quick clicks is a test; thousands is an attack.
-- Never test bans, guest passes or clearances on someone else's account without their agreement.
+- Never test bans or clearances on someone else's account without their agreement.
 - Found a way to see what you should not, or to harm others? Stop, and report it privately ([SECURITY.md](../../SECURITY.md)). Do not post it in public.
 - Being slow or finding nothing is fine. Write down what you tried; that is useful too.

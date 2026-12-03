@@ -32,7 +32,7 @@
 | SDR | Steam Datagram Relay, Valve's relay network for game traffic |
 | Restricted area | A private document repository that opens with a clearance level after signing in (ADR 0017) |
 | Seat | A role with duties, a term and at least two holders (see governance); filled once there is a playable prototype |
-| Sign-in relay | The small Cloudflare Worker that completes GitHub sign-in for the website ([signin.md](signin.md)) |
+| Hound ID | A person's GitHub account, as the website shows it: card, certificates and contracts ([signin.md](signin.md), ADR 0021) |
 | Session registry | Proposed public API that lists live Joint Operations sessions for the website (ADR 0008) |
 | Sortie Prep | The game's pre-deployment screen: equipment, buddy, time and landing zone |
 | Spike | A time-boxed experiment to answer one technical question |

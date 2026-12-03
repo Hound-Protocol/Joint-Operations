@@ -1,5 +1,5 @@
 # Website Maintainer Guide
-Code: HP-GDE-012 · Version 1.4 · Effective 2026-10-24 · Owner: Development · For: contributors who change the website
+Code: HP-GDE-012 · Version 1.5 · Effective 2026-12-03 · Owner: Development · For: contributors who change the website
 
 > **Where the website lives:** the site code, its build tools and tests are in the [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web) repository. This repository (Joint-Operations) holds the mod, the documents and the project records in `data/`. Website commands below run in joint-operations-web, after `python3 tools/sync_mod.py PATH_TO_JOINT_OPERATIONS`.
 
@@ -60,7 +60,7 @@ node tests/relay_test.mjs          # when you change tools/signin-relay/worker.j
 - Pages fade in when they are ready (`20b-ready.js`): render a `loading()` placeholder first, then the content; the reveal waits for the placeholder to go, fonts and images. Never show half-built content.
 - Check `python3 tools/check_links.py` after moving or renaming any document; links to `#/docs/<id>` and `#/guides/<id>` must exist.
 - Escape every piece of data you put into HTML with `esc()`.
-- **Content Security Policy** (`index.html`): only the site's own script files run. No inline `<script>`, no `onclick=` or `onerror=` attributes (use listeners; broken pictures use `data-err`, handled in `10c-modal.js`). A new outside address the site calls (an API, the relay's new domain) must be added to `connect-src`, and a new picture host to `img-src`.
+- **Content Security Policy** (`index.html`): only the site's own script files run. No inline `<script>`, no `onclick=` or `onerror=` attributes (use listeners; broken pictures use `data-err`, handled in `10c-modal.js`). A new outside address the site calls (an API) must be added to `connect-src`, and a new picture host to `img-src`.
 - **Relay version:** when you change `worker.js`, raise `RELAY_VERSION` there and `signin.relayVersion` in `config.json` together. LV7 is told when the live relay is behind, and Options shows its state.
 - **Accessibility:** one live line (`#srNav`) announces the new section; focus moves to its heading; windows (`hpModal`) keep focus inside and make the page behind inert.
 - Keep text short, plain and in our terms: host and clients, never "friends" or character names.

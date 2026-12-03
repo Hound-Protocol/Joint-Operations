@@ -6,7 +6,7 @@ These settings cannot be changed from automated sessions, so an owner applies th
 
 ## 1. Done
 - [x] First pull request merged, repository public, GitHub Pages live (deploys on every push to `main`).
-- [x] Sign-in app and private document repositories set up ([signin.md](signin.md)).
+- [x] Private document repositories set up; the old sign-in app is retired ([signin.md](signin.md)).
 - [ ] Branch protection (step 4): still to do.
 
 ## 2. Repository details

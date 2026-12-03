@@ -69,5 +69,5 @@ python3 tools/records.py staff-add --login <github-user> --card LV5 --department
 ```
 
 - **Keycards:** the website draws every card as a keycard (level colour, department, Hound ID, grade, the holder's GitHub picture) with its own profile page, `#/verify/HND-0001`.
-- **Your own card:** signing in with GitHub shows your card on the Profile page ([ADR 0017](decisions/0017-hound-id-sign-in.md), [sign-in](signin.md)).
+- **Your own card:** type your GitHub username on the Profile page ([ADR 0021](decisions/0021-github-is-the-login.md), [Hound ID](signin.md)).
 - **Proving a card:** a card can be copied, so the holder proves it by signing a one-time challenge with the SSH signing key on their GitHub account (Verify → Prove a Hound ID). Pin one key to a card with `python3 tools/records.py staff-pin --id HND-0001 --ssh-key SHA256:…`; then only that key proves it. Step by step: [HP-GDE-009](guides/HP-GDE-009-grades-records-hound-ids.md).

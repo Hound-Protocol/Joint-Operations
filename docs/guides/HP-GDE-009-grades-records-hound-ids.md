@@ -1,5 +1,5 @@
 # Contractor Grades, Records and Hound IDs
-Code: HP-GDE-009 · Version 1.3 · Effective 2026-10-23 · Owner: Administration · For: contractors and staff
+Code: HP-GDE-009 · Version 1.4 · Effective 2026-12-03 · Owner: Administration · For: contractors and staff
 
 How your work is counted, how anyone can check it, and how staff prove who they are.
 
@@ -40,7 +40,7 @@ Department members get a **Hound ID** (for example HND-0001): a signed staff car
 ### Your keycard
 Your staff card is shown as a keycard on Verify, with your level, department, Hound ID, grade and your GitHub picture. Its own page is `#/verify/HND-NNNN`.
 
-**Sign in to see it as yours:** click **Sign in** in the website's top bar and sign in with GitHub. Your **Profile** then shows your keycard and the restricted documents your clearance opens. Without a staff card you get a member card (LV2). Details: [Using the Website](HP-GDE-015-using-the-website.md#5-signing-in).
+**See it as yours:** your Hound ID is your GitHub account. Open **Profile** on the website and type your GitHub username: it shows your keycard, certificates and contracts, and what your clearance opens. Without a staff card you hold a member card (LV2). Details: [Using the Website](HP-GDE-015-using-the-website.md#5-your-hound-id).
 
 ### Prove your Hound ID
 A card can be copied, so when someone needs to know it is really you, you sign a challenge with your **SSH signing key** ([ADR 0017](../decisions/0017-hound-id-sign-in.md)).
