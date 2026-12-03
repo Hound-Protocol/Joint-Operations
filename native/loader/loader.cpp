@@ -9,11 +9,13 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <bcrypt.h>
+#include <dbghelp.h>
+#include <psapi.h>
 #include <cstdio>
 #include <cstdarg>
 #include <cwchar>
 
-#define JO_VERSION "0.0.1"
+#define JO_VERSION "0.0.2"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -80,6 +82,86 @@ static void fileVersion(const wchar_t *path, char *out, size_t n) {
     HeapFree(GetProcessHeap(), 0, b);
 }
 
+// ---- crash and debug watch (stage 2): observe, never change ----
+// A vectored exception handler sees every exception in the process before the game's own handlers.
+// 1. OutputDebugString: Windows raises DBG_PRINTEXCEPTION when no debugger is attached, so the game's own
+//    debug messages arrive here. They go to jointops-debug.log (capped), unchanged.
+// 2. Faults (access violation, illegal instruction, stack overflow, divide by zero): the first five are written
+//    to the log with the module and offset, registers and a stack walk, and the first one also as a minidump
+//    (JointOps\crash-<time>.dmp) that a debugger can open. The handler then lets the game carry on as it would.
+static FILE *g_dbg = nullptr;
+static volatile LONG g_dbgLines = 0, g_faults = 0;
+static const LONG DBG_MAX = 20000;
+static void where(void *addr, char *out, size_t n) {
+    HMODULE m = nullptr; wchar_t name[MAX_PATH] = L"?";
+    if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)addr, &m) && m) {
+        GetModuleFileNameW(m, name, MAX_PATH);
+        const wchar_t *b = wcsrchr(name, L'\\'); b = b ? b + 1 : name;
+        snprintf(out, n, "%ls+0x%llx", b, (unsigned long long)((char *)addr - (char *)m));
+    } else snprintf(out, n, "0x%p (no module)", addr);
+}
+static void writeDump(EXCEPTION_POINTERS *ep) {
+    SYSTEMTIME s; GetLocalTime(&s);
+    wchar_t p[MAX_PATH]; swprintf(p, MAX_PATH, L"%ls\\crash-%04u%02u%02u-%02u%02u%02u.dmp", g_dir, s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond);
+    HANDLE f = CreateFileW(p, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) { logf("crash: could not create the dump file (error %lu)", GetLastError()); return; }
+    MINIDUMP_EXCEPTION_INFORMATION mi; mi.ThreadId = GetCurrentThreadId(); mi.ExceptionPointers = ep; mi.ClientPointers = FALSE;
+    BOOL ok = MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), f, (MINIDUMP_TYPE)(MiniDumpWithThreadInfo | MiniDumpWithIndirectlyReferencedMemory | MiniDumpScanMemory), &mi, nullptr, nullptr);
+    CloseHandle(f);
+    logf("crash: minidump %s: %ls", ok ? "written" : "FAILED", p);
+}
+static void stackWalk(CONTEXT *ctx) {
+    CONTEXT c = *ctx; STACKFRAME64 sf; ZeroMemory(&sf, sizeof sf);
+    sf.AddrPC.Offset = c.Rip; sf.AddrPC.Mode = AddrModeFlat;
+    sf.AddrFrame.Offset = c.Rbp; sf.AddrFrame.Mode = AddrModeFlat;
+    sf.AddrStack.Offset = c.Rsp; sf.AddrStack.Mode = AddrModeFlat;
+    HANDLE pr = GetCurrentProcess(), th = GetCurrentThread();
+    static bool symInit = false; if (!symInit) { SymInitialize(pr, nullptr, TRUE); symInit = true; }
+    for (int i = 0; i < 32; i++) {
+        if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, pr, th, &sf, &c, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr) || !sf.AddrPC.Offset) break;
+        char w[MAX_PATH + 40]; where((void *)sf.AddrPC.Offset, w, sizeof w);
+        logf("crash:   #%02d %s", i, w);
+    }
+}
+static LONG CALLBACK watch(EXCEPTION_POINTERS *ep) {
+    DWORD code = ep->ExceptionRecord->ExceptionCode;
+    if (code == 0x40010006 || code == 0x4001000A) {           // DBG_PRINTEXCEPTION_C / _WIDE_C: OutputDebugString
+        if (!g_dbg || InterlockedIncrement(&g_dbgLines) > DBG_MAX) return EXCEPTION_CONTINUE_SEARCH;
+        ULONG_PTR len = ep->ExceptionRecord->ExceptionInformation[0], ptr = ep->ExceptionRecord->ExceptionInformation[1];
+        if (ptr && len && len < 4096) {
+            EnterCriticalSection(&g_logLock);
+            if (code == 0x40010006) fprintf(g_dbg, "%.*s", (int)len, (const char *)ptr);
+            else fprintf(g_dbg, "%ls", (const wchar_t *)ptr);
+            fflush(g_dbg); LeaveCriticalSection(&g_logLock);
+        }
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    bool fatal = code == EXCEPTION_ACCESS_VIOLATION || code == EXCEPTION_ILLEGAL_INSTRUCTION || code == EXCEPTION_STACK_OVERFLOW ||
+                 code == EXCEPTION_INT_DIVIDE_BY_ZERO || code == EXCEPTION_PRIV_INSTRUCTION || code == EXCEPTION_IN_PAGE_ERROR;
+    if (!fatal) return EXCEPTION_CONTINUE_SEARCH;
+    LONG n = InterlockedIncrement(&g_faults);
+    if (n > 5) return EXCEPTION_CONTINUE_SEARCH;
+    char w[MAX_PATH + 40]; where(ep->ExceptionRecord->ExceptionAddress, w, sizeof w);
+    CONTEXT *c = ep->ContextRecord;
+    logf("crash: fault %ld: code 0x%08lx at %s, thread %lu", n, code, w, GetCurrentThreadId());
+    if (code == EXCEPTION_ACCESS_VIOLATION && ep->ExceptionRecord->NumberParameters >= 2)
+        logf("crash:   %s address 0x%llx", ep->ExceptionRecord->ExceptionInformation[0] == 0 ? "reading" : ep->ExceptionRecord->ExceptionInformation[0] == 1 ? "writing" : "executing", (unsigned long long)ep->ExceptionRecord->ExceptionInformation[1]);
+    logf("crash:   rax=%llx rbx=%llx rcx=%llx rdx=%llx rsi=%llx rdi=%llx", c->Rax, c->Rbx, c->Rcx, c->Rdx, c->Rsi, c->Rdi);
+    logf("crash:   r8=%llx r9=%llx rsp=%llx rbp=%llx rip=%llx", c->R8, c->R9, c->Rsp, c->Rbp, c->Rip);
+    if (code != EXCEPTION_STACK_OVERFLOW) stackWalk(c);
+    if (n == 1) writeDump(ep);
+    return EXCEPTION_CONTINUE_SEARCH;                            // the game handles it (or crashes) exactly as before
+}
+static void logModules() {
+    HMODULE mods[512]; DWORD need = 0;
+    if (!EnumProcessModules(GetCurrentProcess(), mods, sizeof mods, &need)) return;
+    for (DWORD i = 0; i < need / sizeof(HMODULE) && i < 512; i++) {
+        MODULEINFO mi; wchar_t nm[MAX_PATH];
+        if (GetModuleInformation(GetCurrentProcess(), mods[i], &mi, sizeof mi) && GetModuleFileNameW(mods[i], nm, MAX_PATH))
+            logf("module: %p %8lu KB %ls", mi.lpBaseOfDll, (unsigned long)(mi.SizeOfImage / 1024), nm);
+    }
+}
+
 // ---- the worker thread: everything slow happens here, never in DllMain ----
 static DWORD WINAPI worker(LPVOID) {
     wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr, exe, MAX_PATH);
@@ -114,7 +196,8 @@ static DWORD WINAPI worker(LPVOID) {
         if (sc) { wchar_t cp[MAX_PATH]; GetModuleFileNameW(sc, cp, MAX_PATH); logf("steam: steamclient64.dll loaded from %ls", cp); }
         else logf("steam: steamclient64.dll not loaded yet");
     }
-    logf("first stage done. Nothing in the game was changed.");
+    logModules();
+    logf("first stage done. Watching for crashes and debug output; nothing in the game was changed.");
     return 0;
 }
 
@@ -132,9 +215,13 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         // Wine/Proton sets this export in ntdll; log it so Proton runs are easy to tell apart
         typedef const char *(*WV)(); WV wv = (WV)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version");
         logf("platform: %s%s", wv ? "Wine/Proton " : "Windows", wv ? wv() : "");
+        wchar_t dp[MAX_PATH]; swprintf(dp, MAX_PATH, L"%ls\\jointops-debug.log", g_dir);
+        g_dbg = _wfopen(dp, L"w");
+        AddVectoredExceptionHandler(1, watch);
         HANDLE t = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr); if (t) CloseHandle(t);
     } else if (why == DLL_PROCESS_DETACH) {
-        if (g_log) { logf("game closing"); fclose(g_log); g_log = nullptr; }
+        if (g_log) { logf("game closing (%ld faults seen, %ld debug lines)", g_faults, g_dbgLines); fclose(g_log); g_log = nullptr; }
+        if (g_dbg) { fclose(g_dbg); g_dbg = nullptr; }
     }
     return TRUE;
 }
