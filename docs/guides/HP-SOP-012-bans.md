@@ -1,5 +1,5 @@
 # Banning an Account (LV0)
-Code: HP-SOP-012 · Version 1.0 · Effective 2026-10-23 · Owner: Administration · Used by: Administration (LV6) and the owner
+Code: HP-SOP-012 · Version 1.1 · Effective 2026-12-03 · Owner: Administration · Used by: Administration (LV6) and the owner
 
 A ban (**LV0**) removes a person from Hound Protocol: no sign-in, no contracts, no Discord, and no sessions. It is the last step after the [Accountability Policy](HP-POL-009-accountability.md) and [Community Moderation](HP-POL-005-community-moderation.md), or the first step for serious harm (harassment, threats, piracy, cheating in other people's games, attacks on the project). The decision is recorded in [ADR 0019](../decisions/0019-bans-across-accounts.md).
 
@@ -17,11 +17,11 @@ A ban (**LV0**) removes a person from Hound Protocol: no sign-in, no contracts, 
 3. If the account is younger than 30 days and tied to an earlier ban, note the link: it is the same person.
 
 ## Ban, in this order
-1. **Sign-in relay:** Cloudflare → hp-signin → Settings → Variables and Secrets → `BANNED_GITHUB_IDS` (Secret). Add the number, separated by commas. Deploy. From now on that account is refused at sign-in and sees *Access revoked · LV0*.
-2. **GitHub:** Hound-Protocol → Settings → **Moderation → Blocked users** → block the account. It can no longer comment, open issues or pull requests anywhere in the organization. Remove it from every team.
+1. **GitHub:** Hound-Protocol → Settings → **Moderation → Blocked users** → block the account. It can no longer comment (so it cannot `/claim`), open issues or pull requests anywhere in the organization. Remove it from every team, which closes the restricted documents.
+2. **GitHub, outside collaborator:** if they were invited to any repository directly, remove them there too.
 3. **Discord:** ban the linked Discord user ID (Server Settings → Bans, or right-click → Ban), with the reason.
 4. **Staff card:** if the person holds a Hound ID, revoke it: `python3 tools/records.py staff-revoke --id HND-NNNN --reason "Banned (HP-SOP-012)"`.
-5. **Guest passes:** if the person holds one, revoke it on your Profile (owner only).
+5. **Guest access:** if the person was invited to a team as a guest, removing them in step 1 ends it; mark the guest log in `hp-admin`.
 6. **Steam (once sessions are live):** add the linked Steam ID to the session registry's ban list; hosts refuse it.
 
 ## New accounts

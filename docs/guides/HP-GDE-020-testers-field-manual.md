@@ -1,5 +1,5 @@
 # Tester's Field Manual
-Code: HP-GDE-020 · Version 1.2 · Effective 2026-12-03 · Owner: Quality · For: testers and anyone asked to test a feature
+Code: HP-GDE-020 · Version 1.3 · Effective 2026-12-03 · Owner: Quality · For: testers and anyone asked to test a feature
 
 This is the hands-on manual for testing: what to click, what to try to break, and how to measure. It works for the website now and for the game from version 0.1. You do not need to code.
 
@@ -162,7 +162,7 @@ Not tested: <what and why>
 
 ## 10. Pinch responsibly
 - Test only our things: our website, our builds, our sessions. Do not probe GitHub, Discord, Steam or Cloudflare themselves.
-- Do not flood the sign-in relay or the claim buttons with scripts. A handful of quick clicks is a test; thousands is an attack.
+- Do not flood GitHub or the claims bot with scripted `/claim` comments. A handful of quick clicks is a test; thousands is an attack.
 - Never test bans or clearances on someone else's account without their agreement.
 - Found a way to see what you should not, or to harm others? Stop, and report it privately ([SECURITY.md](../../SECURITY.md)). Do not post it in public.
 - Being slow or finding nothing is fine. Write down what you tried; that is useful too.

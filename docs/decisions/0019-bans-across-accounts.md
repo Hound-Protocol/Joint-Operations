@@ -8,7 +8,7 @@ Hound Protocol needs a way to keep a person out who must not take part any more,
 1. **GitHub is the root identity.** Everything above LV1 needs a GitHub sign-in. Bans use the GitHub **account number**, which survives renames.
 2. **Sessions need Steam** (with the session browser, ADR 0008). The Steam account is linked to the GitHub account. A Steam ban is expensive to dodge: a new account must buy the game again.
 3. **One ban covers every linked account:** GitHub, Discord and Steam. The signed roster and the private ban record in `hp-admin` hold the links.
-4. **Enforced where it cannot be bypassed:** the sign-in relay refuses banned GitHub accounts before they get a token; GitHub's organization block stops comments, issues and pull requests; Discord bans the linked user; the session registry and hosts refuse banned Steam IDs.
+4. **Enforced where it cannot be bypassed:** GitHub's organization block stops comments (and so `/claim`), issues and pull requests, and removing the account from its teams closes the restricted documents (since 2026-12-03 there is no website sign-in, [ADR 0021](0021-github-is-the-login.md)); Discord bans the linked user; the session registry and hosts refuse banned Steam IDs.
 5. **No IP bans and no device fingerprinting.**
 6. **New-account gate:** accounts younger than 30 days get nothing above LV2 without a check by Administration.
 7. **The ban list is private.** The public roster lists only members in good standing. Administration (LV6) and the owner may ban; appeals stay open through HP-SOP-011.
@@ -16,7 +16,7 @@ Hound Protocol needs a way to keep a person out who must not take part any more,
 The procedure is [HP-SOP-012](../guides/HP-SOP-012-bans.md).
 
 ## Consequences
-- The relay holds the banned GitHub numbers as a secret setting (`BANNED_GITHUB_IDS`).
+- ~~The relay holds the banned GitHub numbers as a secret setting.~~ Retired with the relay on 2026-12-03; the organization block does this job.
 - Linking Discord and Steam to GitHub becomes part of the Hound ID (signed roster), so a ban reaches all three.
 - A determined person can still make a new GitHub account; the 30-day gate, Administration's checks and the Steam purchase make it slow and costly.
 

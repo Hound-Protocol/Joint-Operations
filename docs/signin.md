@@ -24,8 +24,5 @@ The website's Library shows one drawer per repository, with **Open on GitHub**. 
 ## 3. The owner card
 The website shows the owner card (LV7) for the GitHub account number in `signin.owner` in the website's configuration. Staff cards come from the signed `data/staff.json` and count only after their signature checks out ([contributor records](contributor-records.md)).
 
-## 4. Retiring the old sign-in (once, after Site 2.0.0 is live)
-The relay and the sign-in app are no longer used. Remove them so nothing is left running with a secret in it:
-1. **Cloudflare:** Workers & Pages → `hp-signin` → Settings → **Delete**. Then Workers KV → the namespace bound as `HP_KV` → **Delete**.
-2. **GitHub:** Hound-Protocol → Settings → Developer settings → GitHub Apps → **Hound ID Sign-in** → Advanced → **Delete GitHub App**. This also revokes every token it issued.
-3. People who authorized it can remove it from their own list too: GitHub → Settings → Applications → Authorized GitHub Apps.
+## 4. The old sign-in (retired 2026-12-03)
+The Cloudflare Worker `hp-signin`, its storage `hp-relay` and the GitHub App *Hound ID Sign-in* were deleted on 2026-12-03, together with the website's sign-in, guest pass and relay code (Site 2.1.1). Nothing runs on our side with a secret in it. People who once authorized the app can remove it from their own list: GitHub → Settings → Applications → Authorized GitHub Apps.

@@ -1,5 +1,5 @@
 # Website Maintainer Guide
-Code: HP-GDE-012 · Version 1.5 · Effective 2026-12-03 · Owner: Development · For: contributors who change the website
+Code: HP-GDE-012 · Version 1.6 · Effective 2026-12-03 · Owner: Development · For: contributors who change the website
 
 > **Where the website lives:** the site code, its build tools and tests are in the [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web) repository. This repository (Joint-Operations) holds the mod, the documents and the project records in `data/`. Website commands below run in joint-operations-web, after `python3 tools/sync_mod.py PATH_TO_JOINT_OPERATIONS`.
 
@@ -20,7 +20,7 @@ How the website is built, where its content lives, and how to change it safely.
 | Content data | `joint-operations-web/site/data/*.json`: config, team, contracts, briefing, mods, servers, docs library, handbook index, records |
 | Brand files | `joint-operations-web/site/assets/brand/`, made by `joint-operations-web/tools/brand/build_brand.py` |
 | Documents | `docs/`, `research/` and the README files; the site reads them as Markdown. The Library is `docs.json`, the Handbook is generated from `docs/guides/` |
-| Sign-in | `joint-operations-web/site/src/js/19e-signin.js` (sign-in, Profile), `config.json` → `signin` (relay address and restricted areas) |
+| Hound ID | `joint-operations-web/site/src/js/19e-hound.js` (cards, access rules, certificates) and `19i-hid.js` (Profile lookup and SSH proof); `config.json` → `signin` (owner, restricted areas, access rules). No sign-in, no server ([ADR 0021](../decisions/0021-github-is-the-login.md)) |
 
 ## Making a change
 1. Edit the source files, then rebuild:
@@ -41,7 +41,6 @@ python3 tools/css_compat.py --check
 python3 tools/guides_index.py --check
 python3 tools/contracts_md.py --check
 python3 tools/check_links.py
-node tests/relay_test.mjs          # when you change tools/signin-relay/worker.js
 ```
 4. Open a pull request ([HP-SOP-002](HP-SOP-002-pull-request-review.md)). The browser smoke test runs the site in Chromium, Firefox and WebKit, on desktop and phone sizes, and `joint-operations-web/tests/screens.py` saves screenshots of key screens: open the run's **screens** artifact to see what changed.
 
@@ -61,6 +60,5 @@ node tests/relay_test.mjs          # when you change tools/signin-relay/worker.j
 - Check `python3 tools/check_links.py` after moving or renaming any document; links to `#/docs/<id>` and `#/guides/<id>` must exist.
 - Escape every piece of data you put into HTML with `esc()`.
 - **Content Security Policy** (`index.html`): only the site's own script files run. No inline `<script>`, no `onclick=` or `onerror=` attributes (use listeners; broken pictures use `data-err`, handled in `10c-modal.js`). A new outside address the site calls (an API) must be added to `connect-src`, and a new picture host to `img-src`.
-- **Relay version:** when you change `worker.js`, raise `RELAY_VERSION` there and `signin.relayVersion` in `config.json` together. LV7 is told when the live relay is behind, and Options shows its state.
 - **Accessibility:** one live line (`#srNav`) announces the new section; focus moves to its heading; windows (`hpModal`) keep focus inside and make the page behind inert.
 - Keep text short, plain and in our terms: host and clients, never "friends" or character names.
