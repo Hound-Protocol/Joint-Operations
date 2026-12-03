@@ -1,4 +1,4 @@
-# Loader (0.0.2): first stage + crash watch
+# Loader (0.0.3): first stage + crash watch
 
 Status: runs in the real game on Windows (test run 1); Proton pending · Contracts C04, C05 · Research R2, R3, R13 (first evidence)
 

@@ -1,5 +1,7 @@
 JO_WORKBENCH - MGSV: Joint Operations test kit
 =============================================
+Each test kit is a Probe, named N-MX: N a new test, M a deeper pass of the same test,
+X a small targeted variant. The Probe name is shown at the top of the window.
 
 Thank you for testing. This kit adds a small logger to Metal Gear Solid V: The Phantom Pain.
 It watches the game and writes what it sees (and any crash) to a log. It changes nothing in the
@@ -11,13 +13,14 @@ WINDOWS
   1. Unzip anywhere. Run JO_Workbench.exe.
      Windows may warn ("Windows protected your PC"): this test build is not code-signed yet.
      Click "More info" > "Run anyway". Your antivirus may also ask.
-  2. Press Install.  3. Press Launch game, play what you were asked to test, quit the game.
-  4. Press Make report. A JO-report-<time>.zip appears on your Desktop. Send it back to the person
-     who gave you this kit.
+  2. Type your name in the Tester box (top left). It goes into the report's name.
+  3. Press Install.  4. Press Launch game, play what you were asked to test, quit the game fully.
+  5. Press Make report. A JO-Report_Probe-<probe>_<your name>_<date>_<time>Z.zip appears on your
+     Desktop. Send it back to the person who gave you this kit.
 
 LINUX (Steam Deck desktop mode, Bazzite, other distros)
   1. Unpack, then run ./jo-workbench (chmod +x jo-workbench if needed).
-  2. Press Install.
+  2. Type your name in the Tester box, then press Install.
   3. In the Workbench, press Copy next to "Linux launch option". In Steam: MGSV > Properties >
      Launch Options, paste it (replace what is there). Without it, Proton ignores the logger.
   4. Launch, play, quit, Make report, send the zip.
@@ -28,8 +31,8 @@ REMOVING IT
   On Linux, also clear the launch option in Steam.
 
 WHAT A REPORT CONTAINS
-  summary.txt (Workbench version, OS, game folder, a fingerprint (SHA-256) of the game's exe),
-  the JointOps logs, and on Linux the Proton log. Your home folder and user name are replaced
+  summary.txt (report format, Probe, the name you typed, OS, game folder, a fingerprint (SHA-256) of
+  the game's exe, crash-dump names), the JointOps logs of this and the previous game session, and on Linux the Proton log. Your home folder and user name are replaced
   with ~ and <user>. Crash dumps are only added if you tick the box: they contain game memory.
 
 COMMAND LINE (no window)

@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ../native/loader/build.sh >/dev/null
-V=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+V=Probe-$(grep -m1 'pub const PROBE' src/core.rs | cut -d'"' -f2)
 export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
 cargo test --release --quiet
 # Linux: built against glibc 2.31 with cargo-zigbuild when available, so it runs on older SteamOS and distros
