@@ -1,4 +1,4 @@
-# Loader, first stage
+# Loader (0.0.2): first stage + crash watch
 
 Status: built, not yet run on a real game · Contracts C04, C05 · Research R2, R3, R13 (first evidence)
 
@@ -11,6 +11,14 @@ A `dinput8.dll` proxy, written from scratch with the Windows API only. Windows l
 | `build check:` | PASS or FAIL against `JointOps\jointops.ini` `[game] sha256=`. Until a hash is pinned it only logs |
 | `steam:` lines | When `steam_api64.dll` loads, its version, and which Steam exports it offers. First evidence for R13 (Steam networking from the game) |
 | `game called DirectInput8Create` | The proxy is really in the input path |
+| `module:` lines | Every DLL loaded, with base address and size, so crash offsets can be matched |
+| `crash:` lines | First 5 faults: code, `module+offset`, read/write address, registers, 32-frame stack walk |
+
+Also written:
+- `JointOps\jointops-debug.log`: the game's own `OutputDebugString` messages, captured without hooking (capped at 20,000 lines).
+- `JointOps\crash-<time>.dmp`: minidump of the first fault, openable in WinDbg, Visual Studio or Ghidra on the user's machine. Never committed: it holds game memory.
+
+The watcher only observes. It returns control to the game's own handlers, so the game behaves (and crashes) exactly as without it.
 
 ## Build
 ```
@@ -26,5 +34,8 @@ A `dinput8.dll` proxy, written from scratch with the Windows API only. Windows l
 
 To remove it, delete `dinput8.dll` and the `JointOps` folder, and restore the backup.
 
+## Third-player investigation (C19)
+To see why the engine fails when a third player is added: run with this loader plus `PROTON_LOG=1 WINEDEBUG=+seh,+loaddll` on Linux, reproduce the two-player FOB-path session, attempt the third, and send `jointops.log`, `jointops-debug.log`, the `.dmp` and `~/steam-287700.log`. A crash gives `module+offset` to study offline; a clean refusal ("failed to start") shows up in the debug log and needs session-layer logging (next stage).
+
 ## Next stage
-Pin the 1.0.15.4 hash, then: refuse to activate on any other build, and the IHHook plugin build of the same code (ADR 0004).
+Session-layer logging (who joins, slot counts, refusals), then pin the 1.0.15.4 hash, then: refuse to activate on any other build, and the IHHook plugin build of the same code (ADR 0004).
