@@ -15,7 +15,7 @@
 #include <cstdarg>
 #include <cwchar>
 
-#define JO_VERSION "0.0.3"
+#define JO_VERSION "0.0.4"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -100,9 +100,9 @@ static void where(void *addr, char *out, size_t n) {
         snprintf(out, n, "%ls+0x%llx", b, (unsigned long long)((char *)addr - (char *)m));
     } else snprintf(out, n, "0x%p (no module)", addr);
 }
-static void writeDump(EXCEPTION_POINTERS *ep) {
+static void writeDump(EXCEPTION_POINTERS *ep, const wchar_t *kind) {
     SYSTEMTIME s; GetLocalTime(&s);
-    wchar_t p[MAX_PATH]; swprintf(p, MAX_PATH, L"%ls\\crash-%04u%02u%02u-%02u%02u%02u.dmp", g_dir, s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond);
+    wchar_t p[MAX_PATH]; swprintf(p, MAX_PATH, L"%ls\\%ls-%04u%02u%02u-%02u%02u%02u.dmp", g_dir, kind, s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond);
     HANDLE f = CreateFileW(p, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (f == INVALID_HANDLE_VALUE) { logf("crash: could not create the dump file (error %lu)", GetLastError()); return; }
     MINIDUMP_EXCEPTION_INFORMATION mi; mi.ThreadId = GetCurrentThreadId(); mi.ExceptionPointers = ep; mi.ClientPointers = FALSE;
@@ -149,9 +149,19 @@ static LONG CALLBACK watch(EXCEPTION_POINTERS *ep) {
     logf("crash:   rax=%llx rbx=%llx rcx=%llx rdx=%llx rsi=%llx rdi=%llx", c->Rax, c->Rbx, c->Rcx, c->Rdx, c->Rsi, c->Rdi);
     logf("crash:   r8=%llx r9=%llx rsp=%llx rbp=%llx rip=%llx", c->R8, c->R9, c->Rsp, c->Rbp, c->Rip);
     if (code != EXCEPTION_STACK_OVERFLOW) stackWalk(c);
-    if (n == 1) writeDump(ep);
+    if (n == 1 && code != EXCEPTION_STACK_OVERFLOW) writeDump(ep, L"fault");   // first chance: may be handled
     return EXCEPTION_CONTINUE_SEARCH;                            // the game handles it (or crashes) exactly as before
 }
+// Called only when nothing in the game handled the exception: the game is about to close. Chains to any
+// filter the game installed before ours, so its own crash handling still runs.
+static LPTOP_LEVEL_EXCEPTION_FILTER g_prevFilter = nullptr;
+static LONG WINAPI unhandled(EXCEPTION_POINTERS *ep) {
+    char w[MAX_PATH + 40]; where(ep->ExceptionRecord->ExceptionAddress, w, sizeof w);
+    logf("crash: UNHANDLED exception 0x%08lx at %s, thread %lu: the game is closing because of it", ep->ExceptionRecord->ExceptionCode, w, GetCurrentThreadId());
+    if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_STACK_OVERFLOW) { stackWalk(ep->ContextRecord); writeDump(ep, L"crash"); }
+    return g_prevFilter ? g_prevFilter(ep) : EXCEPTION_CONTINUE_SEARCH;
+}
+
 static void logModules() {
     HMODULE mods[512]; DWORD need = 0;
     if (!EnumProcessModules(GetCurrentProcess(), mods, sizeof mods, &need)) return;
@@ -197,7 +207,11 @@ static DWORD WINAPI worker(LPVOID) {
         else logf("steam: steamclient64.dll not loaded yet");
     }
     logModules();
+    g_prevFilter = SetUnhandledExceptionFilter(unhandled);
+    logf("crash handler: the game had %s before ours (ours chains to it)", g_prevFilter ? "its own top-level crash handler" : "no top-level crash handler");
     logf("first stage done. Watching for crashes and debug output; nothing in the game was changed.");
+    // heartbeat: shows how long the game ran when it ends without a "game closing" line
+    for (DWORD m = 1;; m++) { Sleep(60000); logf("alive: %lu min, %ld faults, %ld debug lines", m, g_faults, g_dbgLines); }
     return 0;
 }
 

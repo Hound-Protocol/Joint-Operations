@@ -217,6 +217,9 @@ struct App {
     delete_logs: bool,
     confirm_remove: bool,
     launched: bool,
+    fitted: bool,
+    newer: Option<(String, String)>,
+    newer_rx: Option<mpsc::Receiver<Option<(String, String)>>>,
     last_report: Option<PathBuf>,
 }
 
@@ -236,9 +239,19 @@ impl App {
             delete_logs: false,
             confirm_remove: false,
             launched: false,
+            fitted: false,
+            newer: None,
+            newer_rx: None,
             last_report: None,
         };
         a.say(DIM, format!("JO_Workbench Probe {PROBE} · loader {LOADER_VERSION}"));
+        let (tx, rx) = mpsc::channel();
+        let ctx = cc.egui_ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(newer_probe());
+            ctx.request_repaint();
+        });
+        a.newer_rx = Some(rx);
         a.set_game(find_game());
         match &a.game {
             Some(g) => a.say(OK, format!("Found MGSV in {}", g.dir.display())),
@@ -376,11 +389,47 @@ impl eframe::App for App {
             }
         }
 
+        // Small screens (1366x768 laptops): scale the whole window down to fit, once
+        if !self.fitted {
+            if let Some(m) = ctx.input(|i| i.viewport().monitor_size) {
+                self.fitted = true;
+                let z = ((m.y - 72.0) / H).min((m.x - 40.0) / W).min(1.0).max(0.6);
+                if z < 1.0 {
+                    ctx.set_zoom_factor(z);
+                    ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(Vec2::new(W, H) * z));
+                }
+            }
+        }
+        if let Some(rx) = &self.newer_rx {
+            if let Ok(n) = rx.try_recv() {
+                if let Some((name, _)) = &n {
+                    self.log.push((WARN, format!("Probe {name} is out. This kit is Probe {PROBE}: get the new one before testing.")));
+                }
+                self.newer = n;
+                self.newer_rx = None;
+            }
+        }
+
         self.title_bar(ctx);
+        if let Some((name, url)) = self.newer.clone() {
+            egui::TopBottomPanel::top("newer").exact_height(36.0).frame(egui::Frame::new().fill(AMB.linear_multiply(0.14)).inner_margin(Margin::symmetric(22, 4))).show(ctx, |ui| {
+                ui.horizontal_centered(|ui| {
+                    ui.label(spaced(&format!("PROBE {name} IS OUT"), mono_b(11.0), AMB, 1.6));
+                    ui.label(egui::RichText::new(format!("This kit is Probe {PROBE}. Test with the newest one.")).font(body(14.0)).color(FG2));
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if button(ui, "GET IT", Kind::Primary, true, Vec2::new(90.0, 26.0)).clicked() {
+                            let _ = open::that(&url);
+                        }
+                    });
+                });
+            });
+        }
         self.activity(ctx);
 
         egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(Margin { left: 22, right: 22, top: 16, bottom: 12 })).show(ctx, |ui| {
-            let full = ui.available_width();
+          // scrolls only when something (the newer-probe banner, a small screen) takes the room it needs
+          egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            let full = ui.available_width() - 10.0;
 
             // ---- tester and game folder ----
             section(ui, "TESTER  ·  GAME FOLDER");
@@ -582,6 +631,7 @@ impl eframe::App for App {
                     }
                 });
             });
+          });
         });
 
         if self.confirm_remove {

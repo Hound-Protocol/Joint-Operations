@@ -9,14 +9,22 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "3-0A";
+pub const PROBE: &str = "3-0B";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.0.3";
+pub const LOADER_VERSION: &str = "0.0.4";
 /// mgsvtpp.exe 1.0.15.4 (Steam), 166,517,760 bytes. Pinned from the first tester report, 2026-12-03.
 pub const PINNED_GAME_SHA: &str = "085c2f82d1c963c40b3d2d55786661dfee2b18cbbf388a710c00fa76c5e9bb45";
+/// Earlier Joint Operations loader builds, so they are updated rather than backed up as someone else's DLL.
+const KNOWN_JO_LOADERS: &[&str] = &[
+    "b53ae32a2e6579774087ae35318c6302d77a48d472fa9f96f1f2cfeae6fac9eb", // 0.0.2, first hand-sent build
+    "0cd31bccf78a4d3c4481045c40fcc6cedaae9f3270b461f264801f1055d7034f", // 0.0.2, Probes 1-2
+    "f99a14d2b968aa7dab4c58279d116604f61e2500f331595a9da500a43e15aac8", // 0.0.3, Probe 3-0A
+];
+pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
+pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
 pub const BACKUP_NAME: &str = "dinput8.dll.jo-backup";
 pub const MARKER_NAME: &str = "workbench.txt";
 pub const LAUNCH_OPTION: &str = r#"PROTON_LOG=1 WINEDEBUG=+seh,+loaddll WINEDLLOVERRIDES="dinput8=n,b" %command%"#;
@@ -296,7 +304,7 @@ pub fn status(g: &GameInstall) -> Status {
         let s = sha256_file(&dll).unwrap_or_default();
         if s == loader_sha() {
             LoaderState::Current
-        } else if Some(s.clone()) == marker_sha(g) {
+        } else if Some(s.clone()) == marker_sha(g) || KNOWN_JO_LOADERS.contains(&s.as_str()) {
             LoaderState::OlderJo(s)
         } else {
             LoaderState::Foreign
@@ -456,6 +464,54 @@ pub fn save_tester(name: &str) {
     }
 }
 
+// ---------- newer probe check ----------
+
+/// "3-0B" or "probe-3-0b" → (3, 0, 'b'). Letter optional (sorts before 'a').
+pub fn parse_probe(s: &str) -> Option<(u32, u32, char)> {
+    let s = s.trim().to_ascii_lowercase();
+    let s = s.strip_prefix("probe-").unwrap_or(&s);
+    let (n, rest) = s.split_once('-')?;
+    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    let letter = rest[digits.len()..].chars().next().unwrap_or('`');
+    Some((n.parse().ok()?, digits.parse().ok()?, letter))
+}
+
+/// Asks GitHub (read only, nothing about the tester is sent) for the newest published probe.
+/// Returns its name and page when it is newer than this one. Off with JO_NO_UPDATE_CHECK=1.
+pub fn newer_probe() -> Option<(String, String)> {
+    if std::env::var_os("JO_NO_UPDATE_CHECK").is_some() {
+        return None;
+    }
+    if let Ok(name) = std::env::var("JO_TEST_NEWER") {
+        return Some((name, RELEASES_PAGE.into())); // for screenshots and tests of the banner
+    }
+    let body = ureq::get(RELEASES_API)
+        .set("User-Agent", concat!("JO_Workbench/", env!("CARGO_PKG_VERSION")))
+        .set("Accept", "application/vnd.github+json")
+        .timeout(std::time::Duration::from_secs(8))
+        .call()
+        .ok()?
+        .into_string()
+        .ok()?;
+    newest_from_json(&body)
+}
+
+pub fn newest_from_json(body: &str) -> Option<(String, String)> {
+    let v: serde_json::Value = serde_json::from_str(body).ok()?;
+    let mine = parse_probe(PROBE)?;
+    v.as_array()?
+        .iter()
+        .filter(|r| !r["draft"].as_bool().unwrap_or(false))
+        .filter_map(|r| {
+            let tag = r["tag_name"].as_str()?;
+            tag.starts_with("probe-").then_some(())?;
+            Some((parse_probe(tag)?, tag.trim_start_matches("probe-").to_uppercase(), r["html_url"].as_str().unwrap_or(RELEASES_PAGE).to_string()))
+        })
+        .max_by_key(|x| x.0)
+        .filter(|x| x.0 > mine)
+        .map(|x| (x.1, x.2))
+}
+
 // ---------- report ----------
 
 pub fn proton_log() -> Option<PathBuf> {
@@ -489,9 +545,14 @@ fn scrub(s: &str) -> String {
 const MAX_LOG: usize = 24 << 20;
 
 fn tail_text(p: &Path) -> std::io::Result<String> {
-    let b = fs::read(p)?;
-    let start = b.len().saturating_sub(MAX_LOG);
-    let mut s = String::from_utf8_lossy(&b[start..]).to_string();
+    use std::io::{Seek, SeekFrom};
+    let mut f = fs::File::open(p)?;
+    let len = f.metadata()?.len() as usize;
+    let start = len.saturating_sub(MAX_LOG);
+    f.seek(SeekFrom::Start(start as u64))?; // never reads more than MAX_LOG, even from a multi-gigabyte Proton log
+    let mut b = Vec::with_capacity(len - start);
+    f.read_to_end(&mut b)?;
+    let mut s = String::from_utf8_lossy(&b).to_string();
     if start > 0 {
         s = format!("[JO_Workbench: first {start} bytes cut, last {MAX_LOG} kept]\n{s}");
     }
@@ -567,7 +628,13 @@ pub fn report_name(tester: &str) -> String {
 }
 
 pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path, tester: &str) -> Result<PathBuf, String> {
-    let path = out_dir.join(report_name(tester));
+    let mut path = out_dir.join(report_name(tester));
+    for n in 2..100 {
+        if !path.exists() {
+            break;
+        }
+        path = out_dir.join(report_name(tester).replace(".zip", &format!("-{n}.zip")));
+    }
     let f = fs::File::create(&path).map_err(|e| format!("Could not create {}: {e}", path.display()))?;
     let mut z = zip::ZipWriter::new(f);
     let opt = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
@@ -647,6 +714,17 @@ mod tests {
         let _ = fs::remove_dir_all(&p);
         fs::create_dir_all(&p).unwrap();
         p
+    }
+
+    #[test]
+    fn probe_order_and_newest() {
+        assert!(parse_probe("probe-3-0b") > parse_probe("3-0A"));
+        assert!(parse_probe("3-1") > parse_probe("3-0Z"));
+        assert!(parse_probe("4-0") > parse_probe("3-9C"));
+        assert!(parse_probe("3-0") < parse_probe("3-0A"));
+        let j = r#"[{"tag_name":"probe-9-0","draft":true,"html_url":"x"},{"tag_name":"v0.1.0","draft":false},{"tag_name":"probe-8-2c","draft":false,"html_url":"https://e/8"},{"tag_name":"probe-3-0a","draft":false,"html_url":"y"}]"#;
+        assert_eq!(newest_from_json(j), Some(("8-2C".into(), "https://e/8".into())));
+        assert_eq!(newest_from_json(r#"[{"tag_name":"probe-1-0","draft":false}]"#), None);
     }
 
     #[test]

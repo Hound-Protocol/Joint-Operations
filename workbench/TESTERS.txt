@@ -16,14 +16,19 @@ WINDOWS
   2. Type your name in the Tester box (top left). It goes into the report's name.
   3. Press Install.  4. Press Launch game, play what you were asked to test, quit the game fully.
   5. Press Make report. A JO-Report_Probe-<probe>_<your name>_<date>_<time>Z.zip appears on your
-     Desktop. Send it back to the person who gave you this kit.
+     Desktop. Send it to us on Discord (https://discord.gg/QTpJ89kMCM), or back to whoever
+     gave you this kit.
 
 LINUX (Steam Deck desktop mode, Bazzite, other distros)
   1. Unpack, then run ./jo-workbench (chmod +x jo-workbench if needed).
   2. Type your name in the Tester box, then press Install.
   3. In the Workbench, press Copy next to "Linux launch option". In Steam: MGSV > Properties >
      Launch Options, paste it (replace what is there). Without it, Proton ignores the logger.
-  4. Launch, play, quit, Make report, send the zip.
+  4. Launch, play, quit, Make report, send the zip (Discord: https://discord.gg/QTpJ89kMCM).
+
+NEWER PROBES
+  At start the Workbench asks GitHub once whether a newer Probe is out, and shows a banner if so.
+  Nothing about you or your PC is sent. Latest kit and steps: https://hound-protocol.github.io/joint-operations-web/#/download
 
 REMOVING IT
   Press Remove. Your game folder goes back to how it was, including any dinput8.dll you had

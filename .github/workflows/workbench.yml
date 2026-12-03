@@ -1,8 +1,10 @@
 name: Workbench
 
 # Tests JO_Workbench and the loader on every change to them. Run by hand (Actions > Workbench > Run workflow)
-# to build the tester packages: they are attached to the run with a GitHub build attestation, so anyone can
-# check a package came from this source:  gh attestation verify <file> -R Hound-Protocol/Joint-Operations
+# to publish the probe set in workbench/src/core.rs as a GitHub pre-release (tag probe-<n>-<m><x>) with a build
+# attestation, so anyone can check a package came from this source:
+#   gh attestation verify <file> -R Hound-Protocol/Joint-Operations
+# A tag that already exists is never overwritten: raise PROBE for every new kit.
 on:
   pull_request:
     paths: [workbench/**, native/loader/**, .github/workflows/workbench.yml]
@@ -18,7 +20,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
+      contents: write
       id-token: write
       attestations: write
     steps:
@@ -52,3 +54,16 @@ jobs:
           path: |
             workbench/dist/JO_Workbench-*
             workbench/dist/SHA256SUMS.txt
+      - name: Publish the probe as a pre-release
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          P=$(grep -m1 'pub const PROBE' workbench/src/core.rs | cut -d'"' -f2)
+          TAG="probe-$(echo "$P" | tr 'A-Z' 'a-z')"
+          NOTES="workbench/probes/$P.md"
+          [ -f "$NOTES" ] || { echo "Missing $NOTES"; exit 1; }
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already published: raise PROBE"; exit 1; fi
+          { cat "$NOTES"; printf '\n**SHA-256**\n```\n'; grep JO_Workbench- workbench/dist/SHA256SUMS.txt; printf '```\n'; } > /tmp/notes.md
+          gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Probe $P" --notes-file /tmp/notes.md \
+            workbench/dist/JO_Workbench-Probe-$P-windows.zip workbench/dist/JO_Workbench-Probe-$P-linux.tar.gz workbench/dist/SHA256SUMS.txt
