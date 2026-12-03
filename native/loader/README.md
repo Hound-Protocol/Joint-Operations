@@ -1,4 +1,4 @@
-# Loader (0.0.3): first stage + crash watch
+# Loader (0.0.4): first stage + crash watch
 
 Status: runs in the real game on Windows (test run 1); Proton pending · Contracts C04, C05 · Research R2, R3, R13 (first evidence)
 
@@ -12,11 +12,13 @@ A `dinput8.dll` proxy, written from scratch with the Windows API only. Windows l
 | `steam:` lines | When `steam_api64.dll` loads, its version, and which Steam exports it offers. First evidence for R13 (Steam networking from the game) |
 | `game called DirectInput8Create` | The proxy is really in the input path |
 | `module:` lines | Every DLL loaded, with base address and size, so crash offsets can be matched |
-| `crash:` lines | First 5 faults: code, `module+offset`, read/write address, registers, 32-frame stack walk |
+| `crash:` lines | First 5 faults (first chance: the game may still handle them): code, `module+offset`, read/write address, registers, 32-frame stack walk. `crash: UNHANDLED` when nothing handled it and the game is going down (0.0.4) |
+| `crash handler:` | Whether the game had its own top-level crash handler; ours chains to it |
+| `alive:` lines | Every minute: shows how long the game ran when it ends without a `game closing` line |
 
 Also written:
 - `JointOps\jointops-debug.log`: the game's own `OutputDebugString` messages, captured without hooking (capped at 20,000 lines).
-- `JointOps\crash-<time>.dmp`: minidump of the first fault, openable in WinDbg, Visual Studio or Ghidra on the user's machine. Never committed: it holds game memory.
+- `JointOps\fault-<time>.dmp`: minidump of the first fault (first chance, may be harmless); `crash-<time>.dmp`: minidump of an unhandled crash. Both open in WinDbg, Visual Studio or Ghidra on the user's machine. Never committed: it holds game memory.
 
 The watcher only observes. It returns control to the game's own handlers, so the game behaves (and crashes) exactly as without it.
 

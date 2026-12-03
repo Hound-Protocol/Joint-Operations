@@ -1,6 +1,6 @@
 # JO_Workbench
 
-Status: **Probe 3-0A** (app 0.2.0) · Carries loader 0.0.3 · Used on Windows by the first tester ([test runs](../research/test-runs/2026-12-03-windows-1.md))
+Status: **Probe 3-0B** (app 0.3.0) · Carries loader 0.0.4 · Used on Windows by the first tester ([test runs](../research/test-runs/2026-12-03-windows-1.md))
 
 The test kit for MGSV: Joint Operations.
 
@@ -38,7 +38,9 @@ Needs MinGW-w64 and Rust with the `x86_64-pc-windows-gnu` target; with `pip inst
 Official packages come from the **Workbench** workflow (Actions → Run workflow) with a GitHub build attestation.
 
 ## Distribution
-Until 0.1, the Workbench goes to testers directly from the project lead, not as a public release (quiet until 0.1). Testers send the report zip back the same way. `TESTERS.txt`, inside each package, is the tester's guide.
+From Probe 3-0B, every probe is a public **GitHub pre-release** tagged `probe-<n>-<m><x>` (decided by the project lead, 2026-12-03). The **Workbench** workflow (Actions → Run workflow) tests, builds, attests and publishes it; an existing tag is never overwritten, so a published probe never changes. The website's Download page reads the newest `probe-*` release from GitHub and offers it with its steps, so the site updates itself. The app asks the same GitHub endpoint once at start and shows a banner when a newer probe exists (read only; `JO_NO_UPDATE_CHECK=1` turns it off). Reports come back on Discord. `TESTERS.txt`, inside each package, is the tester's guide.
+
+Releasing a probe: set `PROBE` in `src/core.rs` (and `LOADER_VERSION` if the loader changed), write `probes/<probe>.md` (what to test), merge, run the workflow.
 
 ## Tests
 `cargo test` builds a stand-in Steam install (two libraries, app manifest, Proton prefix, launch option) and checks: the game is found in the second library, a foreign `dinput8.dll` is backed up and restored, install is idempotent, reports scrub the home folder and leave dumps out unless asked, and install refuses when both a foreign DLL and an old backup exist.

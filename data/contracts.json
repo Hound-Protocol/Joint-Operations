@@ -1343,7 +1343,31 @@
     "Forge77"
    ],
    "completed": "2026-10-25"
+  },
+  {
+   "id": "F32",
+   "title": "Site 2.2.0: Probe section on the Download page",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "JavaScript, CSS",
+   "depends": [],
+   "goal": "Testers find, download and run the newest probe from the website, with steps and a way to send reports.",
+   "deliverable": "joint-operations-web Download page: probe panel fed by the newest probe-* GitHub pre-release",
+   "acceptance": [
+    "Panel shows the newest probe-* pre-release with Windows and Linux files and its steps",
+    "No release: panel says so, links Discord; page design unchanged otherwise"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-03"
   }
  ],
- "updated": "2026-10-25"
+ "updated": "2026-12-03"
 }
