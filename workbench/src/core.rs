@@ -10,10 +10,14 @@ pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
 pub const LOADER_VERSION: &str = "0.0.2";
+/// mgsvtpp.exe 1.0.15.4 (Steam), 166,517,760 bytes. Pinned from the first tester report, 2026-12-03.
+pub const PINNED_GAME_SHA: &str = "085c2f82d1c963c40b3d2d55786661dfee2b18cbbf388a710c00fa76c5e9bb45";
 pub const BACKUP_NAME: &str = "dinput8.dll.jo-backup";
 pub const MARKER_NAME: &str = "workbench.txt";
 pub const LAUNCH_OPTION: &str = r#"PROTON_LOG=1 WINEDEBUG=+seh,+loaddll WINEDLLOVERRIDES="dinput8=n,b" %command%"#;
-const INI_DEFAULT: &str = "; JO_Workbench writes this file once and never overwrites it.\n[game]\n; SHA-256 of mgsvtpp.exe 1.0.15.4. Empty until pinned: the loader then only logs.\nsha256=\n";
+fn ini_default() -> String {
+    format!("; Written by JO_Workbench. Install fills in an empty sha256 and leaves other values alone.\n[game]\n; SHA-256 of mgsvtpp.exe 1.0.15.4\nsha256={PINNED_GAME_SHA}\n")
+}
 
 pub fn sha256_bytes(b: &[u8]) -> String {
     hex(&Sha256::digest(b))
@@ -186,10 +190,19 @@ pub fn steam_roots() -> Vec<PathBuf> {
     dedup(v.into_iter().filter(|p| p.join("steamapps").is_dir()).collect())
 }
 
+/// fs::canonicalize on Windows adds a \\?\ prefix; strip it so paths read normally.
+fn plain(p: PathBuf) -> PathBuf {
+    let s = p.to_string_lossy();
+    match s.strip_prefix(r"\\?\") {
+        Some(r) if !r.starts_with("UNC") => PathBuf::from(r),
+        _ => p,
+    }
+}
+
 fn dedup(v: Vec<PathBuf>) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     for p in v {
-        let c = fs::canonicalize(&p).unwrap_or(p);
+        let c = plain(fs::canonicalize(&p).unwrap_or(p));
         if !out.contains(&c) {
             out.push(c);
         }
@@ -359,8 +372,13 @@ pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
     let jo = g.dir.join("JointOps");
     fs::create_dir_all(&jo).map_err(|e| e.to_string())?;
     let ini = jo.join("jointops.ini");
-    if !ini.exists() {
-        fs::write(&ini, INI_DEFAULT).map_err(|e| e.to_string())?;
+    match fs::read_to_string(&ini) {
+        Err(_) => fs::write(&ini, ini_default()).map_err(|e| e.to_string())?,
+        Ok(t) if t.lines().any(|l| l.trim() == "sha256=") => {
+            fs::write(&ini, t.replace("\nsha256=\n", &format!("\nsha256={PINNED_GAME_SHA}\n"))).map_err(|e| e.to_string())?;
+            log.push("Pinned the game build in jointops.ini.".into());
+        }
+        Ok(_) => {}
     }
     fs::write(
         jo.join(MARKER_NAME),
@@ -470,7 +488,11 @@ pub fn summary(g: Option<&GameInstall>) -> String {
         Some(g) => {
             let st = status(g);
             s += &format!("game folder: {}\n", g.dir.display());
-            s += &format!("mgsvtpp.exe sha256: {}\n", sha256_file(&g.dir.join("mgsvtpp.exe")).unwrap_or_else(|e| e.to_string()));
+            let h = sha256_file(&g.dir.join("mgsvtpp.exe")).unwrap_or_else(|e| e.to_string());
+            s += &format!("mgsvtpp.exe sha256: {h} ({})\n", if h == PINNED_GAME_SHA { "1.0.15.4, pinned" } else { "NOT the pinned 1.0.15.4" });
+            if let Some(ended) = last_session_closed(g) {
+                s += &format!("last game session ended cleanly: {ended}\n");
+            }
             s += &format!("loader: {:?}\nbackup present: {}\n", st.loader, st.backup_present);
             if let Some(p) = st.proton {
                 s += &format!("proton prefix: {p}\n");
@@ -482,6 +504,13 @@ pub fn summary(g: Option<&GameInstall>) -> String {
         }
     }
     scrub(&s)
+}
+
+/// Whether the loader's log ends with its "game closing" line. None when there is no log.
+pub fn last_session_closed(g: &GameInstall) -> Option<bool> {
+    let t = fs::read_to_string(g.dir.join("JointOps").join("jointops.log")).ok()?;
+    let last_start = t.rfind("loader ")?;
+    Some(t[last_start..].contains("game closing"))
 }
 
 pub fn report_dir() -> PathBuf {
@@ -599,7 +628,7 @@ mod tests {
         install(&g).unwrap();
         assert_eq!(status(&g).loader, LoaderState::Current);
         assert!(game.join(BACKUP_NAME).is_file());
-        assert!(game.join("JointOps/jointops.ini").is_file());
+        assert!(fs::read_to_string(game.join("JointOps/jointops.ini")).unwrap().contains(PINNED_GAME_SHA));
         install(&g).unwrap(); // idempotent
 
         // logs and report

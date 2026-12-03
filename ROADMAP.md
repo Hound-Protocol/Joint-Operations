@@ -65,6 +65,7 @@ Gates and sequence are in docs/pre-development.md.
 - [x] Contract specs with acceptance criteria for all Phase 1 work (docs/contracts.md)
 - [x] Test kit: JO_Workbench 0.1.0 installs the loader, collects reports, removes it (workbench/)
 - [x] Loader 0.0.2: crash and debug-output watch, to see why a third player fails
+- [x] First real run on Windows: loader works, build 1.0.15.4 pinned (research/test-runs/)
 - [ ] Engine session spike: 3 or more players in one session (R12)
 - [ ] Steam interfaces reachable from the game process (R13)
 - [ ] Document how MGSV launches and how a second player can be introduced

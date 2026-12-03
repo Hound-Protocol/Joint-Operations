@@ -1,6 +1,6 @@
 # Steam interfaces from inside the game (R13)
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-10-22 · Status: desk research, not yet tested on a rig · Game build: 1.0.15.4 (title 1.15)
+Author: TrueMan, with Claude (AI agent) · Date: 2026-10-22 · Status: desk research; rig step 1 done on Windows (2026-12-03) · Game build: 1.0.15.4 (title 1.15)
 
 ## The question
 MGSV ships its own `steam_api64.dll` from 2015. The networking interfaces we want (`ISteamNetworkingMessages`, `ISteamNetworkingSockets`, `ISteamNetworkingUtils`) are newer than that. Can our code, running inside the game process, still reach them? This decides ADR 0003.
@@ -36,6 +36,9 @@ Run on Windows and on Proton (Bazzite). Record the Steam client build and the Pr
 6. Write the results here, with a pass or fail for each step, and update ADR 0003.
 
 **Pass:** steps 2 and 3 work on both platforms. **Fallback if it fails:** the direct path (open-source GameNetworkingSockets over UDP), plus our own small signaling server for NAT traversal. The App ID question in `steam-networking.md` stays a release gate either way.
+
+## Rig results
+- **Step 1, Windows (2026-12-03):** done. The game's `steam_api64.dll` is file version 2.77.37.82 and exports `SteamClient`, `SteamAPI_GetHSteamUser`, `SteamAPI_GetHSteamPipe` and `SteamAPI_ISteamClient_GetISteamGenericInterface`; the newer networking accessors and `SteamInternal_*` are absent. The current `steamclient64.dll` is loaded in the process. See [test run 1](test-runs/2026-12-03-windows-1.md). Proton: pending.
 
 ## Sources
 - [Steamworks: ISteamClient](https://partner.steamgames.com/doc/api/ISteamClient)
