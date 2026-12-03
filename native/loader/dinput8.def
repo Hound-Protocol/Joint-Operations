@@ -1,0 +1,8 @@
+LIBRARY dinput8.dll
+EXPORTS
+    DirectInput8Create  = JO_DirectInput8Create  @1
+    DllCanUnloadNow     = JO_DllCanUnloadNow     PRIVATE
+    DllGetClassObject   = JO_DllGetClassObject   PRIVATE
+    DllRegisterServer   = JO_DllRegisterServer   PRIVATE
+    DllUnregisterServer = JO_DllUnregisterServer PRIVATE
+    GetdfDIJoystick     = JO_GetdfDIJoystick
