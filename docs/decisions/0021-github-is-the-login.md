@@ -22,7 +22,7 @@ Everything that actually needs to know who someone is already happens on GitHub:
 - Lost: the sign-in window and keycard reveal, guest passes on the site, and claiming with one click. Claiming takes one comment on GitHub instead.
 - Anyone can look up anyone's Hound ID; it shows only public GitHub data and the project's public, signed records.
 - Visitors share GitHub's limit of 60 API requests an hour per address. The board checks every two minutes and caches its answers, which stays inside it.
-- The GitHub App *Hound ID Sign-in* and the Cloudflare Worker can be deleted once this is live ([sign-in setup](../signin.md)).
+- The Cloudflare Worker, its storage and the GitHub App *Hound ID Sign-in* were deleted on 2026-12-03, and the site's sign-in code removed in Site 2.1.1 ([Hound ID and GitHub access](../signin.md)).
 
 ## Alternatives considered
 - **Keep the Cloudflare Worker:** works and is free, but keeps a server and a secret alive for convenience features.
