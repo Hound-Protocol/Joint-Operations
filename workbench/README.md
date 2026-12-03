@@ -1,6 +1,6 @@
 # JO_Workbench
 
-Status: 0.1.0, built and tested against a stand-in Steam library; not yet run against the real game · Carries loader 0.0.2
+Status: 0.1.1 · used by the first tester on Windows ([test run 1](../research/test-runs/2026-12-03-windows-1.md)) · Carries loader 0.0.2
 
 The test kit for MGSV: Joint Operations. One small program for Windows and Linux, with the [loader](../native/loader/README.md) built in. It:
 

@@ -271,7 +271,8 @@ impl eframe::App for App {
                     row(ui, "Game", OK, "found");
                     let (c, t) = match &self.exe_sha {
                         None => (WARN, "checking…".to_string()),
-                        Some(s) => (Color32::GRAY, format!("{}… (sent with reports)", &s[..s.len().min(16)])),
+                        Some(s) if s == PINNED_GAME_SHA => (OK, "1.0.15.4 (the supported build)".to_string()),
+                        Some(s) => (BAD, format!("not 1.0.15.4 ({}…): the loader stays inactive", &s[..s.len().min(12)])),
                     };
                     row(ui, "Build", c, t);
                     let (c, t) = match &st.loader {
@@ -324,6 +325,9 @@ impl eframe::App for App {
                     }
                 }
                 if big(ui, "Make report", true) {
+                    if self.game.as_ref().and_then(last_session_closed) == Some(false) {
+                        self.say(WARN, "The log has no 'game closing' line: if MGSV is still running, quit it and make the report again.");
+                    }
                     match make_report(self.game.as_ref(), self.include_dumps, &report_dir()) {
                         Ok(p) => {
                             self.say(OK, format!("Report written: {}", p.display()));

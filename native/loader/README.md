@@ -1,13 +1,13 @@
 # Loader (0.0.2): first stage + crash watch
 
-Status: built, not yet run on a real game · Contracts C04, C05 · Research R2, R3, R13 (first evidence)
+Status: runs in the real game on Windows (test run 1); Proton pending · Contracts C04, C05 · Research R2, R3, R13 (first evidence)
 
 A `dinput8.dll` proxy, written from scratch with the Windows API only. Windows loads it from the game folder when MGSV starts. It changes nothing in the game: it passes every DirectInput call to the real system `dinput8.dll` and writes `JointOps\jointops.log` next to `mgsvtpp.exe` with:
 
 | Line | Answers |
 |---|---|
 | `platform:` | Windows, or Wine/Proton with its version |
-| `game executable`, `file version`, `size`, `sha256` | Which build this is. The hash of build 1.0.15.4 gets pinned from the first real log |
+| `game executable`, `file version`, `size`, `sha256` | Which build this is. Build 1.0.15.4 is pinned (`085c2f82…`, from [test run 1](../../research/test-runs/2026-12-03-windows-1.md)); JO_Workbench writes it into `jointops.ini` |
 | `build check:` | PASS or FAIL against `JointOps\jointops.ini` `[game] sha256=`. Until a hash is pinned it only logs |
 | `steam:` lines | When `steam_api64.dll` loads, its version, and which Steam exports it offers. First evidence for R13 (Steam networking from the game) |
 | `game called DirectInput8Create` | The proxy is really in the input path |
@@ -38,4 +38,4 @@ To remove it, delete `dinput8.dll` and the `JointOps` folder, and restore the ba
 To see why the engine fails when a third player is added: run with this loader plus `PROTON_LOG=1 WINEDEBUG=+seh,+loaddll` on Linux, reproduce the two-player FOB-path session, attempt the third, and send `jointops.log`, `jointops-debug.log`, the `.dmp` and `~/steam-287700.log`. A crash gives `module+offset` to study offline; a clean refusal ("failed to start") shows up in the debug log and needs session-layer logging (next stage).
 
 ## Next stage
-Session-layer logging (who joins, slot counts, refusals), then pin the 1.0.15.4 hash, then: refuse to activate on any other build, and the IHHook plugin build of the same code (ADR 0004).
+R13 step 2 (networking interfaces by version string) and session-layer logging (who joins, slot counts, refusals), then: refuse to activate on any other build, and the IHHook plugin build of the same code (ADR 0004).
