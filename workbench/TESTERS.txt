@@ -1,0 +1,39 @@
+JO_WORKBENCH - MGSV: Joint Operations test kit
+=============================================
+
+Thank you for testing. This kit adds a small logger to Metal Gear Solid V: The Phantom Pain.
+It watches the game and writes what it sees (and any crash) to a log. It changes nothing in the
+game, and it contains no game files.
+
+Needs: MGSV: The Phantom Pain on Steam (PC), Windows 10/11 or Linux (Proton).
+
+WINDOWS
+  1. Unzip anywhere. Run JO_Workbench.exe.
+     Windows may warn ("Windows protected your PC"): this test build is not code-signed yet.
+     Click "More info" > "Run anyway". Your antivirus may also ask.
+  2. Press Install.  3. Press Launch game, play what you were asked to test, quit the game.
+  4. Press Make report. A JO-report-<time>.zip appears on your Desktop. Send it back to the person
+     who gave you this kit.
+
+LINUX (Steam Deck desktop mode, Bazzite, other distros)
+  1. Unpack, then run ./jo-workbench (chmod +x jo-workbench if needed).
+  2. Press Install.
+  3. In the Workbench, press Copy next to "Linux launch option". In Steam: MGSV > Properties >
+     Launch Options, paste it (replace what is there). Without it, Proton ignores the logger.
+  4. Launch, play, quit, Make report, send the zip.
+
+REMOVING IT
+  Press Remove. Your game folder goes back to how it was, including any dinput8.dll you had
+  before (for example Infinite Heaven's IHHook, whose in-game menu is off while our logger is in).
+  On Linux, also clear the launch option in Steam.
+
+WHAT A REPORT CONTAINS
+  summary.txt (Workbench version, OS, game folder, a fingerprint (SHA-256) of the game's exe),
+  the JointOps logs, and on Linux the Proton log. Your home folder and user name are replaced
+  with ~ and <user>. Crash dumps are only added if you tick the box: they contain game memory.
+
+COMMAND LINE (no window)
+  jo-workbench status | install | remove | report | launch   [--game <folder>]
+
+Source code: https://github.com/Hound-Protocol/Joint-Operations (workbench/ and native/loader/)
+License: GPL-3.0-or-later. Not affiliated with or endorsed by Konami.

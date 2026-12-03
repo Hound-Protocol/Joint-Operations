@@ -1,0 +1,639 @@
+//! Everything JO_Workbench does, without any window: find the game, install, remove, report.
+//! The window (main.rs) and the command line both call these functions.
+
+use sha2::{Digest, Sha256};
+use std::fs;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+
+pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const APP_ID: &str = "287700";
+pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
+pub const LOADER_VERSION: &str = "0.0.2";
+pub const BACKUP_NAME: &str = "dinput8.dll.jo-backup";
+pub const MARKER_NAME: &str = "workbench.txt";
+pub const LAUNCH_OPTION: &str = r#"PROTON_LOG=1 WINEDEBUG=+seh,+loaddll WINEDLLOVERRIDES="dinput8=n,b" %command%"#;
+const INI_DEFAULT: &str = "; JO_Workbench writes this file once and never overwrites it.\n[game]\n; SHA-256 of mgsvtpp.exe 1.0.15.4. Empty until pinned: the loader then only logs.\nsha256=\n";
+
+pub fn sha256_bytes(b: &[u8]) -> String {
+    hex(&Sha256::digest(b))
+}
+
+pub fn sha256_file(p: &Path) -> std::io::Result<String> {
+    let mut f = fs::File::open(p)?;
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        let n = f.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+    }
+    Ok(hex(&h.finalize()))
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+pub fn loader_sha() -> String {
+    sha256_bytes(LOADER)
+}
+
+// ---------- Valve's KeyValues (VDF) text format: just enough to read Steam's own files ----------
+
+#[derive(Debug, Clone)]
+pub enum Vdf {
+    Str(String),
+    Map(Vec<(String, Vdf)>),
+}
+
+impl Vdf {
+    pub fn get(&self, key: &str) -> Option<&Vdf> {
+        match self {
+            Vdf::Map(m) => m.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v),
+            _ => None,
+        }
+    }
+    pub fn str(&self) -> Option<&str> {
+        match self {
+            Vdf::Str(s) => Some(s),
+            _ => None,
+        }
+    }
+    pub fn entries(&self) -> &[(String, Vdf)] {
+        match self {
+            Vdf::Map(m) => m,
+            _ => &[],
+        }
+    }
+    /// Depth-first search for the first value under `key` anywhere in the tree.
+    pub fn find(&self, key: &str) -> Option<&Vdf> {
+        for (k, v) in self.entries() {
+            if k.eq_ignore_ascii_case(key) {
+                return Some(v);
+            }
+            if let Some(x) = v.find(key) {
+                return Some(x);
+            }
+        }
+        None
+    }
+}
+
+pub fn parse_vdf(text: &str) -> Vdf {
+    let mut toks = Vec::new();
+    let mut it = text.chars().peekable();
+    while let Some(c) = it.next() {
+        match c {
+            '"' => {
+                let mut s = String::new();
+                while let Some(c) = it.next() {
+                    match c {
+                        '\\' => match it.next() {
+                            Some('n') => s.push('\n'),
+                            Some('t') => s.push('\t'),
+                            Some(o) => s.push(o),
+                            None => {}
+                        },
+                        '"' => break,
+                        o => s.push(o),
+                    }
+                }
+                toks.push(Some(s));
+            }
+            '{' => toks.push(None),
+            '}' => toks.push(Some("\u{0}}".into())),
+            '/' if it.peek() == Some(&'/') => {
+                for c in it.by_ref() {
+                    if c == '\n' {
+                        break;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut pos = 0;
+    fn block(t: &[Option<String>], pos: &mut usize) -> Vec<(String, Vdf)> {
+        let mut out = Vec::new();
+        while *pos < t.len() {
+            let key = match &t[*pos] {
+                Some(k) if k == "\u{0}}" => {
+                    *pos += 1;
+                    return out;
+                }
+                Some(k) => k.clone(),
+                None => {
+                    *pos += 1;
+                    continue;
+                }
+            };
+            *pos += 1;
+            match t.get(*pos) {
+                Some(None) => {
+                    *pos += 1;
+                    out.push((key, Vdf::Map(block(t, pos))));
+                }
+                Some(Some(v)) if v != "\u{0}}" => {
+                    *pos += 1;
+                    out.push((key, Vdf::Str(v.clone())));
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+    Vdf::Map(block(&toks, &mut pos))
+}
+
+// ---------- finding Steam and the game ----------
+
+pub fn steam_roots() -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = Vec::new();
+    if let Ok(p) = std::env::var("JO_STEAM_ROOT") {
+        v.push(PathBuf::from(p)); // for tests and unusual installs
+    }
+    #[cfg(windows)]
+    {
+        use winreg::{enums::*, RegKey};
+        for (hive, key, val) in [
+            (HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"),
+            (HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
+            (HKEY_LOCAL_MACHINE, r"SOFTWARE\Valve\Steam", "InstallPath"),
+        ] {
+            if let Ok(k) = RegKey::predef(hive).open_subkey(key) {
+                if let Ok(s) = k.get_value::<String, _>(val) {
+                    v.push(PathBuf::from(s.replace('/', "\\")));
+                }
+            }
+        }
+        v.push(PathBuf::from(r"C:\Program Files (x86)\Steam"));
+    }
+    #[cfg(not(windows))]
+    if let Some(h) = dirs::home_dir() {
+        for rel in [
+            ".local/share/Steam",
+            ".steam/steam",
+            ".steam/root",
+            ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+            "snap/steam/common/.local/share/Steam",
+        ] {
+            v.push(h.join(rel));
+        }
+    }
+    dedup(v.into_iter().filter(|p| p.join("steamapps").is_dir()).collect())
+}
+
+fn dedup(v: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    for p in v {
+        let c = fs::canonicalize(&p).unwrap_or(p);
+        if !out.contains(&c) {
+            out.push(c);
+        }
+    }
+    out
+}
+
+pub fn libraries(root: &Path) -> Vec<PathBuf> {
+    let mut v = vec![root.to_path_buf()];
+    if let Ok(t) = fs::read_to_string(root.join("steamapps").join("libraryfolders.vdf")) {
+        let vdf = parse_vdf(&t);
+        if let Some(lf) = vdf.get("libraryfolders") {
+            for (_, e) in lf.entries() {
+                if let Some(p) = e.get("path").and_then(|p| p.str()) {
+                    v.push(PathBuf::from(p));
+                }
+            }
+        }
+    }
+    dedup(v.into_iter().filter(|p| p.join("steamapps").is_dir()).collect())
+}
+
+#[derive(Debug, Clone)]
+pub struct GameInstall {
+    pub dir: PathBuf,
+    pub library: Option<PathBuf>,
+    pub steam_root: Option<PathBuf>,
+}
+
+pub fn find_game() -> Option<GameInstall> {
+    for root in steam_roots() {
+        for lib in libraries(&root) {
+            let sa = lib.join("steamapps");
+            let installdir = fs::read_to_string(sa.join(format!("appmanifest_{APP_ID}.acf")))
+                .ok()
+                .and_then(|t| parse_vdf(&t).find("installdir").and_then(|v| v.str()).map(String::from))
+                .unwrap_or_else(|| "MGS_TPP".into());
+            let dir = sa.join("common").join(installdir);
+            if dir.join("mgsvtpp.exe").is_file() {
+                return Some(GameInstall { dir, library: Some(lib), steam_root: Some(root.clone()) });
+            }
+        }
+    }
+    None
+}
+
+pub fn game_from_path(p: &Path) -> Result<GameInstall, String> {
+    let dir = if p.is_file() { p.parent().unwrap_or(p).to_path_buf() } else { p.to_path_buf() };
+    if dir.join("mgsvtpp.exe").is_file() {
+        Ok(GameInstall { dir, library: None, steam_root: None })
+    } else {
+        Err(format!("No mgsvtpp.exe in {}", dir.display()))
+    }
+}
+
+// ---------- status ----------
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum LoaderState {
+    NotInstalled,
+    Current,
+    OlderJo(String),
+    Foreign, // a dinput8.dll that is not ours (often Infinite Heaven's IHHook)
+}
+
+#[derive(Debug, Clone)]
+pub struct Status {
+    pub loader: LoaderState,
+    pub backup_present: bool,
+    pub proton: Option<bool>,           // Some(true) when a Proton prefix for the game exists
+    pub launch_option: Option<bool>,    // Linux: whether a WINEDLLOVERRIDES dinput8 option is set
+    pub logs: Vec<PathBuf>,
+    pub dumps: Vec<PathBuf>,
+}
+
+pub fn marker_sha(g: &GameInstall) -> Option<String> {
+    let t = fs::read_to_string(g.dir.join("JointOps").join(MARKER_NAME)).ok()?;
+    t.lines().find_map(|l| l.strip_prefix("loader_sha256=").map(|s| s.trim().to_string()))
+}
+
+pub fn status(g: &GameInstall) -> Status {
+    let dll = g.dir.join("dinput8.dll");
+    let loader = if !dll.is_file() {
+        LoaderState::NotInstalled
+    } else {
+        let s = sha256_file(&dll).unwrap_or_default();
+        if s == loader_sha() {
+            LoaderState::Current
+        } else if Some(s.clone()) == marker_sha(g) {
+            LoaderState::OlderJo(s)
+        } else {
+            LoaderState::Foreign
+        }
+    };
+    let jo = g.dir.join("JointOps");
+    let (mut logs, mut dumps) = (Vec::new(), Vec::new());
+    if let Ok(rd) = fs::read_dir(&jo) {
+        for e in rd.flatten() {
+            let p = e.path();
+            match p.extension().and_then(|x| x.to_str()) {
+                Some("log") => logs.push(p),
+                Some("dmp") => dumps.push(p),
+                _ => {}
+            }
+        }
+    }
+    logs.sort();
+    dumps.sort();
+    let proton = g.library.as_ref().map(|l| l.join("steamapps").join("compatdata").join(APP_ID).is_dir());
+    Status {
+        loader,
+        backup_present: g.dir.join(BACKUP_NAME).is_file(),
+        proton: if cfg!(windows) { None } else { proton },
+        launch_option: if cfg!(windows) { None } else { g.steam_root.as_ref().map(|r| launch_option_set(r)) },
+        logs,
+        dumps,
+    }
+}
+
+/// Reads (never writes) Steam's per-user config to see whether the dinput8 override is in the game's launch options.
+pub fn launch_option_set(steam_root: &Path) -> bool {
+    let Ok(rd) = fs::read_dir(steam_root.join("userdata")) else { return false };
+    for u in rd.flatten() {
+        let p = u.path().join("config").join("localconfig.vdf");
+        if let Ok(t) = fs::read_to_string(&p) {
+            let v = parse_vdf(&t);
+            if let Some(app) = v.find("apps").and_then(|a| a.get(APP_ID)) {
+                if let Some(o) = app.get("LaunchOptions").and_then(|o| o.str()) {
+                    if o.contains("dinput8=n") {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
+// ---------- install and remove ----------
+
+pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
+    let mut log = Vec::new();
+    let dll = g.dir.join("dinput8.dll");
+    let backup = g.dir.join(BACKUP_NAME);
+    match status(g).loader {
+        LoaderState::Current => log.push("The loader is already installed and current; rewriting it.".into()),
+        LoaderState::OlderJo(_) => log.push("Updating an older Joint Operations loader.".into()),
+        LoaderState::Foreign => {
+            if backup.exists() {
+                return Err(format!(
+                    "There is a dinput8.dll that is not ours, and a backup ({BACKUP_NAME}) already exists. \
+                     Move one of them out of the game folder by hand, then try again."
+                ));
+            }
+            fs::rename(&dll, &backup).map_err(|e| format!("Could not back up the existing dinput8.dll: {e}"))?;
+            log.push(format!(
+                "Backed up the existing dinput8.dll to {BACKUP_NAME}. If it was Infinite Heaven's IHHook, IH's in-game menu is off until you remove the Workbench loader."
+            ));
+        }
+        LoaderState::NotInstalled => {}
+    }
+    fs::write(&dll, LOADER).map_err(|e| format!("Could not write dinput8.dll: {e} (is the game running?)"))?;
+    let got = sha256_file(&dll).map_err(|e| e.to_string())?;
+    if got != loader_sha() {
+        return Err("dinput8.dll did not verify after writing. Antivirus may have changed or removed it.".into());
+    }
+    let jo = g.dir.join("JointOps");
+    fs::create_dir_all(&jo).map_err(|e| e.to_string())?;
+    let ini = jo.join("jointops.ini");
+    if !ini.exists() {
+        fs::write(&ini, INI_DEFAULT).map_err(|e| e.to_string())?;
+    }
+    fs::write(
+        jo.join(MARKER_NAME),
+        format!(
+            "installed_by=JO_Workbench {WORKBENCH_VERSION}\nloader_version={LOADER_VERSION}\nloader_sha256={}\ninstalled_at={}\n",
+            loader_sha(),
+            humantime::format_rfc3339_seconds(std::time::SystemTime::now())
+        ),
+    )
+    .map_err(|e| e.to_string())?;
+    log.push(format!("Installed loader {LOADER_VERSION} (sha256 {}…) and verified it.", &loader_sha()[..12]));
+    Ok(log)
+}
+
+pub fn remove(g: &GameInstall, delete_logs: bool) -> Result<Vec<String>, String> {
+    let mut log = Vec::new();
+    let dll = g.dir.join("dinput8.dll");
+    let backup = g.dir.join(BACKUP_NAME);
+    match status(g).loader {
+        LoaderState::Current | LoaderState::OlderJo(_) => {
+            fs::remove_file(&dll).map_err(|e| format!("Could not delete dinput8.dll: {e} (is the game running?)"))?;
+            log.push("Removed the Joint Operations loader.".into());
+        }
+        LoaderState::Foreign => log.push("The dinput8.dll in the game folder is not ours; left it alone.".into()),
+        LoaderState::NotInstalled => log.push("No loader was installed.".into()),
+    }
+    if backup.is_file() && !dll.exists() {
+        fs::rename(&backup, &dll).map_err(|e| format!("Could not restore the backup: {e}"))?;
+        log.push("Restored your original dinput8.dll.".into());
+    }
+    let jo = g.dir.join("JointOps");
+    if delete_logs {
+        if jo.is_dir() {
+            fs::remove_dir_all(&jo).map_err(|e| e.to_string())?;
+            log.push("Deleted the JointOps folder and its logs.".into());
+        }
+    } else if jo.is_dir() {
+        let _ = fs::remove_file(jo.join(MARKER_NAME));
+        log.push("Kept the JointOps folder with its logs.".into());
+    }
+    Ok(log)
+}
+
+// ---------- launch ----------
+
+pub fn launch() -> Result<(), String> {
+    open::that(format!("steam://rungameid/{APP_ID}")).map_err(|e| format!("Could not ask Steam to start the game: {e}"))
+}
+
+// ---------- report ----------
+
+pub fn proton_log() -> Option<PathBuf> {
+    if cfg!(windows) {
+        return None;
+    }
+    let p = dirs::home_dir()?.join(format!("steam-{APP_ID}.log"));
+    p.is_file().then_some(p)
+}
+
+/// Replaces the home folder and the user name with placeholders, so reports don't carry them.
+fn scrub(s: &str) -> String {
+    let mut out = s.to_string();
+    if let Some(h) = dirs::home_dir() {
+        let hs = h.to_string_lossy().to_string();
+        if hs.len() > 3 {
+            out = out.replace(&hs, "~");
+            out = out.replace(&hs.replace('\\', "/"), "~");
+        }
+        if let Some(name) = h.file_name().map(|n| n.to_string_lossy().to_string()) {
+            if name.len() >= 3 {
+                for sep in ['\\', '/'] {
+                    out = out.replace(&format!("{sep}{name}{sep}"), &format!("{sep}<user>{sep}"));
+                }
+            }
+        }
+    }
+    out
+}
+
+const MAX_LOG: usize = 24 << 20;
+
+fn tail_text(p: &Path) -> std::io::Result<String> {
+    let b = fs::read(p)?;
+    let start = b.len().saturating_sub(MAX_LOG);
+    let mut s = String::from_utf8_lossy(&b[start..]).to_string();
+    if start > 0 {
+        s = format!("[JO_Workbench: first {start} bytes cut, last {MAX_LOG} kept]\n{s}");
+    }
+    Ok(s)
+}
+
+pub fn summary(g: Option<&GameInstall>) -> String {
+    let mut s = format!(
+        "JO_Workbench {WORKBENCH_VERSION}\nloader embedded: {LOADER_VERSION} sha256 {}\nos: {} {}\ntime: {}\n",
+        loader_sha(),
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        humantime::format_rfc3339_seconds(std::time::SystemTime::now())
+    );
+    if let Ok(t) = fs::read_to_string("/etc/os-release") {
+        if let Some(l) = t.lines().find(|l| l.starts_with("PRETTY_NAME=")) {
+            s += &format!("distro: {}\n", l.trim_start_matches("PRETTY_NAME=").trim_matches('"'));
+        }
+    }
+    match g {
+        None => s += "game: not found\n",
+        Some(g) => {
+            let st = status(g);
+            s += &format!("game folder: {}\n", g.dir.display());
+            s += &format!("mgsvtpp.exe sha256: {}\n", sha256_file(&g.dir.join("mgsvtpp.exe")).unwrap_or_else(|e| e.to_string()));
+            s += &format!("loader: {:?}\nbackup present: {}\n", st.loader, st.backup_present);
+            if let Some(p) = st.proton {
+                s += &format!("proton prefix: {p}\n");
+            }
+            if let Some(l) = st.launch_option {
+                s += &format!("launch option set: {l}\n");
+            }
+            s += &format!("logs: {}  dumps: {}\n", st.logs.len(), st.dumps.len());
+        }
+    }
+    scrub(&s)
+}
+
+pub fn report_dir() -> PathBuf {
+    dirs::desktop_dir().filter(|d| d.is_dir()).or_else(dirs::home_dir).unwrap_or_else(|| PathBuf::from("."))
+}
+
+pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path) -> Result<PathBuf, String> {
+    let stamp = humantime::format_rfc3339_seconds(std::time::SystemTime::now()).to_string().replace([':', 'T'], "-").replace('Z', "");
+    let path = out_dir.join(format!("JO-report-{stamp}.zip"));
+    let f = fs::File::create(&path).map_err(|e| format!("Could not create {}: {e}", path.display()))?;
+    let mut z = zip::ZipWriter::new(f);
+    let opt = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let mut add = |name: &str, data: &[u8]| -> Result<(), String> {
+        z.start_file(name, opt).map_err(|e| e.to_string())?;
+        z.write_all(data).map_err(|e| e.to_string())
+    };
+    add("summary.txt", summary(g).as_bytes())?;
+    if let Some(g) = g {
+        let st = status(g);
+        for l in &st.logs {
+            let t = tail_text(l).map_err(|e| e.to_string())?;
+            add(&format!("JointOps/{}", l.file_name().unwrap().to_string_lossy()), scrub(&t).as_bytes())?;
+        }
+        for extra in ["jointops.ini", MARKER_NAME] {
+            if let Ok(t) = fs::read_to_string(g.dir.join("JointOps").join(extra)) {
+                add(&format!("JointOps/{extra}"), scrub(&t).as_bytes())?;
+            }
+        }
+        if include_dumps {
+            for d in &st.dumps {
+                let b = fs::read(d).map_err(|e| e.to_string())?;
+                add(&format!("JointOps/{}", d.file_name().unwrap().to_string_lossy()), &b)?;
+            }
+        }
+    }
+    if let Some(p) = proton_log() {
+        let t = tail_text(&p).map_err(|e| e.to_string())?;
+        add(&format!("steam-{APP_ID}.log"), scrub(&t).as_bytes())?;
+    }
+    z.finish().map_err(|e| e.to_string())?;
+    Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fake_steam(base: &Path, extra_lib: bool) -> (PathBuf, PathBuf) {
+        let root = base.join("Steam");
+        let lib2 = base.join("Games2");
+        fs::create_dir_all(root.join("steamapps")).unwrap();
+        let game_lib = if extra_lib { &lib2 } else { &root };
+        let game = game_lib.join("steamapps/common/MGS_TPP");
+        fs::create_dir_all(&game).unwrap();
+        fs::write(game.join("mgsvtpp.exe"), b"not the game, a test stand-in").unwrap();
+        fs::write(
+            game_lib.join("steamapps/appmanifest_287700.acf"),
+            "\"AppState\"\n{\n\t\"appid\"\t\t\"287700\"\n\t\"installdir\"\t\t\"MGS_TPP\"\n}\n",
+        )
+        .unwrap();
+        fs::create_dir_all(game_lib.join("steamapps/compatdata/287700")).unwrap();
+        fs::write(
+            root.join("steamapps/libraryfolders.vdf"),
+            format!(
+                "\"libraryfolders\"\n{{\n\t\"0\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t}}\n\t\"1\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t}}\n}}\n",
+                root.display().to_string().replace('\\', "\\\\"),
+                lib2.display().to_string().replace('\\', "\\\\")
+            ),
+        )
+        .unwrap();
+        if extra_lib {
+            fs::create_dir_all(lib2.join("steamapps")).unwrap();
+        }
+        let cfg = root.join("userdata/12345/config");
+        fs::create_dir_all(&cfg).unwrap();
+        fs::write(
+            cfg.join("localconfig.vdf"),
+            "\"UserLocalConfigStore\"\n{\n\"Software\"{\"Valve\"{\"Steam\"{\"apps\"{\"287700\"{\"LaunchOptions\"\t\"WINEDLLOVERRIDES=\\\"dinput8=n,b\\\" %command%\"}}}}}\n}\n",
+        )
+        .unwrap();
+        (root, game)
+    }
+
+    fn tmp(name: &str) -> PathBuf {
+        let p = std::env::temp_dir().join(format!("jo-wb-test-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&p);
+        fs::create_dir_all(&p).unwrap();
+        p
+    }
+
+    #[test]
+    fn vdf_parses_nested_and_escaped() {
+        let v = parse_vdf("\"a\"{ \"b\" \"x\\\\y\" // note\n \"c\"{\"d\" \"1\"} }");
+        assert_eq!(v.get("a").unwrap().get("b").unwrap().str(), Some("x\\y"));
+        assert_eq!(v.find("d").unwrap().str(), Some("1"));
+    }
+
+    #[test]
+    fn finds_game_in_second_library_and_full_cycle() {
+        let base = tmp("cycle");
+        let (root, game) = fake_steam(&base, true);
+        std::env::set_var("JO_STEAM_ROOT", &root);
+        let g = find_game().expect("game found");
+        assert_eq!(fs::canonicalize(&g.dir).unwrap(), fs::canonicalize(&game).unwrap());
+        assert!(launch_option_set(&root));
+        let st = status(&g);
+        assert_eq!(st.loader, LoaderState::NotInstalled);
+        if !cfg!(windows) {
+            assert_eq!(st.proton, Some(true));
+        }
+
+        // someone else's dinput8.dll is backed up, then restored
+        fs::write(game.join("dinput8.dll"), b"ihhook").unwrap();
+        assert_eq!(status(&g).loader, LoaderState::Foreign);
+        install(&g).unwrap();
+        assert_eq!(status(&g).loader, LoaderState::Current);
+        assert!(game.join(BACKUP_NAME).is_file());
+        assert!(game.join("JointOps/jointops.ini").is_file());
+        install(&g).unwrap(); // idempotent
+
+        // logs and report
+        fs::write(game.join("JointOps/jointops.log"), format!("path {}\n", dirs::home_dir().unwrap().display())).unwrap();
+        fs::write(game.join("JointOps/crash-1.dmp"), b"dump").unwrap();
+        let r = make_report(Some(&g), false, &base).unwrap();
+        let mut z = zip::ZipArchive::new(fs::File::open(&r).unwrap()).unwrap();
+        let names: Vec<String> = (0..z.len()).map(|i| z.by_index(i).unwrap().name().to_string()).collect();
+        assert!(names.contains(&"summary.txt".to_string()));
+        assert!(names.contains(&"JointOps/jointops.log".to_string()));
+        assert!(!names.iter().any(|n| n.ends_with(".dmp")), "dumps only when asked");
+        let mut log = String::new();
+        z.by_name("JointOps/jointops.log").unwrap().read_to_string(&mut log).unwrap();
+        assert!(log.contains("path ~"), "home folder scrubbed: {log}");
+
+        remove(&g, false).unwrap();
+        assert_eq!(fs::read(game.join("dinput8.dll")).unwrap(), b"ihhook");
+        assert!(!game.join(BACKUP_NAME).exists());
+        assert!(game.join("JointOps/jointops.log").is_file());
+        remove(&g, true).unwrap();
+        assert!(!game.join("JointOps").exists());
+        std::env::remove_var("JO_STEAM_ROOT");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn refuses_when_foreign_dll_and_backup_both_exist() {
+        let base = tmp("refuse");
+        let (_, game) = fake_steam(&base, false);
+        let g = game_from_path(&game).unwrap();
+        fs::write(game.join("dinput8.dll"), b"other").unwrap();
+        fs::write(game.join(BACKUP_NAME), b"older").unwrap();
+        assert!(install(&g).is_err());
+        assert_eq!(fs::read(game.join("dinput8.dll")).unwrap(), b"other");
+        let _ = fs::remove_dir_all(&base);
+    }
+}

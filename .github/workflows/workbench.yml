@@ -1,0 +1,54 @@
+name: Workbench
+
+# Tests JO_Workbench and the loader on every change to them. Run by hand (Actions > Workbench > Run workflow)
+# to build the tester packages: they are attached to the run with a GitHub build attestation, so anyone can
+# check a package came from this source:  gh attestation verify <file> -R Hound-Protocol/Joint-Operations
+on:
+  pull_request:
+    paths: [workbench/**, native/loader/**, .github/workflows/workbench.yml]
+  push:
+    branches: [main]
+    paths: [workbench/**, native/loader/**, .github/workflows/workbench.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchains
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq g++-mingw-w64-x86-64 zip >/dev/null
+          rustup target add x86_64-pc-windows-gnu
+          pip install --quiet ziglang cargo-zigbuild
+      - name: Test and package
+        run: workbench/package.sh
+      - name: Loader build is reproducible
+        run: |
+          a=$(sha256sum native/loader/out/dinput8.dll | cut -d' ' -f1)
+          native/loader/build.sh >/dev/null
+          [ "$a" = "$(sha256sum native/loader/out/dinput8.dll | cut -d' ' -f1)" ]
+      - name: Attest
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            workbench/dist/JO_Workbench-*
+            workbench/dist/win/JO_Workbench.exe
+            workbench/dist/linux/jo-workbench
+      - name: Upload packages
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: JO_Workbench
+          retention-days: 14
+          path: |
+            workbench/dist/JO_Workbench-*
+            workbench/dist/SHA256SUMS.txt
