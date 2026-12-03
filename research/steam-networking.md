@@ -36,4 +36,4 @@ The game's own multiplayer normally uses Konami's servers for matchmaking. Our r
 - [Steamworks: ISteamMatchmaking](https://partner.steamgames.com/doc/api/ISteamMatchmaking)
 - [GameNetworkingSockets repository](https://github.com/ValveSoftware/GameNetworkingSockets)
 - [Co-op Anything: networking playbook](https://github.com/cranebeaker/coop-anything/blob/main/playbook/networking.md)
-- [Dynamite making-of (game messaging and master server)](https://github.com/unknown321/dynamite/blob/master/docs/MAKING_OF.md)
+- [Two-player mod: making-of (game messaging and master server)](https://github.com/unknown321/dynamite/blob/master/docs/MAKING_OF.md)

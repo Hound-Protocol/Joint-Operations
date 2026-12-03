@@ -107,7 +107,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | How the game starts, where our code runs, how a second player comes in | [Launch and second player](../research/launch-and-second-player.md) |
 | What a session must keep in sync, and in which order we build it | [State inventory](../research/state-inventory.md) (draft) |
 | The enemy AI: perception, alert phases, reinforcements | [Enemy AI](../research/ai-system.md) |
-| Existing mods and loaders | [Modding ecosystem](../research/modding-ecosystem.md), [Dynamite study](../research/prior-art/dynamite.md) |
+| Existing mods and loaders | [Modding ecosystem](../research/modding-ecosystem.md), [Two-player mod study](../research/prior-art/two-player-mod.md) |
 | File formats and tools | [File formats and tools](../research/file-formats-and-tools.md) |
 | Steam networking, lobbies and the App ID | [Steam networking](../research/steam-networking.md), [Steam interfaces](../research/steam-interfaces.md) |
 | Netcode techniques | [Networking playbook summary](../research/networking-playbook-summary.md) |
