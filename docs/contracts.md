@@ -69,6 +69,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F29 | Site 1.6.0: Join Discord button in Discord documents | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F30 | Site 1.7.0: Hound Protocol's projects on the Team page | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F31 | Site 1.7.1: move the projects section to the Hound Protocol website | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F32 | Site 2.2.0: Probe section on the Download page | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -877,3 +878,15 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Team page, menu, README, team doc and org guide back to the 1.6.0 wording; Hound Protocol website shows the game and two mods
+
+## F32
+**Site 2.2.0: Probe section on the Download page**  
+Module: web · Difficulty: 🟢 Easy · Skills: JavaScript, CSS
+
+**Goal.** Testers find, download and run the newest probe from the website, with steps and a way to send reports.
+
+**Deliverable.** joint-operations-web Download page: probe panel fed by the newest probe-* GitHub pre-release
+
+**Acceptance criteria**
+- Panel shows the newest probe-* pre-release with Windows and Linux files and its steps
+- No release: panel says so, links Discord; page design unchanged otherwise
