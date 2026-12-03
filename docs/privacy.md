@@ -8,7 +8,7 @@ This site does not use cookies, analytics, trackers or advertising. It has no si
 - Your display settings from the Options page are saved in your browser's local storage. They never leave your device. Use **Options → Reset** to clear them.
 - **Messages** in the top bar are kept in your browser's local storage, at most 30. **Clear all** in the messages menu deletes them.
 - Data read from GitHub is cached in your browser for a few minutes to avoid repeated requests. It is cleared when you close the tab.
-- **This is me (optional):** if you tell the site your GitHub username, it keeps your account number, username, display name and picture address in this browser's local storage, to show your card in the top bar. **Forget me on this browser** on your profile deletes it. It is never sent anywhere.
+- **Prove it's you (optional):** once you prove your Hound ID with a signature, the site keeps your account number, username, display name, picture address and the key's fingerprint in this tab's session storage, for at most 8 hours, to show your card in the top bar. **End** or closing the tab deletes it. Your signature and key are checked in your browser and never sent anywhere; the site asks GitHub only for your account's public signing keys.
 - The site checks once in a while whether a new version is live, by reading its own build number. Nothing about you is sent.
 
 ## Hound IDs

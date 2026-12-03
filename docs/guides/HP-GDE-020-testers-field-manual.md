@@ -53,7 +53,7 @@ Go through every section. For each one, check the basics first, then pinch.
 | **Docs → Library** | Drawers open one at a time; documents open; Access denied shows on locked drawers | Search by Name and by Content: `adr 12`, `res 3`, one letter, a word that is nowhere, 200 characters, `<b>x</b>`; Enter, ↑ ↓ and Esc |
 | **Docs → Handbook** | Folders lay out sheets; a sheet zooms open; Print and Download PDF work | Click another folder while sheets are still flying; filter while a sheet is opening; Calm mode |
 | **Verify** | A real Hound ID and record check as valid | A made-up ID, a changed letter, an empty box |
-| **Hound ID and Profile** | Your GitHub username shows your card, level, certificates and contracts; *This is me* puts your card in the top bar | A username that does not exist, one with symbols, 40 characters; *This is me* in two tabs; **Forget me** then Back |
+| **Hound ID and Profile** | Your GitHub username shows your card, level, certificates and contracts; **Prove it's you** puts your card in the top bar | A username that does not exist, one with symbols, 40 characters; a signature from a key not on GitHub; someone else's signature; a new tab after proving |
 | **Options** | Each setting changes what it says, and is kept after a reload | Text size largest plus a phone-width screen; Performance plus Calm |
 | **Update notice** | A strip appears when a new build goes live while the page is open | Dismiss it, then switch sections |
 
@@ -74,7 +74,7 @@ Try these on anything new. Each line is a classic way software breaks.
 
 **Browsers:** Chromium (Chrome, Edge, Brave), Firefox, and Safari or another WebKit browser. Our checks test all three engines automatically, but people find what scripts miss.
 
-**State:** no Hound ID remembered, *This is me* set to your account, set to someone else's, and after **Forget me on this browser**.
+**State:** nothing proven, proven as yourself, a proof with a wrong key or an edited signature, and after **End**.
 
 ## 6. Benchmarking the website
 Measure, so we can compare releases.
