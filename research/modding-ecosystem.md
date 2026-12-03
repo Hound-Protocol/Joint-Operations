@@ -30,4 +30,4 @@ Author: TrueMan, with Claude (AI agent) · Date: 2026-10-21 · Status: desk rese
 - [IHHook, Nexus Mods](https://www.nexusmods.com/metalgearsolidvtpp/mods/1226)
 - [IHHook repository](https://github.com/kapuragu/IHHook)
 - [SnakeBite repository](https://github.com/folly-ah-duh/SnakeBite)
-- [Dynamite user documentation](https://github.com/unknown321/dynamite/blob/master/webui/docs/docs.md)
+- [Two-player mod: user documentation](https://github.com/unknown321/dynamite/blob/master/webui/docs/docs.md)

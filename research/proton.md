@@ -13,7 +13,7 @@ WINEDLLOVERRIDES="dinput8=n,b" %command%
 
 ## Notes
 - IHHook added a DXVK compatibility fix in r24, which suggests it runs under DXVK (as used by Proton). *(IHHook changelog)*
-- An existing MGSV multiplayer mod supports Linux and SteamOS with the launch option above. *(Dynamite docs)*
+- An existing MGSV multiplayer mod supports Linux and SteamOS with the launch option above. *(a two-player mod's docs)*
 - Steam is native on Linux, so Steam networking works the same way under Proton.
 
 ## What we must do
@@ -40,7 +40,7 @@ Added 2026-10-22, desk research.
 ## Sources
 - [Openplanet: Linux compatibility](https://openplanet.dev/docs/help/linux)
 - [IHHook, Nexus Mods](https://www.nexusmods.com/metalgearsolidvtpp/mods/1226)
-- [Dynamite user documentation](https://github.com/unknown321/dynamite/blob/master/webui/docs/docs.md)
+- [Two-player mod: user documentation](https://github.com/unknown321/dynamite/blob/master/webui/docs/docs.md)
 - [Managing and modding games on Bazzite (Universal Blue forum)](https://universal-blue.discourse.group/t/managing-and-modding-games-on-bazzite/2657)
 - [Steam Community: game closes on Steam Deck](https://steamcommunity.com/app/287700/discussions/0/7340374598287055187)
 - [GamingOnLinux: Proton Experimental fixes, August 2025](https://www.gamingonlinux.com/2025/08/proton-experimental-gets-fixes-for-the-finals-avatar-frontiers-of-pandora-and-metal-gear-solid-v/)

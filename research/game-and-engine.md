@@ -12,12 +12,12 @@ Confidence key: **confirmed** (primary source or multiple sources), **likely** (
 | Current PC build | 1.15 on the title screen, 1.0.15.4 in the executable, "day3900" in `version_info.txt` | likely | Infinite Heaven and IHHook mod pages (2026) |
 | Engine | Fox Engine (Konami) | confirmed | widely documented |
 | Scripting | Lua, compiled statically into the executable. External Lua libraries cannot be loaded dynamically | likely | IHHook mod page |
-| Data packaging | `.dat` archives containing `.fpk` packs; entity definitions in binary `.fox2` | likely | SnakeBite README, Dynamite making-of |
+| Data packaging | `.dat` archives containing `.fpk` packs; entity definitions in binary `.fox2` | likely | SnakeBite README, a public two-player mod write-up |
 | Online modes | Forward Operating Bases (FOB) and Metal Gear Online 3 (MGO3) | confirmed | widely documented |
 | Online status | No shutdown announced as of March 2026; FOB and MGO described as still running | likely (third-party) | CyberPost, 2026-03-01 |
 
 ## Multiplayer capability already in the engine
-These points come from a public write-up of an existing multiplayer mod (see `prior-art/dynamite.md`). They are the most important technical facts for this project and must be confirmed in Phase 1.
+These points come from a public write-up of an existing multiplayer mod (see `prior-art/two-player-mod.md`). They are the most important technical facts for this project and must be confirmed in Phase 1.
 
 - The engine's session layer supports **up to 16 players per session**, the same scale as MGO3 matches. Single-player missions allocate only **one** player instance. *(likely)*
 - The FOB "start mission" functions can put a second player into a mission. The extra player must also be declared in the mission's `.fox2` definition to be rendered. *(likely)*
@@ -41,5 +41,5 @@ These points come from a public write-up of an existing multiplayer mod (see `pr
 - [Infinite Heaven, Nexus Mods](https://www.nexusmods.com/metalgearsolidvtpp/mods/45)
 - [IHHook, Nexus Mods](https://www.nexusmods.com/metalgearsolidvtpp/mods/1226)
 - [SnakeBite repository](https://github.com/folly-ah-duh/SnakeBite)
-- [Dynamite making-of document](https://github.com/unknown321/dynamite/blob/master/docs/MAKING_OF.md)
+- [Two-player mod: making-of document](https://github.com/unknown321/dynamite/blob/master/docs/MAKING_OF.md)
 - [CyberPost: Is MGSV shutting down? (2026-03-01)](https://cyberpost.co/is-mgsv-shutting-down/)

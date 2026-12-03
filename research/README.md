@@ -19,7 +19,7 @@ Findings are written in our own words. Sources are recorded with URL and date. N
 | [ai-system.md](ai-system.md) | How the enemy AI notices, reports and hunts, and what changes with several players (R15) | Desk research, rig test planned |
 | [browser-launch.md](browser-launch.md) | Joining from the website: Steam links, launch arguments, `jointops://` (R14) | Desk research |
 | [networking-playbook-summary.md](networking-playbook-summary.md) | Sync models and netcode techniques (R11) | Done |
-| [prior-art/dynamite.md](prior-art/dynamite.md) | Study of an existing MGSV multiplayer mod | Done |
+| [prior-art/two-player-mod.md](prior-art/two-player-mod.md) | Study of an existing MGSV multiplayer mod | Done |
 
 ## Template for new notes
 Full guide: [HP-GDE-013 Writing Research Notes](../docs/guides/HP-GDE-013-research-notes.md).
