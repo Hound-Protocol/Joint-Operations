@@ -12,12 +12,16 @@
 #include <dbghelp.h>
 #include <psapi.h>
 #include <tlhelp32.h>
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <iphlpapi.h>
 #include <vector>
+#include <string>
 #include <cstdio>
 #include <cstdarg>
 #include <cwchar>
 
-#define JO_VERSION "0.0.6"
+#define JO_VERSION "0.0.7"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -127,6 +131,20 @@ static void stackWalk(CONTEXT *ctx) {
 }
 static LONG CALLBACK watch(EXCEPTION_POINTERS *ep) {
     DWORD code = ep->ExceptionRecord->ExceptionCode;
+    if (code == 0x406D1388 && ep->ExceptionRecord->NumberParameters >= 3 && ep->ExceptionRecord->ExceptionInformation[0] == 0x1000) {
+        // The Visual C++ thread-naming convention: a program names a thread by raising this exception for a
+        // debugger. Read the name safely (ReadProcessMemory fails instead of faulting on a bad pointer).
+        static volatile LONG named = 0;
+        if (InterlockedIncrement(&named) <= 400) {
+            char nm[64] = {0}; SIZE_T got = 0;
+            ReadProcessMemory(GetCurrentProcess(), (LPCVOID)ep->ExceptionRecord->ExceptionInformation[1], nm, sizeof nm - 1, &got);
+            nm[got < sizeof nm ? got : sizeof nm - 1] = 0;
+            for (char *c = nm; *c; c++) if ((unsigned char)*c < 32) *c = '?';
+            DWORD tid = (DWORD)ep->ExceptionRecord->ExceptionInformation[2];
+            logf("thread name (naming exception): '%s' for thread %lu", nm, tid == 0xFFFFFFFF ? GetCurrentThreadId() : tid);
+        }
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
     if (code == 0x40010006 || code == 0x4001000A) {           // DBG_PRINTEXCEPTION_C / _WIDE_C: OutputDebugString
         if (!g_dbg || InterlockedIncrement(&g_dbgLines) > DBG_MAX) return EXCEPTION_CONTINUE_SEARCH;
         ULONG_PTR len = ep->ExceptionRecord->ExceptionInformation[0], ptr = ep->ExceptionRecord->ExceptionInformation[1];
@@ -257,6 +275,97 @@ static void threadCensus(const char *why) {
     g_threads = now;
 }
 
+// Thread names set with SetThreadDescription (Windows 10+). Each named thread is logged once, with its start.
+static std::vector<DWORD> g_named;
+static void nameSweep(const char *why) {
+    typedef HRESULT (WINAPI *GTD)(HANDLE, PWSTR *);
+    static GTD gtd = (GTD)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetThreadDescription");
+    static NtQIT q = (NtQIT)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationThread");
+    if (!gtd) return;
+    for (DWORD id : g_threads) {
+        bool done = false; for (DWORD n : g_named) if (n == id) { done = true; break; }
+        if (done) continue;
+        HANDLE h = OpenThread(THREAD_QUERY_LIMITED_INFORMATION | THREAD_QUERY_INFORMATION, FALSE, id);
+        if (!h) continue;
+        PWSTR d = nullptr;
+        if (SUCCEEDED(gtd(h, &d)) && d && d[0]) {
+            ULONG_PTR start = 0; if (q) q(h, 9, &start, sizeof start, nullptr);
+            char w[MAX_PATH + 40]; if (start) where((void *)start, w, sizeof w); else snprintf(w, sizeof w, "unknown start");
+            logf("thread name (%s): '%.60ls' thread %lu, starts at %s", why, d, id, w);
+            g_named.push_back(id);
+        }
+        if (d) LocalFree(d);
+        CloseHandle(h);
+    }
+}
+
+// Network shape from Windows' own connection tables, for this process only. Remote addresses are reduced to a
+// category (loopback, private, link-local, public): no player's IP address is ever written down.
+static const char *cat4(DWORD be) {
+    DWORD a = ntohl(be);
+    if ((a >> 24) == 127) return "loopback";
+    if ((a >> 24) == 10 || (a >> 20) == 0xAC1 || (a >> 16) == 0xC0A8) return "private";
+    if ((a >> 16) == 0xA9FE) return "link-local";
+    if ((a >> 22) == (0x64400000u >> 22)) return "carrier-nat";
+    return "public";
+}
+static const char *cat6(const UCHAR *b) {
+    static const UCHAR lo[16] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1};
+    if (!memcmp(b, lo, 16)) return "loopback";
+    if (b[0] == 0xfe && (b[1] & 0xc0) == 0x80) return "link-local";
+    if ((b[0] & 0xfe) == 0xfc) return "private";
+    return "public";
+}
+static const char *tcpState(DWORD s) {
+    switch (s) { case MIB_TCP_STATE_LISTEN: return "listen"; case MIB_TCP_STATE_ESTAB: return "out"; case MIB_TCP_STATE_SYN_SENT: return "connecting";
+                 case MIB_TCP_STATE_CLOSE_WAIT: case MIB_TCP_STATE_FIN_WAIT1: case MIB_TCP_STATE_FIN_WAIT2: case MIB_TCP_STATE_TIME_WAIT: case MIB_TCP_STATE_LAST_ACK: return "closing";
+                 default: return "other"; }
+}
+static std::string g_net;
+static void netShape(const char *why) {
+    DWORD pid = GetCurrentProcessId();
+    std::vector<std::string> items;
+    auto add = [&](const std::string &s) { for (auto &x : items) if (x == s) return; items.push_back(s); };
+    char buf[96];
+    for (ULONG af : {AF_INET, AF_INET6}) {
+        DWORD size = 0;
+        GetExtendedTcpTable(nullptr, &size, FALSE, af, TCP_TABLE_OWNER_PID_ALL, 0);
+        std::vector<BYTE> mem(size + 1024); size = (DWORD)mem.size();
+        if (GetExtendedTcpTable(mem.data(), &size, FALSE, af, TCP_TABLE_OWNER_PID_ALL, 0) == NO_ERROR) {
+            if (af == AF_INET) {
+                auto *tb = (MIB_TCPTABLE_OWNER_PID *)mem.data();
+                for (DWORD i = 0; i < tb->dwNumEntries; i++) { auto &r = tb->table[i]; if (r.dwOwningPid != pid) continue;
+                    const char *st = tcpState(r.dwState);
+                    if (r.dwState == MIB_TCP_STATE_LISTEN) snprintf(buf, sizeof buf, "tcp listen :%u", ntohs((u_short)r.dwLocalPort));
+                    else snprintf(buf, sizeof buf, "tcp %s %s:%u", st, cat4(r.dwRemoteAddr), ntohs((u_short)r.dwRemotePort));
+                    add(buf); }
+            } else {
+                auto *tb = (MIB_TCP6TABLE_OWNER_PID *)mem.data();
+                for (DWORD i = 0; i < tb->dwNumEntries; i++) { auto &r = tb->table[i]; if (r.dwOwningPid != pid) continue;
+                    if (r.dwState == MIB_TCP_STATE_LISTEN) snprintf(buf, sizeof buf, "tcp6 listen :%u", ntohs((u_short)r.dwLocalPort));
+                    else snprintf(buf, sizeof buf, "tcp6 %s %s:%u", tcpState(r.dwState), cat6(r.ucRemoteAddr), ntohs((u_short)r.dwRemotePort));
+                    add(buf); }
+            }
+        }
+        size = 0;
+        GetExtendedUdpTable(nullptr, &size, FALSE, af, UDP_TABLE_OWNER_PID, 0);
+        std::vector<BYTE> um(size + 1024); size = (DWORD)um.size();
+        if (GetExtendedUdpTable(um.data(), &size, FALSE, af, UDP_TABLE_OWNER_PID, 0) == NO_ERROR) {
+            if (af == AF_INET) { auto *tb = (MIB_UDPTABLE_OWNER_PID *)um.data();
+                for (DWORD i = 0; i < tb->dwNumEntries; i++) if (tb->table[i].dwOwningPid == pid) { snprintf(buf, sizeof buf, "udp :%u", ntohs((u_short)tb->table[i].dwLocalPort)); add(buf); } }
+            else { auto *tb = (MIB_UDP6TABLE_OWNER_PID *)um.data();
+                for (DWORD i = 0; i < tb->dwNumEntries; i++) if (tb->table[i].dwOwningPid == pid) { snprintf(buf, sizeof buf, "udp6 :%u", ntohs((u_short)tb->table[i].dwLocalPort)); add(buf); } }
+        }
+    }
+    // collapse repeats: "tcp out public:443 x3"
+    std::vector<std::pair<std::string, int>> grouped;
+    std::string s;
+    for (auto &x : items) { bool f = false; for (auto &g : grouped) if (g.first == x) { g.second++; f = true; } if (!f) grouped.push_back({x, 1}); }
+    for (auto &g : grouped) { if (!s.empty()) s += ", "; s += g.first; }
+    if (s.empty()) s = "no sockets";
+    if (s != g_net) { logf("net (%s): %s", why, s.c_str()); g_net = s; }
+}
+
 // Modules loaded or unloaded since the last look (for example audio, network or overlay DLLs at a mission start)
 static std::vector<HMODULE> g_mods;
 static void moduleDiff(const char *why) {
@@ -295,7 +404,7 @@ static void steamProbe(HMODULE st) {
     logf("steam: probing interfaces (client %p, user %d, pipe %d)", client, user, pipe);
     if (!client || !user || !pipe) { logf("steam: probe skipped, Steam is not initialised"); return; }
     static const char *ifs[] = { "SteamNetworkingMessages002", "SteamNetworkingSockets012", "SteamNetworkingUtils004",
-        "SteamNetworking006", "SteamMatchmaking009", "SteamUser023", "SteamFriends017", "SteamUtils010" };
+        "SteamNetworking006", "SteamMatchMaking009", "SteamMatchMakingServers002", "SteamUser023", "SteamFriends017", "SteamUtils010" };
     for (const char *v : ifs) logf("steam: interface %-28s %s", v, gi((intptr_t)client, user, pipe, v) ? "available" : "NULL");
 }
 
@@ -335,12 +444,12 @@ static DWORD WINAPI worker(LPVOID) {
     }
     logModules();
     logPeMap();
-    moduleDiff("start"); threadCensus("start"); memoryLine("start");
+    moduleDiff("start"); threadCensus("start"); nameSweep("start"); netShape("start"); memoryLine("start");
     g_prevFilter = SetUnhandledExceptionFilter(unhandled);
     logf("crash handler: the game had %s before ours (ours chains to it)", g_prevFilter ? "its own top-level crash handler" : "no top-level crash handler");
     logf("first stage done. Watching for crashes and debug output; nothing in the game was changed.");
     // heartbeat: shows how long the game ran when it ends without a "game closing" line
-    logf("map: press Ctrl+Alt+M in game to put a marker in this log (loading screen, mission start, Mother Base...)");
+    logf("map: press Ctrl+Alt+M or F10 in game to put a marker in this log (a short beep confirms it)");
     // One loop, ticking every 100 ms: the tester's marker key, threads and modules every 10 s, memory and the
     // heartbeat every minute, the Steam probe once, 30 s after Steam is up.
     HMODULE steam = GetModuleHandleW(L"steam_api64.dll");
@@ -348,10 +457,16 @@ static DWORD WINAPI worker(LPVOID) {
     DWORD steamUpAt = 0; bool probed = !pipe; int marks = 0; bool keyWasDown = false;
     for (DWORD tick = 1;; tick++) {
         Sleep(100);
-        bool down = (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000) && (GetAsyncKeyState('M') & 0x8000);
-        if (down && !keyWasDown) { logf("MARK %d (tester)", ++marks); threadCensus("mark"); moduleDiff("mark"); memoryLine("mark"); }
+        bool down = ((GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000) && (GetAsyncKeyState('M') & 0x8000))
+                    || (GetAsyncKeyState(VK_F10) & 0x8000);
+        if (down && !keyWasDown) {
+            logf("MARK %d (tester)", ++marks);
+            MessageBeep(MB_OK);   // audible confirmation; asynchronous, uses the system sound
+            threadCensus("mark"); nameSweep("mark"); moduleDiff("mark"); netShape("mark"); memoryLine("mark");
+        }
         keyWasDown = down;
-        if (tick % 100 == 0) { threadCensus("10 s"); moduleDiff("10 s"); }
+        if (tick % 100 == 0) { threadCensus("10 s"); moduleDiff("10 s"); netShape("10 s"); }
+        if (tick % 300 == 0) nameSweep("30 s");
         if (tick % 600 == 0) { memoryLine("1 min"); logf("alive: %lu min, %ld faults, %ld debug lines, %d marks", tick / 600, g_faults, g_dbgLines, marks); }
         if (!probed) {
             if (!steamUpAt && pipe() != 0) { steamUpAt = tick; logf("steam: Steam API is up (pipe %d)", pipe()); }

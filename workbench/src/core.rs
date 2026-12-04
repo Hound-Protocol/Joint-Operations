@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "4-0A";
+pub const PROBE: &str = "4-1A";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.0.6";
+pub const LOADER_VERSION: &str = "0.0.7";
 /// mgsvtpp.exe 1.0.15.4 (Steam), 166,517,760 bytes. Pinned from the first tester report, 2026-12-03.
 pub const PINNED_GAME_SHA: &str = "085c2f82d1c963c40b3d2d55786661dfee2b18cbbf388a710c00fa76c5e9bb45";
 /// Earlier Joint Operations loader builds, so they are updated rather than backed up as someone else's DLL.
@@ -24,6 +24,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "f99a14d2b968aa7dab4c58279d116604f61e2500f331595a9da500a43e15aac8", // 0.0.3, Probe 3-0A
     "011efdcf444f356bc6f671444f1494e0dfb6ed67fba3cbf0380ec0cf313bc495", // 0.0.4, Probe 3-0B
     "767fc165d9d6f3093d0d983fd8bf1616ee555bb23df604611516ceab2e01c951", // 0.0.5, Probe 3-0C
+    "a8d8f442d01c13bf1f0e05d79f4776d8c3382bb1ab96ee17547237cfaf0922f5", // 0.0.6, Probe 4-0A
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -437,6 +438,44 @@ pub fn remove(g: &GameInstall, delete_logs: bool) -> Result<Vec<String>, String>
     Ok(log)
 }
 
+// ---------- is the game running? ----------
+
+/// True when The Phantom Pain (mgsvtpp.exe) is running, natively or under Proton/Wine.
+pub fn game_running() -> bool {
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+        use windows_sys::Win32::System::Diagnostics::ToolHelp::*;
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snap == INVALID_HANDLE_VALUE {
+            return false;
+        }
+        let mut e: PROCESSENTRY32W = std::mem::zeroed();
+        e.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut found = false;
+        let mut ok = Process32FirstW(snap, &mut e);
+        while ok != 0 {
+            let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
+            if String::from_utf16_lossy(&e.szExeFile[..len]).eq_ignore_ascii_case("mgsvtpp.exe") {
+                found = true;
+                break;
+            }
+            ok = Process32NextW(snap, &mut e);
+        }
+        CloseHandle(snap);
+        found
+    }
+    #[cfg(not(windows))]
+    {
+        let Ok(rd) = fs::read_dir("/proc") else { return false };
+        rd.flatten().any(|e| {
+            fs::read(e.path().join("cmdline"))
+                .map(|b| String::from_utf8_lossy(&b).to_ascii_lowercase().contains("mgsvtpp.exe"))
+                .unwrap_or(false)
+        })
+    }
+}
+
 // ---------- launch ----------
 
 pub fn launch() -> Result<(), String> {
@@ -727,6 +766,16 @@ mod tests {
         let j = r#"[{"tag_name":"probe-9-0","draft":true,"html_url":"x"},{"tag_name":"v0.1.0","draft":false},{"tag_name":"probe-8-2c","draft":false,"html_url":"https://e/8"},{"tag_name":"probe-3-0a","draft":false,"html_url":"y"}]"#;
         assert_eq!(newest_from_json(j), Some(("8-2C".into(), "https://e/8".into())));
         assert_eq!(newest_from_json(r#"[{"tag_name":"probe-1-0","draft":false}]"#), None);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn sees_a_running_game() {
+        let mut child = std::process::Command::new("sh").args(["-c", "sleep 3", "mgsvtpp.exe"]).spawn().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert!(game_running());
+        child.kill().ok();
+        child.wait().ok();
     }
 
     #[test]
