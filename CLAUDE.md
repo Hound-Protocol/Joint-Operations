@@ -1,0 +1,58 @@
+# CLAUDE.md: working on Joint Operations
+
+Read by Claude Code and other AI agents at the start of every session in this repository. People can read it too: it is the short version of how this project is run. Longer rules live in the documents it links. When they disagree, the linked policy wins.
+
+## The project in one paragraph
+**MGSV: Joint Operations** is an open-source multiplayer mod for *Metal Gear Solid V: The Phantom Pain* (PC, build 1.0.15.4), up to 16 players, Windows and Linux (Proton). It is made by **Hound Protocol**, a non-commercial fan organization. The project lead is **TrueMan** (GitHub `Forge77`). Nothing is playable yet: the project is in the **probing phase**, where testers run small test kits ("Probes") that show how the game behaves, and the findings go into `research/test-runs/`. The website lives in a second repository, `Hound-Protocol/joint-operations-web`, which copies this repository's docs at deploy time.
+
+## Hard rules (never break these)
+1. **No game files.** No Konami executables, archives (`.dat`, `.fpk`, `.fpkd`), extracted assets, fonts or art, and nothing derived from them, in commits, releases, issues or chat. Checks fail on `.exe/.dll/.dat/.fpk/.fpkd/.pak/.arc` files.
+2. **Clean room** ([HP-POL-003](docs/guides/HP-POL-003-clean-room-and-ip.md)): never copy, port or paraphrase code from other mods or projects (Infinite Heaven, SaveMGO, and so on). Ideas and public facts are fine; their code is not. Third-party code we may use is listed, with its licence, in `THIRD_PARTY_NOTICES.md`.
+3. **Nothing touches Konami's online services**: no MGO, no FOB, no anti-cheat, no Konami servers. The loader must stay dormant unless the process is `mgsvtpp.exe`.
+4. **Secrets never pass through an agent.** Never ask for, store, print or commit tokens, passwords, client secrets or private keys. The owner types them on their own machine (`read -s`, `wrangler secret put`, GitHub secrets). Private signing keys stay on the owner's machine.
+5. **Tester data:** reports may hold crash dumps (game memory). Analyse only: never commit dumps, and delete local copies when done. Public write-ups carry no IP addresses, no full Steam IDs (mask as `7656...1234`), no home folders or user names.
+6. **Nothing public without the lead's approval.** Probes published as GitHub pre-releases are approved.
+7. **No generative-AI art.** Brand art is made by hand or in code.
+8. **No force pushes**, and nobody pushes to `main`.
+
+## How changes are made
+- **Talk, verify, green light, then build.** For new features, describe the plan and wait for the lead's "go". Bug fixes and requested docs can go straight ahead.
+- **One pull request per change**; merge (squash) when every check passes. Branch from `main`.
+- Commits: author `TrueMan <trueman.truetown@gmail.com>`. An agent ends its commit messages with its trailers (for Claude: `Co-Authored-By: Claude … <noreply@anthropic.com>` and the session line). Never remove an AI tool's trailers on purpose ([HP-POL-002](docs/guides/HP-POL-002-ai-use-policy.md)). Contributors outside the lead sign off (`git commit -s`, see [CONTRIBUTING.md](CONTRIBUTING.md)).
+- PR descriptions end with the agent's generated-with line and session link.
+- Every notable change gets a line under `## Unreleased` in `CHANGELOG.md`.
+- Work is tracked as **contracts**: `python3 tools/work.py add|start|done … --login Forge77 --agent Claude` (modules: launcher, hooks, session, net, modapi, lobby, web, docs, testing, legal). Contracts also appear on Trello (*JO Operations* board, Hound Protocol workspace).
+- Decisions that change direction get a record in `docs/decisions/` (next number after the highest) and a row in its README.
+
+## Repository map
+| Path | What it is |
+|---|---|
+| `native/loader/` | The loader: a `dinput8.dll` proxy in C++ (MinGW), observation only. `loader.cpp`, the shared link test `jo_link.h`, Valve's GameNetworkingSockets headers in `third_party/gns` (BSD-3, declarations only). Build: `native/loader/build.sh` |
+| `native/linktest/` | `jo-linktest.exe`, the Workbench's connection test before the game (same link code). Build: `native/linktest/build.sh` |
+| `workbench/` | **JO_Workbench**, the testers' kit (Rust, eframe/egui): install/remove the loader, launch, link light, reports. `src/core.rs` (logic, `PROBE`, `LOADER_VERSION`, known loader hashes), `src/ui.rs`, `probes/<probe>.md` (release notes), `TESTERS.txt`, `package.sh` |
+| `research/` | Findings in our own words with sources. `test-runs/` holds one record per tester run |
+| `docs/` | Project documentation: architecture, decisions, guides (`guides/HP-*`), privacy, sign-in, contracts |
+| `data/` | JSON the website and tools read (contracts, docs index, records) |
+| `tools/` | Python tools: `work.py` (contracts), `probe_map.py` (turns a report zip into a map), `check_links.py`, `discord/` (server layout) |
+| `.github/workflows/` | `checks.yml` (every PR), `workbench.yml` (builds; publishes a probe on manual run), `pages.yml`, claim and standing bots |
+
+## Checks to run before a PR
+```bash
+python3 tools/check_links.py && python3 tools/guides_index.py --check && python3 tools/contracts_md.py --check
+native/loader/build.sh && native/linktest/build.sh          # needs g++-mingw-w64-x86-64
+(cd workbench && cargo test --release && cargo build --release --target x86_64-pc-windows-gnu)
+```
+Both native builds are reproducible: CI rebuilds them and compares hashes.
+
+## Probes (test kits)
+- Named **Probe N-MX**: N a new test, M a deeper pass of the same test, X a small targeted variant (5-0A, 5-0B, …). Set `PROBE` in `workbench/src/core.rs`.
+- A new loader version: bump `JO_VERSION` in `loader.cpp` and `LOADER_VERSION` in `core.rs`, and add the previous loader's hash to `KNOWN_JO_LOADERS`.
+- Write `workbench/probes/<probe>.md` (what it tests, how, two short lists; plain words for testers), bump the Workbench version in `Cargo.toml`, update `TESTERS.txt`.
+- After merging, run the **Workbench** workflow manually on `main`: it attests the build and publishes the pre-release `probe-<n>-<m><x>`. Tags are never overwritten. The website's Download page picks up the newest probe by itself.
+- Report analysis: unzip into a fresh temporary folder, read `summary.txt` and `JointOps/jointops.log` (`tools/probe_map.py` helps), write `research/test-runs/<date>-<platform>-<topic>.md` in the format of the earlier runs, then delete the copies.
+
+## Writing style
+Plain, concise, informative English for a non-native reader: short sentences, no jargon without a gloss, tables for comparisons. The lead prefers tidy, compressed conversations. Terminal instructions for the lead: one complete command block that covers the whole process and checks each step.
+
+## Website releases (other repository)
+In `joint-operations-web`: a `CHANGELOG.md` entry, the version in `site/data/config.json`, and a contract (module `web`). The website's look is fixed: do not restyle it without being asked.

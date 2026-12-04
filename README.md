@@ -31,13 +31,13 @@
 
 It is a **multiplayer mod**. Hound Protocol and Joint Operations are an independent fan project: Konami has no part in it and no connection to it.
 
-> **Status: Website Site 1.x · Mod in development.** The project's organization, documentation, website and research are in place. The first playable build is **0.1** (two players), developed by the project lead. Nothing is playable yet.
+> **Status: probing phase.** Nothing is playable yet. Testers run small test kits (*Probes*, from the website's Download page) that show how the game behaves: so far the loader runs on Windows and Proton, Steam's networking is reachable from inside the game, and the first two-PC link test is under way. Findings: [research/test-runs](research/test-runs/). The first playable build is **0.1** (two players).
 
 ## Highlights
 | | |
 |---|---|
 | **16 players** | One host and up to 15 clients, in free roam and missions |
-| **Windows and Linux** | Native on Windows, Linux through Proton (tested on Bazzite) |
+| **Windows and Linux** | Native on Windows, Linux through Proton (probes run on both) |
 | **One-click join** | Planned: search servers on the website and deploy straight into the game ([ADR 0008](docs/decisions/0008-browser-launch.md)) |
 | **Built in the open** | Every decision, risk and research note is public |
 
@@ -45,7 +45,7 @@ It is a **multiplayer mod**. Hound Protocol and Joint Operations are an independ
 | Phase | Goal | Status |
 |---|---|---|
 | 0 · Foundation | Organization, docs, website, research | Nearly complete |
-| 1 · Research | Engine sessions, Steam networking, loading, state to sync | Desk research under way |
+| 1 · Research | Engine sessions, Steam networking, loading, state to sync | Probing with testers (Probe 5: two-PC link) |
 | 2 · Version 0.1 | Two players on Windows and Proton | Planned |
 | 3 · Scale | 4, 8, then 16 players | Planned |
 | 4 · Experience | Seamless join and leave, mod API, server browser | Planned |
