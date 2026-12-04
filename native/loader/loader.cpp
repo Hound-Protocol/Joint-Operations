@@ -11,11 +11,13 @@
 #include <bcrypt.h>
 #include <dbghelp.h>
 #include <psapi.h>
+#include <tlhelp32.h>
+#include <vector>
 #include <cstdio>
 #include <cstdarg>
 #include <cwchar>
 
-#define JO_VERSION "0.0.5"
+#define JO_VERSION "0.0.6"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -172,6 +174,131 @@ static void logModules() {
     }
 }
 
+// ---- mapping (Probe 4): passive observation of how the game is built and how it behaves over time ----
+// Reads only: the exe's own headers in memory, the thread and module lists Windows keeps, memory counters, the
+// keyboard state for the tester's marker, and Steam interface lookups. No hooks, nothing in the game is changed.
+
+// The exe's layout: sections, TLS callbacks and every imported function (Windows and Steam API names, not game code)
+static void logPeMap() {
+    BYTE *base = (BYTE *)GetModuleHandleW(nullptr);
+    IMAGE_DOS_HEADER *dos = (IMAGE_DOS_HEADER *)base;
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE) { logf("map: no DOS header"); return; }
+    IMAGE_NT_HEADERS64 *nt = (IMAGE_NT_HEADERS64 *)(base + dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE) { logf("map: no PE header"); return; }
+    DWORD size = nt->OptionalHeader.SizeOfImage;
+    logf("map: image base %p, entry +0x%lx, %lu KB, linked 0x%08lx, %u sections", base, nt->OptionalHeader.AddressOfEntryPoint,
+         size / 1024, nt->FileHeader.TimeDateStamp, nt->FileHeader.NumberOfSections);
+    IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt);
+    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; i++) {
+        char nm[9] = {0}; memcpy(nm, s[i].Name, 8); DWORD c = s[i].Characteristics;
+        logf("map: section %-8s +0x%08lx %8lu KB %c%c%c", nm, s[i].VirtualAddress, s[i].Misc.VirtualSize / 1024,
+             c & IMAGE_SCN_MEM_READ ? 'r' : '-', c & IMAGE_SCN_MEM_WRITE ? 'w' : '-', c & IMAGE_SCN_MEM_EXECUTE ? 'x' : '-');
+    }
+    auto &tls = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_TLS];
+    logf("map: TLS callbacks: %s", tls.Size ? "present" : "none");
+    auto &im = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    if (!im.VirtualAddress || im.VirtualAddress >= size) { logf("map: no import table"); return; }
+    unsigned dlls = 0, funcs = 0;
+    for (IMAGE_IMPORT_DESCRIPTOR *d = (IMAGE_IMPORT_DESCRIPTOR *)(base + im.VirtualAddress); d->Name && d->Name < size && dlls < 256; d++, dlls++) {
+        DWORD thunkRva = d->OriginalFirstThunk ? d->OriginalFirstThunk : d->FirstThunk;
+        if (!thunkRva || thunkRva >= size) continue;
+        char line[900]; int n = 0, count = 0; line[0] = 0;
+        for (IMAGE_THUNK_DATA64 *th = (IMAGE_THUNK_DATA64 *)(base + thunkRva); th->u1.AddressOfData && count < 4096; th++, count++) {
+            char item[96];
+            if (IMAGE_SNAP_BY_ORDINAL64(th->u1.Ordinal)) snprintf(item, sizeof item, "#%llu", (unsigned long long)IMAGE_ORDINAL64(th->u1.Ordinal));
+            else if (th->u1.AddressOfData < size) snprintf(item, sizeof item, "%s", ((IMAGE_IMPORT_BY_NAME *)(base + th->u1.AddressOfData))->Name);
+            else snprintf(item, sizeof item, "?");
+            int len = (int)strlen(item);
+            if (n + len + 2 >= (int)sizeof line) { logf("map: import %s: %s", (char *)(base + d->Name), line); n = 0; line[0] = 0; }
+            n += snprintf(line + n, sizeof line - n, "%s%s", n ? " " : "", item);
+        }
+        if (n) logf("map: import %s: %s", (char *)(base + d->Name), line);
+        logf("map: import %s total %d", (char *)(base + d->Name), count);
+        funcs += count;
+    }
+    logf("map: %u imported DLLs, %u functions", dlls, funcs);
+}
+
+// Threads: new ones grouped by where they start (module+offset), ended ones counted
+typedef LONG (NTAPI *NtQIT)(HANDLE, int, PVOID, ULONG, PULONG);
+static std::vector<DWORD> g_threads;
+static void threadCensus(const char *why) {
+    static NtQIT q = (NtQIT)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationThread");
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+    if (snap == INVALID_HANDLE_VALUE) return;
+    DWORD pid = GetCurrentProcessId();
+    std::vector<DWORD> now; std::vector<std::pair<ULONG_PTR, int>> born;
+    THREADENTRY32 te; te.dwSize = sizeof te;
+    for (BOOL ok = Thread32First(snap, &te); ok; ok = Thread32Next(snap, &te)) {
+        if (te.th32OwnerProcessID != pid) continue;
+        now.push_back(te.th32ThreadID);
+        bool known = false; for (DWORD id : g_threads) if (id == te.th32ThreadID) { known = true; break; }
+        if (known) continue;
+        ULONG_PTR start = 0;
+        HANDLE h = OpenThread(THREAD_QUERY_INFORMATION, FALSE, te.th32ThreadID);
+        if (h) { if (q) q(h, 9 /* ThreadQuerySetWin32StartAddress */, &start, sizeof start, nullptr); CloseHandle(h); }
+        bool grouped = false;
+        for (auto &b : born) if (b.first == start) { b.second++; grouped = true; break; }
+        if (!grouped) born.push_back({start, 1});
+    }
+    CloseHandle(snap);
+    int ended = 0;
+    for (DWORD id : g_threads) { bool alive = false; for (DWORD n : now) if (n == id) { alive = true; break; } if (!alive) ended++; }
+    int added = 0; for (auto &b : born) added += b.second;
+    if (added || ended) {
+        char line[1400]; int n = snprintf(line, sizeof line, "threads (%s): %zu running, +%d, -%d:", why, now.size(), added, ended);
+        for (auto &b : born) {
+            char w[MAX_PATH + 40]; if (b.first) where((void *)b.first, w, sizeof w); else snprintf(w, sizeof w, "unknown start");
+            if (n < (int)sizeof line - 80) n += snprintf(line + n, sizeof line - n, " %s x%d,", w, b.second);
+        }
+        if (n && line[n - 1] == ',') line[n - 1] = 0;
+        logf("%s", line);
+    }
+    g_threads = now;
+}
+
+// Modules loaded or unloaded since the last look (for example audio, network or overlay DLLs at a mission start)
+static std::vector<HMODULE> g_mods;
+static void moduleDiff(const char *why) {
+    HMODULE mods[1024]; DWORD need = 0;
+    if (!EnumProcessModules(GetCurrentProcess(), mods, sizeof mods, &need)) return;
+    std::vector<HMODULE> now(mods, mods + (need / sizeof(HMODULE) < 1024 ? need / sizeof(HMODULE) : 1024));
+    if (!g_mods.empty()) {
+        for (HMODULE m : now) {
+            bool known = false; for (HMODULE o : g_mods) if (o == m) { known = true; break; }
+            if (!known) { wchar_t nm[MAX_PATH] = L"?"; GetModuleFileNameW(m, nm, MAX_PATH); logf("modules (%s): + %ls", why, nm); }
+        }
+        for (HMODULE o : g_mods) {
+            bool still = false; for (HMODULE m : now) if (m == o) { still = true; break; }
+            if (!still) logf("modules (%s): - module at %p unloaded", why, (void *)o);
+        }
+    }
+    g_mods = now;
+}
+
+static void memoryLine(const char *why) {
+    PROCESS_MEMORY_COUNTERS_EX pm; pm.cb = sizeof pm; DWORD handles = 0;
+    GetProcessMemoryInfo(GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS *)&pm, sizeof pm);
+    GetProcessHandleCount(GetCurrentProcess(), &handles);
+    logf("memory (%s): working set %llu MB, private %llu MB, peak %llu MB, %lu handles, %zu threads", why,
+         (unsigned long long)pm.WorkingSetSize >> 20, (unsigned long long)pm.PrivateUsage >> 20, (unsigned long long)pm.PeakWorkingSetSize >> 20, handles, g_threads.size());
+}
+
+// R13 step 2: does the current Steam client hand out its modern interfaces to code inside this 2015 game?
+// Uses the game's own steam_api64.dll exports; only looks interfaces up, sends nothing.
+static void steamProbe(HMODULE st) {
+    typedef void *(*SC)(); typedef int (*GH)(); typedef void *(*GGI)(intptr_t, int, int, const char *);
+    SC sc = (SC)GetProcAddress(st, "SteamClient"); GH gu = (GH)GetProcAddress(st, "SteamAPI_GetHSteamUser");
+    GH gp = (GH)GetProcAddress(st, "SteamAPI_GetHSteamPipe"); GGI gi = (GGI)GetProcAddress(st, "SteamAPI_ISteamClient_GetISteamGenericInterface");
+    if (!sc || !gu || !gp || !gi) { logf("steam: probe skipped, an export is missing"); return; }
+    void *client = sc(); int user = gu(), pipe = gp();
+    logf("steam: probing interfaces (client %p, user %d, pipe %d)", client, user, pipe);
+    if (!client || !user || !pipe) { logf("steam: probe skipped, Steam is not initialised"); return; }
+    static const char *ifs[] = { "SteamNetworkingMessages002", "SteamNetworkingSockets012", "SteamNetworkingUtils004",
+        "SteamNetworking006", "SteamMatchmaking009", "SteamUser023", "SteamFriends017", "SteamUtils010" };
+    for (const char *v : ifs) logf("steam: interface %-28s %s", v, gi((intptr_t)client, user, pipe, v) ? "available" : "NULL");
+}
+
 // ---- the worker thread: everything slow happens here, never in DllMain ----
 static DWORD WINAPI worker(LPVOID) {
     wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr, exe, MAX_PATH);
@@ -207,11 +334,31 @@ static DWORD WINAPI worker(LPVOID) {
         else logf("steam: steamclient64.dll not loaded yet");
     }
     logModules();
+    logPeMap();
+    moduleDiff("start"); threadCensus("start"); memoryLine("start");
     g_prevFilter = SetUnhandledExceptionFilter(unhandled);
     logf("crash handler: the game had %s before ours (ours chains to it)", g_prevFilter ? "its own top-level crash handler" : "no top-level crash handler");
     logf("first stage done. Watching for crashes and debug output; nothing in the game was changed.");
     // heartbeat: shows how long the game ran when it ends without a "game closing" line
-    for (DWORD m = 1;; m++) { Sleep(60000); logf("alive: %lu min, %ld faults, %ld debug lines", m, g_faults, g_dbgLines); }
+    logf("map: press Ctrl+Alt+M in game to put a marker in this log (loading screen, mission start, Mother Base...)");
+    // One loop, ticking every 100 ms: the tester's marker key, threads and modules every 10 s, memory and the
+    // heartbeat every minute, the Steam probe once, 30 s after Steam is up.
+    HMODULE steam = GetModuleHandleW(L"steam_api64.dll");
+    typedef int (*GH)(); GH pipe = steam ? (GH)GetProcAddress(steam, "SteamAPI_GetHSteamPipe") : nullptr;
+    DWORD steamUpAt = 0; bool probed = !pipe; int marks = 0; bool keyWasDown = false;
+    for (DWORD tick = 1;; tick++) {
+        Sleep(100);
+        bool down = (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000) && (GetAsyncKeyState('M') & 0x8000);
+        if (down && !keyWasDown) { logf("MARK %d (tester)", ++marks); threadCensus("mark"); moduleDiff("mark"); memoryLine("mark"); }
+        keyWasDown = down;
+        if (tick % 100 == 0) { threadCensus("10 s"); moduleDiff("10 s"); }
+        if (tick % 600 == 0) { memoryLine("1 min"); logf("alive: %lu min, %ld faults, %ld debug lines, %d marks", tick / 600, g_faults, g_dbgLines, marks); }
+        if (!probed) {
+            if (!steamUpAt && pipe() != 0) { steamUpAt = tick; logf("steam: Steam API is up (pipe %d)", pipe()); }
+            if (steamUpAt && tick - steamUpAt >= 300) { probed = true; steamProbe(steam); }
+            if (!steamUpAt && tick >= 3000) { probed = true; logf("steam: no Steam pipe after 5 minutes; probe skipped"); }
+        }
+    }
     return 0;
 }
 

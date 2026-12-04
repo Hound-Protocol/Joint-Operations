@@ -1,4 +1,4 @@
-# Loader (0.0.5): first stage + crash watch
+# Loader (0.0.6): first stage, crash watch, mapping
 
 Status: runs in the real game on Windows (test run 1); Proton pending · Contracts C04, C05 · Research R2, R3, R13 (first evidence)
 
@@ -15,6 +15,12 @@ A `dinput8.dll` proxy, written from scratch with the Windows API only. Windows l
 | `game called DirectInput8Create` | The proxy is really in the input path |
 | `module:` lines | Every DLL loaded, with base address and size, so crash offsets can be matched |
 | `crash:` lines | First 5 faults (first chance: the game may still handle them): code, `module+offset`, read/write address, registers, 32-frame stack walk. `crash: UNHANDLED` when nothing handled it and the game is going down (0.0.4) |
+| `map:` lines (0.0.6) | Layout of `mgsvtpp.exe`: sections, TLS callbacks, every imported DLL and function (Windows and Steam API names) |
+| `threads (…)` | New threads grouped by start address (`module+offset`) and ended ones, at start, every 10 s and at each marker |
+| `modules (…)` | DLLs loaded or unloaded since the last look |
+| `memory (…)` | Working set, private bytes, peak, handles, threads: at start, every minute, at each marker |
+| `MARK n (tester)` | The tester pressed Ctrl+Alt+M; lines up the timeline with what they were doing |
+| `steam: interface …` | R13 step 2: whether Steam hands out `SteamNetworkingMessages002`, `SteamNetworkingSockets012`, `SteamNetworkingUtils004` and others to code in the game (looked up 30 s after Steam is up; nothing is sent) |
 | `crash handler:` | Whether the game had its own top-level crash handler; ours chains to it |
 | `alive:` lines | Every minute: shows how long the game ran when it ends without a `game closing` line |
 
@@ -37,6 +43,9 @@ The watcher only observes. It returns control to the game's own handlers, so the
 5. Send `JointOps/jointops.log` to the project.
 
 To remove it, delete `dinput8.dll` and the `JointOps` folder, and restore the backup.
+
+## Reading a report
+`python3 tools/probe_map.py <report.zip> --out map.md` turns a report's logs into a map: layout, imports by purpose, the Steam probe, threads at start and a timeline with the tester's markers.
 
 ## Third-player investigation (C19)
 To see why the engine fails when a third player is added: run with this loader plus `PROTON_LOG=1 WINEDEBUG=+seh,+loaddll` on Linux, reproduce the two-player FOB-path session, attempt the third, and send `jointops.log`, `jointops-debug.log`, the `.dmp` and `~/steam-287700.log`. A crash gives `module+offset` to study offline; a clean refusal ("failed to start") shows up in the debug log and needs session-layer logging (next stage).
