@@ -46,9 +46,10 @@ Both native builds are reproducible: CI rebuilds them and compares hashes.
 
 ## Probes (test kits)
 - Named **Probe N-MX**: N a new test, M a deeper pass of the same test, X a small targeted variant (5-0A, 5-0B, …). Set `PROBE` in `workbench/src/core.rs`.
+- **Three versions per kit:** the probe (what is tested), the Workbench version in `workbench/Cargo.toml` (the program: minor for features, patch for fixes) and the loader version. A fixed build of the same probe keeps `PROBE`, raises the Workbench version, and is published as `probe-<probe>-v<version>`; installed Workbenches offer it as an update.
 - A new loader version: bump `JO_VERSION` in `loader.cpp` and `LOADER_VERSION` in `core.rs`, and add the previous loader's hash to `KNOWN_JO_LOADERS`.
 - Write `workbench/probes/<probe>.md` (what it tests, how, two short lists; plain words for testers), bump the Workbench version in `Cargo.toml`, update `TESTERS.txt`.
-- After merging, run the **Workbench** workflow manually on `main`: it attests the build and publishes the pre-release `probe-<n>-<m><x>`. Tags are never overwritten. The website's Download page picks up the newest probe by itself.
+- After merging, run the **Workbench** workflow manually on `main`: it attests the build and publishes the pre-release `probe-<n>-<m><x>` (or `…-v<version>` for a fixed build) with the program files that one-click updates download. Tags are never overwritten. The website's Download page picks up the newest probe by itself.
 - Report analysis: unzip into a fresh temporary folder, read `summary.txt` and `JointOps/jointops.log` (`tools/probe_map.py` helps), write `research/test-runs/<date>-<platform>-<topic>.md` in the format of the earlier runs, then delete the copies.
 
 ## Writing style

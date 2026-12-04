@@ -1432,6 +1432,48 @@
     "Forge77"
    ],
    "completed": "2026-12-04"
+  },
+  {
+   "id": "F36",
+   "title": "Probe 5-0C: one-click updates, kit versioning, new link window and sounds, loader hardening",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Testers update with one click; the link window is clear on every display; the loader is safer in a crash",
+   "deliverable": "loader 0.0.10, Workbench 0.8.0, overlay preview tool",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
+  },
+  {
+   "id": "F37",
+   "title": "Site 2.4.1: Download page reads versioned probe tags and mentions Update now",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "The Download page shows fixed builds of a probe and points kit owners to one-click updates",
+   "deliverable": "13-download.js, browser test",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
   }
  ],
  "updated": "2026-12-04"

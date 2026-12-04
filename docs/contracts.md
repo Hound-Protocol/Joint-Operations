@@ -73,6 +73,8 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F33 | Site 2.2.1: probe reports go to #probe-reports | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F34 | Site 2.4.0: sign in with GitHub, Steam or Discord (ADR 0022) | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F35 | Probe 5-0B: link light and connection test before the game | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F36 | Probe 5-0C: one-click updates, kit versioning, new link window and sounds, loader hardening | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
+| F37 | Site 2.4.1: Download page reads versioned probe tags and mentions Update now | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -921,4 +923,22 @@ Module: testing · Difficulty: 🟡 Medium · Skills:
 **Goal.** Show testers whether the Steam link works, before and during the game, and record why when it does not
 
 **Deliverable.** loader 0.0.9, jo-linktest, Workbench 0.7.0, test run 7 record
+
+
+## F36
+**Probe 5-0C: one-click updates, kit versioning, new link window and sounds, loader hardening**  
+Module: testing · Difficulty: 🔴 Hard · Skills: 
+
+**Goal.** Testers update with one click; the link window is clear on every display; the loader is safer in a crash
+
+**Deliverable.** loader 0.0.10, Workbench 0.8.0, overlay preview tool
+
+
+## F37
+**Site 2.4.1: Download page reads versioned probe tags and mentions Update now**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** The Download page shows fixed builds of a probe and points kit owners to one-click updates
+
+**Deliverable.** 13-download.js, browser test
 

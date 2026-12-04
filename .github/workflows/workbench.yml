@@ -58,18 +58,27 @@ jobs:
             workbench/dist/JO_Workbench-*
             workbench/dist/SHA256SUMS.txt
       - name: Publish the probe as a pre-release
+        # Kit versioning: the first build of a probe is tagged probe-<n>-<m><x>; a later build of the same probe
+        # (fixes, no new test) is tagged probe-<n>-<m><x>-v<Workbench version>. Tags are never overwritten.
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           P=$(grep -m1 'pub const PROBE' workbench/src/core.rs | cut -d'"' -f2)
+          L=$(grep -m1 'pub const LOADER_VERSION' workbench/src/core.rs | cut -d'"' -f2)
+          V=$(grep -m1 '^version' workbench/Cargo.toml | cut -d'"' -f2)
           TAG="probe-$(echo "$P" | tr 'A-Z' 'a-z')"
+          TITLE="Probe $P"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            TAG="$TAG-v$V"; TITLE="Probe $P · Workbench $V"
+            if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already published: raise PROBE, or the Workbench version for a fixed build"; exit 1; fi
+          fi
           NOTES="workbench/probes/$P.md"
           [ -f "$NOTES" ] || { echo "Missing $NOTES"; exit 1; }
-          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already published: raise PROBE"; exit 1; fi
-          { cat "$NOTES"; printf '\n**SHA-256**\n```\n'; grep JO_Workbench- workbench/dist/SHA256SUMS.txt; printf '```\n'; } > /tmp/notes.md
-          gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Probe $P" --notes-file /tmp/notes.md \
-            workbench/dist/JO_Workbench-Probe-$P-windows.zip workbench/dist/JO_Workbench-Probe-$P-linux.tar.gz workbench/dist/SHA256SUMS.txt
+          { printf '**Kit:** Probe %s · Workbench %s · loader %s\n\n' "$P" "$V" "$L"; cat "$NOTES"; printf '\n**SHA-256**\n```\n'; cat workbench/dist/SHA256SUMS.txt; printf '```\n'; } > /tmp/notes.md
+          gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "$TITLE" --notes-file /tmp/notes.md \
+            workbench/dist/JO_Workbench-Probe-$P-windows.zip workbench/dist/JO_Workbench-Probe-$P-linux.tar.gz workbench/dist/SHA256SUMS.txt \
+            workbench/dist/win/JO_Workbench.exe workbench/dist/linux/jo-workbench
       - name: Announce the probe on Discord
         # Optional: repository secret DISCORD_PROBE_WEBHOOK = a webhook of #probe-briefing (docs/discord.md). Skipped when unset.
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
