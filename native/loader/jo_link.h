@@ -134,7 +134,8 @@ struct JoLink {
             if (log) log("link: session ended by %s, reason %d: %s. Steam says: %s", cs == 4 ? "the partner" : "this PC", endCode, joEndHint(endCode), dbg[0] ? dbg : "-");
         }
         if (why && log) log("link (%s): state %d, ping %d ms, quality local %.2f remote %.2f, %s%s%s", why, (int)cs, st.m_nPing, st.m_flConnectionQualityLocal,
-                            st.m_flConnectionQualityRemote, relayed ? "relayed via Steam (relay " : "direct", relayed ? pop : "", relayed ? ")" : "");
+                            st.m_flConnectionQualityRemote, cs != k_ESteamNetworkingConnectionState_Connected ? "not connected" : relayed ? "relayed via Steam (relay " : "direct",
+                            cs == k_ESteamNetworkingConnectionState_Connected && relayed ? pop : "", cs == k_ESteamNetworkingConnectionState_Connected && relayed ? ")" : "");
         if ((cs == k_ESteamNetworkingConnectionState_ClosedByPeer || cs == k_ESteamNetworkingConnectionState_ProblemDetectedLocally) && state != JL_CONNECTED && state != JL_FAILED) {
             setState(JL_FAILED, tick); failedAt = tick;
         }
@@ -148,13 +149,14 @@ struct JoLink {
         if (state == JL_IDLE || state == JL_DONE_OK || state == JL_DONE_FAIL) return;
         DWORD age = tick - start;
         if (state == JL_RELAY) {                               // wait up to 15 s for the relays, then go anyway
-            int a = relayStatus(false);
+            int a = (relayWait % 5 == 0) ? relayStatus(false) : lastAvail;   // ask Steam twice a second, not ten times
             if (a == 100 || ++relayWait >= 150) {
                 if (a != 100 && log) log("link: relays still not ready after 15 s; trying anyway");
                 attempt = 1; setState(JL_SEARCHING, tick); if (log) log("link: attempt 1: saying hello every 2 s");
             } else return;
         }
-        if (!accepted && m->AcceptSessionWithUser(peer)) { accepted = true; if (log) log("link: the partner's session request arrived and was accepted"); }
+        // True once Steam holds a session with the partner (ours or theirs); it does not prove the partner answered
+        if (!accepted && m->AcceptSessionWithUser(peer)) { accepted = true; if (log) log("link: Steam opened a session with the partner (not yet an answer)"); }
         char buf[96];
         bool sending = age < 600;
         if (sending && (tick - stateSince) % 20 == 0 && state != JL_FAILED) { snprintf(buf, sizeof buf, "JO5 HELLO %d %.0f %s", ++seq, joNowUs(), version); send(buf); }

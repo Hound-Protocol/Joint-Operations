@@ -14,7 +14,7 @@ pub const PROBE: &str = "5-0C";
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.0.10";
+pub const LOADER_VERSION: &str = "0.0.11";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 #[cfg(windows)]
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -31,6 +31,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "dfba0cca28f1a12e225b44f145a58e3bc661479214741c05d35ebaba3170fbb8", // 0.0.7, Probe 4-1A
     "9630fadf9dac4d5016b43359527aa4f0bd022f43cfdfe2207e5d7cd9bbdd1f44", // 0.0.8, Probe 5-0A
     "cd54243d36fbcbee972daf7dfd1fc8f3fb601006c4f92d13b4110e7554a8e703", // 0.0.9, Probe 5-0B
+    "9313c2226da84837d7460ca461ac107840b172a7881b2a7c33739309fe7857d6", // 0.0.10, Probe 5-0C
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -947,10 +948,16 @@ pub fn proton_log() -> Option<PathBuf> {
 fn scrub(s: &str) -> String {
     let mut out = mask_steam_ids(s);
     if let Some(h) = dirs::home_dir() {
-        let hs = h.to_string_lossy().to_string();
-        if hs.len() > 3 {
-            out = out.replace(&hs, "~");
-            out = out.replace(&hs.replace('\\', "/"), "~");
+        // The real path first: on Bazzite and other Fedora Atomic systems /home is a link to /var/home
+        let mut homes = vec![h.to_string_lossy().to_string()];
+        if let Ok(c) = fs::canonicalize(&h) {
+            homes.insert(0, c.to_string_lossy().to_string());
+        }
+        for hs in homes {
+            if hs.len() > 3 {
+                out = out.replace(&hs, "~");
+                out = out.replace(&hs.replace('\\', "/"), "~");
+            }
         }
         if let Some(name) = h.file_name().map(|n| n.to_string_lossy().to_string()) {
             if name.len() >= 3 {

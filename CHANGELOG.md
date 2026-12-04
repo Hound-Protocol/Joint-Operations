@@ -5,6 +5,11 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Probe 5-0C fixed build** (Workbench 0.8.1, loader 0.0.11, tag `probe-5-0c-v0.8.1`). Prompted by [test run 9](research/test-runs/2026-12-04-proton-dryrun.md).
+  - **Proton crash fixed:** under Proton, asking Steam for the relay status 5 s after the game started crashed it inside Proton's Steam bridge. The loader now warms Steam's relays 60 s after Steam is up and no longer polls them while idle.
+  - **Clearer link log:** it no longer claims the partner answered when only a session was opened.
+  - **Display mode:** minimised windows are not logged as a display mode.
+  - **Reports:** Bazzite's `/var/home` paths are now scrubbed.
 - **Probe 5-0C · Link light, polished** (loader 0.0.10, Workbench app 0.8.0).
   - **One-click updates:** **UPDATE NOW** downloads the new kit from our releases only, checks it against the release's checksums, restarts, and updates the loader by itself.
   - **Kit versioning:** probe, Workbench version and loader version shown together. A fixed build of the same probe is tagged `probe-<probe>-v<version>`, and release titles name all three.
