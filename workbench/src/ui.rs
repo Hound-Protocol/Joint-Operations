@@ -27,7 +27,7 @@ const WARN: Color32 = Color32::from_rgb(0xd4, 0xae, 0x52);
 const BAD: Color32 = Color32::from_rgb(0xd7, 0x7a, 0x6e);
 
 const W: f32 = 780.0;
-const H: f32 = 840.0;
+const H: f32 = 930.0;
 const BAR: f32 = 46.0;
 
 pub fn run() -> eframe::Result {
@@ -184,6 +184,23 @@ fn tile(ui: &mut Ui, w: f32, cap: &str, value: &str, detail: &str, c: Color32) {
     p.text(Pos2::new(x, rect.top() + 55.0), Align2::LEFT_TOP, detail, body(13.0), DIM);
 }
 
+/// The link light: a ring with a radar sweep and a pulse while searching, a solid lamp once settled.
+fn link_light(p: &egui::Painter, c: Pos2, r: f32, col: Color32, live: bool, t: f64) {
+    p.circle_filled(c, r + 6.0, col.linear_multiply(if live { 0.06 } else { 0.16 }));
+    p.circle_stroke(c, r, Stroke::new(2.0_f32, col));
+    if live {
+        let ph = (t % 2.0) / 2.0;
+        p.circle_stroke(c, r * ph as f32, Stroke::new(1.2_f32, col.linear_multiply(1.0 - ph as f32)));
+        let a = (ph * std::f64::consts::TAU) as f32;
+        for k in 0..10 {
+            let b = a - k as f32 * 0.07;
+            p.line_segment([c, c + Vec2::new(b.cos(), b.sin()) * r], Stroke::new(2.0_f32, col.linear_multiply(0.9 - k as f32 * 0.085)));
+        }
+    } else {
+        p.circle_filled(c, r - 6.0, col);
+    }
+}
+
 fn draw_check(p: &egui::Painter, c: Pos2, s: f32, col: Color32) {
     p.add(Shape::line(vec![c + Vec2::new(-0.45 * s, 0.0), c + Vec2::new(-0.12 * s, 0.32 * s), c + Vec2::new(0.5 * s, -0.35 * s)], Stroke::new(2.2_f32, col)));
 }
@@ -224,6 +241,9 @@ struct App {
     newer: Option<(String, String)>,
     newer_rx: Option<mpsc::Receiver<Option<(String, String)>>>,
     last_report: Option<PathBuf>,
+    link: Option<LinkStatus>,
+    link_child: Option<std::process::Child>,
+    link_polled: std::time::Instant,
 }
 
 impl App {
@@ -249,6 +269,9 @@ impl App {
             newer: None,
             newer_rx: None,
             last_report: None,
+            link: None,
+            link_child: None,
+            link_polled: std::time::Instant::now(),
         };
         a.say(DIM, format!("JO_Workbench Probe {PROBE} · loader {LOADER_VERSION}"));
         let (tx, rx) = mpsc::channel();
@@ -295,6 +318,115 @@ impl App {
             Err(e) => self.say(BAD, e),
         }
         self.refresh();
+    }
+
+    /// Reads JointOps\\link-status.txt twice a second, and notices when the connection test program has ended.
+    fn poll_link(&mut self, ctx: &egui::Context) {
+        if self.link_polled.elapsed().as_millis() >= 500 {
+            self.link_polled = std::time::Instant::now();
+            let prev = self.link.as_ref().map(|l| l.state.clone());
+            self.link = self.game.as_ref().and_then(link_status);
+            if let Some(child) = &mut self.link_child {
+                if let Ok(Some(code)) = child.try_wait() {
+                    self.link_child = None;
+                    let ok = code.success();
+                    self.say(if ok { OK } else { BAD }, if ok { "Connection test: CONNECTED. Start the game and press F9 together.".to_string() } else {
+                        format!("Connection test: no link. {}", self.link.as_ref().map(|l| l.reason.clone()).filter(|r| !r.is_empty()).unwrap_or_else(|| "See the light for details.".into()))
+                    });
+                }
+            }
+            let now = self.link.as_ref().map(|l| l.state.clone());
+            if now != prev {
+                if let Some(l) = &self.link {
+                    if l.source == "game" && l.state == "connected" {
+                        self.say(OK, format!("In game: CONNECTED to {} ({} ms).", l.partner, l.rtt));
+                    }
+                }
+            }
+        }
+        let live = self.link_child.is_some() || self.link.as_ref().is_some_and(|l| l.running());
+        ctx.request_repaint_after(std::time::Duration::from_millis(if live { 33 } else { 500 }));
+    }
+
+    fn stop_link(&mut self) {
+        if let Some(g) = &self.game {
+            stop_link_test(g);
+        }
+        if let Some(mut c) = self.link_child.take() {
+            for _ in 0..30 {
+                if let Ok(Some(_)) = c.try_wait() {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            let _ = c.kill();
+        }
+    }
+
+    fn link_panel(&mut self, ui: &mut Ui, ctx: &egui::Context, full: f32) {
+        self.poll_link(ctx);
+        let l = self.link.clone().unwrap_or_default();
+        let st = l.state.as_str();
+        let (col, headline, live) = match st {
+            "relay" => (AMB, "PREPARING", true),
+            "searching" => (AMB, "SEARCHING…", true),
+            "failed" => (WARN, "NO LINK YET", true),
+            "connected" => (OK, "CONNECTED", false),
+            "done-ok" => (OK, "CONNECTED ✓", false),
+            "done-fail" => (BAD, "FAILED", false),
+            "stale" => (GD, "INTERRUPTED", false),
+            _ if self.link_child.is_some() => (AMB, "STARTING", true),
+            _ => (GD, "NOT TESTED", false),
+        };
+        let detail = match st {
+            "connected" | "done-ok" => format!("{} ms round trip · {}", l.rtt.max(l.ping), if l.relayed { format!("relayed by Steam ({})", l.pop) } else { "direct".into() }),
+            "failed" | "done-fail" if !l.reason.is_empty() => l.reason.clone(),
+            "relay" => "starting Steam's relays".into(),
+            "searching" | "failed" => format!("partner {} · attempt {}", l.partner, l.attempt),
+            "stale" => "the test stopped without a result (game closed?)".into(),
+            _ => "Test before you play: both press TEST CONNECTION. In game, F9 shows here too.".into(),
+        };
+        let from = match l.source.as_str() {
+            "game" => "IN GAME · F9",
+            "workbench" => "BEFORE THE GAME",
+            _ => "LINK",
+        };
+        section(ui, "LINK  ·  CONNECTION TEST");
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(full, 76.0), Sense::hover());
+        let p = ui.painter_at(rect);
+        p.rect(rect, CornerRadius::same(4), PANEL, Stroke::new(1.0_f32, LINE), StrokeKind::Inside);
+        p.rect_filled(Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())), CornerRadius { nw: 4, sw: 4, ne: 0, se: 0 }, col);
+        let t = ui.input(|i| i.time);
+        link_light(&p, Pos2::new(rect.left() + 46.0, rect.center().y), 22.0, col, live, t);
+        let x = rect.left() + 88.0;
+        let g = ui.fonts(|f| f.layout_job(spaced(from, mono(9.5), DIM, 1.8)));
+        p.galley(Pos2::new(x, rect.top() + 10.0), g, DIM);
+        p.text(Pos2::new(x, rect.top() + 25.0), Align2::LEFT_TOP, headline, head(22.0), col);
+        p.text(Pos2::new(x, rect.top() + 53.0), Align2::LEFT_TOP, &detail, body(13.0), FG2);
+        if !l.me.is_empty() && l.me != "unknown" {
+            p.text(Pos2::new(rect.right() - 200.0, rect.top() + 10.0), Align2::LEFT_TOP, format!("you {} → {}", l.me, l.partner), mono(10.5), DIM);
+        }
+        // the button sits inside the panel, on the right
+        let br = Rect::from_min_size(Pos2::new(rect.right() - 200.0, rect.top() + 32.0), Vec2::new(186.0, 32.0));
+        let running = self.link_child.is_some();
+        let can = self.game.is_some() && clean_steam_id(&self.partner).is_some();
+        let label = if running { "STOP" } else { "TEST CONNECTION" };
+        let resp = ui.put(br, |ui: &mut Ui| button(ui, label, if running { Kind::Secondary } else { Kind::Primary }, running || can, br.size()));
+        if resp.clicked() {
+            if running {
+                self.stop_link();
+                self.say(DIM, "Connection test stopped.");
+            } else if let Some(g) = self.game.clone() {
+                match start_link_test(&g, &self.partner) {
+                    Ok(c) => {
+                        self.link_child = Some(c);
+                        self.link = None;
+                        self.say(OK, format!("Connection test started with {}: your partner presses TEST CONNECTION too. Up to a minute.", mask_steam_id(&clean_steam_id(&self.partner).unwrap_or_default())));
+                    }
+                    Err(e) => self.say(BAD, e),
+                }
+            }
+        }
     }
 
     fn make_report_now(&mut self) {
@@ -389,6 +521,13 @@ impl App {
                     });
                 }
             });
+    }
+}
+
+/// Closing the Workbench ends a running connection test, so it never stays signed in to Steam as MGSV.
+impl Drop for App {
+    fn drop(&mut self) {
+        self.stop_link();
     }
 }
 
@@ -520,6 +659,8 @@ impl eframe::App for App {
                 ui.label(egui::RichText::new(txt).font(mono(11.0)).color(c));
             });
             ui.add_space(8.0);
+            self.link_panel(ui, ctx, full);
+            ui.add_space(8.0);
 
             // ---- status ----
             section(ui, "STATUS");
@@ -601,7 +742,7 @@ impl eframe::App for App {
             let sw = (full - 2.0 * 10.0) / 3.0;
             let steps: [(&str, &str, &str, bool, bool); 3] = [
                 ("01", "INSTALL", "Puts the logger in the game folder. Any dinput8.dll you had is backed up.", installed, have),
-                ("02", "LAUNCH", "Starts MGSV through Steam. Loads are marked by themselves; F10 marks anything odd, F9 starts the handshake. Quit fully.", self.launched, true),
+                ("02", "LAUNCH", "Starts MGSV through Steam. Both press F9 for the link test; F10 marks anything odd. Quit fully.", self.launched, true),
                 ("03", "REPORT", "Packs the logs into one zip on your Desktop, named with the probe and your name. Send it back.", self.last_report.is_some(), !clean_name(&self.tester).is_empty()),
             ];
             let mut clicked = None;
@@ -644,10 +785,16 @@ impl eframe::App for App {
                     let r = install(self.game.as_ref().unwrap());
                     self.run(r);
                 }
-                Some(1) => match launch() {
+                Some(1) => match {
+                    if self.link_child.is_some() {
+                        self.stop_link(); // so Steam does not see MGSV twice
+                        self.say(DIM, "Stopped the connection test before starting the game.");
+                    }
+                    launch()
+                } {
                     Ok(()) => {
                         self.launched = true;
-                        self.say(OK, "Asked Steam to start MGSV. Play, quit the game fully, then make the report.");
+                        self.say(OK, "Asked Steam to start MGSV. Both press F9 when you're in: the light above and a small window in the game show the link. Quit fully, then make the report.");
                     }
                     Err(e) => self.say(BAD, e),
                 },

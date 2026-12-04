@@ -7,10 +7,10 @@ name: Workbench
 # A tag that already exists is never overwritten: raise PROBE for every new kit.
 on:
   pull_request:
-    paths: [workbench/**, native/loader/**, .github/workflows/workbench.yml]
+    paths: [workbench/**, native/loader/**, native/linktest/**, .github/workflows/workbench.yml]
   push:
     branches: [main]
-    paths: [workbench/**, native/loader/**, .github/workflows/workbench.yml]
+    paths: [workbench/**, native/loader/**, native/linktest/**, .github/workflows/workbench.yml]
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,9 @@ jobs:
           a=$(sha256sum native/loader/out/dinput8.dll | cut -d' ' -f1)
           native/loader/build.sh >/dev/null
           [ "$a" = "$(sha256sum native/loader/out/dinput8.dll | cut -d' ' -f1)" ]
+          b=$(sha256sum native/linktest/out/jo-linktest.exe | cut -d' ' -f1)
+          native/linktest/build.sh >/dev/null
+          [ "$b" = "$(sha256sum native/linktest/out/jo-linktest.exe | cut -d' ' -f1)" ]
       - name: Attest
         if: github.event_name == 'workflow_dispatch'
         uses: actions/attest-build-provenance@v2

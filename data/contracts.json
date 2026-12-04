@@ -1411,6 +1411,27 @@
     "Forge77"
    ],
    "completed": "2026-12-04"
+  },
+  {
+   "id": "F35",
+   "title": "Probe 5-0B: link light and connection test before the game",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Show testers whether the Steam link works, before and during the game, and record why when it does not",
+   "deliverable": "loader 0.0.9, jo-linktest, Workbench 0.7.0, test run 7 record",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
   }
  ],
  "updated": "2026-12-04"

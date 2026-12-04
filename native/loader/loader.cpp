@@ -18,15 +18,15 @@
 #include <vector>
 // Steam networking declarations from Valve's open-source GameNetworkingSockets (BSD-3, third_party/gns),
 // which mirror Steam's own interfaces. Declarations only: no Steamworks files, no Steam DLL shipped.
-#define VALVE_CALLBACK_PACK_LARGE
-#include "third_party/gns/steam/isteamnetworkingmessages.h"
-static_assert(sizeof(SteamNetworkingIdentity) == 136, "identity layout");
+// The link test itself is shared with the Workbench's connection test (jo_link.h).
+#include "jo_link.h"
 #include <string>
 #include <cstdio>
 #include <cstdarg>
 #include <cwchar>
+#include <cmath>
 
-#define JO_VERSION "0.0.8"
+#define JO_VERSION "0.0.9"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -399,25 +399,35 @@ static void memoryLine(const char *why) {
 }
 
 // ---- automatic markers (Probe 5): loads, memory steps and focus, from Windows' own counters ----
+// Probe 5-0A saw no LOAD at all: the game maps its files into memory, so loads show as page faults and memory growth
+// more than as file reads. 0.0.9 also counts page faults, uses lower thresholds, and logs the peaks of busy 10 s
+// windows so the thresholds can be tuned from real runs.
 static int g_loads = 0;
 static void autoMarkers(DWORD tick) {
-    static ULONGLONG lastRead = 0; static SIZE_T lastWs = 0, ws5 = 0; static bool loading = false;
+    static ULONGLONG lastRead = 0; static SIZE_T lastWs = 0, ws5 = 0; static DWORD lastPf = 0; static bool loading = false;
     static int hot = 0, cold = 0; static DWORD loadStart = 0; static ULONGLONG loadBytes = 0; static int focus = -1;
+    static double pkRead = 0, pkGrow = 0, pkPf = 0;
     IO_COUNTERS io; PROCESS_MEMORY_COUNTERS pm; pm.cb = sizeof pm;
     if (!GetProcessIoCounters(GetCurrentProcess(), &io) || !GetProcessMemoryInfo(GetCurrentProcess(), &pm, sizeof pm)) return;
     ULONGLONG rd = lastRead ? io.ReadTransferCount - lastRead : 0; lastRead = io.ReadTransferCount;
     long long dws = lastWs ? (long long)pm.WorkingSetSize - (long long)lastWs : 0; lastWs = pm.WorkingSetSize;
-    double mbRead = rd / 1048576.0, mbGrow = dws / 1048576.0;
-    bool busy = mbRead >= 40 || mbGrow >= 60;            // a loading screen reads hard or fills memory fast
-    hot = busy ? hot + 1 : 0; cold = (mbRead < 5 && mbGrow < 10) ? cold + 1 : 0;
+    double pf = lastPf ? (double)(pm.PageFaultCount - lastPf) : 0; lastPf = pm.PageFaultCount;
+    double mbRead = rd / 1048576.0, mbGrow = dws / 1048576.0;   // per second (called once a second)
+    pkRead = mbRead > pkRead ? mbRead : pkRead; pkGrow = mbGrow > pkGrow ? mbGrow : pkGrow; pkPf = pf > pkPf ? pf : pkPf;
+    bool busy = mbRead >= 20 || mbGrow >= 25 || pf >= 20000;      // a loading screen reads, faults in pages or fills memory
+    hot = busy ? hot + 1 : 0; cold = (mbRead < 5 && mbGrow < 8 && pf < 5000) ? cold + 1 : 0;
     if (!loading && hot >= 2) { loading = true; loadStart = tick; loadBytes = 0; logf("LOAD %d start (auto)", ++g_loads); }
     if (loading) {
         loadBytes += rd;
         if (cold >= 3) { loading = false;
             logf("LOAD %d end (auto): %.0f s, %llu MB read, working set %llu MB", g_loads, (tick - loadStart) / 10.0, loadBytes >> 20, (unsigned long long)pm.WorkingSetSize >> 20); }
     }
+    if (tick % 100 == 0) {                                  // every 10 s: the busiest second, when anything was busy
+        if (pkRead >= 5 || pkGrow >= 10 || pkPf >= 5000) logf("activity (10 s): peak read %.0f MB/s, memory growth %+.0f MB/s, page faults %.0f/s", pkRead, pkGrow, pkPf);
+        pkRead = pkGrow = pkPf = 0;
+    }
     if (tick % 50 == 0) {                                   // every 5 s
-        if (ws5) { long long d = ((long long)pm.WorkingSetSize - (long long)ws5) >> 20; if (d >= 200 || d <= -200) logf("memory step %+lld MB in 5 s (auto)", d); }
+        if (ws5) { long long d = ((long long)pm.WorkingSetSize - (long long)ws5) >> 20; if (d >= 150 || d <= -150) logf("memory step %+lld MB in 5 s (auto)", d); }
         ws5 = pm.WorkingSetSize;
     }
     DWORD pid = 0; HWND fg = GetForegroundWindow(); if (fg) GetWindowThreadProcessId(fg, &pid);
@@ -425,88 +435,127 @@ static void autoMarkers(DWORD tick) {
     if (f != focus) { if (focus != -1) logf("focus: game %s (auto)", f ? "in front" : "in the background"); focus = f; }
 }
 
-// ---- handshake (Probe 5): two testers' games exchange small test messages through Steam ----
+// ---- link test (Probe 5): F9, with a small always-on-top status window and sounds ----
 // Runs only when the tester set a partner in the Workbench and presses F9; for 60 s; only our own text, only to and
-// from that one partner. Steam IDs are written masked; no IP address is ever written.
-static void maskId(uint64 id, char *out, size_t n) { snprintf(out, n, "7656...%04llu", (unsigned long long)(id % 10000)); }
-static double nowUs() { static LARGE_INTEGER f = {}; if (!f.QuadPart) QueryPerformanceFrequency(&f); LARGE_INTEGER c; QueryPerformanceCounter(&c); return c.QuadPart * 1e6 / f.QuadPart; }
-struct Handshake {
-    ISteamNetworkingMessages *m = nullptr; SteamNetworkingIdentity peer; uint64 partner = 0;
-    bool active = false; DWORD start = 0; int seq = 0, sent = 0, sendFail = 0, hellosIn = 0, echoesIn = 0, ignored = 0;
-    double rttMin = 1e12, rttMax = 0, rttSum = 0;
-};
-static Handshake g_hs;
+// from that one partner. The status window is the loader's own: it does not draw into the game, takes no input and
+// never takes focus. JointOps\jointops.ini [overlay] show=0 / sound=0 switch the window and the sounds off.
+static JoLink g_link;
+static volatile LONG g_linkTick = 0;
+static bool g_ovShow = true, g_ovSound = true;
 static uint64 partnerFromIni() {
     wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir);
     wchar_t v[40] = L""; GetPrivateProfileStringW(L"handshake", L"partner", L"", v, 40, ini);
+    g_ovShow = GetPrivateProfileIntW(L"overlay", L"show", 1, ini) != 0;
+    g_ovSound = GetPrivateProfileIntW(L"overlay", L"sound", 1, ini) != 0;
     uint64 id = _wcstoui64(v, nullptr, 10);
     return (id > 76561190000000000ULL && id < 76561299999999999ULL) ? id : 0;
 }
-static void handshakeStart(HMODULE steam) {
-    if (g_hs.active) { logf("handshake: already running"); return; }
-    g_hs.partner = partnerFromIni();
-    if (!g_hs.partner) { logf("handshake: no partner set (Workbench > Partner Steam ID). Nothing sent"); return; }
-    typedef void *(*SC)(); typedef int (*GH)(); typedef void *(*GGI)(intptr_t, int, int, const char *);
-    SC sc = steam ? (SC)GetProcAddress(steam, "SteamClient") : nullptr; GH gu = steam ? (GH)GetProcAddress(steam, "SteamAPI_GetHSteamUser") : nullptr;
-    GH gp = steam ? (GH)GetProcAddress(steam, "SteamAPI_GetHSteamPipe") : nullptr; GGI gi = steam ? (GGI)GetProcAddress(steam, "SteamAPI_ISteamClient_GetISteamGenericInterface") : nullptr;
-    if (!sc || !gu || !gp || !gi || !gp() || !gu()) { logf("handshake: Steam is not ready yet; press F9 again in a moment"); return; }
-    g_hs.m = (ISteamNetworkingMessages *)gi((intptr_t)sc(), gu(), gp(), STEAMNETWORKINGMESSAGES_INTERFACE_VERSION);
-    if (!g_hs.m) { logf("handshake: Steam did not provide %s", STEAMNETWORKINGMESSAGES_INTERFACE_VERSION); return; }
-    g_hs.peer.Clear(); g_hs.peer.SetSteamID64(g_hs.partner);
-    g_hs.m->AcceptSessionWithUser(g_hs.peer);
-    char p[32]; maskId(g_hs.partner, p, sizeof p);
-    g_hs.active = true; g_hs.start = 0; g_hs.seq = g_hs.sent = g_hs.sendFail = g_hs.hellosIn = g_hs.echoesIn = g_hs.ignored = 0;
-    g_hs.rttMin = 1e12; g_hs.rttMax = g_hs.rttSum = 0;
-    logf("handshake: started with partner %s for 60 s (channel 7, reliable)", p);
-}
-static void handshakeConn(const char *why) {
-    SteamNetConnectionInfo_t info; SteamNetConnectionRealTimeStatus_t st; memset(&info, 0, sizeof info); memset(&st, 0, sizeof st);
-    ESteamNetworkingConnectionState s = g_hs.m->GetSessionConnectionInfo(g_hs.peer, &info, &st);
-    char pop[8] = "-"; SteamNetworkingPOPID r = info.m_idPOPRelay;
-    if (r) { pop[0] = (char)(r >> 16); pop[1] = (char)(r >> 8); pop[2] = (char)r; pop[3] = (r >> 24) ? (char)(r >> 24) : 0; pop[4] = 0; }
-    logf("handshake (%s): state %d, ping %d ms, quality local %.2f remote %.2f, %s%s%s", why, (int)s, st.m_nPing, st.m_flConnectionQualityLocal,
-         st.m_flConnectionQualityRemote, (info.m_nFlags & k_nSteamNetworkConnectionInfoFlags_Relayed) ? "relayed via Steam (relay " : "direct",
-         (info.m_nFlags & k_nSteamNetworkConnectionInfoFlags_Relayed) ? pop : "", (info.m_nFlags & k_nSteamNetworkConnectionInfoFlags_Relayed) ? ")" : "");
-}
-static void handshakeTick(DWORD tick) {
-    if (!g_hs.active) return;
-    if (!g_hs.start) g_hs.start = tick;
-    DWORD age = tick - g_hs.start;
-    char buf[96];
-    if (age % 20 == 0 && age < 600) {                      // a hello every 2 s
-        int n = snprintf(buf, sizeof buf, "JO5 HELLO %d %.0f " JO_VERSION, ++g_hs.seq, nowUs());
-        EResult r = g_hs.m->SendMessageToUser(g_hs.peer, buf, (uint32)n + 1, k_nSteamNetworkingSend_Reliable, 7);
-        if (r == k_EResultOK) g_hs.sent++; else if (++g_hs.sendFail <= 3) logf("handshake: send %d failed (result %d)", g_hs.seq, (int)r);
-    }
-    SteamNetworkingMessage_t *in[16];
-    int got = g_hs.m->ReceiveMessagesOnChannel(7, in, 16);
-    for (int i = 0; i < got; i++) {
-        SteamNetworkingMessage_t *msg = in[i];
-        if (msg->m_identityPeer.GetSteamID64() != g_hs.partner) { g_hs.ignored++; msg->Release(); continue; }
-        char text[96] = {0}; memcpy(text, msg->m_pData, msg->m_cbSize < 95 ? msg->m_cbSize : 95);
-        int seq = 0; double ts = 0;
-        if (sscanf(text, "JO5 HELLO %d %lf", &seq, &ts) == 2) {
-            if (++g_hs.hellosIn == 1) logf("handshake: first message from partner received: \"%.40s\"", text);
-            int n = snprintf(buf, sizeof buf, "JO5 ECHO %d %.0f", seq, ts);
-            g_hs.m->SendMessageToUser(g_hs.peer, buf, (uint32)n + 1, k_nSteamNetworkingSend_Reliable, 7);
-        } else if (sscanf(text, "JO5 ECHO %d %lf", &seq, &ts) == 2) {
-            double rtt = (nowUs() - ts) / 1000.0;
-            if (rtt >= 0 && rtt < 60000) { g_hs.echoesIn++; g_hs.rttSum += rtt; if (rtt < g_hs.rttMin) g_hs.rttMin = rtt; if (rtt > g_hs.rttMax) g_hs.rttMax = rtt; }
-            if (g_hs.echoesIn == 1) logf("handshake: first echo back, round trip %.1f ms", rtt);
-        }
-        msg->Release();
-    }
-    if (age % 50 == 0 && age) handshakeConn("5 s");
-    if (age >= 650) {                                         // 60 s of hellos plus a few seconds for the last echoes
-        handshakeConn("end");
-        if (g_hs.echoesIn) logf("handshake: RESULT sent %d, partner hellos %d, echoes %d, round trip min %.1f / avg %.1f / max %.1f ms, ignored %d",
-                                 g_hs.sent, g_hs.hellosIn, g_hs.echoesIn, g_hs.rttMin, g_hs.rttSum / g_hs.echoesIn, g_hs.rttMax, g_hs.ignored);
-        else logf("handshake: RESULT sent %d, partner hellos %d, echoes 0 (no round trip), ignored %d", g_hs.sent, g_hs.hellosIn, g_hs.ignored);
-        g_hs.m->CloseSessionWithUser(g_hs.peer);
-        g_hs.active = false;
-    }
-}
+static void linkStatusFile() { wchar_t p[MAX_PATH]; swprintf(p, MAX_PATH, L"%ls\\link-status.txt", g_dir); g_link.writeStatus(p); }
 
+// Sounds play on their own short thread, so neither the game nor the window waits for them
+static DWORD WINAPI soundThread(LPVOID p) {
+    int kind = (int)(intptr_t)p;
+    if (kind == 1) Beep(1100, 40);                                   // searching: a soft detector ping
+    else if (kind == 2) { Beep(660, 90); Beep(990, 160); }          // connected: rising double tone
+    else if (kind == 3) Beep(220, 320);                              // failed: one low tone
+    return 0;
+}
+static void sound(int kind) { if (!g_ovSound) return; HANDLE t = CreateThread(nullptr, 0, soundThread, (LPVOID)(intptr_t)kind, 0, nullptr); if (t) CloseHandle(t); }
+
+static HWND gameWindow() {
+    struct F { static BOOL CALLBACK cb(HWND h, LPARAM l) {
+        DWORD pid = 0; GetWindowThreadProcessId(h, &pid);
+        if (pid != GetCurrentProcessId() || !IsWindowVisible(h) || GetWindow(h, GW_OWNER)) return TRUE;
+        RECT r; GetWindowRect(h, &r); HWND *best = (HWND *)l;
+        if (!*best) { *best = h; return TRUE; }
+        RECT b; GetWindowRect(*best, &b);
+        if ((r.right - r.left) * (r.bottom - r.top) > (b.right - b.left) * (b.bottom - b.top)) *best = h;
+        return TRUE; } };
+    HWND best = nullptr; EnumWindows(F::cb, (LPARAM)&best); return best;
+}
+static HWND g_ov = nullptr;
+static const int OV_W = 320, OV_H = 74;
+static void ovPlace() {
+    HWND g = gameWindow(); HMONITOR mon = MonitorFromWindow(g ? g : GetDesktopWindow(), MONITOR_DEFAULTTOPRIMARY);
+    MONITORINFO mi; mi.cbSize = sizeof mi; GetMonitorInfoW(mon, &mi);
+    SetWindowPos(g_ov, HWND_TOPMOST, mi.rcMonitor.right - OV_W - 24, mi.rcMonitor.top + 24, OV_W, OV_H, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+}
+static void ovPaint(HDC dc) {
+    int st = g_link.state; DWORD t = GetTickCount();
+    COLORREF amber = RGB(232, 168, 56), green = RGB(92, 214, 120), red = RGB(230, 80, 70), grey = RGB(120, 130, 136);
+    COLORREF c = st == JL_CONNECTED || st == JL_DONE_OK ? green : st == JL_FAILED || st == JL_DONE_FAIL ? red : st == JL_IDLE ? grey : amber;
+    HDC m = CreateCompatibleDC(dc); HBITMAP bm = CreateCompatibleBitmap(dc, OV_W, OV_H); HGDIOBJ ob = SelectObject(m, bm);
+    RECT all = { 0, 0, OV_W, OV_H }; HBRUSH bg = CreateSolidBrush(RGB(11, 14, 16)); FillRect(m, &all, bg); DeleteObject(bg);
+    HBRUSH edge = CreateSolidBrush(c); RECT bar = { 0, 0, 4, OV_H }; FillRect(m, &bar, edge); FrameRect(m, &all, edge); DeleteObject(edge);
+    // the light: a pulsing ring with a radar sweep while searching, solid when settled
+    int cx = 40, cy = OV_H / 2, r = 17;
+    bool live = st == JL_RELAY || st == JL_SEARCHING;
+    double ph = (t % 2000) / 2000.0;
+    HPEN ring = CreatePen(PS_SOLID, 2, c); HGDIOBJ op = SelectObject(m, ring); HGDIOBJ obr = SelectObject(m, GetStockObject(NULL_BRUSH));
+    Ellipse(m, cx - r, cy - r, cx + r + 1, cy + r + 1);
+    if (live) {
+        int rr = (int)(r * ph); HPEN pulse = CreatePen(PS_SOLID, 1, c); SelectObject(m, pulse);
+        Ellipse(m, cx - rr, cy - rr, cx + rr + 1, cy + rr + 1);
+        double a = ph * 6.2831853; MoveToEx(m, cx, cy, nullptr); LineTo(m, cx + (int)(r * cos(a)), cy + (int)(r * sin(a)));
+        SelectObject(m, ring); DeleteObject(pulse);
+    } else {
+        HBRUSH fill = CreateSolidBrush(c); SelectObject(m, fill); Ellipse(m, cx - r + 5, cy - r + 5, cx + r - 4, cy + r - 4); SelectObject(m, obr); DeleteObject(fill);
+    }
+    SelectObject(m, op); SelectObject(m, obr); DeleteObject(ring);
+    // text
+    SetBkMode(m, TRANSPARENT);
+    HFONT small = CreateFontW(-11, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+    HFONT big = CreateFontW(-19, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+    HGDIOBJ of = SelectObject(m, small); SetTextColor(m, RGB(140, 150, 156));
+    RECT r1 = { 72, 8, OV_W - 10, 22 }; DrawTextW(m, L"JOINT OPERATIONS \x00B7 LINK TEST", -1, &r1, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    const wchar_t *head = st == JL_RELAY ? L"PREPARING" : st == JL_SEARCHING ? L"SEARCHING\x2026" : st == JL_CONNECTED ? L"CONNECTED" : st == JL_FAILED ? L"NO LINK YET" :
+                          st == JL_DONE_OK ? L"CONNECTED \x2713" : st == JL_DONE_FAIL ? L"FAILED" : L"IDLE";
+    SelectObject(m, big); SetTextColor(m, c); RECT r2 = { 72, 21, OV_W - 10, 45 }; DrawTextW(m, head, -1, &r2, DT_LEFT | DT_SINGLELINE);
+    wchar_t line[160]; char pm[24]; joMaskId(g_link.partner, pm, sizeof pm);
+    if (st == JL_CONNECTED || st == JL_DONE_OK) swprintf(line, 160, L"%.0f ms round trip \x00B7 %hs%hs%hs", g_link.avg(), g_link.relayed ? "relayed (" : "direct", g_link.relayed ? g_link.pop : "", g_link.relayed ? ")" : "");
+    else if ((st == JL_FAILED || st == JL_DONE_FAIL) && g_link.reason[0]) swprintf(line, 160, L"%hs", g_link.reason);
+    else if (st == JL_RELAY) swprintf(line, 160, L"starting Steam relays \x00B7 partner %hs", pm);
+    else swprintf(line, 160, L"partner %hs \x00B7 attempt %d \x00B7 %lu s", pm, g_link.attempt, (unsigned long)((g_linkTick - (LONG)g_link.start) / 10));
+    SelectObject(m, small); SetTextColor(m, RGB(200, 206, 210)); RECT r3 = { 72, 47, OV_W - 10, 66 }; DrawTextW(m, line, -1, &r3, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    SelectObject(m, of); DeleteObject(small); DeleteObject(big);
+    BitBlt(dc, 0, 0, OV_W, OV_H, m, 0, 0, SRCCOPY);
+    SelectObject(m, ob); DeleteObject(bm); DeleteDC(m);
+}
+static LRESULT CALLBACK ovProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
+    switch (msg) {
+        case WM_PAINT: { PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps); ovPaint(dc); EndPaint(h, &ps); return 0; }
+        case WM_ERASEBKGND: return 1;
+        case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
+        case WM_NCHITTEST: return HTTRANSPARENT;
+    }
+    return DefWindowProcW(h, msg, w, l);
+}
+// The window's own thread: shows it while a test runs and for 15 s after, and plays the sounds on changes
+static DWORD WINAPI overlayThread(LPVOID) {
+    WNDCLASSW wc = {}; wc.lpfnWndProc = ovProc; wc.hInstance = g_self; wc.lpszClassName = L"JointOpsLinkOverlay"; wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    RegisterClassW(&wc);
+    g_ov = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"Joint Operations link test",
+                           WS_POPUP, 0, 0, OV_W, OV_H, nullptr, nullptr, g_self, nullptr);
+    if (!g_ov) { logf("link: status window could not be created (error %lu); sounds only", GetLastError()); return 0; }
+    SetLayeredWindowAttributes(g_ov, 0, 235, LWA_ALPHA);
+    int last = JL_IDLE; bool shown = false; DWORD lastPing = 0, lastTop = 0;
+    for (;;) {
+        MSG msg; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
+        int st = g_link.state; DWORD now = GetTickCount();
+        if (st != last) {
+            if (st == JL_CONNECTED) sound(2);
+            else if (st == JL_DONE_FAIL) sound(3);
+            else if (st == JL_DONE_OK && last != JL_CONNECTED) sound(2);
+            last = st;
+        }
+        if ((st == JL_SEARCHING || st == JL_RELAY) && now - lastPing >= 2000) { sound(1); lastPing = now; }
+        bool want = g_ovShow && (g_link.running() || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && g_linkTick - (LONG)g_link.endAt < 150));
+        if (want && (!shown || now - lastTop > 2000)) { ovPlace(); shown = true; lastTop = now; }
+        if (!want && shown) { ShowWindow(g_ov, SW_HIDE); shown = false; }
+        if (shown) InvalidateRect(g_ov, nullptr, FALSE);
+        Sleep(50);
+    }
+}
 // ---- the worker thread: everything slow happens here, never in DllMain ----
 static DWORD WINAPI worker(LPVOID) {
     wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr, exe, MAX_PATH);
@@ -548,7 +597,14 @@ static DWORD WINAPI worker(LPVOID) {
     logf("crash handler: the game had %s before ours (ours chains to it)", g_prevFilter ? "its own top-level crash handler" : "no top-level crash handler");
     logf("first stage done. Watching for crashes and debug output; nothing in the game was changed.");
     // heartbeat: shows how long the game ran when it ends without a "game closing" line
-    logf("map: loads, memory steps and focus are marked automatically; F10 or Ctrl+Alt+M marks anything odd (a beep confirms); F9 starts the handshake");
+    logf("map: loads, memory steps and focus are marked automatically; F10 or Ctrl+Alt+M marks anything odd (a beep confirms); F9 starts the link test");
+    {   TIME_ZONE_INFORMATION tz; DWORD k = GetTimeZoneInformation(&tz); LONG bias = -(tz.Bias + (k == TIME_ZONE_ID_DAYLIGHT ? tz.DaylightBias : 0));
+        char utc[32]; joUtc(utc, sizeof utc); logf("clock: now %s; this log's times are UTC%+ld:%02ld", utc, bias / 60, labs(bias % 60)); }
+    g_link.log = logf; g_link.source = "game";
+    bool linkPartner = partnerFromIni() != 0;
+    static bool ovStarted = false;
+    auto startOverlay = [&]() { if (ovStarted) return; ovStarted = true; HANDLE ot = CreateThread(nullptr, 0, overlayThread, nullptr, 0, nullptr); if (ot) CloseHandle(ot); };
+    if (linkPartner) startOverlay();
     // One loop, ticking every 100 ms: the tester's marker key, threads and modules every 10 s, memory and the
     // heartbeat every minute, the Steam probe once, 30 s after Steam is up.
     HMODULE steam = GetModuleHandleW(L"steam_api64.dll");
@@ -565,14 +621,20 @@ static DWORD WINAPI worker(LPVOID) {
         }
         keyWasDown = down;
         static bool f9Was = false; bool f9 = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
-        if (f9 && !f9Was) { MessageBeep(MB_OK); handshakeStart(steam); }
+        if (f9 && !f9Was) { if (g_link.begin(steam, partnerFromIni(), tick)) { startOverlay(); linkStatusFile(); } else MessageBeep(MB_ICONHAND); }
         f9Was = f9;
         if (tick % 10 == 0) autoMarkers(tick);
-        handshakeTick(tick);
+        InterlockedExchange(&g_linkTick, (LONG)tick);
+        if (g_link.running()) { g_link.tick(tick, JO_VERSION); if (tick % 10 == 0 || !g_link.running()) linkStatusFile(); }
         if (tick % 100 == 0) { threadCensus("10 s"); moduleDiff("10 s"); netShape("10 s"); }
         if (tick % 300 == 0) nameSweep("30 s");
         if (tick % 600 == 0) { memoryLine("1 min"); logf("alive: %lu min, %ld faults, %ld debug lines, %d marks", tick / 600, g_faults, g_dbgLines, marks); }
-        if (!steamUp && pipe() != 0) { steamUp = true; logf("steam: Steam API is up (pipe %d)", pipe()); }
+        if (!steamUp && pipe() != 0) {
+            steamUp = true; logf("steam: Steam API is up (pipe %d)", pipe());
+            // Testers with a partner set: start Steam's relay access now, so F9 does not wait for it
+            if (linkPartner && g_link.bind(steam)) { char me[24]; joMaskId(g_link.me, me, sizeof me); logf("link: you are %s; warming up Steam's relays for F9", me); g_link.warmRelays(); }
+        }
+        if (linkPartner && steamUp && g_link.state == JL_IDLE && g_link.u && tick % 50 == 0) g_link.relayStatus(false);
     }
     return 0;
 }

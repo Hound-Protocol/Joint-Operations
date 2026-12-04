@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ../native/loader/build.sh >/dev/null
+../native/linktest/build.sh >/dev/null
 V=Probe-$(grep -m1 'pub const PROBE' src/core.rs | cut -d'"' -f2)
 export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
 cargo test --release --quiet

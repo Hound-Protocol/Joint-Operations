@@ -72,6 +72,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F32 | Site 2.2.0: Probe section on the Download page | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F33 | Site 2.2.1: probe reports go to #probe-reports | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F34 | Site 2.4.0: sign in with GitHub, Steam or Discord (ADR 0022) | web | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F35 | Probe 5-0B: link light and connection test before the game | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -911,4 +912,13 @@ Module: web · Difficulty: 🟡 Medium · Skills:
 **Goal.** Visitors can sign in; GitHub is the Hound ID, Steam and Discord are player identities
 
 **Deliverable.** hp-auth Worker, sign-in page, ADR 0022, docs
+
+
+## F35
+**Probe 5-0B: link light and connection test before the game**  
+Module: testing · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Show testers whether the Steam link works, before and during the game, and record why when it does not
+
+**Deliverable.** loader 0.0.9, jo-linktest, Workbench 0.7.0, test run 7 record
 
