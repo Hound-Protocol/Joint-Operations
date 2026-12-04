@@ -110,6 +110,15 @@ def build_map(rows, title):
     if st:
         md += ["### Steam interfaces from inside the game (R13 step 2)", ""] + [f"- {m[7:]}" for m in st] + [""]
 
+    # thread names and network shape
+    names = [m for m in get("thread name (")]
+    if names:
+        md += ["### Thread names", ""] + [f"- {m[len('thread name '):]}" for m in names] + [""]
+    net = [(t_, m) for t_, m in rows if m.startswith("net (")]
+    if net:
+        md += ["### Network shape (remote addresses shown as categories only)", "", "| Time | Sockets |", "|---|---|"]
+        md += [f"| {ts(t_)} | {m.split(': ', 1)[1] if ': ' in m else m} |" for t_, m in net] + [""]
+
     # timeline
     events = []
     for t, m in rows:
@@ -118,6 +127,8 @@ def build_map(rows, title):
         elif m.startswith("threads (") and not m.startswith("threads (start)"):
             events.append((t, m))
         elif m.startswith("modules (") and "(start)" not in m:
+            events.append((t, m))
+        elif m.startswith("net ("):
             events.append((t, m))
         elif m.startswith("memory ("):
             events.append((t, m))

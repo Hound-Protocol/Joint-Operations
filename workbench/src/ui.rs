@@ -216,6 +216,7 @@ struct App {
     include_dumps: bool,
     delete_logs: bool,
     confirm_remove: bool,
+    confirm_report: bool,
     launched: bool,
     fitted: bool,
     newer: Option<(String, String)>,
@@ -238,6 +239,7 @@ impl App {
             include_dumps: false,
             delete_logs: false,
             confirm_remove: false,
+            confirm_report: false,
             launched: false,
             fitted: false,
             newer: None,
@@ -286,6 +288,18 @@ impl App {
     fn run(&mut self, r: Result<Vec<String>, String>) {
         match r {
             Ok(lines) => lines.into_iter().for_each(|l| self.say(OK, l)),
+            Err(e) => self.say(BAD, e),
+        }
+        self.refresh();
+    }
+
+    fn make_report_now(&mut self) {
+        match make_report(self.game.as_ref(), self.include_dumps, &report_dir(), &self.tester) {
+            Ok(p) => {
+                self.say(OK, format!("Report written: {}", p.display()));
+                self.say(OK, "Post this zip in #probe-reports on Discord.");
+                self.last_report = Some(p);
+            }
             Err(e) => self.say(BAD, e),
         }
         self.refresh();
@@ -550,7 +564,7 @@ impl eframe::App for App {
             let sw = (full - 2.0 * 10.0) / 3.0;
             let steps: [(&str, &str, &str, bool, bool); 3] = [
                 ("01", "INSTALL", "Puts the logger in the game folder. Any dinput8.dll you had is backed up.", installed, have),
-                ("02", "LAUNCH", "Starts MGSV through Steam. Press Ctrl+Alt+M at key moments, then quit the game fully.", self.launched, true),
+                ("02", "LAUNCH", "Starts MGSV through Steam. Press F10 (or Ctrl+Alt+M) at key moments: a beep confirms. Then quit fully.", self.launched, true),
                 ("03", "REPORT", "Packs the logs into one zip on your Desktop, named with the probe and your name. Send it back.", self.last_report.is_some(), !clean_name(&self.tester).is_empty()),
             ];
             let mut clicked = None;
@@ -600,20 +614,8 @@ impl eframe::App for App {
                     }
                     Err(e) => self.say(BAD, e),
                 },
-                Some(2) => {
-                    if self.game.as_ref().and_then(last_session_closed) == Some(false) {
-                        self.say(WARN, "The log has no 'game closing' line: if MGSV is still running, quit it and make the report again.");
-                    }
-                    match make_report(self.game.as_ref(), self.include_dumps, &report_dir(), &self.tester) {
-                        Ok(p) => {
-                            self.say(OK, format!("Report written: {}", p.display()));
-                            self.say(OK, "Send this zip back to whoever gave you the Workbench.");
-                            self.last_report = Some(p);
-                        }
-                        Err(e) => self.say(BAD, e),
-                    }
-                    self.refresh();
-                }
+                Some(2) if game_running() => self.confirm_report = true,
+                Some(2) => self.make_report_now(),
                 _ => {}
             }
 
@@ -633,6 +635,36 @@ impl eframe::App for App {
             });
           });
         });
+
+        if self.confirm_report {
+            let m = egui::Modal::new(egui::Id::new("report-running")).frame(
+                egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32, LINE)).corner_radius(6).inner_margin(Margin::same(20)),
+            );
+            let r = m.show(ctx, |ui| {
+                ui.set_width(400.0);
+                ui.label(spaced("MGSV IS STILL RUNNING", mono_b(13.0), WARN, 2.0));
+                ui.add_space(4.0);
+                ui.label(egui::RichText::new("Quit the game fully first (title screen → Exit), then make the report. A report from a running game misses how the session ends.").font(body(14.5)).color(FG2));
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    if button(ui, "I QUIT IT, CHECK AGAIN", Kind::Primary, true, Vec2::new(190.0, 30.0)).clicked() {
+                        if game_running() {
+                            self.say(WARN, "MGSV is still running.");
+                        } else {
+                            self.confirm_report = false;
+                            self.make_report_now();
+                        }
+                    }
+                    if button(ui, "REPORT ANYWAY", Kind::Secondary, true, Vec2::new(150.0, 30.0)).clicked() {
+                        self.confirm_report = false;
+                        self.make_report_now();
+                    }
+                });
+            });
+            if r.should_close() {
+                self.confirm_report = false;
+            }
+        }
 
         if self.confirm_remove {
             let m = egui::Modal::new(egui::Id::new("remove")).frame(

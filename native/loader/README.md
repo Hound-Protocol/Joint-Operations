@@ -1,4 +1,4 @@
-# Loader (0.0.6): first stage, crash watch, mapping
+# Loader (0.0.7): first stage, crash watch, mapping
 
 Status: runs in the real game on Windows (test run 1); Proton pending · Contracts C04, C05 · Research R2, R3, R13 (first evidence)
 
@@ -19,7 +19,9 @@ A `dinput8.dll` proxy, written from scratch with the Windows API only. Windows l
 | `threads (…)` | New threads grouped by start address (`module+offset`) and ended ones, at start, every 10 s and at each marker |
 | `modules (…)` | DLLs loaded or unloaded since the last look |
 | `memory (…)` | Working set, private bytes, peak, handles, threads: at start, every minute, at each marker |
-| `MARK n (tester)` | The tester pressed Ctrl+Alt+M; lines up the timeline with what they were doing |
+| `MARK n (tester)` | The tester pressed F10 or Ctrl+Alt+M (0.0.7: a beep confirms); lines up the timeline with what they were doing |
+| `thread name (…)` | 0.0.7: names the game gives its threads, from Windows thread descriptions or the Visual C++ thread-naming exception (seen by the exception watcher, no hooks) |
+| `net (…)` | 0.0.7: the process's own TCP/UDP sockets from Windows' connection tables, when they change: listening ports, local UDP ports, and outgoing connections as `category:port`. Remote addresses are only ever written as a category (loopback, private, link-local, carrier-nat, public) |
 | `steam: interface …` | R13 step 2: whether Steam hands out `SteamNetworkingMessages002`, `SteamNetworkingSockets012`, `SteamNetworkingUtils004` and others to code in the game (looked up 30 s after Steam is up; nothing is sent) |
 | `crash handler:` | Whether the game had its own top-level crash handler; ours chains to it |
 | `alive:` lines | Every minute: shows how long the game ran when it ends without a `game closing` line |
