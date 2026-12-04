@@ -1390,7 +1390,28 @@
     "Forge77"
    ],
    "completed": "2026-12-03"
+  },
+  {
+   "id": "F34",
+   "title": "Site 2.4.0: sign in with GitHub, Steam or Discord (ADR 0022)",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Visitors can sign in; GitHub is the Hound ID, Steam and Discord are player identities",
+   "deliverable": "hp-auth Worker, sign-in page, ADR 0022, docs",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
   }
  ],
- "updated": "2026-12-03"
+ "updated": "2026-12-04"
 }

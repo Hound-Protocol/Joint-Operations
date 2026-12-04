@@ -1,5 +1,5 @@
 # 0021: GitHub is the login
-Status: Accepted · Date: 2026-12-03 · Deciders: project lead · Supersedes: the sign-in part of [ADR 0017](0017-hound-id-sign-in.md) · Refines: [ADR 0011](0011-keycard-access.md)
+Status: Accepted, decision 1 superseded by [ADR 0022](0022-sign-in-returns.md) (2026-12-04) · Date: 2026-12-03 · Deciders: project lead · Supersedes: the sign-in part of [ADR 0017](0017-hound-id-sign-in.md) · Refines: [ADR 0011](0011-keycard-access.md)
 
 ## Context
 Since v0.0.22 the website signed people in with GitHub through a relay on Cloudflare Workers ([ADR 0017](0017-hound-id-sign-in.md)). The relay held the GitHub App's client secret, issued guest passes and recorded contract claims. It worked, but it was one more server to deploy, update and protect, with a secret in it, and it fell behind the site more than once.
