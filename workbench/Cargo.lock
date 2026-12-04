@@ -1258,7 +1258,7 @@ dependencies = [
 
 [[package]]
 name = "jo-workbench"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "dirs",
  "eframe",
