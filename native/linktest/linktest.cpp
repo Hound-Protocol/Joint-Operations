@@ -9,7 +9,7 @@
 #include <cwchar>
 #include <cstdlib>
 
-#define LT_VERSION "0.0.12"   // follows the loader's version (loader.cpp JO_VERSION)
+#define LT_VERSION "0.1.0"   // follows the loader's version (loader.cpp JO_VERSION)
 static FILE *g_log = nullptr;
 static void logf(const char *fmt, ...) {
     if (!g_log) return;
@@ -48,16 +48,21 @@ int wmain(int argc, wchar_t **argv) {
     if (!init || !run || !shut) return failSetup("the game's steam_api64.dll lacks SteamAPI_Init", 2);
     if (!init()) return failSetup("Steam did not start the test: is Steam running and signed in, and is MGSV in this account's library?", 2);
     logf("steam: signed in to Steam as MGSV (app 287700)");
-    DWORD tick = 1;
-    if (!g_link.begin(steam, partner, tick)) { shut(); return failSetup("Steam networking is not available", 2); }
+    // Under Proton, very early Steam networking calls crashed inside Proton's Steam bridge (test run 9): settle first
+    if (GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version")) { logf("steam: running under Proton; waiting 8 s before the test"); for (int i = 0; i < 80; i++) { Sleep(100); run(); } }
+    g_link.quality = false; g_link.version = LT_VERSION;
+    if (!g_link.begin(steam, partner, 60000)) { shut(); return failSetup("Steam networking is not available", 2); }
     g_link.writeStatus(g_status);
-    for (;; tick++) {
-        Sleep(100); run();
-        g_link.tick(tick, LT_VERSION);
+    ULONGLONG lastRun = 0, lastFile = 0;
+    for (;;) {
+        Sleep(5);
+        ULONGLONG now = joMs();
+        if (now - lastRun >= 100) { run(); lastRun = now; }
+        g_link.pump();
         // Both directions proven five times: done early, so the testers do not wait the full minute
-        if (g_link.state == JL_CONNECTED && g_link.echoesIn >= 5 && g_link.hellosIn >= 5 && tick - g_link.stateSince >= 30) { logf("link: both directions proven; finishing early"); g_link.finish(tick); }
-        if (GetFileAttributesW(stopf) != INVALID_FILE_ATTRIBUTES) { logf("link: stopped from the Workbench"); DeleteFileW(stopf); g_link.stop(tick); }
-        if (tick % 5 == 0 || !g_link.running()) g_link.writeStatus(g_status);
+        if (g_link.state == JL_CONNECTED && g_link.echoesIn >= 5 && g_link.hellosIn >= 5) { logf("link: both directions proven; finishing early"); g_link.finish(); }
+        if (GetFileAttributesW(stopf) != INVALID_FILE_ATTRIBUTES) { logf("link: stopped from the Workbench"); DeleteFileW(stopf); g_link.stop(); }
+        if (now - lastFile >= 500 || !g_link.running()) { g_link.writeStatus(g_status); lastFile = now; }
         if (!g_link.running()) break;
     }
     // let Steam send the session close before signing out

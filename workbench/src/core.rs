@@ -9,14 +9,14 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "5-0C";
+pub const PROBE: &str = "5-1A";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.0.12";
+pub const LOADER_VERSION: &str = "0.1.0";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
-#[cfg(windows)]
+/// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
 /// mgsvtpp.exe 1.0.15.4 (Steam), 166,517,760 bytes. Pinned from the first tester report, 2026-12-03.
 pub const PINNED_GAME_SHA: &str = "085c2f82d1c963c40b3d2d55786661dfee2b18cbbf388a710c00fa76c5e9bb45";
@@ -33,6 +33,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "cd54243d36fbcbee972daf7dfd1fc8f3fb601006c4f92d13b4110e7554a8e703", // 0.0.9, Probe 5-0B
     "9313c2226da84837d7460ca461ac107840b172a7881b2a7c33739309fe7857d6", // 0.0.10, Probe 5-0C
     "370deca8e69bf37e983f77746d2ba67cc3a341d4e0c0925f01babb9f531cbb72", // 0.0.11, Probe 5-0C fixed build 0.8.1
+    "1be9d207b6189eb26ea3a7212545589539439afe0a0d3127505df88b253c60cb", // 0.0.12, Probe 5-0C fixed build 0.8.2
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -514,7 +515,43 @@ pub const RELEASE_DOWNLOADS: &str = "https://github.com/Hound-Protocol/Joint-Ope
 
 /// The program file inside each release (published next to the zips since Probe 5-0C).
 pub fn update_asset_name() -> &'static str {
-    if cfg!(windows) { "JO_Workbench.exe" } else { "jo-workbench" }
+    if cfg!(windows) {
+        "JO_Workbench.exe"
+    } else if std::env::var_os("APPIMAGE").is_some() {
+        "JO_Workbench-x86_64.AppImage"
+    } else {
+        "jo-workbench"
+    }
+}
+
+/// The file to replace on update: the AppImage itself when running as one (the program inside it is read-only).
+pub fn program_file() -> Result<PathBuf, String> {
+    if let Some(a) = std::env::var_os("APPIMAGE") {
+        return Ok(PathBuf::from(a));
+    }
+    std::env::current_exe().map_err(|e| e.to_string())
+}
+
+/// Windows lets an unpacked zip be run straight from the compressed folder view: the program then sits in a
+/// temporary folder and its settings and updates are lost.
+pub fn running_from_zip() -> bool {
+    cfg!(windows)
+        && std::env::current_exe()
+            .map(|p| {
+                let s = p.to_string_lossy().to_lowercase();
+                s.contains("\\appdata\\local\\temp\\") && (s.contains(".zip") || s.contains("temp1_") || s.contains("rar$"))
+            })
+            .unwrap_or(false)
+}
+
+/// Plain words for "not allowed to write here", with what to do about it.
+pub fn explain_io(e: &str) -> String {
+    let l = e.to_lowercase();
+    if l.contains("denied") || l.contains("os error 5)") || l.contains("os error 13)") || l.contains("permission") {
+        format!("{e}. The game folder is not writable for the Workbench: run it once as administrator (right-click > Run as administrator), or move the game to a Steam library outside Program Files.")
+    } else {
+        e.to_string()
+    }
 }
 
 fn http_get(url: &str, limit: u64) -> Result<Vec<u8>, String> {
@@ -629,6 +666,10 @@ pub struct LinkStatus {
     pub hellos: i32,
     pub echoes: i32,
     pub reason: String,
+    pub partner_version: String,
+    pub loss: f32,
+    pub jitter: f32,
+    pub quality_received: i32,
     /// Seconds since the file was last written
     pub age: u64,
 }
@@ -658,6 +699,10 @@ pub fn parse_link_status(t: &str) -> LinkStatus {
             "hellos" => s.hellos = v.parse().unwrap_or(0),
             "echoes" => s.echoes = v.parse().unwrap_or(0),
             "reason" => s.reason = v,
+            "partner_version" => s.partner_version = v,
+            "loss" => s.loss = v.parse().unwrap_or(-1.0),
+            "jitter" => s.jitter = v.parse().unwrap_or(0.0),
+            "quality_received" => s.quality_received = v.parse().unwrap_or(0),
             _ => {}
         }
     }
@@ -702,10 +747,125 @@ pub fn start_link_test(g: &GameInstall, partner: &str) -> Result<std::process::C
         .map_err(|e| format!("Could not start the connection test: {e}"))
 }
 
+/// The Proton MGSV runs with: Steam's per-game choice (config.vdf CompatToolMapping), else Proton Experimental, else the
+/// newest Proton found. Returns the folder that holds the `proton` script.
 #[cfg(not(windows))]
-pub fn start_link_test(_g: &GameInstall, _partner: &str) -> Result<std::process::Child, String> {
-    Err("The connection test before the game is Windows only for now. Start the game and press F9: the light here follows it.".into())
+pub fn find_proton(g: &GameInstall) -> Option<PathBuf> {
+    let roots: Vec<PathBuf> = g.steam_root.iter().cloned().chain(steam_roots()).collect();
+    let mut wanted = String::new();
+    for r in &roots {
+        if let Ok(t) = fs::read_to_string(r.join("config").join("config.vdf")) {
+            let v = parse_vdf(&t);
+            let map = ["InstallConfigStore", "Software", "Valve", "Steam", "CompatToolMapping"].iter().try_fold(&v, |a, k| a.get(k));
+            if let Some(m) = map {
+                let pick = m.get(APP_ID).or_else(|| m.get("0")).and_then(|e| e.get("name")).and_then(|n| n.str()).unwrap_or("");
+                if !pick.is_empty() {
+                    wanted = pick.to_string();
+                    break;
+                }
+            }
+        }
+    }
+    let mut cands: Vec<(String, PathBuf)> = Vec::new();
+    for r in &roots {
+        for dir in [r.join("compatibilitytools.d")] {
+            if let Ok(rd) = fs::read_dir(&dir) {
+                cands.extend(rd.flatten().map(|e| (e.file_name().to_string_lossy().to_string(), e.path())));
+            }
+        }
+        for lib in libraries(r) {
+            if let Ok(rd) = fs::read_dir(lib.join("steamapps").join("common")) {
+                cands.extend(rd.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("Proton")).map(|e| (e.file_name().to_string_lossy().to_string(), e.path())));
+            }
+        }
+    }
+    cands.retain(|(_, p)| p.join("proton").is_file());
+    let norm = |s: &str| s.to_lowercase().replace([' ', '-', '_', '.', '(', ')'], "");
+    let w = norm(&wanted);
+    if !w.is_empty() {
+        if let Some((_, p)) = cands.iter().find(|(n, _)| norm(n) == w || (w == "protonexperimental" && norm(n).starts_with("protonexperimental"))) {
+            return Some(p.clone());
+        }
+        if let Some(num) = wanted.strip_prefix("proton_") {
+            if let Some((_, p)) = cands.iter().find(|(n, _)| n.starts_with(&format!("Proton {num}"))) {
+                return Some(p.clone());
+            }
+        }
+    }
+    if let Some((_, p)) = cands.iter().find(|(n, _)| n == "Proton - Experimental") {
+        return Some(p.clone());
+    }
+    cands.sort_by(|a, b| a.0.cmp(&b.0));
+    cands.last().map(|(_, p)| p.clone())
 }
+
+/// Linux: the connection test runs through the game's own Proton, the way Steam starts MGSV, so Proton's Steam bridge
+/// signs in exactly as in the game.
+#[cfg(not(windows))]
+pub fn start_link_test(g: &GameInstall, partner: &str) -> Result<std::process::Child, String> {
+    if game_running() {
+        return Err("The game is running: the test runs in it by itself (or press F9). Quit it to test from here.".into());
+    }
+    let id = clean_steam_id(partner).ok_or("Set your partner's Steam ID first.")?;
+    let proton = find_proton(g).ok_or("Proton for MGSV was not found. Start the game once through Steam, then try again.")?;
+    let lib = g.library.clone().ok_or("The game's Steam library was not found.")?;
+    let compat = lib.join("steamapps").join("compatdata").join(APP_ID);
+    if !compat.is_dir() {
+        return Err("The game's Proton prefix is missing. Start the game once through Steam, then try again.".into());
+    }
+    let root = g.steam_root.clone().or_else(|| steam_roots().into_iter().next()).ok_or("Steam was not found.")?;
+    let exe = std::env::temp_dir().join("jo-linktest.exe");
+    if sha256_file(&exe).ok().as_deref() != Some(sha256_bytes(LINKTEST).as_str()) {
+        fs::write(&exe, LINKTEST).map_err(|e| format!("Could not prepare the connection test: {e}"))?;
+    }
+    let jo = g.dir.join("JointOps");
+    let _ = fs::create_dir_all(&jo);
+    let _ = fs::remove_file(jo.join(LINK_STOP));
+    let _ = fs::remove_file(jo.join(LINK_STATUS));
+    // Proton shows the whole Linux file system as drive Z:
+    let win = format!("Z:{}", g.dir.to_string_lossy().replace('/', "\\"));
+    let log = fs::File::create(jo.join("linktest-proton.log")).map_err(|e| e.to_string())?;
+    std::process::Command::new(proton.join("proton"))
+        .arg("run")
+        .arg(&exe)
+        .arg(win)
+        .arg(&id)
+        .env("STEAM_COMPAT_DATA_PATH", &compat)
+        .env("STEAM_COMPAT_CLIENT_INSTALL_PATH", &root)
+        .env("SteamAppId", APP_ID)
+        .env("SteamGameId", APP_ID)
+        .env("WINEDEBUG", "-all")
+        .stdout(log.try_clone().map_err(|e| e.to_string())?)
+        .stderr(log)
+        .spawn()
+        .map_err(|e| format!("Could not start the connection test through Proton ({}): {e}", proton.display()))
+}
+
+/// Linux: puts the Workbench in the desktop's app menu, with its icon (the AppImage when running as one).
+#[cfg(not(windows))]
+pub fn add_to_app_menu() -> Result<String, String> {
+    let exe = program_file()?;
+    let data = dirs::data_dir().ok_or("no data folder")?;
+    let icon_dir = data.join("icons").join("hicolor").join("256x256").join("apps");
+    fs::create_dir_all(&icon_dir).map_err(|e| e.to_string())?;
+    fs::write(icon_dir.join("jo-workbench.png"), APP_ICON_256).map_err(|e| e.to_string())?;
+    let apps = data.join("applications");
+    fs::create_dir_all(&apps).map_err(|e| e.to_string())?;
+    let desktop = format!(
+        "[Desktop Entry]\nType=Application\nName=JO Workbench\nComment=MGSV: Joint Operations test kit\nExec=\"{}\"\nIcon=jo-workbench\nTerminal=false\nCategories=Game;Utility;\nStartupWMClass=jo-workbench\n",
+        exe.display()
+    );
+    fs::write(apps.join("jo-workbench.desktop"), desktop).map_err(|e| e.to_string())?;
+    Ok("Added JO Workbench to your app menu, with its icon.".into())
+}
+
+#[cfg(not(windows))]
+pub fn in_app_menu() -> bool {
+    dirs::data_dir().is_some_and(|d| d.join("applications").join("jo-workbench.desktop").is_file())
+}
+
+#[cfg(not(windows))]
+pub const APP_ICON_256: &[u8] = include_bytes!("../assets/icon-256.png");
 
 /// Asks a running connection test to finish (it writes its result and signs out of Steam).
 pub fn stop_link_test(g: &GameInstall) {
@@ -741,6 +901,59 @@ pub fn own_steam_id(roots: &[PathBuf]) -> Option<String> {
         }
     }
     None
+}
+
+/// The Steam account the Workbench sees as yours, with its name (several accounts on one PC confused testers).
+pub fn own_account(roots: &[PathBuf]) -> Option<(String, String)> {
+    let id = own_steam_id(roots)?;
+    for r in roots {
+        let Ok(t) = fs::read_to_string(r.join("config").join("loginusers.vdf")) else { continue };
+        let v = parse_vdf(&t);
+        if let Some(u) = v.get("users").and_then(|u| u.get(&id)) {
+            let name = u.get("PersonaName").and_then(|x| x.str()).unwrap_or("").to_string();
+            return Some((id, name));
+        }
+    }
+    Some((id, String::new()))
+}
+
+/// Your Steam friends, read from Steam's own file on this PC (userdata/<account>/config/localconfig.vdf): name and
+/// Steam ID, sorted by name. Nothing is sent anywhere; only the friend you pick is kept, as your partner.
+pub fn steam_friends(roots: &[PathBuf], own_id: &str) -> Vec<(String, String)> {
+    const BASE: u64 = 76561197960265728;
+    let Ok(own) = own_id.parse::<u64>() else { return Vec::new() };
+    let account = own.saturating_sub(BASE);
+    let mut out = Vec::new();
+    for r in roots {
+        let Ok(t) = fs::read_to_string(r.join("userdata").join(account.to_string()).join("config").join("localconfig.vdf")) else { continue };
+        let v = parse_vdf(&t);
+        let Some(fr) = v.get("UserLocalConfigStore").and_then(|x| x.get("friends")).or_else(|| v.get("friends")) else { continue };
+        for (k, f) in fr.entries() {
+            let Ok(acc) = k.parse::<u64>() else { continue };
+            if acc == 0 || acc == account {
+                continue;
+            }
+            let Some(name) = f.get("name").and_then(|x| x.str()) else { continue };
+            out.push((name.to_string(), (BASE + acc).to_string()));
+        }
+        if !out.is_empty() {
+            break;
+        }
+    }
+    out.sort_by_key(|(n, _)| n.to_lowercase());
+    out.dedup_by(|a, b| a.1 == b.1);
+    out
+}
+
+/// What the last game session's log says about the display, for the "switch to borderless" warning.
+pub fn last_display_mode(g: &GameInstall) -> Option<String> {
+    let t = fs::read_to_string(g.dir.join("JointOps").join("jointops.log")).ok()?;
+    t.lines().rev().find_map(|l| l.split_once("  display: ").map(|(_, d)| d.to_string()))
+}
+
+/// When the loader last wrote its log (to tell whether a game session ran with it).
+pub fn log_written(g: &GameInstall) -> Option<std::time::SystemTime> {
+    fs::metadata(g.dir.join("JointOps").join("jointops.log")).ok()?.modified().ok()
 }
 
 pub fn mask_steam_id(id: &str) -> String {
@@ -1096,8 +1309,10 @@ pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path,
     let f = fs::File::create(&path).map_err(|e| format!("Could not create {}: {e}", path.display()))?;
     let mut z = zip::ZipWriter::new(f);
     let opt = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let mut packed: Vec<String> = Vec::new();
     let mut add = |name: &str, data: &[u8]| -> Result<(), String> {
         z.start_file(name, opt).map_err(|e| e.to_string())?;
+        packed.push(format!("{name}  {} bytes", data.len()));
         z.write_all(data).map_err(|e| e.to_string())
     };
     add("summary.txt", summary(g, tester).as_bytes())?;
@@ -1123,6 +1338,10 @@ pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path,
         let t = tail_text(&p).map_err(|e| e.to_string())?;
         add(&format!("steam-{APP_ID}.log"), scrub(&t).as_bytes())?;
     }
+    // What the Workbench packed, so anything added to the zip by hand stands out (test run 10)
+    let list = format!("Packed by JO_Workbench {WORKBENCH_VERSION}. Send this zip as it is.\n{}\n", packed.join("\n"));
+    z.start_file("contents.txt", opt).map_err(|e| e.to_string())?;
+    z.write_all(list.as_bytes()).map_err(|e| e.to_string())?;
     z.finish().map_err(|e| e.to_string())?;
     Ok(path)
 }
@@ -1171,6 +1390,19 @@ mod tests {
         let ini = fs::read_to_string(d.join("JointOps").join("jointops.ini")).unwrap();
         assert!(ini.contains(&format!("partner={id}")));
         assert_eq!(ensure_game_settings(&g, id).unwrap(), None, "nothing to fix the second time");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn friends_come_from_steams_local_file() {
+        let d = std::env::temp_dir().join(format!("jo-fr-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        let own = "76561197960265829"; // account 101
+        let cfg = d.join("userdata").join("101").join("config");
+        fs::create_dir_all(&cfg).unwrap();
+        fs::write(cfg.join("localconfig.vdf"), "\"UserLocalConfigStore\"\n{\n\t\"friends\"\n\t{\n\t\t\"PersonaName\"\t\t\"me\"\n\t\t\"202\"\n\t\t{\n\t\t\t\"name\"\t\t\"zed\"\n\t\t}\n\t\t\"303\"\n\t\t{\n\t\t\t\"name\"\t\t\"Alpha\"\n\t\t}\n\t\t\"101\"\n\t\t{\n\t\t\t\"name\"\t\t\"me\"\n\t\t}\n\t}\n}\n").unwrap();
+        let f = steam_friends(&[d.clone()], own);
+        assert_eq!(f, vec![("Alpha".to_string(), "76561197960266031".to_string()), ("zed".to_string(), "76561197960265930".to_string())]);
         let _ = fs::remove_dir_all(&d);
     }
 

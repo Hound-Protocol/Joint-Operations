@@ -5,6 +5,14 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Probe 5-1A · Link quality** (loader 0.1.0, Workbench 0.9.0).
+  - **Quality test:** once linked, game-like traffic for 2 minutes (25 updates a second, 128 bytes, unreliable), measuring loss, order, duplicates and jitter.
+  - **Automatic link:** the game starts the test by itself and looks for the partner for 5 minutes, with a 30 s first-connection window. No more F9 countdowns.
+  - **Partner picker:** choose the partner from your Steam friends.
+  - **Mistake catchers:** exclusive fullscreen, a partner on an older loader, a game run without the loader, unwritable folders, running from a zip, and a report contents list.
+  - **Linux:** TEST CONNECTION runs through Proton.
+  - **Single-file downloads:** `JO_Workbench.exe` and `jo-workbench`; on Linux the Workbench can add itself to the app menu.
+  - **New icon:** in the website's style.
 - **Milestone: first link between two players' games** ([test run 11](research/test-runs/2026-12-04-windows-proton-link-2.md)). The lead on Linux/Proton and SHAK on Windows connected through Steam's relays from inside the game, three tests in a row, Steam ping about 170 ms (Portugal ↔ India).
 - **Probe 5-0C fixed build 0.8.2** (loader 0.0.12, tag `probe-5-0c-v0.8.2`), after [test run 10](research/test-runs/2026-12-04-windows-proton-link-1.md): a tester's game folder had lost `jointops.ini`, so F9 had no partner and only played the error sound.
   - **Workbench repairs:** it restores the file and writes the partner at start and before Launch.

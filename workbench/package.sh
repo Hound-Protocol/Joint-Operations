@@ -17,6 +17,8 @@ cp target/x86_64-pc-windows-gnu/release/jo-workbench.exe dist/win/JO_Workbench.e
 cp "$LBIN" dist/linux/jo-workbench
 sed 's/$/\r/' TESTERS.txt > dist/win/TESTERS.txt
 cp TESTERS.txt dist/linux/TESTERS.txt
-(cd dist/win && zip -qX "../JO_Workbench-$V-windows.zip" JO_Workbench.exe TESTERS.txt)
-(cd dist/linux && tar --owner=0 --group=0 -czf "../JO_Workbench-$V-linux.tar.gz" jo-workbench TESTERS.txt)
-(cd dist && sha256sum JO_Workbench-* win/JO_Workbench.exe linux/jo-workbench > SHA256SUMS.txt && cat SHA256SUMS.txt)
+# Single files since Probe 5-1A: JO_Workbench.exe (icon built in) and jo-workbench for Linux, which offers to put
+# itself in the app menu with its icon on first start. The old zips are no longer made.
+cp dist/win/JO_Workbench.exe dist/JO_Workbench.exe
+cp dist/linux/jo-workbench dist/jo-workbench
+(cd dist && sha256sum JO_Workbench.exe jo-workbench win/JO_Workbench.exe linux/jo-workbench > SHA256SUMS.txt && cat SHA256SUMS.txt)
