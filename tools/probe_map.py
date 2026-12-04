@@ -119,11 +119,21 @@ def build_map(rows, title):
         md += ["### Network shape (remote addresses shown as categories only)", "", "| Time | Sockets |", "|---|---|"]
         md += [f"| {ts(t_)} | {m.split(': ', 1)[1] if ': ' in m else m} |" for t_, m in net] + [""]
 
+    # handshake (Probe 5)
+    hs = [(t_, m) for t_, m in rows if m.startswith("handshake")]
+    if hs:
+        md += ["### Steam handshake", "", "| Time | Event |", "|---|---|"] + [f"| {ts(t_)} | {m.replace('|', '/')} |" for t_, m in hs] + [""]
+    loads = [m for m in get("LOAD ") if " end " in m]
+    if loads:
+        md += ["### Loads (automatic)", ""] + [f"- {m}" for m in loads] + [""]
+
     # timeline
     events = []
     for t, m in rows:
-        if m.startswith("MARK "):
+        if m.startswith("MARK ") or m.startswith("LOAD ") or m.startswith("handshake: RESULT"):
             events.append((t, "**" + m + "**"))
+        elif m.startswith("memory step") or m.startswith("focus:") or m.startswith("handshake: started") or m.startswith("handshake: first"):
+            events.append((t, m))
         elif m.startswith("threads (") and not m.startswith("threads (start)"):
             events.append((t, m))
         elif m.startswith("modules (") and "(start)" not in m:

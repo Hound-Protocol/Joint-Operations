@@ -16,12 +16,17 @@
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
 #include <vector>
+// Steam networking declarations from Valve's open-source GameNetworkingSockets (BSD-3, third_party/gns),
+// which mirror Steam's own interfaces. Declarations only: no Steamworks files, no Steam DLL shipped.
+#define VALVE_CALLBACK_PACK_LARGE
+#include "third_party/gns/steam/isteamnetworkingmessages.h"
+static_assert(sizeof(SteamNetworkingIdentity) == 136, "identity layout");
 #include <string>
 #include <cstdio>
 #include <cstdarg>
 #include <cwchar>
 
-#define JO_VERSION "0.0.7"
+#define JO_VERSION "0.0.8"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -393,19 +398,113 @@ static void memoryLine(const char *why) {
          (unsigned long long)pm.WorkingSetSize >> 20, (unsigned long long)pm.PrivateUsage >> 20, (unsigned long long)pm.PeakWorkingSetSize >> 20, handles, g_threads.size());
 }
 
-// R13 step 2: does the current Steam client hand out its modern interfaces to code inside this 2015 game?
-// Uses the game's own steam_api64.dll exports; only looks interfaces up, sends nothing.
-static void steamProbe(HMODULE st) {
+// ---- automatic markers (Probe 5): loads, memory steps and focus, from Windows' own counters ----
+static int g_loads = 0;
+static void autoMarkers(DWORD tick) {
+    static ULONGLONG lastRead = 0; static SIZE_T lastWs = 0, ws5 = 0; static bool loading = false;
+    static int hot = 0, cold = 0; static DWORD loadStart = 0; static ULONGLONG loadBytes = 0; static int focus = -1;
+    IO_COUNTERS io; PROCESS_MEMORY_COUNTERS pm; pm.cb = sizeof pm;
+    if (!GetProcessIoCounters(GetCurrentProcess(), &io) || !GetProcessMemoryInfo(GetCurrentProcess(), &pm, sizeof pm)) return;
+    ULONGLONG rd = lastRead ? io.ReadTransferCount - lastRead : 0; lastRead = io.ReadTransferCount;
+    long long dws = lastWs ? (long long)pm.WorkingSetSize - (long long)lastWs : 0; lastWs = pm.WorkingSetSize;
+    double mbRead = rd / 1048576.0, mbGrow = dws / 1048576.0;
+    bool busy = mbRead >= 40 || mbGrow >= 60;            // a loading screen reads hard or fills memory fast
+    hot = busy ? hot + 1 : 0; cold = (mbRead < 5 && mbGrow < 10) ? cold + 1 : 0;
+    if (!loading && hot >= 2) { loading = true; loadStart = tick; loadBytes = 0; logf("LOAD %d start (auto)", ++g_loads); }
+    if (loading) {
+        loadBytes += rd;
+        if (cold >= 3) { loading = false;
+            logf("LOAD %d end (auto): %.0f s, %llu MB read, working set %llu MB", g_loads, (tick - loadStart) / 10.0, loadBytes >> 20, (unsigned long long)pm.WorkingSetSize >> 20); }
+    }
+    if (tick % 50 == 0) {                                   // every 5 s
+        if (ws5) { long long d = ((long long)pm.WorkingSetSize - (long long)ws5) >> 20; if (d >= 200 || d <= -200) logf("memory step %+lld MB in 5 s (auto)", d); }
+        ws5 = pm.WorkingSetSize;
+    }
+    DWORD pid = 0; HWND fg = GetForegroundWindow(); if (fg) GetWindowThreadProcessId(fg, &pid);
+    int f = pid == GetCurrentProcessId();
+    if (f != focus) { if (focus != -1) logf("focus: game %s (auto)", f ? "in front" : "in the background"); focus = f; }
+}
+
+// ---- handshake (Probe 5): two testers' games exchange small test messages through Steam ----
+// Runs only when the tester set a partner in the Workbench and presses F9; for 60 s; only our own text, only to and
+// from that one partner. Steam IDs are written masked; no IP address is ever written.
+static void maskId(uint64 id, char *out, size_t n) { snprintf(out, n, "7656...%04llu", (unsigned long long)(id % 10000)); }
+static double nowUs() { static LARGE_INTEGER f = {}; if (!f.QuadPart) QueryPerformanceFrequency(&f); LARGE_INTEGER c; QueryPerformanceCounter(&c); return c.QuadPart * 1e6 / f.QuadPart; }
+struct Handshake {
+    ISteamNetworkingMessages *m = nullptr; SteamNetworkingIdentity peer; uint64 partner = 0;
+    bool active = false; DWORD start = 0; int seq = 0, sent = 0, sendFail = 0, hellosIn = 0, echoesIn = 0, ignored = 0;
+    double rttMin = 1e12, rttMax = 0, rttSum = 0;
+};
+static Handshake g_hs;
+static uint64 partnerFromIni() {
+    wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir);
+    wchar_t v[40] = L""; GetPrivateProfileStringW(L"handshake", L"partner", L"", v, 40, ini);
+    uint64 id = _wcstoui64(v, nullptr, 10);
+    return (id > 76561190000000000ULL && id < 76561299999999999ULL) ? id : 0;
+}
+static void handshakeStart(HMODULE steam) {
+    if (g_hs.active) { logf("handshake: already running"); return; }
+    g_hs.partner = partnerFromIni();
+    if (!g_hs.partner) { logf("handshake: no partner set (Workbench > Partner Steam ID). Nothing sent"); return; }
     typedef void *(*SC)(); typedef int (*GH)(); typedef void *(*GGI)(intptr_t, int, int, const char *);
-    SC sc = (SC)GetProcAddress(st, "SteamClient"); GH gu = (GH)GetProcAddress(st, "SteamAPI_GetHSteamUser");
-    GH gp = (GH)GetProcAddress(st, "SteamAPI_GetHSteamPipe"); GGI gi = (GGI)GetProcAddress(st, "SteamAPI_ISteamClient_GetISteamGenericInterface");
-    if (!sc || !gu || !gp || !gi) { logf("steam: probe skipped, an export is missing"); return; }
-    void *client = sc(); int user = gu(), pipe = gp();
-    logf("steam: probing interfaces (client %p, user %d, pipe %d)", client, user, pipe);
-    if (!client || !user || !pipe) { logf("steam: probe skipped, Steam is not initialised"); return; }
-    static const char *ifs[] = { "SteamNetworkingMessages002", "SteamNetworkingSockets012", "SteamNetworkingUtils004",
-        "SteamNetworking006", "SteamMatchMaking009", "SteamMatchMakingServers002", "SteamUser023", "SteamFriends017", "SteamUtils010" };
-    for (const char *v : ifs) logf("steam: interface %-28s %s", v, gi((intptr_t)client, user, pipe, v) ? "available" : "NULL");
+    SC sc = steam ? (SC)GetProcAddress(steam, "SteamClient") : nullptr; GH gu = steam ? (GH)GetProcAddress(steam, "SteamAPI_GetHSteamUser") : nullptr;
+    GH gp = steam ? (GH)GetProcAddress(steam, "SteamAPI_GetHSteamPipe") : nullptr; GGI gi = steam ? (GGI)GetProcAddress(steam, "SteamAPI_ISteamClient_GetISteamGenericInterface") : nullptr;
+    if (!sc || !gu || !gp || !gi || !gp() || !gu()) { logf("handshake: Steam is not ready yet; press F9 again in a moment"); return; }
+    g_hs.m = (ISteamNetworkingMessages *)gi((intptr_t)sc(), gu(), gp(), STEAMNETWORKINGMESSAGES_INTERFACE_VERSION);
+    if (!g_hs.m) { logf("handshake: Steam did not provide %s", STEAMNETWORKINGMESSAGES_INTERFACE_VERSION); return; }
+    g_hs.peer.Clear(); g_hs.peer.SetSteamID64(g_hs.partner);
+    g_hs.m->AcceptSessionWithUser(g_hs.peer);
+    char p[32]; maskId(g_hs.partner, p, sizeof p);
+    g_hs.active = true; g_hs.start = 0; g_hs.seq = g_hs.sent = g_hs.sendFail = g_hs.hellosIn = g_hs.echoesIn = g_hs.ignored = 0;
+    g_hs.rttMin = 1e12; g_hs.rttMax = g_hs.rttSum = 0;
+    logf("handshake: started with partner %s for 60 s (channel 7, reliable)", p);
+}
+static void handshakeConn(const char *why) {
+    SteamNetConnectionInfo_t info; SteamNetConnectionRealTimeStatus_t st; memset(&info, 0, sizeof info); memset(&st, 0, sizeof st);
+    ESteamNetworkingConnectionState s = g_hs.m->GetSessionConnectionInfo(g_hs.peer, &info, &st);
+    char pop[8] = "-"; SteamNetworkingPOPID r = info.m_idPOPRelay;
+    if (r) { pop[0] = (char)(r >> 16); pop[1] = (char)(r >> 8); pop[2] = (char)r; pop[3] = (r >> 24) ? (char)(r >> 24) : 0; pop[4] = 0; }
+    logf("handshake (%s): state %d, ping %d ms, quality local %.2f remote %.2f, %s%s%s", why, (int)s, st.m_nPing, st.m_flConnectionQualityLocal,
+         st.m_flConnectionQualityRemote, (info.m_nFlags & k_nSteamNetworkConnectionInfoFlags_Relayed) ? "relayed via Steam (relay " : "direct",
+         (info.m_nFlags & k_nSteamNetworkConnectionInfoFlags_Relayed) ? pop : "", (info.m_nFlags & k_nSteamNetworkConnectionInfoFlags_Relayed) ? ")" : "");
+}
+static void handshakeTick(DWORD tick) {
+    if (!g_hs.active) return;
+    if (!g_hs.start) g_hs.start = tick;
+    DWORD age = tick - g_hs.start;
+    char buf[96];
+    if (age % 20 == 0 && age < 600) {                      // a hello every 2 s
+        int n = snprintf(buf, sizeof buf, "JO5 HELLO %d %.0f " JO_VERSION, ++g_hs.seq, nowUs());
+        EResult r = g_hs.m->SendMessageToUser(g_hs.peer, buf, (uint32)n + 1, k_nSteamNetworkingSend_Reliable, 7);
+        if (r == k_EResultOK) g_hs.sent++; else if (++g_hs.sendFail <= 3) logf("handshake: send %d failed (result %d)", g_hs.seq, (int)r);
+    }
+    SteamNetworkingMessage_t *in[16];
+    int got = g_hs.m->ReceiveMessagesOnChannel(7, in, 16);
+    for (int i = 0; i < got; i++) {
+        SteamNetworkingMessage_t *msg = in[i];
+        if (msg->m_identityPeer.GetSteamID64() != g_hs.partner) { g_hs.ignored++; msg->Release(); continue; }
+        char text[96] = {0}; memcpy(text, msg->m_pData, msg->m_cbSize < 95 ? msg->m_cbSize : 95);
+        int seq = 0; double ts = 0;
+        if (sscanf(text, "JO5 HELLO %d %lf", &seq, &ts) == 2) {
+            if (++g_hs.hellosIn == 1) logf("handshake: first message from partner received: \"%.40s\"", text);
+            int n = snprintf(buf, sizeof buf, "JO5 ECHO %d %.0f", seq, ts);
+            g_hs.m->SendMessageToUser(g_hs.peer, buf, (uint32)n + 1, k_nSteamNetworkingSend_Reliable, 7);
+        } else if (sscanf(text, "JO5 ECHO %d %lf", &seq, &ts) == 2) {
+            double rtt = (nowUs() - ts) / 1000.0;
+            if (rtt >= 0 && rtt < 60000) { g_hs.echoesIn++; g_hs.rttSum += rtt; if (rtt < g_hs.rttMin) g_hs.rttMin = rtt; if (rtt > g_hs.rttMax) g_hs.rttMax = rtt; }
+            if (g_hs.echoesIn == 1) logf("handshake: first echo back, round trip %.1f ms", rtt);
+        }
+        msg->Release();
+    }
+    if (age % 50 == 0 && age) handshakeConn("5 s");
+    if (age >= 650) {                                         // 60 s of hellos plus a few seconds for the last echoes
+        handshakeConn("end");
+        if (g_hs.echoesIn) logf("handshake: RESULT sent %d, partner hellos %d, echoes %d, round trip min %.1f / avg %.1f / max %.1f ms, ignored %d",
+                                 g_hs.sent, g_hs.hellosIn, g_hs.echoesIn, g_hs.rttMin, g_hs.rttSum / g_hs.echoesIn, g_hs.rttMax, g_hs.ignored);
+        else logf("handshake: RESULT sent %d, partner hellos %d, echoes 0 (no round trip), ignored %d", g_hs.sent, g_hs.hellosIn, g_hs.ignored);
+        g_hs.m->CloseSessionWithUser(g_hs.peer);
+        g_hs.active = false;
+    }
 }
 
 // ---- the worker thread: everything slow happens here, never in DllMain ----
@@ -449,12 +548,12 @@ static DWORD WINAPI worker(LPVOID) {
     logf("crash handler: the game had %s before ours (ours chains to it)", g_prevFilter ? "its own top-level crash handler" : "no top-level crash handler");
     logf("first stage done. Watching for crashes and debug output; nothing in the game was changed.");
     // heartbeat: shows how long the game ran when it ends without a "game closing" line
-    logf("map: press Ctrl+Alt+M or F10 in game to put a marker in this log (a short beep confirms it)");
+    logf("map: loads, memory steps and focus are marked automatically; F10 or Ctrl+Alt+M marks anything odd (a beep confirms); F9 starts the handshake");
     // One loop, ticking every 100 ms: the tester's marker key, threads and modules every 10 s, memory and the
     // heartbeat every minute, the Steam probe once, 30 s after Steam is up.
     HMODULE steam = GetModuleHandleW(L"steam_api64.dll");
     typedef int (*GH)(); GH pipe = steam ? (GH)GetProcAddress(steam, "SteamAPI_GetHSteamPipe") : nullptr;
-    DWORD steamUpAt = 0; bool probed = !pipe; int marks = 0; bool keyWasDown = false;
+    bool steamUp = !pipe; int marks = 0; bool keyWasDown = false;
     for (DWORD tick = 1;; tick++) {
         Sleep(100);
         bool down = ((GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000) && (GetAsyncKeyState('M') & 0x8000))
@@ -465,14 +564,15 @@ static DWORD WINAPI worker(LPVOID) {
             threadCensus("mark"); nameSweep("mark"); moduleDiff("mark"); netShape("mark"); memoryLine("mark");
         }
         keyWasDown = down;
+        static bool f9Was = false; bool f9 = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
+        if (f9 && !f9Was) { MessageBeep(MB_OK); handshakeStart(steam); }
+        f9Was = f9;
+        if (tick % 10 == 0) autoMarkers(tick);
+        handshakeTick(tick);
         if (tick % 100 == 0) { threadCensus("10 s"); moduleDiff("10 s"); netShape("10 s"); }
         if (tick % 300 == 0) nameSweep("30 s");
         if (tick % 600 == 0) { memoryLine("1 min"); logf("alive: %lu min, %ld faults, %ld debug lines, %d marks", tick / 600, g_faults, g_dbgLines, marks); }
-        if (!probed) {
-            if (!steamUpAt && pipe() != 0) { steamUpAt = tick; logf("steam: Steam API is up (pipe %d)", pipe()); }
-            if (steamUpAt && tick - steamUpAt >= 300) { probed = true; steamProbe(steam); }
-            if (!steamUpAt && tick >= 3000) { probed = true; logf("steam: no Steam pipe after 5 minutes; probe skipped"); }
-        }
+        if (!steamUp && pipe() != 0) { steamUp = true; logf("steam: Steam API is up (pipe %d)", pipe()); }
     }
     return 0;
 }

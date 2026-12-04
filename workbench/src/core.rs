@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "4-1A";
+pub const PROBE: &str = "5-0A";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.0.7";
+pub const LOADER_VERSION: &str = "0.0.8";
 /// mgsvtpp.exe 1.0.15.4 (Steam), 166,517,760 bytes. Pinned from the first tester report, 2026-12-03.
 pub const PINNED_GAME_SHA: &str = "085c2f82d1c963c40b3d2d55786661dfee2b18cbbf388a710c00fa76c5e9bb45";
 /// Earlier Joint Operations loader builds, so they are updated rather than backed up as someone else's DLL.
@@ -25,6 +25,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "011efdcf444f356bc6f671444f1494e0dfb6ed67fba3cbf0380ec0cf313bc495", // 0.0.4, Probe 3-0B
     "767fc165d9d6f3093d0d983fd8bf1616ee555bb23df604611516ceab2e01c951", // 0.0.5, Probe 3-0C
     "a8d8f442d01c13bf1f0e05d79f4776d8c3382bb1ab96ee17547237cfaf0922f5", // 0.0.6, Probe 4-0A
+    "dfba0cca28f1a12e225b44f145a58e3bc661479214741c05d35ebaba3170fbb8", // 0.0.7, Probe 4-1A
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -405,6 +406,11 @@ pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
         ),
     )
     .map_err(|e| e.to_string())?;
+    let partner = load_partner();
+    if !partner.is_empty() {
+        set_partner(g, &partner)?;
+        log.push(format!("Handshake partner set: {}.", mask_steam_id(&partner)));
+    }
     log.push(format!("Installed loader {LOADER_VERSION} (sha256 {}…) and verified it.", &loader_sha()[..12]));
     Ok(log)
 }
@@ -480,6 +486,111 @@ pub fn game_running() -> bool {
 
 pub fn launch() -> Result<(), String> {
     open::that(format!("steam://rungameid/{APP_ID}")).map_err(|e| format!("Could not ask Steam to start the game: {e}"))
+}
+
+// ---------- Steam IDs for the handshake (Probe 5) ----------
+
+/// A 17-digit SteamID64 (7656119…), cleaned of spaces; None if it isn't one.
+pub fn clean_steam_id(s: &str) -> Option<String> {
+    let d: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+    (d.len() == 17 && d.starts_with("765611") && d.chars().all(|c| c.is_ascii_digit())).then_some(d)
+}
+
+/// The Steam account most recently signed in on this PC, read (never written) from Steam's loginusers.vdf.
+pub fn own_steam_id(roots: &[PathBuf]) -> Option<String> {
+    for r in roots {
+        let Ok(t) = fs::read_to_string(r.join("config").join("loginusers.vdf")) else { continue };
+        let v = parse_vdf(&t);
+        let users = v.get("users")?;
+        let mut first = None;
+        for (id, u) in users.entries() {
+            if clean_steam_id(id).is_none() {
+                continue;
+            }
+            if u.get("MostRecent").and_then(|x| x.str()) == Some("1") {
+                return Some(id.clone());
+            }
+            first.get_or_insert(id.clone());
+        }
+        if first.is_some() {
+            return first;
+        }
+    }
+    None
+}
+
+pub fn mask_steam_id(id: &str) -> String {
+    format!("7656...{}", &id[id.len().saturating_sub(4)..])
+}
+
+/// Writes [handshake] partner=<id> into JointOps\jointops.ini, keeping everything else.
+pub fn set_partner(g: &GameInstall, id: &str) -> Result<(), String> {
+    let jo = g.dir.join("JointOps");
+    fs::create_dir_all(&jo).map_err(|e| e.to_string())?;
+    let ini = jo.join("jointops.ini");
+    let t = fs::read_to_string(&ini).unwrap_or_else(|_| ini_default());
+    let mut out = Vec::new();
+    let (mut in_hs, mut done) = (false, false);
+    for l in t.lines() {
+        let s = l.trim();
+        if s.starts_with('[') {
+            if in_hs && !done {
+                out.push(format!("partner={id}"));
+                done = true;
+            }
+            in_hs = s.eq_ignore_ascii_case("[handshake]");
+        } else if in_hs && s.to_ascii_lowercase().starts_with("partner=") {
+            if !done {
+                out.push(format!("partner={id}"));
+                done = true;
+            }
+            continue;
+        }
+        out.push(l.to_string());
+    }
+    if in_hs && !done {
+        out.push(format!("partner={id}"));
+        done = true;
+    }
+    if !done {
+        out.push(String::new());
+        out.push("[handshake]".into());
+        out.push(format!("partner={id}"));
+    }
+    fs::write(&ini, out.join("\n") + "\n").map_err(|e| e.to_string())
+}
+
+pub fn partner_file() -> Option<PathBuf> {
+    Some(dirs::config_dir()?.join("jo-workbench").join("partner.txt"))
+}
+pub fn load_partner() -> String {
+    partner_file().and_then(|p| fs::read_to_string(p).ok()).and_then(|s| clean_steam_id(&s)).unwrap_or_default()
+}
+pub fn save_partner(id: &str) {
+    if let Some(p) = partner_file() {
+        let _ = p.parent().map(fs::create_dir_all);
+        let _ = fs::write(p, id);
+    }
+}
+
+/// Replaces every SteamID64 in a report text with its masked form.
+fn mask_steam_ids(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < b.len() {
+        if i + 17 <= b.len() && b[i..i + 6] == *b"765611" && b[i..i + 17].iter().all(|c| c.is_ascii_digit())
+            && (i == 0 || !b[i - 1].is_ascii_digit()) && (i + 17 == b.len() || !b[i + 17].is_ascii_digit())
+        {
+            out.push_str(&mask_steam_id(&s[i..i + 17]));
+            i += 17;
+        } else {
+            let ch = s[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    out
 }
 
 // ---------- tester name ----------
@@ -563,9 +674,9 @@ pub fn proton_log() -> Option<PathBuf> {
     p.is_file().then_some(p)
 }
 
-/// Replaces the home folder and the user name with placeholders, so reports don't carry them.
+/// Replaces the home folder, the user name and Steam IDs with placeholders, so reports don't carry them.
 fn scrub(s: &str) -> String {
-    let mut out = s.to_string();
+    let mut out = mask_steam_ids(s);
     if let Some(h) = dirs::home_dir() {
         let hs = h.to_string_lossy().to_string();
         if hs.len() > 3 {
@@ -776,6 +887,26 @@ mod tests {
         assert!(game_running());
         child.kill().ok();
         child.wait().ok();
+    }
+
+    #[test]
+    fn steam_ids_cleaned_masked_and_written() {
+        assert_eq!(clean_steam_id(" 76561198000000042 "), Some("76561198000000042".into()));
+        assert_eq!(clean_steam_id("1234"), None);
+        assert_eq!(mask_steam_ids("peer 76561198000000042 ok 176561198000000042"), "peer 7656...0042 ok 176561198000000042");
+        let base = tmp("partner");
+        let (root, game) = fake_steam(&base, false);
+        fs::create_dir_all(root.join("config")).unwrap();
+        fs::write(root.join("config/loginusers.vdf"), "\"users\"{\"76561198000000001\"{\"MostRecent\" \"0\"}\"76561198000000002\"{\"MostRecent\" \"1\"}}").unwrap();
+        assert_eq!(own_steam_id(&[root.clone()]), Some("76561198000000002".into()));
+        let g = game_from_path(&game).unwrap();
+        fs::create_dir_all(game.join("JointOps")).unwrap();
+        fs::write(game.join("JointOps/jointops.ini"), "[game]\nsha256=x\n").unwrap();
+        set_partner(&g, "76561198000000042").unwrap();
+        set_partner(&g, "76561198000000043").unwrap();
+        let ini = fs::read_to_string(game.join("JointOps/jointops.ini")).unwrap();
+        assert!(ini.contains("sha256=x") && ini.contains("[handshake]\npartner=76561198000000043") && !ini.contains("0042"), "{ini}");
+        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]

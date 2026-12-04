@@ -27,7 +27,7 @@ const WARN: Color32 = Color32::from_rgb(0xd4, 0xae, 0x52);
 const BAD: Color32 = Color32::from_rgb(0xd7, 0x7a, 0x6e);
 
 const W: f32 = 780.0;
-const H: f32 = 752.0;
+const H: f32 = 840.0;
 const BAR: f32 = 46.0;
 
 pub fn run() -> eframe::Result {
@@ -209,6 +209,8 @@ struct App {
     status: Option<Status>,
     manual: String,
     tester: String,
+    partner: String,
+    own_id: Option<String>,
     exe_sha: Option<String>,
     sha_rx: Option<mpsc::Receiver<String>>,
     log: Vec<(Color32, String)>,
@@ -232,6 +234,8 @@ impl App {
             status: None,
             manual: String::new(),
             tester: load_tester(),
+            partner: load_partner(),
+            own_id: own_steam_id(&steam_roots()),
             exe_sha: None,
             sha_rx: None,
             log: Vec::new(),
@@ -482,7 +486,40 @@ impl eframe::App for App {
                     self.set_game(g);
                 }
             });
-            ui.add_space(10.0);
+            ui.add_space(6.0);
+
+            // ---- handshake partner (Probe 5) ----
+            section(ui, "HANDSHAKE  ·  STEAM IDS");
+            ui.horizontal(|ui| {
+                ui.label(spaced("YOU", mono(10.0), DIM, 1.8));
+                let mine = self.own_id.clone().unwrap_or_else(|| "not found: is Steam installed?".into());
+                ui.add_sized([170.0, 30.0], egui::Label::new(egui::RichText::new(&mine).font(mono(12.5)).color(FG2)));
+                if button(ui, "COPY", Kind::Secondary, self.own_id.is_some(), Vec2::new(70.0, 30.0)).clicked() {
+                    ctx.copy_text(mine.clone());
+                    self.say(OK, "Your Steam ID is copied: send it to your partner.");
+                }
+                ui.add_space(14.0);
+                ui.label(spaced("PARTNER", mono(10.0), DIM, 1.8));
+                let r = ui.add_sized(
+                    [190.0, 30.0],
+                    egui::TextEdit::singleline(&mut self.partner).font(mono(12.5)).text_color(AMB).hint_text("Partner's Steam ID").char_limit(20).margin(Margin::symmetric(8, 7)),
+                );
+                let valid = clean_steam_id(&self.partner);
+                if r.changed() {
+                    if let Some(id) = &valid {
+                        save_partner(id);
+                        if let Some(g) = &self.game {
+                            match set_partner(g, id) {
+                                Ok(()) => self.say(OK, format!("Partner set: {}. Both press F9 in game when you're both in.", mask_steam_id(id))),
+                                Err(e) => self.say(BAD, e),
+                            }
+                        }
+                    }
+                }
+                let (txt, c) = if self.partner.trim().is_empty() { ("optional", GD) } else if valid.is_some() { ("set", OK) } else { ("17 digits, 7656…", WARN) };
+                ui.label(egui::RichText::new(txt).font(mono(11.0)).color(c));
+            });
+            ui.add_space(8.0);
 
             // ---- status ----
             section(ui, "STATUS");
@@ -564,7 +601,7 @@ impl eframe::App for App {
             let sw = (full - 2.0 * 10.0) / 3.0;
             let steps: [(&str, &str, &str, bool, bool); 3] = [
                 ("01", "INSTALL", "Puts the logger in the game folder. Any dinput8.dll you had is backed up.", installed, have),
-                ("02", "LAUNCH", "Starts MGSV through Steam. Press F10 (or Ctrl+Alt+M) at key moments: a beep confirms. Then quit fully.", self.launched, true),
+                ("02", "LAUNCH", "Starts MGSV through Steam. Loads are marked by themselves; F10 marks anything odd, F9 starts the handshake. Quit fully.", self.launched, true),
                 ("03", "REPORT", "Packs the logs into one zip on your Desktop, named with the probe and your name. Send it back.", self.last_report.is_some(), !clean_name(&self.tester).is_empty()),
             ];
             let mut clicked = None;
