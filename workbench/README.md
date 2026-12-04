@@ -1,6 +1,6 @@
 # JO_Workbench
 
-Status: **Probe 4-1A** (app 0.5.0) · Carries loader 0.0.7 · Used on Windows by the first tester ([test runs](../research/test-runs/2026-12-03-windows-1.md))
+Status: **Probe 5-0A** (app 0.6.0) · Carries loader 0.0.8 · Used on Windows by the first tester ([test runs](../research/test-runs/2026-12-03-windows-1.md))
 
 The test kit for MGSV: Joint Operations.
 
@@ -23,6 +23,7 @@ The window draws everything itself (title bar, buttons, colours, fonts, icon), s
 | **Install** | Finds MGSV in every Steam library (Windows registry, native, Flatpak and Snap Steam on Linux), backs up any `dinput8.dll` already there to `dinput8.dll.jo-backup` (often Infinite Heaven's IHHook), writes the loader and verifies it byte for byte |
 | **Launch game** | Asks Steam to start MGSV. On Linux it shows the Proton launch option with a Copy button and reads (never writes) Steam's config to say whether it is set |
 | **Make report** | The named report zip on the Desktop: summary, JointOps logs (current and previous session), the Proton log. Home folder and user name are scrubbed. Crash dumps only when the tester ticks the box |
+| **Handshake** (Probe 5) | Shows your Steam ID (read from Steam's `loginusers.vdf`) with Copy, and takes your partner's; writes `[handshake] partner=` into `JointOps\\jointops.ini`. Steam IDs are masked in reports |
 | **Remove** | Deletes our loader only (never a `dinput8.dll` that isn't ours), restores the backup, optionally deletes `JointOps` |
 
 The same commands run without a window: `jo-workbench status|install|remove|report|launch [--game <folder>]`.

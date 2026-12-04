@@ -30,6 +30,7 @@ fn cli(args: &[String]) -> i32 {
     let mut cmd = None;
     let (mut dumps, mut purge) = (false, false);
     let mut tester = load_tester();
+    let mut partner: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -44,6 +45,19 @@ fn cli(args: &[String]) -> i32 {
                 save_tester(&tester);
             }
             "--delete-logs" => purge = true,
+            "--partner" => {
+                i += 1;
+                match args.get(i).and_then(|s| clean_steam_id(s)) {
+                    Some(id) => {
+                        save_partner(&id);
+                        partner = Some(id);
+                    }
+                    None => {
+                        eprintln!("--partner needs a 17-digit Steam ID (7656…)");
+                        return 2;
+                    }
+                }
+            }
             c @ ("status" | "install" | "remove" | "report" | "launch" | "version") => cmd = Some(c.to_string()),
             _ => cmd = Some("help".into()),
         }
@@ -53,7 +67,7 @@ fn cli(args: &[String]) -> i32 {
     if cmd == "help" {
         println!(
             "JO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION})  (run with no arguments for the window)\n\n\
-             jo-workbench status|install|remove|report|launch|version [--game <folder>] [--tester <name>] [--with-dumps] [--delete-logs]\n\n\
+             jo-workbench status|install|remove|report|launch|version [--game <folder>] [--tester <name>] [--partner <steam id>] [--with-dumps] [--delete-logs]\n\n\
              status   where the game is and whether the loader is installed\n\
              install  back up any dinput8.dll and install loader {LOADER_VERSION}\n\
              remove   remove the loader and restore the backup (--delete-logs also deletes JointOps)\n\
@@ -101,6 +115,18 @@ fn cli(args: &[String]) -> i32 {
         eprintln!("MGSV (mgsvtpp.exe) was not found in any Steam library. Use --game <folder>.");
         return 2;
     };
+    if let Some(id) = &partner {
+        if let Err(e) = set_partner(&g, id) {
+            eprintln!("{e}");
+            return 1;
+        }
+        println!("Handshake partner set: {}", mask_steam_id(id));
+    }
+    if cmd == "status" {
+        if let Some(me) = own_steam_id(&steam_roots()) {
+            println!("your steam id: {me}");
+        }
+    }
     let r = match cmd.as_str() {
         "install" => install(&g),
         "remove" => remove(&g, purge),

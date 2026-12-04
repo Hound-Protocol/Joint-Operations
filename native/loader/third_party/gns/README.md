@@ -1,0 +1,1 @@
+Header files from Valve's GameNetworkingSockets (BSD 3-Clause, see LICENSE), commit in VERSION. Used by the loader for declarations only: the layouts of Steam's networking interfaces and structures. Unmodified.
