@@ -25,6 +25,16 @@ LINUX (Steam Deck desktop mode, Bazzite, other distros)
      Launch Options, paste it (replace what is there). Without it, Proton ignores the logger.
   4. Launch, play, quit, Make report, post the zip in #probe-reports on Discord (https://discord.gg/QTpJ89kMCM).
 
+TWO-PLAYER LINK TEST (Probe 5)
+  1. Copy your Steam ID (Copy button) and send it to your partner. Paste theirs into Partner.
+  2. Windows: both press TEST CONNECTION. The light turns green (CONNECTED) or red with the reason.
+     For that minute Steam shows you as playing MGSV.
+  3. In the game, both press F9. A small window in the top-right corner shows the link (it ignores
+     clicks); sounds: soft ping = searching, rising tone = connected, low tone = failed.
+     Use borderless or windowed display mode if you don't see the window.
+     Switch them off with [overlay] show=0 / sound=0 in JointOps\jointops.ini.
+  Only small test messages, only to the partner you chose. No IP address is recorded.
+
 NEWER PROBES
   At start the Workbench asks GitHub once whether a newer Probe is out, and shows a banner if so.
   Nothing about you or your PC is sent. Latest kit and steps: https://hound-protocol.github.io/joint-operations-web/#/download
@@ -42,5 +52,5 @@ WHAT A REPORT CONTAINS
 COMMAND LINE (no window)
   jo-workbench status | install | remove | report | launch   [--game <folder>]
 
-Source code: https://github.com/Hound-Protocol/Joint-Operations (workbench/ and native/loader/)
+Source code: https://github.com/Hound-Protocol/Joint-Operations (workbench/, native/loader/ and native/linktest/)
 License: GPL-3.0-or-later. Not affiliated with or endorsed by Konami.

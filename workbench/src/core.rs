@@ -9,12 +9,15 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "5-0A";
+pub const PROBE: &str = "5-0B";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.0.8";
+pub const LOADER_VERSION: &str = "0.0.9";
+/// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
+#[cfg(windows)]
+pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
 /// mgsvtpp.exe 1.0.15.4 (Steam), 166,517,760 bytes. Pinned from the first tester report, 2026-12-03.
 pub const PINNED_GAME_SHA: &str = "085c2f82d1c963c40b3d2d55786661dfee2b18cbbf388a710c00fa76c5e9bb45";
 /// Earlier Joint Operations loader builds, so they are updated rather than backed up as someone else's DLL.
@@ -26,6 +29,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "767fc165d9d6f3093d0d983fd8bf1616ee555bb23df604611516ceab2e01c951", // 0.0.5, Probe 3-0C
     "a8d8f442d01c13bf1f0e05d79f4776d8c3382bb1ab96ee17547237cfaf0922f5", // 0.0.6, Probe 4-0A
     "dfba0cca28f1a12e225b44f145a58e3bc661479214741c05d35ebaba3170fbb8", // 0.0.7, Probe 4-1A
+    "9630fadf9dac4d5016b43359527aa4f0bd022f43cfdfe2207e5d7cd9bbdd1f44", // 0.0.8, Probe 5-0A
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -488,6 +492,111 @@ pub fn launch() -> Result<(), String> {
     open::that(format!("steam://rungameid/{APP_ID}")).map_err(|e| format!("Could not ask Steam to start the game: {e}"))
 }
 
+// ---------- link light (Probe 5-0B): the connection test before the game, and F9 in the game ----------
+
+pub const LINK_STATUS: &str = "link-status.txt";
+pub const LINK_STOP: &str = "link-stop";
+
+/// What the light shows, read from JointOps\link-status.txt (written by the loader in the game, or by the
+/// Workbench's connection test). Every field is already masked by its writer.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LinkStatus {
+    pub source: String,
+    pub state: String,
+    pub updated: String,
+    pub me: String,
+    pub partner: String,
+    pub ping: i32,
+    pub rtt: i32,
+    pub relayed: bool,
+    pub pop: String,
+    pub attempt: i32,
+    pub hellos: i32,
+    pub echoes: i32,
+    pub reason: String,
+    /// Seconds since the file was last written
+    pub age: u64,
+}
+
+impl LinkStatus {
+    pub fn running(&self) -> bool {
+        matches!(self.state.as_str(), "relay" | "searching" | "connected" | "failed")
+    }
+}
+
+pub fn parse_link_status(t: &str) -> LinkStatus {
+    let mut s = LinkStatus::default();
+    for line in t.lines() {
+        let Some((k, v)) = line.split_once('=') else { continue };
+        let v = v.trim().to_string();
+        match k.trim() {
+            "source" => s.source = v,
+            "state" => s.state = v,
+            "updated" => s.updated = v,
+            "me" => s.me = v,
+            "partner" => s.partner = v,
+            "ping" => s.ping = v.parse().unwrap_or(-1),
+            "rtt" => s.rtt = v.parse().unwrap_or(-1),
+            "relayed" => s.relayed = v == "1",
+            "pop" => s.pop = v,
+            "attempt" => s.attempt = v.parse().unwrap_or(0),
+            "hellos" => s.hellos = v.parse().unwrap_or(0),
+            "echoes" => s.echoes = v.parse().unwrap_or(0),
+            "reason" => s.reason = v,
+            _ => {}
+        }
+    }
+    s
+}
+
+pub fn link_status(g: &GameInstall) -> Option<LinkStatus> {
+    let p = g.dir.join("JointOps").join(LINK_STATUS);
+    let t = fs::read_to_string(&p).ok()?;
+    let mut s = parse_link_status(&t);
+    s.age = fs::metadata(&p).ok()?.modified().ok()?.elapsed().map(|d| d.as_secs()).unwrap_or(0);
+    // A running state that has not been refreshed for 15 s belongs to a test that was cut off (game closed, crash)
+    if s.running() && s.age > 15 {
+        s.state = "stale".into();
+    }
+    Some(s)
+}
+
+/// Starts the connection test: writes jo-linktest.exe to the temporary folder and runs it with the game folder and
+/// the partner's ID. Refused while the game runs (Steam would see MGSV twice).
+#[cfg(windows)]
+pub fn start_link_test(g: &GameInstall, partner: &str) -> Result<std::process::Child, String> {
+    use std::os::windows::process::CommandExt;
+    if game_running() {
+        return Err("The game is running: use F9 in the game instead, or quit it to test from here.".into());
+    }
+    let id = clean_steam_id(partner).ok_or("Set your partner's Steam ID first.")?;
+    let exe = std::env::temp_dir().join("jo-linktest.exe");
+    if sha256_file(&exe).ok().as_deref() != Some(sha256_bytes(LINKTEST).as_str()) {
+        fs::write(&exe, LINKTEST).map_err(|e| format!("Could not prepare the connection test: {e}"))?;
+    }
+    let jo = g.dir.join("JointOps");
+    let _ = fs::create_dir_all(&jo);
+    let _ = fs::remove_file(jo.join(LINK_STOP));
+    let _ = fs::remove_file(jo.join(LINK_STATUS));
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    std::process::Command::new(&exe)
+        .arg(&g.dir)
+        .arg(&id)
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .map_err(|e| format!("Could not start the connection test: {e}"))
+}
+
+#[cfg(not(windows))]
+pub fn start_link_test(_g: &GameInstall, _partner: &str) -> Result<std::process::Child, String> {
+    Err("The connection test before the game is Windows only for now. Start the game and press F9: the light here follows it.".into())
+}
+
+/// Asks a running connection test to finish (it writes its result and signs out of Steam).
+pub fn stop_link_test(g: &GameInstall) {
+    let _ = fs::write(g.dir.join("JointOps").join(LINK_STOP), b"stop");
+}
+
 // ---------- Steam IDs for the handshake (Probe 5) ----------
 
 /// A 17-digit SteamID64 (7656119…), cleaned of spaces; None if it isn't one.
@@ -801,7 +910,7 @@ pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path,
             let t = tail_text(l).map_err(|e| e.to_string())?;
             add(&format!("JointOps/{}", l.file_name().unwrap().to_string_lossy()), scrub(&t).as_bytes())?;
         }
-        for extra in ["jointops.ini", MARKER_NAME] {
+        for extra in ["jointops.ini", MARKER_NAME, LINK_STATUS] {
             if let Ok(t) = fs::read_to_string(g.dir.join("JointOps").join(extra)) {
                 add(&format!("JointOps/{extra}"), scrub(&t).as_bytes())?;
             }
@@ -824,6 +933,14 @@ pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn link_status_is_read() {
+        let s = parse_link_status("source=game\nstate=connected\nme=7656...2572\npartner=7656...5116\nping=84\nrtt=86\nrelayed=1\npop=fra\nattempt=1\nhellos=4\nechoes=3\nreason=\n");
+        assert_eq!(s.state, "connected");
+        assert!(s.running() && s.relayed && s.ping == 84 && s.pop == "fra" && s.echoes == 3);
+        assert!(!parse_link_status("state=done-ok").running());
+    }
 
     fn fake_steam(base: &Path, extra_lib: bool) -> (PathBuf, PathBuf) {
         let root = base.join("Steam");

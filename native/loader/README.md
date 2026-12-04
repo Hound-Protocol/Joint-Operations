@@ -1,4 +1,4 @@
-# Loader (0.0.8): first stage, crash watch, mapping, handshake
+# Loader (0.0.9): first stage, crash watch, mapping, link test
 
 Status: runs in the real game on Windows (test run 1); Proton pending · Contracts C04, C05 · Research R2, R3, R13 (first evidence)
 
@@ -22,9 +22,12 @@ A `dinput8.dll` proxy, written from scratch with the Windows API only. Windows l
 | `MARK n (tester)` | The tester pressed F10 or Ctrl+Alt+M (0.0.7: a beep confirms); lines up the timeline with what they were doing |
 | `thread name (…)` | 0.0.7: names the game gives its threads, from Windows thread descriptions or the Visual C++ thread-naming exception (seen by the exception watcher, no hooks) |
 | `net (…)` | 0.0.7: the process's own TCP/UDP sockets from Windows' connection tables, when they change: listening ports, local UDP ports, and outgoing connections as `category:port`. Remote addresses are only ever written as a category (loopback, private, link-local, carrier-nat, public) |
-| `LOAD n start/end (auto)` | 0.0.8: loading screens found from the process's disk reads and memory growth, with duration and MB read |
+| `LOAD n start/end (auto)` | 0.0.8: loading screens found from the process's disk reads and memory growth, with duration and MB read. 0.0.9 also counts page faults (the game maps its files into memory) and uses lower thresholds |
+| `activity (10 s): …` | 0.0.9: the busiest second of each busy 10 s window (reads, memory growth, page faults), to tune the load thresholds |
+| `clock: …` | 0.0.9: the current UTC time and the log's UTC offset, so two testers' logs line up |
 | `memory step`, `focus:` | 0.0.8: working set changes over 200 MB in 5 s; the game window going to the background or front |
-| `handshake …` | 0.0.8, Probe 5: after F9 with a partner set, 60 s of small reliable messages on channel 7 through `SteamNetworkingMessages002`; state, ping, quality and relayed/direct every 5 s; a `RESULT` line with round-trip times. Steam IDs masked, no IP addresses. Declarations from Valve's open-source GameNetworkingSockets ([third_party/gns](third_party/gns/), BSD-3) |
+| `link: …` | 0.0.9, Probe 5-0B: the link test, shared with the Workbench's connection test ([jo_link.h](jo_link.h), [../linktest](../linktest/linktest.cpp)). Steam's relay network is started when Steam is up (testers with a partner set only); the reason and Steam's own text when a session fails (addresses scrubbed); up to 3 attempts; both testers' masked IDs; UTC times; a small always-on-top, click-through status window and sounds (`[overlay] show=0`, `sound=0` in `jointops.ini` switch them off); `JointOps\link-status.txt` for the Workbench's light. |
+| `handshake …` | 0.0.8, Probe 5-0A: after F9 with a partner set, 60 s of small reliable messages on channel 7 through `SteamNetworkingMessages002`; state, ping, quality and relayed/direct every 5 s; a `RESULT` line with round-trip times. Steam IDs masked, no IP addresses. Declarations from Valve's open-source GameNetworkingSockets ([third_party/gns](third_party/gns/), BSD-3) |
 | `steam: interface …` (0.0.6-0.0.7) | R13 step 2: whether Steam hands out `SteamNetworkingMessages002`, `SteamNetworkingSockets012`, `SteamNetworkingUtils004` and others to code in the game (looked up 30 s after Steam is up; nothing is sent) |
 | `crash handler:` | Whether the game had its own top-level crash handler; ours chains to it |
 | `alive:` lines | Every minute: shows how long the game ran when it ends without a `game closing` line |

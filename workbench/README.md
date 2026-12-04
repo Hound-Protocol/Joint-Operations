@@ -23,6 +23,7 @@ The window draws everything itself (title bar, buttons, colours, fonts, icon), s
 | **Install** | Finds MGSV in every Steam library (Windows registry, native, Flatpak and Snap Steam on Linux), backs up any `dinput8.dll` already there to `dinput8.dll.jo-backup` (often Infinite Heaven's IHHook), writes the loader and verifies it byte for byte |
 | **Launch game** | Asks Steam to start MGSV. On Linux it shows the Proton launch option with a Copy button and reads (never writes) Steam's config to say whether it is set |
 | **Make report** | The named report zip on the Desktop: summary, JointOps logs (current and previous session), the Proton log. Home folder and user name are scrubbed. Crash dumps only when the tester ticks the box |
+| **Link** (Probe 5-0B) | A light that shows the link with the partner: **TEST CONNECTION** runs the link test before the game (Windows: `jo-linktest.exe`, built from `native/linktest`, signs in to Steam as MGSV through the game folder's own `steam_api64.dll`), and the light follows F9 in the game through `JointOps\\link-status.txt`. The test stops when the Workbench closes or the game is launched |
 | **Handshake** (Probe 5) | Shows your Steam ID (read from Steam's `loginusers.vdf`) with Copy, and takes your partner's; writes `[handshake] partner=` into `JointOps\\jointops.ini`. Steam IDs are masked in reports |
 | **Remove** | Deletes our loader only (never a `dinput8.dll` that isn't ours), restores the backup, optionally deletes `JointOps` |
 
