@@ -487,20 +487,23 @@ impl App {
             p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, LINE));
             emblem(p, Pos2::new(rect.left() + 26.0, rect.center().y), 13.0);
             let g = ui.fonts(|f| f.layout_job(spaced("JO_WORKBENCH", mono_b(14.0), FG, 2.2)));
-            let gw = g.size().x;
-            p.galley(Pos2::new(rect.left() + 50.0, rect.center().y - 15.0), g, FG);
             let g2 = ui.fonts(|f| f.layout_job(spaced("MGSV: JOINT OPERATIONS · TEST KIT", mono(9.0), DIM, 1.6)));
+            let title_w = g.size().x.max(g2.size().x);
+            p.galley(Pos2::new(rect.left() + 50.0, rect.center().y - 15.0), g, FG);
             p.galley(Pos2::new(rect.left() + 50.0, rect.center().y + 3.0), g2, DIM);
 
-            // probe badge
+            // probe badge, after the whole title block, with room on both sides
+            let x = rect.left() + 50.0 + title_w + 20.0;
             let label = format!("PROBE {PROBE}");
-            let bg = ui.fonts(|f| f.layout_job(spaced(&label, mono_b(10.5), AMB, 1.5)));
-            let br = Rect::from_min_size(Pos2::new(rect.left() + 64.0 + gw, rect.center().y - 15.0), bg.size() + Vec2::new(14.0, 6.0));
+            let bg = ui.fonts(|f| f.layout_job(spaced(&label, mono_b(11.0), AMB, 1.5)));
+            let br = Rect::from_min_size(Pos2::new(x, rect.center().y - (bg.size().y + 8.0) / 2.0), bg.size() + Vec2::new(16.0, 8.0));
             p.rect(br, CornerRadius::same(2), AMB.linear_multiply(0.08), Stroke::new(1.0_f32, AMB.linear_multiply(0.7)), StrokeKind::Inside);
-            p.galley(br.min + Vec2::new(7.0, 3.0), bg, AMB);
-            // the software's own versions, next to the probe it tests
-            let vg = ui.fonts(|f| f.layout_job(spaced(&format!("v{} · LOADER {LOADER_VERSION}", env!("CARGO_PKG_VERSION")), mono(10.0), DIM, 1.2)));
-            p.galley(Pos2::new(br.right() + 10.0, rect.center().y - vg.size().y / 2.0), vg, DIM);
+            p.galley(br.min + Vec2::new(8.0, 4.0), bg, AMB);
+            // the software's own versions, stacked to the right of the probe it tests
+            let v1 = ui.fonts(|f| f.layout_job(spaced(&format!("WORKBENCH v{}", env!("CARGO_PKG_VERSION")), mono(9.5), DIM, 1.4)));
+            let v2 = ui.fonts(|f| f.layout_job(spaced(&format!("LOADER {LOADER_VERSION}"), mono(9.5), DIM, 1.4)));
+            p.galley(Pos2::new(br.right() + 14.0, rect.center().y - 13.0), v1, DIM);
+            p.galley(Pos2::new(br.right() + 14.0, rect.center().y + 2.0), v2, DIM);
 
             // window buttons
             let bw = 46.0;
@@ -661,7 +664,7 @@ impl eframe::App for App {
             egui::TopBottomPanel::top("newer").exact_height(36.0).frame(egui::Frame::new().fill(AMB.linear_multiply(0.14)).inner_margin(Margin::symmetric(22, 4))).show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
                     ui.label(spaced(&format!("PROBE {name} IS OUT"), mono_b(11.0), AMB, 1.6));
-                    ui.label(egui::RichText::new(format!("This kit is Probe {PROBE}, Workbench {}. Test with the newest one.", env!("CARGO_PKG_VERSION"))).font(body(14.0)).color(FG2));
+                    ui.label(egui::RichText::new(format!("You have {PROBE} (v{}).", env!("CARGO_PKG_VERSION"))).font(body(14.0)).color(FG2));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if button(ui, "GET IT", Kind::Secondary, true, Vec2::new(80.0, 26.0)).clicked() {
                             let _ = open::that(&url);

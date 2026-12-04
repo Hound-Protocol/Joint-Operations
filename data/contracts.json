@@ -1453,6 +1453,27 @@
     "Forge77"
    ],
    "completed": "2026-12-04"
+  },
+  {
+   "id": "F37",
+   "title": "Site 2.4.1: Download page reads versioned probe tags and mentions Update now",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "The Download page shows fixed builds of a probe and points kit owners to one-click updates",
+   "deliverable": "13-download.js, browser test",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
   }
  ],
  "updated": "2026-12-04"
