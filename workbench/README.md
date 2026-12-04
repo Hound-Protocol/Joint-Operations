@@ -1,6 +1,6 @@
 # JO_Workbench
 
-Status: **Probe 3-0C** (app 0.3.1) · Carries loader 0.0.5 · Used on Windows by the first tester ([test runs](../research/test-runs/2026-12-03-windows-1.md))
+Status: **Probe 4-0A** (app 0.4.0) · Carries loader 0.0.6 · Used on Windows by the first tester ([test runs](../research/test-runs/2026-12-03-windows-1.md))
 
 The test kit for MGSV: Joint Operations.
 

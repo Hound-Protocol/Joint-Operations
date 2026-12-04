@@ -550,7 +550,7 @@ impl eframe::App for App {
             let sw = (full - 2.0 * 10.0) / 3.0;
             let steps: [(&str, &str, &str, bool, bool); 3] = [
                 ("01", "INSTALL", "Puts the logger in the game folder. Any dinput8.dll you had is backed up.", installed, have),
-                ("02", "LAUNCH", "Starts MGSV through Steam. Play what you were asked, then quit the game fully.", self.launched, true),
+                ("02", "LAUNCH", "Starts MGSV through Steam. Press Ctrl+Alt+M at key moments, then quit the game fully.", self.launched, true),
                 ("03", "REPORT", "Packs the logs into one zip on your Desktop, named with the probe and your name. Send it back.", self.last_report.is_some(), !clean_name(&self.tester).is_empty()),
             ];
             let mut clicked = None;
