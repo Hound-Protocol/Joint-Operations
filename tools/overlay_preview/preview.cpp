@@ -17,9 +17,10 @@ int main(int argc, char **argv) {
         { "connected", OV_CONNECTED, "86 ms round trip \xC2\xB7 relayed (fra)", 0.6f, 0 },
         { "done-ok", OV_DONE_OK, "86 ms average \xC2\xB7 relayed (fra) \xC2\xB7 3 of 3", -1, 0 },
         { "failed", OV_FAILED, "the partner did not answer (code 4001)", -1, 0 },
+        { "nopartner", OV_FAILED, "set it in the Workbench, then F9 again", -1, 0 },
     };
     for (auto &x : shots) {
-        OvView v; v.state = x.st; snprintf(v.detail, sizeof v.detail, "%s", x.detail); v.progress = x.prog; v.t = x.t;
+        OvView v; v.state = x.st; if (!strcmp(x.name, "nopartner")) snprintf(v.head, sizeof v.head, "NO PARTNER SET"); snprintf(v.detail, sizeof v.detail, "%s", x.detail); v.progress = x.prog; v.t = x.t;
         OvCanvas c; ovDraw(c, v, H, M, s);
         std::string p = std::string(argv[1]) + "/" + x.name + ".rgba";
         FILE *f = fopen(p.c_str(), "wb"); fprintf(f, "%d %d\n", c.w, c.h);

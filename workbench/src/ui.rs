@@ -327,6 +327,18 @@ impl App {
             self.sha_rx = Some(rx);
             self.manual = g.dir.display().to_string();
         }
+        self.check_game_settings();
+    }
+
+    /// The game folder's settings must match the Workbench: missing ini restored, partner written (test run 10)
+    fn check_game_settings(&mut self) {
+        if let Some(g) = self.game.clone() {
+            match ensure_game_settings(&g, &self.partner) {
+                Ok(Some(what)) => self.say(WARN, format!("Fixed the game folder: {what}.")),
+                Ok(None) => {}
+                Err(e) => self.say(BAD, format!("{e} The in-game link test (F9) will not know your partner.")),
+            }
+        }
     }
 
     fn refresh(&mut self) {
@@ -898,6 +910,7 @@ impl eframe::App for App {
                     self.run(r);
                 }
                 Some(1) => match {
+                    self.check_game_settings();
                     if self.link_child.is_some() {
                         self.stop_link(); // so Steam does not see MGSV twice
                         self.say(DIM, "Stopped the connection test before starting the game.");

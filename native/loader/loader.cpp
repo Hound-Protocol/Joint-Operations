@@ -29,7 +29,7 @@
 #include <cwchar>
 #include <cmath>
 
-#define JO_VERSION "0.0.11"
+#define JO_VERSION "0.0.12"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -534,8 +534,20 @@ static int linkViewState() {
     }
     return OV_IDLE;
 }
+// A short notice in the window when F9 cannot start (0.0.12): before, the tester only heard the error sound
+static char g_noticeHead[40] = "", g_noticeLine[160] = ""; static volatile LONG g_noticeUntil = 0;
+static void notice(const char *head, const char *line, DWORD tick) {
+    snprintf(g_noticeHead, sizeof g_noticeHead, "%s", head); snprintf(g_noticeLine, sizeof g_noticeLine, "%s", line);
+    InterlockedExchange(&g_noticeUntil, (LONG)tick + 80);
+}
+static bool noticeOn() { return g_noticeHead[0] && g_linkTick < g_noticeUntil; }
 static void linkView(OvView &v, double t) {
     v.state = linkViewState(); v.t = t;
+    if (noticeOn() && !g_link.running()) {
+        v.state = OV_FAILED; v.progress = -1;
+        snprintf(v.head, sizeof v.head, "%s", g_noticeHead); snprintf(v.detail, sizeof v.detail, "%s", g_noticeLine);
+        return;
+    }
     char pm[24]; joMaskId(g_link.partner, pm, sizeof pm);
     LONG age = g_linkTick - (LONG)g_link.start;
     int st = g_link.state;
@@ -576,7 +588,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
             last = st;
         }
         if ((st == JL_SEARCHING || st == JL_RELAY) && now - lastPing >= 2000) { sound(1); lastPing = now; }
-        bool want = ov && g_ovShow && (g_link.running() || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && g_linkTick - (LONG)g_link.endAt < 150));
+        bool want = ov && g_ovShow && (g_link.running() || noticeOn() || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && g_linkTick - (LONG)g_link.endAt < 150));
         if (!want) { if (shown) { ShowWindow(ov, SW_HIDE); shown = false; } Sleep(100); continue; }
         // where: the game's monitor, the chosen corner, 24 px from the edges
         HWND g = gameWindow(); HMONITOR mon = MonitorFromWindow(g ? g : GetDesktopWindow(), MONITOR_DEFAULTTOPRIMARY);
@@ -693,9 +705,12 @@ static DWORD WINAPI worker(LPVOID) {
         keyWasDown = down;
         static bool f9Was = false; bool f9 = front && (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
         if (f9 && !f9Was) {
-            if (!g_buildOk) logf("link: F9 ignored: this is not the pinned game build");
-            else if (g_link.begin(steam, partnerFromIni(), tick)) { startOverlay(); linkStatusFile(); }
-            else PlaySoundW((LPCWSTR)jo_snd_failed, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+            uint64 partner = partnerFromIni();                // read again on every F9: the Workbench may have set it since
+            startOverlay();
+            if (!g_buildOk) { logf("link: F9 ignored: this is not the pinned game build"); notice("WRONG GAME BUILD", "the link test only runs on MGSV 1.0.15.4", tick); sound(3); }
+            else if (!partner) { g_link.log("link: no partner set (Workbench > Partner Steam ID). Nothing sent"); notice("NO PARTNER SET", "set it in the Workbench, then F9 again", tick); sound(3); }
+            else if (g_link.begin(steam, partner, tick)) linkStatusFile();
+            else { notice("NOT READY", "Steam is still starting: try F9 again in a moment", tick); sound(3); }
         }
         f9Was = f9;
         if (tick % 10 == 0) autoMarkers(tick);

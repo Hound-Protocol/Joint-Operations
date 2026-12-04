@@ -151,6 +151,7 @@ enum OvState { OV_PREPARING, OV_SEARCHING, OV_RETRY, OV_CONNECTED, OV_DONE_OK, O
 struct OvView {
     int state = OV_IDLE;
     char detail[160] = "";
+    char head[40] = "";    // when set, shown instead of the state's own headline (short notices)
     float progress = -1;   // 0..1 of the 60 s test, or -1 for none
     double t = 0;          // seconds, for the animation
 };
@@ -180,7 +181,7 @@ static void ovDraw(OvCanvas &c, const OvView &v, const OvFont &head, const OvFon
         if (v.state == OV_DONE_OK || v.state == OV_CONNECTED) ovGlow(c, cx - 4 * s, cy - 5 * s, 8 * s, ovHex(0xffffff), .25f);
     }
     // text
-    const char *headline = v.state == OV_PREPARING ? "PREPARING" : v.state == OV_SEARCHING ? "SEARCHING\xE2\x80\xA6" : v.state == OV_RETRY ? "NO LINK YET" :
+    const char *headline = v.head[0] ? v.head : v.state == OV_PREPARING ? "PREPARING" : v.state == OV_SEARCHING ? "SEARCHING\xE2\x80\xA6" : v.state == OV_RETRY ? "NO LINK YET" :
                            v.state == OV_CONNECTED ? "CONNECTED" : v.state == OV_DONE_OK ? "LINK CONFIRMED" : v.state == OV_FAILED ? "NO LINK" : "IDLE";
     float x = 86 * s, maxw = (OV_W - 96) * s;
     ovText(&c, mono, 10 * s, x, 22 * s, "JOINT OPERATIONS \xC2\xB7 LINK TEST", ovHex(OV_DIM), 1.f, 1.4f * s, maxw);

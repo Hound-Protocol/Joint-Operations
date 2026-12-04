@@ -14,7 +14,7 @@ pub const PROBE: &str = "5-0C";
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.0.11";
+pub const LOADER_VERSION: &str = "0.0.12";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 #[cfg(windows)]
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -32,6 +32,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "9630fadf9dac4d5016b43359527aa4f0bd022f43cfdfe2207e5d7cd9bbdd1f44", // 0.0.8, Probe 5-0A
     "cd54243d36fbcbee972daf7dfd1fc8f3fb601006c4f92d13b4110e7554a8e703", // 0.0.9, Probe 5-0B
     "9313c2226da84837d7460ca461ac107840b172a7881b2a7c33739309fe7857d6", // 0.0.10, Probe 5-0C
+    "370deca8e69bf37e983f77746d2ba67cc3a341d4e0c0925f01babb9f531cbb72", // 0.0.11, Probe 5-0C fixed build 0.8.1
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -747,6 +748,35 @@ pub fn mask_steam_id(id: &str) -> String {
 }
 
 /// Writes [handshake] partner=<id> into JointOps\jointops.ini, keeping everything else.
+/// Makes sure JointOps\\jointops.ini exists, pins the game build and carries the partner from the Workbench (test run
+/// 10: a tester's ini had gone, so F9 in the game had no partner while the Workbench still showed one). Returns what
+/// it repaired, if anything.
+pub fn ensure_game_settings(g: &GameInstall, partner: &str) -> Result<Option<String>, String> {
+    if !matches!(status(g).loader, LoaderState::Current) {
+        return Ok(None);
+    }
+    let ini = g.dir.join("JointOps").join("jointops.ini");
+    let before = fs::read_to_string(&ini).ok();
+    let mut fixed = Vec::new();
+    if before.is_none() {
+        fs::create_dir_all(g.dir.join("JointOps")).map_err(|e| format!("Could not create the JointOps folder: {e}"))?;
+        fs::write(&ini, ini_default()).map_err(|e| format!("Could not write JointOps\\jointops.ini: {e}"))?;
+        fixed.push("restored JointOps\\jointops.ini (it was missing)");
+    } else if before.as_deref().is_some_and(|t| t.lines().any(|l| l.trim() == "sha256=")) {
+        let t = before.clone().unwrap_or_default();
+        fs::write(&ini, t.replace("\nsha256=\n", &format!("\nsha256={PINNED_GAME_SHA}\n"))).map_err(|e| e.to_string())?;
+        fixed.push("pinned the game build in jointops.ini");
+    }
+    if let Some(id) = clean_steam_id(partner) {
+        let has = fs::read_to_string(&ini).ok().is_some_and(|t| t.lines().any(|l| l.trim().eq_ignore_ascii_case(&format!("partner={id}"))));
+        if !has {
+            set_partner(g, &id)?;
+            fixed.push("wrote your partner into the game folder");
+        }
+    }
+    Ok((!fixed.is_empty()).then(|| fixed.join(", ")))
+}
+
 pub fn set_partner(g: &GameInstall, id: &str) -> Result<(), String> {
     let jo = g.dir.join("JointOps");
     fs::create_dir_all(&jo).map_err(|e| e.to_string())?;
@@ -1125,6 +1155,22 @@ mod tests {
         fs::write(&exe, b"old").unwrap();
         replace_program(&exe, b"new").unwrap();
         assert_eq!(fs::read(&exe).unwrap(), b"new");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn missing_game_settings_are_restored_with_the_partner() {
+        let d = std::env::temp_dir().join(format!("jo-ini-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        fs::write(d.join("dinput8.dll"), LOADER).unwrap();
+        let g = GameInstall { dir: d.clone(), library: None, steam_root: None };
+        let id = "76561198000000001";
+        let what = ensure_game_settings(&g, id).unwrap().unwrap();
+        assert!(what.contains("restored"));
+        let ini = fs::read_to_string(d.join("JointOps").join("jointops.ini")).unwrap();
+        assert!(ini.contains(&format!("partner={id}")));
+        assert_eq!(ensure_game_settings(&g, id).unwrap(), None, "nothing to fix the second time");
         let _ = fs::remove_dir_all(&d);
     }
 

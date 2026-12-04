@@ -9,7 +9,7 @@
 #include <cwchar>
 #include <cstdlib>
 
-#define LT_VERSION "0.0.9"
+#define LT_VERSION "0.0.12"   // follows the loader's version (loader.cpp JO_VERSION)
 static FILE *g_log = nullptr;
 static void logf(const char *fmt, ...) {
     if (!g_log) return;
