@@ -74,7 +74,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | Two-factor, passkeys, signed commits, secrets | [HP-POL-004](guides/HP-POL-004-security-policy.md), [HP-GDE-010](guides/HP-GDE-010-account-security.md) |
 | When something leaks | [HP-SOP-006](guides/HP-SOP-006-security-incident.md), [SECURITY](../SECURITY.md) |
 | Backups and restore | [HP-SOP-009](guides/HP-SOP-009-backup-and-restore.md) |
-| Hound IDs, claiming and restricted documents | [Hound ID and GitHub access](signin.md), [ADR 0021](decisions/0021-github-is-the-login.md) |
+| Hound IDs, claiming and restricted documents | [Hound ID and GitHub access](signin.md), [ADR 0021](decisions/0021-github-is-the-login.md), [ADR 0022](decisions/0022-sign-in-returns.md) |
 | What the website stores | [Privacy](privacy.md) |
 | GitHub settings for owners | [GitHub setup](github-setup.md) |
 

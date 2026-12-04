@@ -26,7 +26,8 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0018](0018-steam-networking-sockets.md) | Steam Networking Sockets for the Steam path: listen socket on the host, poll group, lanes, status callback by config; Messages as fallback | Proposed |
 | [0019](0019-bans-across-accounts.md) | Bans (LV0) by GitHub account number, covering linked Discord and Steam accounts; enforced at the relay, GitHub, Discord and the session registry; no IP bans | Accepted |
 | [0020](0020-certificates-of-service.md) | Signed certificates of service: a summary of a person's records, grades and clearance, checked in the browser and printable on A4 | Accepted |
-| [0021](0021-github-is-the-login.md) | GitHub is the login: no sign-in or relay on the website; Hound IDs looked up by GitHub username; claims and restricted documents on GitHub | Accepted |
+| [0021](0021-github-is-the-login.md) | GitHub is the login: no sign-in or relay on the website; Hound IDs looked up by GitHub username; claims and restricted documents on GitHub | Partly superseded by 0022 (sign-in) |
+| [0022](0022-sign-in-returns.md) | Sign-in returns, identity only: a storage-free Worker confirms GitHub, Discord or Steam and hands the site a signed 12-hour pass; GitHub stays the Hound ID and still decides claims and access | Accepted |
 
 ## Template
 ```

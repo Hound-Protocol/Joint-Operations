@@ -71,6 +71,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F31 | Site 1.7.1: move the projects section to the Hound Protocol website | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F32 | Site 2.2.0: Probe section on the Download page | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F33 | Site 2.2.1: probe reports go to #probe-reports | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F34 | Site 2.4.0: sign in with GitHub, Steam or Discord (ADR 0022) | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -902,3 +903,12 @@ Module: web · Difficulty: 🟢 Easy · Skills: JavaScript
 
 **Acceptance criteria**
 - Both probe step lists name #probe-reports
+
+## F34
+**Site 2.4.0: sign in with GitHub, Steam or Discord (ADR 0022)**  
+Module: web · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Visitors can sign in; GitHub is the Hound ID, Steam and Discord are player identities
+
+**Deliverable.** hp-auth Worker, sign-in page, ADR 0022, docs
+
