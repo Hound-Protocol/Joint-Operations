@@ -1,6 +1,8 @@
-# Loader (0.0.4): first stage + crash watch
+# Loader (0.0.5): first stage + crash watch
 
 Status: runs in the real game on Windows (test run 1); Proton pending · Contracts C04, C05 · Research R2, R3, R13 (first evidence)
+
+**Only in The Phantom Pain (0.0.5):** Metal Gear Online (`mgsvmgo.exe`) shares the folder and loads the same DLL. In any process other than `mgsvtpp.exe` the loader stays dormant: it only forwards DirectInput calls, with no log, handlers or dumps (HP-POL-003).
 
 A `dinput8.dll` proxy, written from scratch with the Windows API only. Windows loads it from the game folder when MGSV starts. It changes nothing in the game: it passes every DirectInput call to the real system `dinput8.dll` and writes `JointOps\jointops.log` next to `mgsvtpp.exe` with:
 

@@ -15,7 +15,7 @@
 #include <cstdarg>
 #include <cwchar>
 
-#define JO_VERSION "0.0.4"
+#define JO_VERSION "0.0.5"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -218,6 +218,14 @@ static DWORD WINAPI worker(LPVOID) {
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
     if (why == DLL_PROCESS_ATTACH) {
         g_self = h; DisableThreadLibraryCalls(h);
+        // Only The Phantom Pain. MGO (mgsvmgo.exe) lives in the same folder and loads this DLL too: there we stay
+        // dormant, a plain pass-through to the system dinput8.dll with no log, no handlers and no dumps, so nothing
+        // of ours runs in Konami's online game (HP-POL-003). Found in test run 4.
+        {
+            wchar_t self[MAX_PATH]; GetModuleFileNameW(nullptr, self, MAX_PATH);
+            const wchar_t *base = wcsrchr(self, L'\\'); base = base ? base + 1 : self;
+            if (_wcsicmp(base, L"mgsvtpp.exe") != 0) return TRUE;
+        }
         InitializeCriticalSection(&g_logLock);
         wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr, exe, MAX_PATH);
         wchar_t *slash = wcsrchr(exe, L'\\'); if (slash) *slash = 0;

@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "3-0B";
+pub const PROBE: &str = "3-0C";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.0.4";
+pub const LOADER_VERSION: &str = "0.0.5";
 /// mgsvtpp.exe 1.0.15.4 (Steam), 166,517,760 bytes. Pinned from the first tester report, 2026-12-03.
 pub const PINNED_GAME_SHA: &str = "085c2f82d1c963c40b3d2d55786661dfee2b18cbbf388a710c00fa76c5e9bb45";
 /// Earlier Joint Operations loader builds, so they are updated rather than backed up as someone else's DLL.
@@ -22,6 +22,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "b53ae32a2e6579774087ae35318c6302d77a48d472fa9f96f1f2cfeae6fac9eb", // 0.0.2, first hand-sent build
     "0cd31bccf78a4d3c4481045c40fcc6cedaae9f3270b461f264801f1055d7034f", // 0.0.2, Probes 1-2
     "f99a14d2b968aa7dab4c58279d116604f61e2500f331595a9da500a43e15aac8", // 0.0.3, Probe 3-0A
+    "011efdcf444f356bc6f671444f1494e0dfb6ed67fba3cbf0380ec0cf313bc495", // 0.0.4, Probe 3-0B
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
