@@ -4,6 +4,15 @@ Status: Current · Updated: 2026-12-03 · Server name: MGSV: Joint Operations | 
 
 <!-- hp:join-discord -->
 
+## Audit (read only)
+`tools/discord/audit.py SERVER_ID` checks the server without changing anything and writes `discord-audit.md` (kept out of git: it lists invite codes and webhooks):
+- **Fix first:** risky powers on @everyone, bots that still hold Administrator.
+- **Should fix:** verification level, 2FA for moderation, media filter, notifications, Community, read-only channels members can post in, invites that never expire.
+- **Review:** every role with powers, webhooks, invites and apps.
+- **Distance from the blueprint:** missing roles, categories and channels, and channels the blueprint does not know.
+
+Run it before and after `setup.py`. Same bot and token as the setup below.
+
 ## Automated setup
 The server can be built automatically from `tools/discord/blueprint.json` (roles, categories, channels, permissions and starter messages).
 
