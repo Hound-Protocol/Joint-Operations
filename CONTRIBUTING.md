@@ -1,6 +1,6 @@
 # Contributing to MGSV: Joint Operations
 
-Status: Current · Updated: 2026-10-23
+Status: Current · Updated: 2026-12-04
 
 Hound Protocol works like a contract network. Anyone can pick up a contract, deliver it, and leave. Contractors form the **Contractor Department**, one of four departments alongside Administration, Development and Quality ([departments.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/departments.md)). This file explains how.
 
@@ -11,6 +11,7 @@ Hound Protocol works like a contract network. Anyone can pick up a contract, del
 > **New to GitHub?** Start with [GitHub Basics](docs/guides/HP-GDE-014-github-basics.md) and [joining the Discord](docs/guides/HP-GDE-008-discord-members.md).
 
 ## Ground rules
+- AI agents (Claude Code and others) read [CLAUDE.md](CLAUDE.md) first; it is also the short version of these rules.
 - Fork the repo and open a pull request. Nobody pushes to `main`.
 - Sign off every commit (`git commit -s`). Your sign-off certifies that the work is yours and that you license it under the project license.
 - Never commit game files, extracted assets, executables, archives, or third-party mod code.
@@ -40,7 +41,7 @@ Status on the board:
 
 ## How to take a contract
 1. Pick an open contract on the board whose dependencies are done.
-2. Sign in on the website and press **Claim** on the card, or comment `/claim` on the issue. Your name shows in the card's Contributors list. Several people can claim the same contract. `/unclaim` leaves it.
+2. Comment `/claim` on the issue. Your name shows in the card's Contributors list. Several people can claim the same contract. `/unclaim` leaves it.
 3. Do the work on a branch in your fork.
 4. Open a pull request that says `Closes #<issue>`.
 5. The Quality Department reviews it against the acceptance criteria and merges. The contract closes, you get a signed [contributor record](docs/contributor-records.md), and it counts toward your grade.
