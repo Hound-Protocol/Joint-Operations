@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Milestone: first link between two players' games** ([test run 11](research/test-runs/2026-12-04-windows-proton-link-2.md)). The lead on Linux/Proton and SHAK on Windows connected through Steam's relays from inside the game, three tests in a row, Steam ping about 170 ms (Portugal ↔ India).
 - **Probe 5-0C fixed build 0.8.2** (loader 0.0.12, tag `probe-5-0c-v0.8.2`), after [test run 10](research/test-runs/2026-12-04-windows-proton-link-1.md): a tester's game folder had lost `jointops.ini`, so F9 had no partner and only played the error sound.
   - **Workbench repairs:** it restores the file and writes the partner at start and before Launch.
   - **F9 explains itself:** the link window says NO PARTNER SET, WRONG GAME BUILD or NOT READY.
