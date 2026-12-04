@@ -70,6 +70,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F30 | Site 1.7.0: Hound Protocol's projects on the Team page | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F31 | Site 1.7.1: move the projects section to the Hound Protocol website | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F32 | Site 2.2.0: Probe section on the Download page | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F33 | Site 2.2.1: probe reports go to #probe-reports | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -890,3 +891,14 @@ Module: web · Difficulty: 🟢 Easy · Skills: JavaScript, CSS
 **Acceptance criteria**
 - Panel shows the newest probe-* pre-release with Windows and Linux files and its steps
 - No release: panel says so, links Discord; page design unchanged otherwise
+
+## F33
+**Site 2.2.1: probe reports go to #probe-reports**  
+Module: web · Difficulty: 🟢 Easy · Skills: JavaScript
+
+**Goal.** Testers know exactly where to post probe reports.
+
+**Deliverable.** Download page probe steps name #probe-reports
+
+**Acceptance criteria**
+- Both probe step lists name #probe-reports

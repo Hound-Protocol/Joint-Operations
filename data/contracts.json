@@ -1367,6 +1367,29 @@
     "Forge77"
    ],
    "completed": "2026-12-03"
+  },
+  {
+   "id": "F33",
+   "title": "Site 2.2.1: probe reports go to #probe-reports",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "JavaScript",
+   "depends": [],
+   "goal": "Testers know exactly where to post probe reports.",
+   "deliverable": "Download page probe steps name #probe-reports",
+   "acceptance": [
+    "Both probe step lists name #probe-reports"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-03"
   }
  ],
  "updated": "2026-12-03"

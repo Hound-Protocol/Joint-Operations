@@ -1,476 +1,504 @@
 {
-  "note": "Discord server blueprint used by tools/discord/setup.py. Edit here, then re-run the script; existing roles and channels are matched by name and left in place.",
-  "server_name": "MGSV: Joint Operations | Hound Protocol",
-  "roles": [
-    {
-      "name": "LV7 · Owner",
-      "color": "#ffffff",
-      "hoist": true,
-      "permissions": [
-        "view",
-        "send",
-        "history",
-        "react",
-        "embed",
-        "attach",
-        "manage_messages",
-        "kick",
-        "ban",
-        "moderate",
-        "manage_threads",
-        "mention_everyone",
-        "connect",
-        "speak"
-      ],
-      "was": [
-        "Lead"
-      ]
-    },
-    {
-      "name": "LV6 · Administration",
-      "color": "#e9edee",
-      "hoist": true,
-      "permissions": [
-        "view",
-        "send",
-        "history",
-        "react",
-        "embed",
-        "attach",
-        "manage_messages",
-        "kick",
-        "ban",
-        "moderate",
-        "manage_threads",
-        "connect",
-        "speak"
-      ],
-      "was": [
-        "Administration Dept"
-      ]
-    },
-    {
-      "name": "LV6 · Moderator",
-      "color": "#7fbf8a",
-      "hoist": true,
-      "permissions": [
-        "view",
-        "send",
-        "history",
-        "react",
-        "embed",
-        "attach",
-        "manage_messages",
-        "kick",
-        "moderate",
-        "manage_threads",
-        "connect",
-        "speak"
-      ],
-      "was": [
-        "Moderator"
-      ]
-    },
-    {
-      "name": "LV5 · Development",
-      "was": [
-        "Development Dept",
-        "Core Dev"
-      ],
-      "color": "#9fb3c8",
-      "hoist": true,
-      "permissions": []
-    },
-    {
-      "name": "LV5 · Technical Lead",
-      "color": "#c9a24a",
-      "hoist": true,
-      "permissions": [
-        "view",
-        "send",
-        "history",
-        "react",
-        "embed",
-        "attach",
-        "connect",
-        "speak"
-      ],
-      "was": [
-        "Technical Lead"
-      ]
-    },
-    {
-      "name": "LV4 · Quality",
-      "color": "#7fbf8a",
-      "hoist": true,
-      "permissions": [],
-      "was": [
-        "Quality Dept"
-      ]
-    },
-    {
-      "name": "LV3 · Contractor",
-      "color": "#c9a24a",
-      "hoist": true,
-      "permissions": [],
-      "was": [
-        "Contractor Dept"
-      ]
-    },
-    {
-      "name": "Rank S++",
-      "color": "#e8c46a",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "Rank S+",
-      "color": "#d9b45a",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "Rank S",
-      "color": "#c9a24a",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "Rank A++",
-      "color": "#b7c2c6",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "Rank A+",
-      "color": "#9aa6aa",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "Rank A",
-      "color": "#808b8f",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "Rank B",
-      "color": "#6f7a7d",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "Rank C",
-      "color": "#646e71",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "Rank D",
-      "color": "#5a6366",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "Rank E",
-      "color": "#50585b",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "RE / Hooks",
-      "color": "#8b9599",
-      "permissions": [],
-      "hoist": false
-    },
-    {
-      "name": "Networking",
-      "color": "#8b9599",
-      "permissions": [],
-      "hoist": false
-    },
-    {
-      "name": "Web / App",
-      "color": "#8b9599",
-      "permissions": [],
-      "hoist": false
-    },
-    {
-      "name": "Docs",
-      "color": "#8b9599",
-      "permissions": [],
-      "hoist": false
-    },
-    {
-      "name": "Windows Tester",
-      "was": "Tester",
-      "color": "#6f8f9f",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "Proton Tester",
-      "color": "#6f8f9f",
-      "permissions": [],
-      "hoist": false
-    },
-    {
-      "name": "Reviewer",
-      "color": "#6f8f9f",
-      "hoist": false,
-      "permissions": []
-    },
-    {
-      "name": "LV2 · Member",
-      "color": "#5d6668",
-      "permissions": [],
-      "hoist": false,
-      "was": [
-        "Member"
-      ]
-    }
-  ],
-  "categories": [
-    {
-      "name": "INFO",
-      "access": "read_only",
-      "channels": [
-        {
-          "name": "welcome",
-          "topic": "Start here. Read the rules and pick your role."
-        },
-        {
-          "name": "rules",
-          "topic": "Server rules. Read before posting."
-        },
-        {
-          "name": "announcements",
-          "topic": "Project news from the team."
-        },
-        {
-          "name": "roadmap",
-          "topic": "Where the project stands. Live roadmap: https://hound-protocol.github.io/joint-operations-web/#/roadmap"
-        },
-        {
-          "name": "faq",
-          "topic": "Common questions."
-        }
-      ]
-    },
-    {
-      "name": "COMMUNITY",
-      "access": "open",
-      "channels": [
-        {
-          "name": "general",
-          "topic": "Talk about Joint Operations and MGSV."
-        },
-        {
-          "name": "showcase",
-          "topic": "Screenshots, clips and builds you are proud of."
-        },
-        {
-          "name": "suggestions",
-          "topic": "Ideas for the project. One idea per message."
-        },
-        {
-          "name": "off-topic",
-          "topic": "Everything else."
-        }
-      ]
-    },
-    {
-      "name": "ADMINISTRATION",
-      "access": "roles",
-      "roles": [
-        "LV6 · Administration",
-        "LV7 · Owner",
-        "LV6 · Moderator"
-      ],
-      "channels": [
-        {
-          "name": "admin-board",
-          "topic": "Administration: decisions, seats, accounts, recruiting."
-        },
-        {
-          "name": "legal-and-funding",
-          "topic": "License, Steam App ID, donations from 0.1 (ADR 0010)."
-        },
-        {
-          "name": "mod-log",
-          "topic": "Moderation actions. Staff only."
-        }
-      ],
-      "was": "STAFF"
-    },
-    {
-      "name": "DEVELOPMENT",
-      "access": "roles",
-      "roles": [
-        "LV5 · Development",
-        "LV3 · Contractor",
-        "RE / Hooks",
-        "Networking",
-        "Web / App",
-        "Docs",
-        "LV5 · Technical Lead",
-        "LV7 · Owner",
-        "LV6 · Moderator"
-      ],
-      "channels": [
-        {
-          "name": "dev-log",
-          "topic": "Short updates: done, blocked, next."
-        },
-        {
-          "name": "architecture",
-          "topic": "Design discussion. Decisions go in docs/decisions."
-        },
-        {
-          "name": "reverse-engineering",
-          "topic": "Game research. Findings go in research/, in our own words."
-        },
-        {
-          "name": "networking",
-          "topic": "Sessions, sync and transport."
-        },
-        {
-          "name": "hooks",
-          "topic": "Loader and native hooks."
-        },
-        {
-          "name": "web-and-app",
-          "topic": "Website, launcher and lobby app."
-        }
-      ]
-    },
-    {
-      "name": "QUALITY",
-      "access": "roles",
-      "roles": [
-        "LV4 · Quality",
-        "LV5 · Development",
-        "LV3 · Contractor",
-        "Windows Tester",
-        "Proton Tester",
-        "Reviewer",
-        "LV5 · Technical Lead",
-        "LV7 · Owner",
-        "LV6 · Moderator"
-      ],
-      "channels": [
-        {
-          "name": "test-sessions",
-          "topic": "Organize test sessions."
-        },
-        {
-          "name": "windows",
-          "topic": "Windows test results."
-        },
-        {
-          "name": "proton-linux",
-          "topic": "Linux and Proton test results. Include your Proton version."
-        },
-        {
-          "name": "bug-reports",
-          "topic": "Use the template pinned in this channel."
-        },
-        {
-          "name": "review-queue",
-          "topic": "Pull requests waiting for Quality review against their acceptance criteria."
-        },
-        {
-          "name": "release-qa",
-          "topic": "Release checklists and sign-off. Nothing ships without Quality."
-        }
-      ],
-      "was": "TESTING"
-    },
-    {
-      "name": "CONTRACTORS",
-      "access": "roles",
-      "roles": [
-        "LV3 · Contractor",
-        "LV5 · Development",
-        "LV4 · Quality",
-        "LV5 · Technical Lead",
-        "LV7 · Owner",
-        "LV6 · Moderator"
-      ],
-      "channels": [
-        {
-          "name": "contract-board",
-          "topic": "New and updated contracts. Claim them on GitHub."
-        },
-        {
-          "name": "contractor-lounge",
-          "topic": "Contractors: questions, pairing, help."
-        },
-        {
-          "name": "handoffs",
-          "topic": "Leaving a contract? Post your handoff note here and on the issue."
-        }
-      ]
-    },
-    {
-      "name": "MODDING",
-      "access": "open",
-      "channels": [
-        {
-          "name": "mod-api",
-          "topic": "Building mods on top of Joint Operations."
-        },
-        {
-          "name": "mod-showcase",
-          "topic": "Share mods for review."
-        }
-      ]
-    },
-    {
-      "name": "VOICE",
-      "access": "open",
-      "voice": [
-        {
-          "name": "Lobby"
-        },
-        {
-          "name": "Dev Standup",
-          "roles": [
-            "LV5 · Development",
-            "LV3 · Contractor",
-            "RE / Hooks",
-            "Networking",
-            "Web / App",
-            "Docs",
-            "LV5 · Technical Lead",
-            "LV7 · Owner",
-            "LV6 · Moderator"
-          ]
-        },
-        {
-          "name": "Test Session",
-          "roles": [
-            "LV4 · Quality",
-            "LV5 · Development",
-            "LV3 · Contractor",
-            "Windows Tester",
-            "Proton Tester",
-            "Reviewer",
-            "LV5 · Technical Lead",
-            "LV7 · Owner",
-            "LV6 · Moderator"
-          ]
-        }
-      ]
-    }
-  ],
-  "messages": {
-    "welcome": "**Welcome to MGSV: Joint Operations, by Hound Protocol.**\nWe are building a multiplayer mod for Metal Gear Solid V on PC: online play for up to 16 players in the single-player world, for Windows and Linux through Proton.\n\n1. Read <#rules>.\n2. Check the live roadmap in <#roadmap>.\n3. Hound Protocol runs like Mother Base: **Administration**, **Development**, **Quality** and the **Contractor** department.\n4. Want to help? Testers are welcome now. Contracts open after 0.1: https://hound-protocol.github.io/joint-operations-web/#/contribute\n\nThis is an unofficial fan project, not affiliated with or endorsed by Konami.",
-    "rules": "**Rules**\n1. MGSV: Joint Operations is an unofficial fan project by Hound Protocol. It is not affiliated with or endorsed by Konami.\n2. Own your copy of MGSV. No piracy, cracks or game-file sharing.\n3. No cheating in other people's multiplayer, and nothing that touches Konami's online services or anti-cheat.\n4. Be respectful. No harassment, hate or spam.\n5. Keep discussion in the right channel. Credit your sources.\n6. Bug reports use the template in <#bug-reports>.\n7. Never share passwords, tokens or keys.\n8. Moderators and Administration decide on conduct. Development decides on technical matters. Anyone can talk to anyone, and you can appeal one level up.\n   Chain of command: https://hound-protocol.github.io/joint-operations-web/#/guides/hp-pol-007\n\nFull code of conduct: https://hound-protocol.github.io/joint-operations-web/#/docs/conduct",
-    "roadmap": "**Roadmap**\nThe live roadmap is on the website and updates with every change: https://hound-protocol.github.io/joint-operations-web/#/roadmap\nWe are in **Phase 0: Foundation**.",
-    "announcements": "**Hound Protocol is open.**\nThe website, documentation and contract board are live: https://hound-protocol.github.io/joint-operations-web/\nThe project is in its foundation phase. Read the briefing, check the roadmap, and join the hound.",
-    "bug-reports": "**Bug report template**\nCopy this and fill it in:\n```\nGame build (title screen and exe):\nOS: Windows / Linux with Proton (version: )\nJoint Operations version:\nPlayers in session:\nWhat happened:\nWhat you expected:\nSteps to reproduce:\nLogs (never game files):\n```",
-    "faq": "**FAQ**\n**Is it playable?** Not yet. See the roadmap.\n**Is it co-op?** It is a multiplayer mod: online play for up to 16 players in the single-player world.\n**Do I need the game?** Yes, your own copy of MGSV on Steam.\n**Linux?** Yes, through Proton.\n**How do I help?** https://hound-protocol.github.io/joint-operations-web/#/contribute",
-    "contract-board": "**Contract board**\nContracts are tasks with a goal and acceptance criteria. Take one, deliver it, leave whenever you like. Hand-written and AI-assisted work count the same.\n\n**Contractor grades**, like Mother Base staff: E · D · C · B · A · A+ · A++ · S · S+ · S++, held per field. Contracts earn points in their field (Easy 2 · Medium 5 · Hard 10). Your best grade is your Rank role. Grades show experience, not authority.\nEvery completed contract earns a signed record: https://hound-protocol.github.io/joint-operations-web/#/verify\n\nContracts open after version 0.1. Board: https://hound-protocol.github.io/joint-operations-web/#/contribute"
+ "note": "Discord server blueprint used by tools/discord/setup.py. Edit here, then re-run the script; existing roles and channels are matched by name and left in place.",
+ "server_name": "MGSV: Joint Operations | Hound Protocol",
+ "roles": [
+  {
+   "name": "LV7 · Owner",
+   "color": "#ffffff",
+   "hoist": true,
+   "permissions": [
+    "view",
+    "send",
+    "history",
+    "react",
+    "embed",
+    "attach",
+    "manage_messages",
+    "kick",
+    "ban",
+    "moderate",
+    "manage_threads",
+    "mention_everyone",
+    "connect",
+    "speak"
+   ],
+   "was": [
+    "Lead"
+   ]
+  },
+  {
+   "name": "LV6 · Administration",
+   "color": "#e9edee",
+   "hoist": true,
+   "permissions": [
+    "view",
+    "send",
+    "history",
+    "react",
+    "embed",
+    "attach",
+    "manage_messages",
+    "kick",
+    "ban",
+    "moderate",
+    "manage_threads",
+    "connect",
+    "speak"
+   ],
+   "was": [
+    "Administration Dept"
+   ]
+  },
+  {
+   "name": "LV6 · Moderator",
+   "color": "#7fbf8a",
+   "hoist": true,
+   "permissions": [
+    "view",
+    "send",
+    "history",
+    "react",
+    "embed",
+    "attach",
+    "manage_messages",
+    "kick",
+    "moderate",
+    "manage_threads",
+    "connect",
+    "speak"
+   ],
+   "was": [
+    "Moderator"
+   ]
+  },
+  {
+   "name": "LV5 · Development",
+   "was": [
+    "Development Dept",
+    "Core Dev"
+   ],
+   "color": "#9fb3c8",
+   "hoist": true,
+   "permissions": []
+  },
+  {
+   "name": "LV5 · Technical Lead",
+   "color": "#c9a24a",
+   "hoist": true,
+   "permissions": [
+    "view",
+    "send",
+    "history",
+    "react",
+    "embed",
+    "attach",
+    "connect",
+    "speak"
+   ],
+   "was": [
+    "Technical Lead"
+   ]
+  },
+  {
+   "name": "LV4 · Quality",
+   "color": "#7fbf8a",
+   "hoist": true,
+   "permissions": [],
+   "was": [
+    "Quality Dept"
+   ]
+  },
+  {
+   "name": "LV3 · Contractor",
+   "color": "#c9a24a",
+   "hoist": true,
+   "permissions": [],
+   "was": [
+    "Contractor Dept"
+   ]
+  },
+  {
+   "name": "Rank S++",
+   "color": "#e8c46a",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "Rank S+",
+   "color": "#d9b45a",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "Rank S",
+   "color": "#c9a24a",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "Rank A++",
+   "color": "#b7c2c6",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "Rank A+",
+   "color": "#9aa6aa",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "Rank A",
+   "color": "#808b8f",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "Rank B",
+   "color": "#6f7a7d",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "Rank C",
+   "color": "#646e71",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "Rank D",
+   "color": "#5a6366",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "Rank E",
+   "color": "#50585b",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "RE / Hooks",
+   "color": "#8b9599",
+   "permissions": [],
+   "hoist": false
+  },
+  {
+   "name": "Networking",
+   "color": "#8b9599",
+   "permissions": [],
+   "hoist": false
+  },
+  {
+   "name": "Web / App",
+   "color": "#8b9599",
+   "permissions": [],
+   "hoist": false
+  },
+  {
+   "name": "Docs",
+   "color": "#8b9599",
+   "permissions": [],
+   "hoist": false
+  },
+  {
+   "name": "Windows Tester",
+   "was": "Tester",
+   "color": "#6f8f9f",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "Proton Tester",
+   "color": "#6f8f9f",
+   "permissions": [],
+   "hoist": false
+  },
+  {
+   "name": "Reviewer",
+   "color": "#6f8f9f",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "Prober",
+   "color": "#c9a24a",
+   "hoist": false,
+   "permissions": []
+  },
+  {
+   "name": "LV2 · Member",
+   "color": "#5d6668",
+   "permissions": [],
+   "hoist": false,
+   "was": [
+    "Member"
+   ]
   }
+ ],
+ "categories": [
+  {
+   "name": "INFO",
+   "access": "read_only",
+   "channels": [
+    {
+     "name": "welcome",
+     "topic": "Start here. Read the rules and pick your role."
+    },
+    {
+     "name": "rules",
+     "topic": "Server rules. Read before posting."
+    },
+    {
+     "name": "announcements",
+     "topic": "Project news from the team."
+    },
+    {
+     "name": "roadmap",
+     "topic": "Where the project stands. Live roadmap: https://hound-protocol.github.io/joint-operations-web/#/roadmap"
+    },
+    {
+     "name": "faq",
+     "topic": "Common questions."
+    }
+   ]
+  },
+  {
+   "name": "COMMUNITY",
+   "access": "open",
+   "channels": [
+    {
+     "name": "general",
+     "topic": "Talk about Joint Operations and MGSV."
+    },
+    {
+     "name": "showcase",
+     "topic": "Screenshots, clips and builds you are proud of."
+    },
+    {
+     "name": "suggestions",
+     "topic": "Ideas for the project. One idea per message."
+    },
+    {
+     "name": "off-topic",
+     "topic": "Everything else."
+    }
+   ]
+  },
+  {
+   "name": "PROBING",
+   "access": "open",
+   "channels": [
+    {
+     "name": "probe-briefing",
+     "access": "read_only",
+     "topic": "The current probe: what it tests, the download and the steps. New probes are announced here."
+    },
+    {
+     "name": "probe-reports",
+     "topic": "One message per report: attach your JO-Report zip and fill in the pinned template."
+    },
+    {
+     "name": "probe-help",
+     "topic": "Questions and problems with the Workbench or a probe."
+    }
+   ]
+  },
+  {
+   "name": "ADMINISTRATION",
+   "access": "roles",
+   "roles": [
+    "LV6 · Administration",
+    "LV7 · Owner",
+    "LV6 · Moderator"
+   ],
+   "channels": [
+    {
+     "name": "admin-board",
+     "topic": "Administration: decisions, seats, accounts, recruiting."
+    },
+    {
+     "name": "legal-and-funding",
+     "topic": "License, Steam App ID, donations from 0.1 (ADR 0010)."
+    },
+    {
+     "name": "mod-log",
+     "topic": "Moderation actions. Staff only."
+    }
+   ],
+   "was": "STAFF"
+  },
+  {
+   "name": "DEVELOPMENT",
+   "access": "roles",
+   "roles": [
+    "LV5 · Development",
+    "LV3 · Contractor",
+    "RE / Hooks",
+    "Networking",
+    "Web / App",
+    "Docs",
+    "LV5 · Technical Lead",
+    "LV7 · Owner",
+    "LV6 · Moderator"
+   ],
+   "channels": [
+    {
+     "name": "dev-log",
+     "topic": "Short updates: done, blocked, next."
+    },
+    {
+     "name": "architecture",
+     "topic": "Design discussion. Decisions go in docs/decisions."
+    },
+    {
+     "name": "reverse-engineering",
+     "topic": "Game research. Findings go in research/, in our own words."
+    },
+    {
+     "name": "networking",
+     "topic": "Sessions, sync and transport."
+    },
+    {
+     "name": "hooks",
+     "topic": "Loader and native hooks."
+    },
+    {
+     "name": "web-and-app",
+     "topic": "Website, launcher and lobby app."
+    }
+   ]
+  },
+  {
+   "name": "QUALITY",
+   "access": "roles",
+   "roles": [
+    "LV4 · Quality",
+    "LV5 · Development",
+    "LV3 · Contractor",
+    "Windows Tester",
+    "Proton Tester",
+    "Reviewer",
+    "LV5 · Technical Lead",
+    "LV7 · Owner",
+    "LV6 · Moderator"
+   ],
+   "channels": [
+    {
+     "name": "test-sessions",
+     "topic": "Organize test sessions."
+    },
+    {
+     "name": "windows",
+     "topic": "Windows test results."
+    },
+    {
+     "name": "proton-linux",
+     "topic": "Linux and Proton test results. Include your Proton version."
+    },
+    {
+     "name": "bug-reports",
+     "topic": "Use the template pinned in this channel."
+    },
+    {
+     "name": "review-queue",
+     "topic": "Pull requests waiting for Quality review against their acceptance criteria."
+    },
+    {
+     "name": "release-qa",
+     "topic": "Release checklists and sign-off. Nothing ships without Quality."
+    }
+   ],
+   "was": "TESTING"
+  },
+  {
+   "name": "CONTRACTORS",
+   "access": "roles",
+   "roles": [
+    "LV3 · Contractor",
+    "LV5 · Development",
+    "LV4 · Quality",
+    "LV5 · Technical Lead",
+    "LV7 · Owner",
+    "LV6 · Moderator"
+   ],
+   "channels": [
+    {
+     "name": "contract-board",
+     "topic": "New and updated contracts. Claim them on GitHub."
+    },
+    {
+     "name": "contractor-lounge",
+     "topic": "Contractors: questions, pairing, help."
+    },
+    {
+     "name": "handoffs",
+     "topic": "Leaving a contract? Post your handoff note here and on the issue."
+    }
+   ]
+  },
+  {
+   "name": "MODDING",
+   "access": "open",
+   "channels": [
+    {
+     "name": "mod-api",
+     "topic": "Building mods on top of Joint Operations."
+    },
+    {
+     "name": "mod-showcase",
+     "topic": "Share mods for review."
+    }
+   ]
+  },
+  {
+   "name": "VOICE",
+   "access": "open",
+   "voice": [
+    {
+     "name": "Lobby"
+    },
+    {
+     "name": "Dev Standup",
+     "roles": [
+      "LV5 · Development",
+      "LV3 · Contractor",
+      "RE / Hooks",
+      "Networking",
+      "Web / App",
+      "Docs",
+      "LV5 · Technical Lead",
+      "LV7 · Owner",
+      "LV6 · Moderator"
+     ]
+    },
+    {
+     "name": "Test Session",
+     "roles": [
+      "LV4 · Quality",
+      "LV5 · Development",
+      "LV3 · Contractor",
+      "Windows Tester",
+      "Proton Tester",
+      "Reviewer",
+      "LV5 · Technical Lead",
+      "LV7 · Owner",
+      "LV6 · Moderator"
+     ]
+    }
+   ]
+  }
+ ],
+ "messages": {
+  "welcome": "**Welcome to MGSV: Joint Operations, by Hound Protocol.**\nWe are building a multiplayer mod for Metal Gear Solid V on PC: online play for up to 16 players in the single-player world, for Windows and Linux through Proton.\n\n1. Read <#rules>.\n2. Check the live roadmap in <#roadmap>.\n3. Hound Protocol runs like Mother Base: **Administration**, **Development**, **Quality** and the **Contractor** department.\n4. Want to help? Test the current probe now: <#probe-briefing>. Contracts open after 0.1: https://hound-protocol.github.io/joint-operations-web/#/contribute\n\nThis is an unofficial fan project, not affiliated with or endorsed by Konami.",
+  "rules": "**Rules**\n1. MGSV: Joint Operations is an unofficial fan project by Hound Protocol. It is not affiliated with or endorsed by Konami.\n2. Own your copy of MGSV. No piracy, cracks or game-file sharing.\n3. No cheating in other people's multiplayer, and nothing that touches Konami's online services or anti-cheat.\n4. Be respectful. No harassment, hate or spam.\n5. Keep discussion in the right channel. Credit your sources.\n6. Bug reports use the template in <#bug-reports>.\n7. Never share passwords, tokens or keys.\n8. Moderators and Administration decide on conduct. Development decides on technical matters. Anyone can talk to anyone, and you can appeal one level up.\n   Chain of command: https://hound-protocol.github.io/joint-operations-web/#/guides/hp-pol-007\n\nFull code of conduct: https://hound-protocol.github.io/joint-operations-web/#/docs/conduct",
+  "roadmap": "**Roadmap**\nThe live roadmap is on the website and updates with every change: https://hound-protocol.github.io/joint-operations-web/#/roadmap\nWe are in **Phase 0: Foundation**.",
+  "announcements": "**Hound Protocol is open.**\nThe website, documentation and contract board are live: https://hound-protocol.github.io/joint-operations-web/\nThe project is in its foundation phase. Read the briefing, check the roadmap, and join the hound.",
+  "bug-reports": "**Bug report template**\nCopy this and fill it in:\n```\nGame build (title screen and exe):\nOS: Windows / Linux with Proton (version: )\nJoint Operations version:\nPlayers in session:\nWhat happened:\nWhat you expected:\nSteps to reproduce:\nLogs (never game files):\n```",
+  "faq": "**FAQ**\n**Is it playable?** Not yet. See the roadmap.\n**Is it co-op?** It is a multiplayer mod: online play for up to 16 players in the single-player world.\n**Do I need the game?** Yes, your own copy of MGSV on Steam.\n**Linux?** Yes, through Proton.\n**How do I help?** https://hound-protocol.github.io/joint-operations-web/#/contribute",
+  "contract-board": "**Contract board**\nContracts are tasks with a goal and acceptance criteria. Take one, deliver it, leave whenever you like. Hand-written and AI-assisted work count the same.\n\n**Contractor grades**, like Mother Base staff: E · D · C · B · A · A+ · A++ · S · S+ · S++, held per field. Contracts earn points in their field (Easy 2 · Medium 5 · Hard 10). Your best grade is your Rank role. Grades show experience, not authority.\nEvery completed contract earns a signed record: https://hound-protocol.github.io/joint-operations-web/#/verify\n\nContracts open after version 0.1. Board: https://hound-protocol.github.io/joint-operations-web/#/contribute",
+  "probe-briefing": "**Probing phase**\nWe are currently in probing phase, discovering how the game communicates with our loader and mapping out the interactions. Every test kit is a **Probe** (for example Probe 3-0B): a small app, JO_Workbench, that adds our logger to MGSV and packs what it saw into one report.\n\n**Get the current probe:** https://hound-protocol.github.io/joint-operations-web/#/download\n\n**How to test**\n1. Download the kit for your system, unzip, run `JO_Workbench.exe` (Windows) or `jo-workbench` (Linux).\n2. Type your name, press **Install**. Linux: copy the launch option into Steam.\n3. **Launch game**, play about 5 minutes, then quit the game fully.\n4. Tick **Include crash dumps**, press **Make report**, and post the zip in <#probe-reports>.\n\nThe kit changes nothing in the game and contains no game files. **Remove** puts the game folder back as it was. Questions: <#probe-help>.\nProbe names: **N-MX**, N a new test, M a deeper pass of the same test, X a small targeted variant.",
+  "probe-reports": "**Probe report**\nOne message per report. Attach the `JO-Report_Probe-…zip` from your Desktop and copy this:\n```\nProbe:\nOS: Windows / Linux with Proton (version: )\nWhat you did (mission, free roam, Mother Base, how long):\nDid the game crash or freeze? When?\nAnything else odd:\n```\nThe zip holds the logs and a summary only. Your home folder and user name are removed from it. Crash dumps hold game memory: they are only used to find the crash and are never published.",
+  "probe-help": "**Probe help**\nAsk here if the Workbench does not find your game, will not open, or your antivirus removes the logger. A screenshot of the Workbench window (with its Activity box) helps most. Never post passwords, tokens or keys."
+ }
 }
