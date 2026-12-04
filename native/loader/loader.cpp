@@ -29,7 +29,7 @@
 #include <cwchar>
 #include <cmath>
 
-#define JO_VERSION "0.0.10"
+#define JO_VERSION "0.0.11"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -609,8 +609,10 @@ static DWORD WINAPI overlayThread(LPVOID) {
 // Windows' own "is a Direct3D game in exclusive fullscreen" answer comes from SHQueryUserNotificationState.
 static void displayMode(bool force) {
     static char last[200] = "";
-    HWND g = gameWindow(); if (!g) return;
-    RECT r; GetWindowRect(g, &r); HMONITOR m = MonitorFromWindow(g, MONITOR_DEFAULTTONEAREST);
+    HWND g = gameWindow(); if (!g || IsIconic(g)) return;
+    RECT r; GetWindowRect(g, &r);
+    if (r.right - r.left < 320 || r.bottom - r.top < 240) return;   // minimised or hidden while alt-tabbed: not a display mode
+    HMONITOR m = MonitorFromWindow(g, MONITOR_DEFAULTTONEAREST);
     MONITORINFO mi; mi.cbSize = sizeof mi; GetMonitorInfoW(m, &mi);
     LONG st = GetWindowLongW(g, GWL_STYLE);
     typedef HRESULT (WINAPI *QN)(int *); static QN qn = (QN)GetProcAddress(LoadLibraryW(L"shell32.dll"), "SHQueryUserNotificationState");
@@ -675,7 +677,7 @@ static DWORD WINAPI worker(LPVOID) {
     // heartbeat every minute, the Steam probe once, 30 s after Steam is up.
     HMODULE steam = GetModuleHandleW(L"steam_api64.dll");
     typedef int (*GH)(); GH pipe = steam ? (GH)GetProcAddress(steam, "SteamAPI_GetHSteamPipe") : nullptr;
-    bool steamUp = !pipe; int marks = 0; bool keyWasDown = false;
+    bool steamUp = !pipe, warmed = false; DWORD steamUpTick = 0; int marks = 0; bool keyWasDown = false;
     for (DWORD tick = 1;; tick++) {
         Sleep(100);
         // Keys count only while the game is in front: F9 typed in Discord or a browser does nothing (0.0.10)
@@ -704,12 +706,15 @@ static DWORD WINAPI worker(LPVOID) {
         if (tick % 100 == 0) displayMode(false);
         if (tick % 300 == 0) nameSweep("30 s");
         if (tick % 600 == 0) { memoryLine("1 min"); logf("alive: %lu min, %ld faults, %ld debug lines, %d marks", tick / 600, g_faults, g_dbgLines, marks); }
-        if (!steamUp && pipe() != 0) {
-            steamUp = true; logf("steam: Steam API is up (pipe %d)", pipe());
-            // Testers with a partner set: start Steam's relay access now, so F9 does not wait for it
-            if (linkPartner && g_link.bind(steam)) { char me[24]; joMaskId(g_link.me, me, sizeof me); logf("link: you are %s; warming up Steam's relays for F9", me); g_link.warmRelays(); }
+        if (!steamUp && pipe() != 0) { steamUp = true; steamUpTick = tick; logf("steam: Steam API is up (pipe %d)", pipe()); }
+        // Testers with a partner set: start Steam's relay access so F9 does not wait for it, but only once the game
+        // has settled (60 s after Steam is up). In test run 9, under Proton, asking Steam for the relay status 5 s
+        // after start crashed the game inside Proton's Steam bridge (lsteamclient.dll, address 0xbeef); the same calls
+        // a minute in were fine. The relay status is no longer polled while idle; F9 checks it once (0.0.11).
+        if (linkPartner && steamUp && !warmed && tick - steamUpTick >= 600 && g_link.state == JL_IDLE) {
+            warmed = true;
+            if (g_link.bind(steam)) { char me[24]; joMaskId(g_link.me, me, sizeof me); logf("link: you are %s; warming up Steam's relays for F9", me); g_link.warmRelays(); }
         }
-        if (linkPartner && steamUp && g_link.state == JL_IDLE && g_link.u && tick % 50 == 0) g_link.relayStatus(false);
     }
     return 0;
 }
