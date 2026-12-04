@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "5-0B";
+pub const PROBE: &str = "5-0C";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.0.9";
+pub const LOADER_VERSION: &str = "0.0.10";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 #[cfg(windows)]
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -30,6 +30,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "a8d8f442d01c13bf1f0e05d79f4776d8c3382bb1ab96ee17547237cfaf0922f5", // 0.0.6, Probe 4-0A
     "dfba0cca28f1a12e225b44f145a58e3bc661479214741c05d35ebaba3170fbb8", // 0.0.7, Probe 4-1A
     "9630fadf9dac4d5016b43359527aa4f0bd022f43cfdfe2207e5d7cd9bbdd1f44", // 0.0.8, Probe 5-0A
+    "cd54243d36fbcbee972daf7dfd1fc8f3fb601006c4f92d13b4110e7554a8e703", // 0.0.9, Probe 5-0B
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -443,7 +444,19 @@ pub fn remove(g: &GameInstall, delete_logs: bool) -> Result<Vec<String>, String>
         }
     } else if jo.is_dir() {
         let _ = fs::remove_file(jo.join(MARKER_NAME));
-        log.push("Kept the JointOps folder with its logs.".into());
+        // Crash dumps hold game memory: they go even when the logs stay
+        let mut dumps = 0;
+        if let Ok(rd) = fs::read_dir(&jo) {
+            for e in rd.flatten() {
+                if e.path().extension().is_some_and(|x| x == "dmp") && fs::remove_file(e.path()).is_ok() {
+                    dumps += 1;
+                }
+            }
+        }
+        for f in [LINK_STATUS, LINK_STOP] {
+            let _ = fs::remove_file(jo.join(f));
+        }
+        log.push(if dumps > 0 { format!("Kept the JointOps folder with its logs; deleted {dumps} crash dump(s).") } else { "Kept the JointOps folder with its logs.".into() });
     }
     Ok(log)
 }
@@ -490,6 +503,106 @@ pub fn game_running() -> bool {
 
 pub fn launch() -> Result<(), String> {
     open::that(format!("steam://rungameid/{APP_ID}")).map_err(|e| format!("Could not ask Steam to start the game: {e}"))
+}
+
+// ---------- one-click update (Probe 5-0C) ----------
+
+/// Release assets the updater may download: only from this repository's own releases.
+pub const RELEASE_DOWNLOADS: &str = "https://github.com/Hound-Protocol/Joint-Operations/releases/download/";
+
+/// The program file inside each release (published next to the zips since Probe 5-0C).
+pub fn update_asset_name() -> &'static str {
+    if cfg!(windows) { "JO_Workbench.exe" } else { "jo-workbench" }
+}
+
+fn http_get(url: &str, limit: u64) -> Result<Vec<u8>, String> {
+    let r = ureq::get(url)
+        .set("User-Agent", concat!("JO_Workbench/", env!("CARGO_PKG_VERSION")))
+        .timeout(std::time::Duration::from_secs(120))
+        .call()
+        .map_err(|e| format!("download failed: {e}"))?;
+    let mut buf = Vec::new();
+    std::io::Read::read_to_end(&mut r.into_reader().take(limit), &mut buf).map_err(|e| format!("download failed: {e}"))?;
+    Ok(buf)
+}
+
+/// Finds the program and checksum files of release `probe-<probe>` in the GitHub API's answer.
+pub fn update_urls(release_json: &str, asset: &str) -> Result<(String, String), String> {
+    let v: serde_json::Value = serde_json::from_str(release_json).map_err(|_| "unreadable release information")?;
+    let find = |name: &str| -> Option<String> {
+        v["assets"].as_array()?.iter().find(|a| a["name"].as_str() == Some(name))?["browser_download_url"].as_str().map(String::from)
+    };
+    let prog = find(asset).ok_or("this release has no one-click update file: use GET IT instead")?;
+    let sums = find("SHA256SUMS.txt").ok_or("this release has no checksum file")?;
+    for u in [&prog, &sums] {
+        if !u.starts_with(RELEASE_DOWNLOADS) {
+            return Err("the download is not from the project's own releases: refused".into());
+        }
+    }
+    Ok((prog, sums))
+}
+
+/// The expected SHA-256 of `asset` in a SHA256SUMS.txt ("<hash>  [dir/]name" lines).
+pub fn expected_sum(sums: &str, asset: &str) -> Option<String> {
+    sums.lines().find_map(|l| {
+        let (h, name) = l.split_once(char::is_whitespace)?;
+        let name = name.trim().trim_start_matches('*');
+        (name == asset || name.ends_with(&format!("/{asset}"))).then(|| h.trim().to_lowercase()).filter(|h| h.len() == 64)
+    })
+}
+
+/// Downloads the Workbench of Probe `probe` and checks it against the release's checksums.
+pub fn download_update(tag: &str) -> Result<Vec<u8>, String> {
+    let api = format!("https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases/tags/{tag}");
+    let json = String::from_utf8(http_get(&api, 2 << 20)?).map_err(|_| "unreadable release information")?;
+    let asset = update_asset_name();
+    let (prog, sums_url) = update_urls(&json, asset)?;
+    let sums = String::from_utf8(http_get(&sums_url, 64 << 10)?).map_err(|_| "unreadable checksum file")?;
+    let want = expected_sum(&sums, asset).ok_or("the checksum file does not list the program")?;
+    let bytes = http_get(&prog, 200 << 20)?;
+    if sha256_bytes(&bytes) != want {
+        return Err("the download does not match the release's checksum: refused".into());
+    }
+    Ok(bytes)
+}
+
+/// Puts the new program in place of the running one and returns its path. Windows lets a running program be renamed,
+/// not overwritten: the old one becomes `<name>.old` and is deleted at the next start.
+pub fn apply_update(exe: &Path, bytes: &[u8]) -> Result<PathBuf, String> {
+    if game_running() {
+        return Err("The game is running: quit it fully, then update.".into());
+    }
+    replace_program(exe, bytes)
+}
+
+fn replace_program(exe: &Path, bytes: &[u8]) -> Result<PathBuf, String> {
+    let dir = exe.parent().ok_or("unknown program folder")?;
+    let new = dir.join(format!(".{}.new", exe.file_name().and_then(|n| n.to_str()).unwrap_or("jo-workbench")));
+    fs::write(&new, bytes).map_err(|e| format!("Could not write the update next to the Workbench ({e}). Move the Workbench to a folder you own, or use GET IT."))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&new, fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+    }
+    if cfg!(windows) {
+        let old = exe.with_extension("old");
+        let _ = fs::remove_file(&old);
+        fs::rename(exe, &old).map_err(|e| format!("Could not move the old Workbench aside: {e}"))?;
+        if let Err(e) = fs::rename(&new, exe) {
+            let _ = fs::rename(&old, exe); // put it back
+            return Err(format!("Could not put the new Workbench in place: {e}"));
+        }
+    } else {
+        fs::rename(&new, exe).map_err(|e| format!("Could not put the new Workbench in place: {e}"))?;
+    }
+    Ok(exe.to_path_buf())
+}
+
+/// Deletes what an earlier update left behind (Windows: `<name>.old`).
+pub fn cleanup_after_update() {
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = fs::remove_file(exe.with_extension("old"));
+    }
 }
 
 // ---------- link light (Probe 5-0B): the connection test before the game, and F9 in the game ----------
@@ -718,6 +831,23 @@ pub fn load_tester() -> String {
     settings_file().and_then(|p| fs::read_to_string(p).ok()).map(|s| clean_name(&s)).unwrap_or_default()
 }
 
+/// The Workbench's sounds: on unless the tester muted them (a "sound-off" file next to the tester name).
+pub fn load_sound_on() -> bool {
+    settings_file().map(|p| !p.with_file_name("sound-off").exists()).unwrap_or(true)
+}
+
+pub fn save_sound_on(on: bool) {
+    if let Some(p) = settings_file() {
+        let f = p.with_file_name("sound-off");
+        if on {
+            let _ = fs::remove_file(f);
+        } else {
+            let _ = p.parent().map(fs::create_dir_all);
+            let _ = fs::write(f, b"");
+        }
+    }
+}
+
 pub fn save_tester(name: &str) {
     if let Some(p) = settings_file() {
         let _ = p.parent().map(fs::create_dir_all);
@@ -737,14 +867,42 @@ pub fn parse_probe(s: &str) -> Option<(u32, u32, char)> {
     Some((n.parse().ok()?, digits.parse().ok()?, letter))
 }
 
-/// Asks GitHub (read only, nothing about the tester is sent) for the newest published probe.
-/// Returns its name and page when it is newer than this one. Off with JO_NO_UPDATE_CHECK=1.
-pub fn newer_probe() -> Option<(String, String)> {
+/// A published kit, as the update check sees it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Release {
+    /// What testers read: "5-0C", or "5-0C · Workbench 0.8.1" for a fixed build of the same probe
+    pub name: String,
+    pub tag: String,
+    pub url: String,
+}
+
+/// "x.y.z" → (x, y, z)
+pub fn parse_version(v: &str) -> Option<(u32, u32, u32)> {
+    let mut it = v.trim().trim_start_matches('v').split('.').map(|p| p.parse::<u32>().ok());
+    Some((it.next()??, it.next()??, it.next().flatten().unwrap_or(0)))
+}
+
+/// Kit versioning: a probe's first build is tagged `probe-5-0c`; a later build of the same probe (fixes, no new test)
+/// is tagged `probe-5-0c-v0.8.1` with its Workbench version. Kits sort by probe first, then by Workbench version
+/// (a plain tag counts as version 0.0.0).
+pub fn parse_release_tag(tag: &str) -> Option<((u32, u32, char), (u32, u32, u32))> {
+    let t = tag.trim().to_ascii_lowercase();
+    let t = t.strip_prefix("probe-")?;
+    let (probe, ver) = match t.split_once("-v") {
+        Some((p, v)) => (p.to_string(), parse_version(v)?),
+        None => (t.to_string(), (0, 0, 0)),
+    };
+    Some((parse_probe(&probe)?, ver))
+}
+
+/// Asks GitHub (read only, nothing about the tester is sent) for the newest published kit, and returns it when it
+/// is newer than this one. Off with JO_NO_UPDATE_CHECK=1.
+pub fn newer_probe() -> Option<Release> {
     if std::env::var_os("JO_NO_UPDATE_CHECK").is_some() {
         return None;
     }
     if let Ok(name) = std::env::var("JO_TEST_NEWER") {
-        return Some((name, RELEASES_PAGE.into())); // for screenshots and tests of the banner
+        return Some(Release { tag: format!("probe-{}", name.to_lowercase()), name, url: RELEASES_PAGE.into() }); // for screenshots and tests
     }
     let body = ureq::get(RELEASES_API)
         .set("User-Agent", concat!("JO_Workbench/", env!("CARGO_PKG_VERSION")))
@@ -757,20 +915,22 @@ pub fn newer_probe() -> Option<(String, String)> {
     newest_from_json(&body)
 }
 
-pub fn newest_from_json(body: &str) -> Option<(String, String)> {
+pub fn newest_from_json(body: &str) -> Option<Release> {
     let v: serde_json::Value = serde_json::from_str(body).ok()?;
-    let mine = parse_probe(PROBE)?;
+    let mine = (parse_probe(PROBE)?, parse_version(env!("CARGO_PKG_VERSION"))?);
     v.as_array()?
         .iter()
         .filter(|r| !r["draft"].as_bool().unwrap_or(false))
         .filter_map(|r| {
             let tag = r["tag_name"].as_str()?;
-            tag.starts_with("probe-").then_some(())?;
-            Some((parse_probe(tag)?, tag.trim_start_matches("probe-").to_uppercase(), r["html_url"].as_str().unwrap_or(RELEASES_PAGE).to_string()))
+            let key = parse_release_tag(tag)?;
+            let probe = tag.trim_start_matches("probe-").split("-v").next()?.to_uppercase();
+            let name = if key.1 == (0, 0, 0) { probe } else { format!("{probe} · Workbench {}.{}.{}", key.1 .0, key.1 .1, key.1 .2) };
+            Some((key, Release { name, tag: tag.to_string(), url: r["html_url"].as_str().unwrap_or(RELEASES_PAGE).to_string() }))
         })
         .max_by_key(|x| x.0)
         .filter(|x| x.0 > mine)
-        .map(|x| (x.1, x.2))
+        .map(|x| x.1)
 }
 
 // ---------- report ----------
@@ -935,6 +1095,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn update_only_from_our_releases_and_checksums_match() {
+        let ok = r#"{"assets":[{"name":"jo-workbench","browser_download_url":"https://github.com/Hound-Protocol/Joint-Operations/releases/download/probe-5-0c/jo-workbench"},
+                              {"name":"SHA256SUMS.txt","browser_download_url":"https://github.com/Hound-Protocol/Joint-Operations/releases/download/probe-5-0c/SHA256SUMS.txt"}]}"#;
+        assert!(update_urls(ok, "jo-workbench").is_ok());
+        assert!(update_urls(ok, "JO_Workbench.exe").is_err());
+        let evil = ok.replace("Hound-Protocol/Joint-Operations/releases/download", "someone/else/releases/download");
+        assert!(update_urls(&evil, "jo-workbench").is_err());
+        let h = "a".repeat(64);
+        let sums = format!("{h}  JO_Workbench-Probe-5-0C-linux.tar.gz\n{h}  linux/jo-workbench\n{}  win/JO_Workbench.exe\n", "b".repeat(64));
+        assert_eq!(expected_sum(&sums, "jo-workbench").as_deref(), Some(h.as_str()));
+        assert_eq!(expected_sum(&sums, "JO_Workbench.exe"), Some("b".repeat(64)));
+        assert_eq!(expected_sum(&sums, "missing"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn update_replaces_the_program() {
+        let d = std::env::temp_dir().join(format!("jo-upd-{}", std::process::id()));
+        let _ = fs::create_dir_all(&d);
+        let exe = d.join("jo-workbench");
+        fs::write(&exe, b"old").unwrap();
+        replace_program(&exe, b"new").unwrap();
+        assert_eq!(fs::read(&exe).unwrap(), b"new");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn link_status_is_read() {
         let s = parse_link_status("source=game\nstate=connected\nme=7656...2572\npartner=7656...5116\nping=84\nrtt=86\nrelayed=1\npop=fra\nattempt=1\nhellos=4\nechoes=3\nreason=\n");
         assert_eq!(s.state, "connected");
@@ -992,8 +1179,15 @@ mod tests {
         assert!(parse_probe("4-0") > parse_probe("3-9C"));
         assert!(parse_probe("3-0") < parse_probe("3-0A"));
         let j = r#"[{"tag_name":"probe-9-0","draft":true,"html_url":"x"},{"tag_name":"v0.1.0","draft":false},{"tag_name":"probe-8-2c","draft":false,"html_url":"https://e/8"},{"tag_name":"probe-3-0a","draft":false,"html_url":"y"}]"#;
-        assert_eq!(newest_from_json(j), Some(("8-2C".into(), "https://e/8".into())));
+        assert_eq!(newest_from_json(j).map(|r| (r.name, r.url)), Some(("8-2C".into(), "https://e/8".into())));
         assert_eq!(newest_from_json(r#"[{"tag_name":"probe-1-0","draft":false}]"#), None);
+        // a fixed build of this same probe, with a higher Workbench version, is newer; a plain tag of it is not
+        let same = format!(r#"[{{"tag_name":"probe-{}","draft":false}},{{"tag_name":"probe-{}-v99.0.0","draft":false,"html_url":"https://e/f"}}]"#, PROBE.to_lowercase(), PROBE.to_lowercase());
+        let r = newest_from_json(&same).unwrap();
+        assert!(r.name.ends_with("Workbench 99.0.0") && r.tag.ends_with("-v99.0.0"));
+        assert_eq!(newest_from_json(&format!(r#"[{{"tag_name":"probe-{}","draft":false}}]"#, PROBE.to_lowercase())), None);
+        assert!(parse_release_tag("probe-5-0c-v0.8.1") > parse_release_tag("probe-5-0c"));
+        assert!(parse_release_tag("probe-5-1") > parse_release_tag("probe-5-0c-v9.9.9"));
     }
 
     #[cfg(not(windows))]

@@ -3,6 +3,7 @@
 //! Colours and type follow the Joint Operations website.
 
 use crate::core::*;
+use crate::sound::{self, Snd};
 use eframe::egui::{
     self, text::LayoutJob, Align, Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Layout, Margin, Pos2, Rect,
     Response, Sense, Shape, Stroke, StrokeKind, TextFormat, Ui, Vec2,
@@ -153,6 +154,9 @@ fn button(ui: &mut Ui, label: &str, kind: Kind, enabled: bool, size: Vec2) -> Re
     p.rect(rect, CornerRadius::same(3), fill, Stroke::new(1.0_f32, stroke), StrokeKind::Inside);
     let g = ui.fonts(|f| f.layout_job(spaced(label, mono_b(12.0), text, 1.2)));
     p.galley(rect.center() - g.size() / 2.0, g, text);
+    if resp.clicked() {
+        sound::play(Snd::Click);
+    }
     if enabled {
         resp.on_hover_cursor(egui::CursorIcon::PointingHand)
     } else {
@@ -238,8 +242,9 @@ struct App {
     confirm_report: bool,
     launched: bool,
     fitted: bool,
-    newer: Option<(String, String)>,
-    newer_rx: Option<mpsc::Receiver<Option<(String, String)>>>,
+    newer: Option<Release>,
+    newer_rx: Option<mpsc::Receiver<Option<Release>>>,
+    update_rx: Option<mpsc::Receiver<Result<Vec<u8>, String>>>,
     last_report: Option<PathBuf>,
     link: Option<LinkStatus>,
     link_child: Option<std::process::Child>,
@@ -268,12 +273,18 @@ impl App {
             fitted: false,
             newer: None,
             newer_rx: None,
+            update_rx: None,
             last_report: None,
             link: None,
             link_child: None,
             link_polled: std::time::Instant::now(),
         };
-        a.say(DIM, format!("JO_Workbench Probe {PROBE} · loader {LOADER_VERSION}"));
+        sound::set_on(load_sound_on());
+        cleanup_after_update();
+        a.say(DIM, format!("JO_Workbench v{} · Probe {PROBE} · loader {LOADER_VERSION}", env!("CARGO_PKG_VERSION")));
+        if let Ok(from) = std::env::var("JO_UPDATED_FROM") {
+            a.say(OK, format!("Updated from Probe {from} to Probe {PROBE}."));
+        }
         let (tx, rx) = mpsc::channel();
         let ctx = cc.egui_ctx.clone();
         std::thread::spawn(move || {
@@ -285,6 +296,16 @@ impl App {
         match &a.game {
             Some(g) => a.say(OK, format!("Found MGSV in {}", g.dir.display())),
             None => a.say(WARN, "MGSV was not found in your Steam libraries. Paste the game folder (the one with mgsvtpp.exe) and press USE."),
+        }
+        // An older Joint Operations loader in the game folder is brought up to this kit's version by itself
+        if let Some(g) = a.game.clone() {
+            if matches!(status(&g).loader, LoaderState::OlderJo(_)) && !game_running() {
+                match install(&g) {
+                    Ok(_) => a.say(OK, format!("Updated the loader in the game folder to {LOADER_VERSION}.")),
+                    Err(e) => a.say(BAD, format!("Could not update the loader: {e}")),
+                }
+                a.refresh();
+            }
         }
         a
     }
@@ -314,8 +335,14 @@ impl App {
 
     fn run(&mut self, r: Result<Vec<String>, String>) {
         match r {
-            Ok(lines) => lines.into_iter().for_each(|l| self.say(OK, l)),
-            Err(e) => self.say(BAD, e),
+            Ok(lines) => {
+                sound::play(Snd::Done);
+                lines.into_iter().for_each(|l| self.say(OK, l))
+            }
+            Err(e) => {
+                sound::play(Snd::Failed);
+                self.say(BAD, e)
+            }
         }
         self.refresh();
     }
@@ -337,6 +364,13 @@ impl App {
             }
             let now = self.link.as_ref().map(|l| l.state.clone());
             if now != prev {
+                match now.as_deref() {
+                    Some("connected") => sound::play(Snd::Connected),
+                    Some("done-ok") if prev.as_deref() != Some("connected") => sound::play(Snd::Connected),
+                    Some("done-fail") => sound::play(Snd::Failed),
+                    Some("searching") if prev.as_deref() == Some("relay") => sound::play(Snd::Tick),
+                    _ => {}
+                }
                 if let Some(l) = &self.link {
                     if l.source == "game" && l.state == "connected" {
                         self.say(OK, format!("In game: CONNECTED to {} ({} ms).", l.partner, l.rtt));
@@ -372,7 +406,7 @@ impl App {
             "searching" => (AMB, "SEARCHING…", true),
             "failed" => (WARN, "NO LINK YET", true),
             "connected" => (OK, "CONNECTED", false),
-            "done-ok" => (OK, "CONNECTED ✓", false),
+            "done-ok" => (OK, "LINK CONFIRMED", false),
             "done-fail" => (BAD, "FAILED", false),
             "stale" => (GD, "INTERRUPTED", false),
             _ if self.link_child.is_some() => (AMB, "STARTING", true),
@@ -432,6 +466,7 @@ impl App {
     fn make_report_now(&mut self) {
         match make_report(self.game.as_ref(), self.include_dumps, &report_dir(), &self.tester) {
             Ok(p) => {
+                sound::play(Snd::Done);
                 self.say(OK, format!("Report written: {}", p.display()));
                 self.say(OK, "Post this zip in #probe-reports on Discord.");
                 self.last_report = Some(p);
@@ -463,9 +498,39 @@ impl App {
             let br = Rect::from_min_size(Pos2::new(rect.left() + 64.0 + gw, rect.center().y - 15.0), bg.size() + Vec2::new(14.0, 6.0));
             p.rect(br, CornerRadius::same(2), AMB.linear_multiply(0.08), Stroke::new(1.0_f32, AMB.linear_multiply(0.7)), StrokeKind::Inside);
             p.galley(br.min + Vec2::new(7.0, 3.0), bg, AMB);
+            // the software's own versions, next to the probe it tests
+            let vg = ui.fonts(|f| f.layout_job(spaced(&format!("v{} · LOADER {LOADER_VERSION}", env!("CARGO_PKG_VERSION")), mono(10.0), DIM, 1.2)));
+            p.galley(Pos2::new(br.right() + 10.0, rect.center().y - vg.size().y / 2.0), vg, DIM);
 
             // window buttons
             let bw = 46.0;
+            {
+                // speaker: sounds on or off
+                let r = Rect::from_min_size(Pos2::new(rect.right() - bw * 3.0, rect.top()), Vec2::new(bw, BAR - 1.0));
+                let resp = ui.interact(r, ui.id().with("snd"), Sense::click()).on_hover_text(if sound::is_on() { "Sounds on (click to mute)" } else { "Sounds off (click to turn on)" });
+                if resp.hovered() {
+                    ui.painter().rect_filled(r, CornerRadius::ZERO, PANEL_HI);
+                }
+                let col = if resp.hovered() { FG } else { DIM };
+                let c = r.center();
+                let body = [c + Vec2::new(-7.0, -2.5), c + Vec2::new(-4.0, -2.5), c + Vec2::new(0.0, -6.0), c + Vec2::new(0.0, 6.0), c + Vec2::new(-4.0, 2.5), c + Vec2::new(-7.0, 2.5)];
+                ui.painter().add(egui::Shape::closed_line(body.to_vec(), Stroke::new(1.3_f32, col)));
+                if sound::is_on() {
+                    for (k, rad) in [(0, 4.0_f32), (1, 7.5)] {
+                        let pts: Vec<Pos2> = (0..=8).map(|j| { let a = -0.75 + 1.5 * j as f32 / 8.0; c + Vec2::new(rad * a.cos(), rad * a.sin()) + Vec2::new(1.5, 0.0) }).collect();
+                        ui.painter().add(egui::Shape::line(pts, Stroke::new(1.3_f32, col.linear_multiply(if k == 0 { 1.0 } else { 0.7 }))));
+                    }
+                } else {
+                    ui.painter().line_segment([c + Vec2::new(3.0, -3.5), c + Vec2::new(9.0, 3.5)], Stroke::new(1.3_f32, col));
+                    ui.painter().line_segment([c + Vec2::new(3.0, 3.5), c + Vec2::new(9.0, -3.5)], Stroke::new(1.3_f32, col));
+                }
+                if resp.clicked() {
+                    let on = !sound::is_on();
+                    sound::set_on(on);
+                    save_sound_on(on);
+                    sound::play(Snd::Click);
+                }
+            }
             for (i, close) in [(0, true), (1, false)] {
                 let r = Rect::from_min_size(Pos2::new(rect.right() - bw * (i as f32 + 1.0), rect.top()), Vec2::new(bw, BAR - 1.0));
                 let resp = ui.interact(r, ui.id().with(("win", i)), Sense::click());
@@ -559,23 +624,65 @@ impl eframe::App for App {
         }
         if let Some(rx) = &self.newer_rx {
             if let Ok(n) = rx.try_recv() {
-                if let Some((name, _)) = &n {
-                    self.log.push((WARN, format!("Probe {name} is out. This kit is Probe {PROBE}: get the new one before testing.")));
+                if let Some(r) = &n {
+                    sound::play(Snd::Notify);
+                    self.log.push((WARN, format!("Probe {} is out. This kit is Probe {PROBE} (Workbench {}): update before testing.", r.name, env!("CARGO_PKG_VERSION"))));
                 }
                 self.newer = n;
                 self.newer_rx = None;
             }
         }
 
+        if let Some(rx) = &self.update_rx {
+            if let Ok(r) = rx.try_recv() {
+                self.update_rx = None;
+                let done = r.and_then(|bytes| {
+                    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+                    apply_update(&exe, &bytes)
+                });
+                match done {
+                    Ok(exe) => {
+                        sound::play(Snd::Done);
+                        // start the new Workbench, then close this one; it updates the loader by itself
+                        match std::process::Command::new(&exe).env("JO_UPDATED_FROM", PROBE).spawn() {
+                            Ok(_) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+                            Err(e) => self.say(WARN, format!("Updated. Start the Workbench again ({e}).")),
+                        }
+                    }
+                    Err(e) => {
+                        sound::play(Snd::Failed);
+                        self.say(BAD, format!("Update failed: {e}"));
+                    }
+                }
+            }
+        }
         self.title_bar(ctx);
-        if let Some((name, url)) = self.newer.clone() {
+        if let Some(Release { name, url, tag }) = self.newer.clone() {
             egui::TopBottomPanel::top("newer").exact_height(36.0).frame(egui::Frame::new().fill(AMB.linear_multiply(0.14)).inner_margin(Margin::symmetric(22, 4))).show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
                     ui.label(spaced(&format!("PROBE {name} IS OUT"), mono_b(11.0), AMB, 1.6));
-                    ui.label(egui::RichText::new(format!("This kit is Probe {PROBE}. Test with the newest one.")).font(body(14.0)).color(FG2));
+                    ui.label(egui::RichText::new(format!("This kit is Probe {PROBE}, Workbench {}. Test with the newest one.", env!("CARGO_PKG_VERSION"))).font(body(14.0)).color(FG2));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if button(ui, "GET IT", Kind::Primary, true, Vec2::new(90.0, 26.0)).clicked() {
+                        if button(ui, "GET IT", Kind::Secondary, true, Vec2::new(80.0, 26.0)).clicked() {
                             let _ = open::that(&url);
+                        }
+                        let busy = self.update_rx.is_some();
+                        if button(ui, if busy { "UPDATING…" } else { "UPDATE NOW" }, Kind::Primary, !busy, Vec2::new(120.0, 26.0)).clicked() {
+                            if game_running() {
+                                sound::play(Snd::Failed);
+                                self.say(BAD, "The game is running: quit it fully, then update.");
+                            } else {
+                                self.stop_link();
+                                let (tx, rx) = mpsc::channel();
+                                let ctx2 = ctx.clone();
+                                let tag = tag.clone();
+                                std::thread::spawn(move || {
+                                    let _ = tx.send(download_update(&tag));
+                                    ctx2.request_repaint();
+                                });
+                                self.update_rx = Some(rx);
+                                self.say(DIM, format!("Downloading Probe {name} from the project's GitHub releases…"));
+                            }
                         }
                     });
                 });
@@ -635,6 +742,7 @@ impl eframe::App for App {
                 ui.add_sized([170.0, 30.0], egui::Label::new(egui::RichText::new(&mine).font(mono(12.5)).color(FG2)));
                 if button(ui, "COPY", Kind::Secondary, self.own_id.is_some(), Vec2::new(70.0, 30.0)).clicked() {
                     ctx.copy_text(mine.clone());
+                    sound::play(Snd::Copy);
                     self.say(OK, "Your Steam ID is copied: send it to your partner.");
                 }
                 ui.add_space(14.0);
@@ -726,6 +834,7 @@ impl eframe::App for App {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 if button(ui, "COPY", Kind::Secondary, true, Vec2::new(70.0, 26.0)).clicked() {
                                     ctx.copy_text(LAUNCH_OPTION.to_string());
+                                    sound::play(Snd::Copy);
                                     self.say(OK, "Copied. Steam > MGSV > Properties > Launch Options: paste, replacing what is there.");
                                 }
                             });

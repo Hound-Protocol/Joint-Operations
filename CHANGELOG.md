@@ -5,6 +5,13 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Probe 5-0C · Link light, polished** (loader 0.0.10, Workbench app 0.8.0).
+  - **One-click updates:** **UPDATE NOW** downloads the new kit from our releases only, checks it against the release's checksums, restarts, and updates the loader by itself.
+  - **Kit versioning:** probe, Workbench version and loader version shown together. A fixed build of the same probe is tagged `probe-<probe>-v<version>`, and release titles name all three.
+  - **New link window:** drawn in software with smooth edges, our fonts (stb_truetype) and real transparency. It is scaled per monitor and can sit in any corner. `tools/overlay_preview` renders it without Windows.
+  - **Sounds:** Pixabay UI sounds in the game and the Workbench (Windows), with a mute button.
+  - **Loader fixes:** F9 and F10 only count while the game is in front. A failed build check turns F9 off. Crash dumps are written by a standby thread and stack walks no longer load symbols. Only 5 dumps are kept, and the logs have size caps. The display mode is logged, the census runs every 30 s after 2 minutes, and a game exit during a link test is recorded.
+  - **Remove** deletes crash dumps even when logs are kept.
 - **Probe 5-0B · Link light** (loader 0.0.9, Workbench app 0.7.0), after [test run 7](research/test-runs/2026-12-04-windows-handshake-1.md), where both testers' sessions failed before any message got through.
   - **Connection test before the game:** the Workbench's **TEST CONNECTION** runs the link test through the game folder's own `steam_api64.dll` (`native/linktest`, Windows).
   - **Link light:** a light in the Workbench, plus a small always-on-top, click-through window with sounds in the game after F9.

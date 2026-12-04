@@ -1,7 +1,8 @@
 JO_WORKBENCH - MGSV: Joint Operations test kit
 =============================================
 Each test kit is a Probe, named N-MX: N a new test, M a deeper pass of the same test,
-X a small targeted variant. The Probe name is shown at the top of the window.
+X a small targeted variant. The Probe name is shown at the top of the window, next to the
+Workbench's own version (v0.8.0) and the loader's version.
 
 Thank you for testing. This kit adds a small logger to Metal Gear Solid V: The Phantom Pain.
 It watches the game and writes what it sees (and any crash) to a log. It changes nothing in the
@@ -35,9 +36,11 @@ TWO-PLAYER LINK TEST (Probe 5)
      Switch them off with [overlay] show=0 / sound=0 in JointOps\jointops.ini.
   Only small test messages, only to the partner you chose. No IP address is recorded.
 
-NEWER PROBES
+NEWER PROBES AND UPDATES
   At start the Workbench asks GitHub once whether a newer Probe is out, and shows a banner if so.
-  Nothing about you or your PC is sent. Latest kit and steps: https://hound-protocol.github.io/joint-operations-web/#/download
+  Nothing about you or your PC is sent. Press UPDATE NOW: it downloads the new Workbench from the
+  project's GitHub releases, checks it against the release's checksums, restarts, and updates the
+  loader in your game folder. Quit the game first. GET IT opens the release page instead. Latest kit and steps: https://hound-protocol.github.io/joint-operations-web/#/download
 
 REMOVING IT
   Press Remove. Your game folder goes back to how it was, including any dinput8.dll you had

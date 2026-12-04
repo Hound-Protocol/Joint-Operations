@@ -16,26 +16,34 @@
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
 #include <vector>
+#include <algorithm>
 // Steam networking declarations from Valve's open-source GameNetworkingSockets (BSD-3, third_party/gns),
 // which mirror Steam's own interfaces. Declarations only: no Steamworks files, no Steam DLL shipped.
 // The link test itself is shared with the Workbench's connection test (jo_link.h).
 #include "jo_link.h"
+#include "ov_render.h"
+#include <mmsystem.h>
 #include <string>
 #include <cstdio>
 #include <cstdarg>
 #include <cwchar>
 #include <cmath>
 
-#define JO_VERSION "0.0.9"
+#define JO_VERSION "0.0.10"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
 static CRITICAL_SECTION g_logLock;
 static FILE *g_log = nullptr;
 
+static volatile LONG g_logCapped = 0;
+static long long g_logBytes = 0;
+static const long long LOG_CAP = 50LL << 20;   // 50 MB: a normal hour is about 60 KB
 static void logf(const char *fmt, ...) {
-    if (!g_log) return;
+    if (!g_log || g_logCapped) return;
     EnterCriticalSection(&g_logLock);
+    if (g_logBytes > LOG_CAP) { fprintf(g_log, "log: 50 MB reached, nothing more is written this session\n"); fflush(g_log); g_logCapped = 1; LeaveCriticalSection(&g_logLock); return; }
+    g_logBytes += 160;                              // about one line; exact size does not matter for a cap
     SYSTEMTIME t; GetLocalTime(&t);
     fprintf(g_log, "%04u-%02u-%02u %02u:%02u:%02u.%03u  ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
     va_list a; va_start(a, fmt); vfprintf(g_log, fmt, a); va_end(a);
@@ -111,27 +119,57 @@ static void where(void *addr, char *out, size_t n) {
         snprintf(out, n, "%ls+0x%llx", b, (unsigned long long)((char *)addr - (char *)m));
     } else snprintf(out, n, "0x%p (no module)", addr);
 }
-static void writeDump(EXCEPTION_POINTERS *ep, const wchar_t *kind) {
+// Dumps are written by a standby thread of ours, never by the thread that crashed: that is the reliable way (the
+// crashed thread may hold locks or have no stack left), and it also covers stack overflows. Only the newest 5 dumps
+// are kept.
+static HANDLE g_dumpReq = nullptr, g_dumpDone = nullptr;
+static EXCEPTION_POINTERS *g_dumpEp = nullptr; static DWORD g_dumpTid = 0; static const wchar_t *g_dumpKind = L"fault";
+static void writeDumpNow() {
     SYSTEMTIME s; GetLocalTime(&s);
-    wchar_t p[MAX_PATH]; swprintf(p, MAX_PATH, L"%ls\\%ls-%04u%02u%02u-%02u%02u%02u.dmp", g_dir, kind, s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond);
+    wchar_t p[MAX_PATH]; swprintf(p, MAX_PATH, L"%ls\\%ls-%04u%02u%02u-%02u%02u%02u.dmp", g_dir, g_dumpKind, s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond);
     HANDLE f = CreateFileW(p, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (f == INVALID_HANDLE_VALUE) { logf("crash: could not create the dump file (error %lu)", GetLastError()); return; }
-    MINIDUMP_EXCEPTION_INFORMATION mi; mi.ThreadId = GetCurrentThreadId(); mi.ExceptionPointers = ep; mi.ClientPointers = FALSE;
+    MINIDUMP_EXCEPTION_INFORMATION mi; mi.ThreadId = g_dumpTid; mi.ExceptionPointers = g_dumpEp; mi.ClientPointers = FALSE;
     BOOL ok = MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), f, (MINIDUMP_TYPE)(MiniDumpWithThreadInfo | MiniDumpWithIndirectlyReferencedMemory | MiniDumpScanMemory), &mi, nullptr, nullptr);
     CloseHandle(f);
     logf("crash: minidump %s: %ls", ok ? "written" : "FAILED", p);
 }
+static DWORD WINAPI dumpThread(LPVOID) {
+    for (;;) { WaitForSingleObject(g_dumpReq, INFINITE); writeDumpNow(); SetEvent(g_dumpDone); }
+}
+static void writeDump(EXCEPTION_POINTERS *ep, const wchar_t *kind) {
+    static volatile LONG busy = 0;
+    if (!g_dumpReq || InterlockedExchange(&busy, 1)) return;
+    g_dumpEp = ep; g_dumpTid = GetCurrentThreadId(); g_dumpKind = kind;
+    ResetEvent(g_dumpDone); SetEvent(g_dumpReq);
+    WaitForSingleObject(g_dumpDone, 30000);                 // the crashed thread waits here while the dump is taken
+    InterlockedExchange(&busy, 0);
+}
+static void pruneDumps(int keep) {
+    struct D { FILETIME t; wchar_t n[MAX_PATH]; }; std::vector<D> d;
+    wchar_t q[MAX_PATH]; swprintf(q, MAX_PATH, L"%ls\\*.dmp", g_dir);
+    WIN32_FIND_DATAW fd; HANDLE h = FindFirstFileW(q, &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do { D x; x.t = fd.ftLastWriteTime; swprintf(x.n, MAX_PATH, L"%ls\\%ls", g_dir, fd.cFileName); d.push_back(x); } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    if ((int)d.size() <= keep) return;
+    std::sort(d.begin(), d.end(), [](const D &a, const D &b) { return CompareFileTime(&a.t, &b.t) > 0; });
+    for (size_t i = keep; i < d.size(); i++) DeleteFileW(d[i].n);
+    logf("crash: deleted %zu old crash dumps (the newest %d are kept)", d.size() - keep, keep);
+}
+// Stack walk from Windows' own unwind tables: no symbol loading, so nothing slow runs while the game is in trouble
 static void stackWalk(CONTEXT *ctx) {
-    CONTEXT c = *ctx; STACKFRAME64 sf; ZeroMemory(&sf, sizeof sf);
-    sf.AddrPC.Offset = c.Rip; sf.AddrPC.Mode = AddrModeFlat;
-    sf.AddrFrame.Offset = c.Rbp; sf.AddrFrame.Mode = AddrModeFlat;
-    sf.AddrStack.Offset = c.Rsp; sf.AddrStack.Mode = AddrModeFlat;
-    HANDLE pr = GetCurrentProcess(), th = GetCurrentThread();
-    static bool symInit = false; if (!symInit) { SymInitialize(pr, nullptr, TRUE); symInit = true; }
-    for (int i = 0; i < 32; i++) {
-        if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, pr, th, &sf, &c, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr) || !sf.AddrPC.Offset) break;
-        char w[MAX_PATH + 40]; where((void *)sf.AddrPC.Offset, w, sizeof w);
+    CONTEXT c = *ctx;
+    for (int i = 0; i < 32 && c.Rip; i++) {
+        char w[MAX_PATH + 40]; where((void *)c.Rip, w, sizeof w);
         logf("crash:   #%02d %s", i, w);
+        DWORD64 base = 0; PRUNTIME_FUNCTION fn = RtlLookupFunctionEntry(c.Rip, &base, nullptr);
+        if (fn) { PVOID hd = nullptr; DWORD64 est = 0; RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, c.Rip, fn, &c, &hd, &est, nullptr); }
+        else {                                              // a leaf function: the return address is on top of the stack
+            DWORD64 ret = 0; SIZE_T got = 0;
+            if (!ReadProcessMemory(GetCurrentProcess(), (LPCVOID)c.Rsp, &ret, sizeof ret, &got) || got != sizeof ret) break;
+            c.Rip = ret; c.Rsp += 8;
+        }
     }
 }
 static LONG CALLBACK watch(EXCEPTION_POINTERS *ep) {
@@ -155,6 +193,8 @@ static LONG CALLBACK watch(EXCEPTION_POINTERS *ep) {
         ULONG_PTR len = ep->ExceptionRecord->ExceptionInformation[0], ptr = ep->ExceptionRecord->ExceptionInformation[1];
         if (ptr && len && len < 4096) {
             EnterCriticalSection(&g_logLock);
+            static long long dbgBytes = 0; dbgBytes += (long long)len * (code == 0x40010006 ? 1 : 2);
+            if (dbgBytes > (20LL << 20)) { LeaveCriticalSection(&g_logLock); return EXCEPTION_CONTINUE_SEARCH; }   // 20 MB cap
             if (code == 0x40010006) fprintf(g_dbg, "%.*s", (int)len, (const char *)ptr);
             else fprintf(g_dbg, "%ls", (const wchar_t *)ptr);
             fflush(g_dbg); LeaveCriticalSection(&g_logLock);
@@ -166,6 +206,10 @@ static LONG CALLBACK watch(EXCEPTION_POINTERS *ep) {
     if (!fatal) return EXCEPTION_CONTINUE_SEARCH;
     LONG n = InterlockedIncrement(&g_faults);
     if (n > 5) return EXCEPTION_CONTINUE_SEARCH;
+    if (code == EXCEPTION_STACK_OVERFLOW) {                     // almost no stack left: only hand over to the dump thread
+        if (n == 1) writeDump(ep, L"stackoverflow");
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
     char w[MAX_PATH + 40]; where(ep->ExceptionRecord->ExceptionAddress, w, sizeof w);
     CONTEXT *c = ep->ContextRecord;
     logf("crash: fault %ld: code 0x%08lx at %s, thread %lu (first chance: the game may still handle it)", n, code, w, GetCurrentThreadId());
@@ -173,8 +217,8 @@ static LONG CALLBACK watch(EXCEPTION_POINTERS *ep) {
         logf("crash:   %s address 0x%llx", ep->ExceptionRecord->ExceptionInformation[0] == 0 ? "reading" : ep->ExceptionRecord->ExceptionInformation[0] == 1 ? "writing" : "executing", (unsigned long long)ep->ExceptionRecord->ExceptionInformation[1]);
     logf("crash:   rax=%llx rbx=%llx rcx=%llx rdx=%llx rsi=%llx rdi=%llx", c->Rax, c->Rbx, c->Rcx, c->Rdx, c->Rsi, c->Rdi);
     logf("crash:   r8=%llx r9=%llx rsp=%llx rbp=%llx rip=%llx", c->R8, c->R9, c->Rsp, c->Rbp, c->Rip);
-    if (code != EXCEPTION_STACK_OVERFLOW) stackWalk(c);
-    if (n == 1 && code != EXCEPTION_STACK_OVERFLOW) writeDump(ep, L"fault");   // first chance: may be handled
+    stackWalk(c);
+    if (n == 1) writeDump(ep, L"fault");                   // first chance: the game may still handle it
     return EXCEPTION_CONTINUE_SEARCH;                            // the game handles it (or crashes) exactly as before
 }
 // Called only when nothing in the game handled the exception: the game is about to close. Chains to any
@@ -183,7 +227,8 @@ static LPTOP_LEVEL_EXCEPTION_FILTER g_prevFilter = nullptr;
 static LONG WINAPI unhandled(EXCEPTION_POINTERS *ep) {
     char w[MAX_PATH + 40]; where(ep->ExceptionRecord->ExceptionAddress, w, sizeof w);
     logf("crash: UNHANDLED exception 0x%08lx at %s, thread %lu: the game is closing because of it", ep->ExceptionRecord->ExceptionCode, w, GetCurrentThreadId());
-    if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_STACK_OVERFLOW) { stackWalk(ep->ContextRecord); writeDump(ep, L"crash"); }
+    if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_STACK_OVERFLOW) stackWalk(ep->ContextRecord);
+    writeDump(ep, L"crash");
     return g_prevFilter ? g_prevFilter(ep) : EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -441,31 +486,35 @@ static void autoMarkers(DWORD tick) {
 // never takes focus. JointOps\jointops.ini [overlay] show=0 / sound=0 switch the window and the sounds off.
 static JoLink g_link;
 static volatile LONG g_linkTick = 0;
-static bool g_ovShow = true, g_ovSound = true;
+static bool g_ovShow = true, g_ovSound = true, g_buildOk = true;
+static wchar_t g_ovCorner[24];
 static uint64 partnerFromIni() {
     wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir);
     wchar_t v[40] = L""; GetPrivateProfileStringW(L"handshake", L"partner", L"", v, 40, ini);
     g_ovShow = GetPrivateProfileIntW(L"overlay", L"show", 1, ini) != 0;
     g_ovSound = GetPrivateProfileIntW(L"overlay", L"sound", 1, ini) != 0;
+    GetPrivateProfileStringW(L"overlay", L"corner", L"top-right", g_ovCorner, 24, ini);
     uint64 id = _wcstoui64(v, nullptr, 10);
     return (id > 76561190000000000ULL && id < 76561299999999999ULL) ? id : 0;
 }
 static void linkStatusFile() { wchar_t p[MAX_PATH]; swprintf(p, MAX_PATH, L"%ls\\link-status.txt", g_dir); g_link.writeStatus(p); }
 
-// Sounds play on their own short thread, so neither the game nor the window waits for them
-static DWORD WINAPI soundThread(LPVOID p) {
-    int kind = (int)(intptr_t)p;
-    if (kind == 1) Beep(1100, 40);                                   // searching: a soft detector ping
-    else if (kind == 2) { Beep(660, 90); Beep(990, 160); }          // connected: rising double tone
-    else if (kind == 3) Beep(220, 320);                              // failed: one low tone
-    return 0;
+// ---- the link window and its sounds (0.0.10) ----
+// A small window of our own: always on top, ignores clicks, never takes focus, never draws into the game. Its
+// picture comes from ov_render.h (smooth edges, our fonts, real transparency through UpdateLayeredWindow), scaled
+// for the monitor's display scaling. [overlay] in jointops.ini: show=0 hides it, sound=0 mutes it,
+// corner=top-right|top-left|bottom-right|bottom-left places it.
+extern "C" const unsigned char jo_font_head[], jo_font_mono[], jo_snd_tick[], jo_snd_connected[], jo_snd_failed[], jo_snd_marker[];
+static void sound(int kind) {
+    if (!g_ovSound) return;
+    const unsigned char *w = kind == 1 ? jo_snd_tick : kind == 2 ? jo_snd_connected : jo_snd_failed;
+    PlaySoundW((LPCWSTR)w, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);   // returns at once; Windows plays it
 }
-static void sound(int kind) { if (!g_ovSound) return; HANDLE t = CreateThread(nullptr, 0, soundThread, (LPVOID)(intptr_t)kind, 0, nullptr); if (t) CloseHandle(t); }
-
 static HWND gameWindow() {
     struct F { static BOOL CALLBACK cb(HWND h, LPARAM l) {
         DWORD pid = 0; GetWindowThreadProcessId(h, &pid);
         if (pid != GetCurrentProcessId() || !IsWindowVisible(h) || GetWindow(h, GW_OWNER)) return TRUE;
+        wchar_t cls[64]; GetClassNameW(h, cls, 64); if (!wcscmp(cls, L"JointOpsLinkWindow")) return TRUE;
         RECT r; GetWindowRect(h, &r); HWND *best = (HWND *)l;
         if (!*best) { *best = h; return TRUE; }
         RECT b; GetWindowRect(*best, &b);
@@ -473,90 +522,106 @@ static HWND gameWindow() {
         return TRUE; } };
     HWND best = nullptr; EnumWindows(F::cb, (LPARAM)&best); return best;
 }
-static HWND g_ov = nullptr;
-static const int OV_W = 320, OV_H = 74;
-static void ovPlace() {
-    HWND g = gameWindow(); HMONITOR mon = MonitorFromWindow(g ? g : GetDesktopWindow(), MONITOR_DEFAULTTOPRIMARY);
-    MONITORINFO mi; mi.cbSize = sizeof mi; GetMonitorInfoW(mon, &mi);
-    SetWindowPos(g_ov, HWND_TOPMOST, mi.rcMonitor.right - OV_W - 24, mi.rcMonitor.top + 24, OV_W, OV_H, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+static UINT monitorDpi(HMONITOR m) {
+    typedef HRESULT (WINAPI *GD)(HMONITOR, int, UINT *, UINT *);
+    static GD gd = (GD)GetProcAddress(LoadLibraryW(L"shcore.dll"), "GetDpiForMonitor");
+    UINT x = 96, y = 96; if (gd && gd(m, 0, &x, &y) == S_OK && x >= 96 && x <= 480) return x; return 96;
 }
-static void ovPaint(HDC dc) {
-    int st = g_link.state; DWORD t = GetTickCount();
-    COLORREF amber = RGB(232, 168, 56), green = RGB(92, 214, 120), red = RGB(230, 80, 70), grey = RGB(120, 130, 136);
-    COLORREF c = st == JL_CONNECTED || st == JL_DONE_OK ? green : st == JL_FAILED || st == JL_DONE_FAIL ? red : st == JL_IDLE ? grey : amber;
-    HDC m = CreateCompatibleDC(dc); HBITMAP bm = CreateCompatibleBitmap(dc, OV_W, OV_H); HGDIOBJ ob = SelectObject(m, bm);
-    RECT all = { 0, 0, OV_W, OV_H }; HBRUSH bg = CreateSolidBrush(RGB(11, 14, 16)); FillRect(m, &all, bg); DeleteObject(bg);
-    HBRUSH edge = CreateSolidBrush(c); RECT bar = { 0, 0, 4, OV_H }; FillRect(m, &bar, edge); FrameRect(m, &all, edge); DeleteObject(edge);
-    // the light: a pulsing ring with a radar sweep while searching, solid when settled
-    int cx = 40, cy = OV_H / 2, r = 17;
-    bool live = st == JL_RELAY || st == JL_SEARCHING;
-    double ph = (t % 2000) / 2000.0;
-    HPEN ring = CreatePen(PS_SOLID, 2, c); HGDIOBJ op = SelectObject(m, ring); HGDIOBJ obr = SelectObject(m, GetStockObject(NULL_BRUSH));
-    Ellipse(m, cx - r, cy - r, cx + r + 1, cy + r + 1);
-    if (live) {
-        int rr = (int)(r * ph); HPEN pulse = CreatePen(PS_SOLID, 1, c); SelectObject(m, pulse);
-        Ellipse(m, cx - rr, cy - rr, cx + rr + 1, cy + rr + 1);
-        double a = ph * 6.2831853; MoveToEx(m, cx, cy, nullptr); LineTo(m, cx + (int)(r * cos(a)), cy + (int)(r * sin(a)));
-        SelectObject(m, ring); DeleteObject(pulse);
-    } else {
-        HBRUSH fill = CreateSolidBrush(c); SelectObject(m, fill); Ellipse(m, cx - r + 5, cy - r + 5, cx + r - 4, cy + r - 4); SelectObject(m, obr); DeleteObject(fill);
+static int linkViewState() {
+    switch (g_link.state) {
+        case JL_RELAY: return OV_PREPARING; case JL_SEARCHING: return OV_SEARCHING; case JL_FAILED: return OV_RETRY;
+        case JL_CONNECTED: return OV_CONNECTED; case JL_DONE_OK: return OV_DONE_OK; case JL_DONE_FAIL: return OV_FAILED;
     }
-    SelectObject(m, op); SelectObject(m, obr); DeleteObject(ring);
-    // text
-    SetBkMode(m, TRANSPARENT);
-    HFONT small = CreateFontW(-11, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    HFONT big = CreateFontW(-19, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    HGDIOBJ of = SelectObject(m, small); SetTextColor(m, RGB(140, 150, 156));
-    RECT r1 = { 72, 8, OV_W - 10, 22 }; DrawTextW(m, L"JOINT OPERATIONS \x00B7 LINK TEST", -1, &r1, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
-    const wchar_t *head = st == JL_RELAY ? L"PREPARING" : st == JL_SEARCHING ? L"SEARCHING\x2026" : st == JL_CONNECTED ? L"CONNECTED" : st == JL_FAILED ? L"NO LINK YET" :
-                          st == JL_DONE_OK ? L"CONNECTED \x2713" : st == JL_DONE_FAIL ? L"FAILED" : L"IDLE";
-    SelectObject(m, big); SetTextColor(m, c); RECT r2 = { 72, 21, OV_W - 10, 45 }; DrawTextW(m, head, -1, &r2, DT_LEFT | DT_SINGLELINE);
-    wchar_t line[160]; char pm[24]; joMaskId(g_link.partner, pm, sizeof pm);
-    if (st == JL_CONNECTED || st == JL_DONE_OK) swprintf(line, 160, L"%.0f ms round trip \x00B7 %hs%hs%hs", g_link.avg(), g_link.relayed ? "relayed (" : "direct", g_link.relayed ? g_link.pop : "", g_link.relayed ? ")" : "");
-    else if ((st == JL_FAILED || st == JL_DONE_FAIL) && g_link.reason[0]) swprintf(line, 160, L"%hs", g_link.reason);
-    else if (st == JL_RELAY) swprintf(line, 160, L"starting Steam relays \x00B7 partner %hs", pm);
-    else swprintf(line, 160, L"partner %hs \x00B7 attempt %d \x00B7 %lu s", pm, g_link.attempt, (unsigned long)((g_linkTick - (LONG)g_link.start) / 10));
-    SelectObject(m, small); SetTextColor(m, RGB(200, 206, 210)); RECT r3 = { 72, 47, OV_W - 10, 66 }; DrawTextW(m, line, -1, &r3, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
-    SelectObject(m, of); DeleteObject(small); DeleteObject(big);
-    BitBlt(dc, 0, 0, OV_W, OV_H, m, 0, 0, SRCCOPY);
-    SelectObject(m, ob); DeleteObject(bm); DeleteDC(m);
+    return OV_IDLE;
+}
+static void linkView(OvView &v, double t) {
+    v.state = linkViewState(); v.t = t;
+    char pm[24]; joMaskId(g_link.partner, pm, sizeof pm);
+    LONG age = g_linkTick - (LONG)g_link.start;
+    int st = g_link.state;
+    if (st == JL_CONNECTED) snprintf(v.detail, sizeof v.detail, "%.0f ms round trip \xC2\xB7 %s%s%s", g_link.avg(), g_link.relayed ? "relayed (" : "direct", g_link.relayed ? g_link.pop : "", g_link.relayed ? ")" : "");
+    else if (st == JL_DONE_OK) snprintf(v.detail, sizeof v.detail, "%.0f ms average \xC2\xB7 %s%s%s \xC2\xB7 %d round trips", g_link.avg(), g_link.relayed ? "relayed (" : "direct", g_link.relayed ? g_link.pop : "", g_link.relayed ? ")" : "", g_link.echoesIn);
+    else if ((st == JL_FAILED || st == JL_DONE_FAIL) && g_link.reason[0]) snprintf(v.detail, sizeof v.detail, "%s%s", st == JL_FAILED ? "retrying \xC2\xB7 " : "", g_link.reason);
+    else if (st == JL_DONE_FAIL) snprintf(v.detail, sizeof v.detail, "no answer from %s in 60 s", pm);
+    else if (st == JL_RELAY) snprintf(v.detail, sizeof v.detail, "starting Steam relays \xC2\xB7 partner %s", pm);
+    else snprintf(v.detail, sizeof v.detail, "partner %s \xC2\xB7 attempt %d \xC2\xB7 %ld s", pm, g_link.attempt, age / 10);
+    v.progress = g_link.running() ? (float)age / 650.f : -1.f;
 }
 static LRESULT CALLBACK ovProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
-    switch (msg) {
-        case WM_PAINT: { PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps); ovPaint(dc); EndPaint(h, &ps); return 0; }
-        case WM_ERASEBKGND: return 1;
-        case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
-        case WM_NCHITTEST: return HTTRANSPARENT;
-    }
+    if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+    if (msg == WM_NCHITTEST) return HTTRANSPARENT;
     return DefWindowProcW(h, msg, w, l);
 }
 // The window's own thread: shows it while a test runs and for 15 s after, and plays the sounds on changes
 static DWORD WINAPI overlayThread(LPVOID) {
-    WNDCLASSW wc = {}; wc.lpfnWndProc = ovProc; wc.hInstance = g_self; wc.lpszClassName = L"JointOpsLinkOverlay"; wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    // Real pixels on scaled displays: this thread only, so the game's own windows are not affected (Windows 10 1607+)
+    typedef HANDLE (WINAPI *STDAC)(HANDLE);
+    STDAC stdac = (STDAC)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetThreadDpiAwarenessContext");
+    if (stdac) stdac((HANDLE)(intptr_t)-4);
+    OvFont head, mono; ovFontInit(head, jo_font_head); ovFontInit(mono, jo_font_mono);
+    WNDCLASSW wc = {}; wc.lpfnWndProc = ovProc; wc.hInstance = g_self; wc.lpszClassName = L"JointOpsLinkWindow";
     RegisterClassW(&wc);
-    g_ov = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"Joint Operations link test",
-                           WS_POPUP, 0, 0, OV_W, OV_H, nullptr, nullptr, g_self, nullptr);
-    if (!g_ov) { logf("link: status window could not be created (error %lu); sounds only", GetLastError()); return 0; }
-    SetLayeredWindowAttributes(g_ov, 0, 235, LWA_ALPHA);
-    int last = JL_IDLE; bool shown = false; DWORD lastPing = 0, lastTop = 0;
+    HWND ov = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName,
+                              L"Joint Operations link test", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_self, nullptr);
+    if (!ov) { logf("link: window could not be created (error %lu); sounds only", GetLastError()); }
+    else logf("link: window ready (%s, corner %ls)", stdac ? "scaled per monitor" : "no scaling on this Windows", g_ovCorner);
+    HDC screen = GetDC(nullptr), mem = CreateCompatibleDC(screen); HBITMAP dib = nullptr; void *bits = nullptr; int dw = 0, dh = 0;
+    int last = JL_IDLE; bool shown = false; DWORD lastPing = 0, t0 = GetTickCount(); OvCanvas canvas;
     for (;;) {
         MSG msg; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
         int st = g_link.state; DWORD now = GetTickCount();
         if (st != last) {
-            if (st == JL_CONNECTED) sound(2);
+            if (st == JL_CONNECTED || (st == JL_DONE_OK && last != JL_CONNECTED)) sound(2);
             else if (st == JL_DONE_FAIL) sound(3);
-            else if (st == JL_DONE_OK && last != JL_CONNECTED) sound(2);
             last = st;
         }
         if ((st == JL_SEARCHING || st == JL_RELAY) && now - lastPing >= 2000) { sound(1); lastPing = now; }
-        bool want = g_ovShow && (g_link.running() || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && g_linkTick - (LONG)g_link.endAt < 150));
-        if (want && (!shown || now - lastTop > 2000)) { ovPlace(); shown = true; lastTop = now; }
-        if (!want && shown) { ShowWindow(g_ov, SW_HIDE); shown = false; }
-        if (shown) InvalidateRect(g_ov, nullptr, FALSE);
-        Sleep(50);
+        bool want = ov && g_ovShow && (g_link.running() || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && g_linkTick - (LONG)g_link.endAt < 150));
+        if (!want) { if (shown) { ShowWindow(ov, SW_HIDE); shown = false; } Sleep(100); continue; }
+        // where: the game's monitor, the chosen corner, 24 px from the edges
+        HWND g = gameWindow(); HMONITOR mon = MonitorFromWindow(g ? g : GetDesktopWindow(), MONITOR_DEFAULTTOPRIMARY);
+        MONITORINFO mi; mi.cbSize = sizeof mi; GetMonitorInfoW(mon, &mi);
+        float s = monitorDpi(mon) / 96.f;
+        OvView v; linkView(v, (now - t0) / 1000.0);
+        ovDraw(canvas, v, head, mono, s);
+        if (canvas.w != dw || canvas.h != dh) {
+            if (dib) DeleteObject(dib);
+            BITMAPINFO bi = {}; bi.bmiHeader.biSize = sizeof bi.bmiHeader; bi.bmiHeader.biWidth = canvas.w; bi.bmiHeader.biHeight = -canvas.h;
+            bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
+            dib = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0); dw = canvas.w; dh = canvas.h;
+            if (dib) SelectObject(mem, dib);
+        }
+        if (dib && bits) {
+            memcpy(bits, canvas.px.data(), canvas.px.size() * 4);
+            int m = (int)(24 * s); bool right = wcsstr(g_ovCorner, L"right") != nullptr, bottom = wcsstr(g_ovCorner, L"bottom") != nullptr;
+            POINT pos = { right ? mi.rcMonitor.right - dw - m : mi.rcMonitor.left + m, bottom ? mi.rcMonitor.bottom - dh - m : mi.rcMonitor.top + m };
+            SIZE sz = { dw, dh }; POINT zero = { 0, 0 }; BLENDFUNCTION bf = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
+            UpdateLayeredWindow(ov, screen, &pos, &sz, mem, &zero, 0, &bf, ULW_ALPHA);
+            if (!shown) { ShowWindow(ov, SW_SHOWNOACTIVATE); shown = true; }
+            SetWindowPos(ov, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+        Sleep(v.state == OV_PREPARING || v.state == OV_SEARCHING || v.state == OV_RETRY ? 33 : 100);
     }
 }
+
 // ---- the worker thread: everything slow happens here, never in DllMain ----
+// Display mode (0.0.10): how the game shows itself, so we know why the link window was or was not visible.
+// Windows' own "is a Direct3D game in exclusive fullscreen" answer comes from SHQueryUserNotificationState.
+static void displayMode(bool force) {
+    static char last[200] = "";
+    HWND g = gameWindow(); if (!g) return;
+    RECT r; GetWindowRect(g, &r); HMONITOR m = MonitorFromWindow(g, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi; mi.cbSize = sizeof mi; GetMonitorInfoW(m, &mi);
+    LONG st = GetWindowLongW(g, GWL_STYLE);
+    typedef HRESULT (WINAPI *QN)(int *); static QN qn = (QN)GetProcAddress(LoadLibraryW(L"shell32.dll"), "SHQueryUserNotificationState");
+    int ns = 0; if (qn) qn(&ns);
+    bool covers = r.left <= mi.rcMonitor.left && r.top <= mi.rcMonitor.top && r.right >= mi.rcMonitor.right && r.bottom >= mi.rcMonitor.bottom;
+    const char *mode = ns == 3 ? "exclusive fullscreen (Direct3D): the link window may not show" : covers && !(st & WS_CAPTION) ? "borderless or fullscreen, covering the screen" : "windowed";
+    char line[200]; snprintf(line, sizeof line, "%s, game %ldx%ld on a %ldx%ld screen at %u%% scaling", mode, r.right - r.left, r.bottom - r.top,
+                             mi.rcMonitor.right - mi.rcMonitor.left, mi.rcMonitor.bottom - mi.rcMonitor.top, monitorDpi(m) * 100 / 96);
+    if (force || strcmp(line, last)) { logf("display: %s", line); strcpy(last, line); }
+}
+
 static DWORD WINAPI worker(LPVOID) {
     wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr, exe, MAX_PATH);
     char ver[64]; fileVersion(exe, ver, sizeof ver);
@@ -572,7 +637,7 @@ static DWORD WINAPI worker(LPVOID) {
     else {
         char p8[80]; WideCharToMultiByte(CP_UTF8, 0, pin, -1, p8, sizeof p8, nullptr, nullptr);
         if (_stricmp(p8, hash) == 0) logf("build check: PASS, matches the pinned build");
-        else logf("build check: FAIL, this is not the pinned build. Joint Operations will stay inactive (pinned %s)", p8);
+        else { g_buildOk = false; logf("build check: FAIL, this is not the pinned build (pinned %s). Watching only: the link test (F9) and its window stay off", p8); }
     }
 
     // Steam: the game loads steam_api64.dll itself; wait up to 120 s for it (R13)
@@ -590,6 +655,7 @@ static DWORD WINAPI worker(LPVOID) {
         if (sc) { wchar_t cp[MAX_PATH]; GetModuleFileNameW(sc, cp, MAX_PATH); logf("steam: steamclient64.dll loaded from %ls", cp); }
         else logf("steam: steamclient64.dll not loaded yet");
     }
+    pruneDumps(5);
     logModules();
     logPeMap();
     moduleDiff("start"); threadCensus("start"); nameSweep("start"); netShape("start"); memoryLine("start");
@@ -604,7 +670,7 @@ static DWORD WINAPI worker(LPVOID) {
     bool linkPartner = partnerFromIni() != 0;
     static bool ovStarted = false;
     auto startOverlay = [&]() { if (ovStarted) return; ovStarted = true; HANDLE ot = CreateThread(nullptr, 0, overlayThread, nullptr, 0, nullptr); if (ot) CloseHandle(ot); };
-    if (linkPartner) startOverlay();
+    if (linkPartner && g_buildOk) startOverlay();
     // One loop, ticking every 100 ms: the tester's marker key, threads and modules every 10 s, memory and the
     // heartbeat every minute, the Steam probe once, 30 s after Steam is up.
     HMODULE steam = GetModuleHandleW(L"steam_api64.dll");
@@ -612,21 +678,30 @@ static DWORD WINAPI worker(LPVOID) {
     bool steamUp = !pipe; int marks = 0; bool keyWasDown = false;
     for (DWORD tick = 1;; tick++) {
         Sleep(100);
-        bool down = ((GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000) && (GetAsyncKeyState('M') & 0x8000))
-                    || (GetAsyncKeyState(VK_F10) & 0x8000);
+        // Keys count only while the game is in front: F9 typed in Discord or a browser does nothing (0.0.10)
+        DWORD fgPid = 0; HWND fg = GetForegroundWindow(); if (fg) GetWindowThreadProcessId(fg, &fgPid);
+        bool front = fgPid == GetCurrentProcessId();
+        bool down = front && (((GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000) && (GetAsyncKeyState('M') & 0x8000))
+                    || (GetAsyncKeyState(VK_F10) & 0x8000));
         if (down && !keyWasDown) {
             logf("MARK %d (tester)", ++marks);
-            MessageBeep(MB_OK);   // audible confirmation; asynchronous, uses the system sound
+            if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_marker, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);   // audible confirmation
             threadCensus("mark"); nameSweep("mark"); moduleDiff("mark"); netShape("mark"); memoryLine("mark");
         }
         keyWasDown = down;
-        static bool f9Was = false; bool f9 = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
-        if (f9 && !f9Was) { if (g_link.begin(steam, partnerFromIni(), tick)) { startOverlay(); linkStatusFile(); } else MessageBeep(MB_ICONHAND); }
+        static bool f9Was = false; bool f9 = front && (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
+        if (f9 && !f9Was) {
+            if (!g_buildOk) logf("link: F9 ignored: this is not the pinned game build");
+            else if (g_link.begin(steam, partnerFromIni(), tick)) { startOverlay(); linkStatusFile(); }
+            else PlaySoundW((LPCWSTR)jo_snd_failed, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+        }
         f9Was = f9;
         if (tick % 10 == 0) autoMarkers(tick);
         InterlockedExchange(&g_linkTick, (LONG)tick);
         if (g_link.running()) { g_link.tick(tick, JO_VERSION); if (tick % 10 == 0 || !g_link.running()) linkStatusFile(); }
-        if (tick % 100 == 0) { threadCensus("10 s"); moduleDiff("10 s"); netShape("10 s"); }
+        // After the first 2 minutes the census runs every 30 s instead of 10 s: fewer lines, same picture
+        if (tick % (tick < 1200 ? 100 : 300) == 0) { threadCensus(tick < 1200 ? "10 s" : "30 s"); moduleDiff(tick < 1200 ? "10 s" : "30 s"); netShape(tick < 1200 ? "10 s" : "30 s"); }
+        if (tick % 100 == 0) displayMode(false);
         if (tick % 300 == 0) nameSweep("30 s");
         if (tick % 600 == 0) { memoryLine("1 min"); logf("alive: %lu min, %ld faults, %ld debug lines, %d marks", tick / 600, g_faults, g_dbgLines, marks); }
         if (!steamUp && pipe() != 0) {
@@ -668,9 +743,15 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         swprintf(dp, MAX_PATH, L"%ls\\jointops-debug.log", g_dir); swprintf(dpp, MAX_PATH, L"%ls\\jointops-debug.previous.log", g_dir);
         MoveFileExW(dp, dpp, MOVEFILE_REPLACE_EXISTING);
         g_dbg = _wfopen(dp, L"w");
+        g_dumpReq = CreateEventW(nullptr, FALSE, FALSE, nullptr); g_dumpDone = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        { HANDLE d = CreateThread(nullptr, 512 * 1024, dumpThread, nullptr, 0, nullptr); if (d) CloseHandle(d); }
         AddVectoredExceptionHandler(1, watch);
         HANDLE t = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr); if (t) CloseHandle(t);
     } else if (why == DLL_PROCESS_DETACH) {
+        if (g_link.running()) {                             // the game closed during a link test: say so, for the Workbench too
+            logf("link: the game closed during the test");
+            g_link.state = JL_DONE_FAIL; snprintf(g_link.reason, sizeof g_link.reason, "the game closed during the test"); linkStatusFile();
+        }
         if (g_log) { logf("game closing (%ld faults seen, %ld debug lines)", g_faults, g_dbgLines); fclose(g_log); g_log = nullptr; }
         if (g_dbg) { fclose(g_dbg); g_dbg = nullptr; }
     }

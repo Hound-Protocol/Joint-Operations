@@ -3,6 +3,7 @@
 //! removes it again, starts the game, and packs the logs into one zip for the tester to send back.
 
 mod core;
+mod sound;
 mod ui;
 
 use crate::core::*;

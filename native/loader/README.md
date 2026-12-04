@@ -1,4 +1,4 @@
-# Loader (0.0.9): first stage, crash watch, mapping, link test
+# Loader (0.0.10): first stage, crash watch, mapping, link test
 
 Status: runs in the real game on Windows (test run 1); Proton pending · Contracts C04, C05 · Research R2, R3, R13 (first evidence)
 
@@ -24,6 +24,10 @@ A `dinput8.dll` proxy, written from scratch with the Windows API only. Windows l
 | `net (…)` | 0.0.7: the process's own TCP/UDP sockets from Windows' connection tables, when they change: listening ports, local UDP ports, and outgoing connections as `category:port`. Remote addresses are only ever written as a category (loopback, private, link-local, carrier-nat, public) |
 | `LOAD n start/end (auto)` | 0.0.8: loading screens found from the process's disk reads and memory growth, with duration and MB read. 0.0.9 also counts page faults (the game maps its files into memory) and uses lower thresholds |
 | `activity (10 s): …` | 0.0.9: the busiest second of each busy 10 s window (reads, memory growth, page faults), to tune the load thresholds |
+| `display: …` | 0.0.10: how the game shows itself (exclusive fullscreen, borderless or windowed), its size, the screen and its scaling; logged again when it changes |
+| `link: window ready …` | 0.0.10: the link window, now drawn by [ov_render.h](ov_render.h) (smooth edges, our fonts, see-through, scaled per monitor) and its sounds ([assets](assets/README.md)). `[overlay] corner=` places it. F9 and F10 count only while the game is in front; with a failed build check F9 stays off |
+| `crash: deleted … old crash dumps` | 0.0.10: only the newest 5 dumps are kept. Dumps are written by a standby thread (also for stack overflows), and stack walks use Windows' unwind tables instead of loading symbols |
+| `log: 50 MB reached` | 0.0.10: the log stops at 50 MB and the debug log at 20 MB |
 | `clock: …` | 0.0.9: the current UTC time and the log's UTC offset, so two testers' logs line up |
 | `memory step`, `focus:` | 0.0.8: working set changes over 200 MB in 5 s; the game window going to the background or front |
 | `link: …` | 0.0.9, Probe 5-0B: the link test, shared with the Workbench's connection test ([jo_link.h](jo_link.h), [../linktest](../linktest/linktest.cpp)). Steam's relay network is started when Steam is up (testers with a partner set only); the reason and Steam's own text when a session fails (addresses scrubbed); up to 3 attempts; both testers' masked IDs; UTC times; a small always-on-top, click-through status window and sounds (`[overlay] show=0`, `sound=0` in `jointops.ini` switch them off); `JointOps\link-status.txt` for the Workbench's light. |
