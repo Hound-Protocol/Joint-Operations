@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "6-1A";
+pub const PROBE: &str = "6-2A";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.4.3";
+pub const LOADER_VERSION: &str = "0.5.0";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -47,6 +47,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "a30dd30e2d521aeb26e4fa42241a6434001613362fe63bc24765c0d9a8275bc0", // 0.4.0, Probe 6-1A
     "cc78fd5b0957ef5dad04fe752d81ab5c06f66fadea8689ecc756b290f491fd7a", // 0.4.1, loader-only update
     "f0134d2b25d5f20bfb0df69a5b997b860f2d7b11148ca1ad252e25588fb02fd3", // 0.4.2, Probe 6-1A
+    "353f6b1b7a0ac9c57dab6dedb2cdeba2faadc7653c0dc8565f879ac0138a05c1", // 0.4.3, Probe 6-1A
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -1337,7 +1338,7 @@ pub fn set_guide_seen() {
     }
 }
 /// The probe's guide: the notes' "How to test" list, plain text, for the card before launch
-pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-1A", ".md"));
+pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-2A", ".md"));
 pub fn guide_steps() -> Vec<String> {
     let t = PROBE_NOTES;
     let Some(i) = t.find("**How to test**") else { return Vec::new() };

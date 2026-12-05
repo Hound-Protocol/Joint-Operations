@@ -47,7 +47,7 @@ struct PvState {
     // discovery (steps 0-1): page fingerprints of all writable pages of the exe
     std::vector<uint32_t> dRva; std::vector<uint64_t> dPrev; std::vector<uint16_t> dStill, dMove; int dLooks[2] = {}; bool dPrimed = false;
     // the watched pages (absolute addresses) and their fields
-    std::vector<uintptr_t> pages; std::vector<int> pageKind;          // 0 always, 1 moving, 2 pointed to
+    std::vector<uintptr_t> pages; std::vector<int> pageKind;          // 0 always, 1 moving, 2 pointed to, 3 named
     std::vector<uint32_t> prev; std::vector<PvStat> st;                // st[step * fields + i]
     int samples[PV_N] = {}; ULONGLONG stepMs[PV_N] = {};
     std::vector<int> walkCand;                                         // fields that changed while walking, not standing
@@ -80,6 +80,11 @@ static bool pvRwPrivate(uintptr_t a) {
     return VirtualQuery((void *)a, &mi, sizeof mi) && mi.State == MEM_COMMIT && mi.Type != MEM_IMAGE && ((mi.Protect & 0xff) == PAGE_READWRITE || (mi.Protect & 0xff) == PAGE_WRITECOPY);
 }
 // After discovery: pages that change only while moving, pages that change all the time, and where the moving pages' pointers lead
+// 6-2A: fixed places Ghidra tied to the camera and the local player (exe offsets, 1.0.15.4); their pages are watched
+// in every run and each gets a verdict line, so a run shows whether they move with the camera or the player
+static const struct { uint32_t rva; const char *what; } kPvNamed[] = {
+    { 0x2ba1670, "camera selector A" }, { 0x2ba17a8, "camera selector B" }, { 0x2ba17e0, "camera direction A" },
+    { 0x2ba1918, "camera direction B" }, { 0x2b49330, "local player" } };
 static int pvBuildWatch() {
     BYTE *b = p6Base(); g_pv.pages.clear(); g_pv.pageKind.clear();
     auto add = [](uintptr_t a, int k) { for (uintptr_t x : g_pv.pages) if (x == a) return; g_pv.pages.push_back(a); g_pv.pageKind.push_back(k); };
@@ -95,10 +100,15 @@ static int pvBuildWatch() {
             if (pvRwPrivate((uintptr_t)v)) { uintptr_t pg = (uintptr_t)v & ~(uintptr_t)0xFFF; size_t before = g_pv.pages.size(); add(pg, 2); if (g_pv.pages.size() > before) targets++; }
         }
     }
+    int named = 0;
+    for (auto &nm : kPvNamed) {
+        uintptr_t pg = ((uintptr_t)b + nm.rva) & ~(uintptr_t)0xFFF; MEMORY_BASIC_INFORMATION mi;
+        if (VirtualQuery((void *)pg, &mi, sizeof mi) && mi.State == MEM_COMMIT && p6Readable(mi.Protect)) { size_t before = g_pv.pages.size(); add(pg, 3); if (g_pv.pages.size() > before) named++; }
+    }
     size_t n = g_pv.fields();
     g_pv.prev.assign(n, 0); g_pv.st.assign(n * PV_N, PvStat{});
     for (size_t f = 0; f < n; f++) memcpy(&g_pv.prev[f], (void *)(g_pv.pages[f / 1024] + (f % 1024) * 4), 4);
-    logf("probe6: prove: watching %zu pages: %d change only while moving, %d all the time, %d reached through their pointers", g_pv.pages.size(), moving, always, targets);
+    logf("probe6: prove: watching %zu pages: %d change only while moving, %d all the time, %d reached through their pointers, %d named (camera, local player)", g_pv.pages.size(), moving, always, targets, named);
     return moving;
 }
 // One look at the watched pages during step s (pages that vanished are skipped for that look)
@@ -319,6 +329,20 @@ static void pvVerdicts() {
             char at[48]; pvAt(at, sizeof at, f); logf("probe6: verdict area: %s changed %d -> %d on the teleport and nowhere else", at, a, b2); shown++;
         }
         if (!shown) logf("probe6: verdict area: no field changed only on the teleport");
+    }
+    // --- 6-2A: the named places from the exe analysis ---
+    {
+        uintptr_t base = (uintptr_t)p6Base();
+        auto ch = [&](int s, size_t f) { return s >= 0 && pvChecked(s) ? (int)pvS(s, f).changes : -1; };
+        for (auto &nm : kPvNamed) {
+            uintptr_t a = base + nm.rva, pg = a & ~(uintptr_t)0xFFF; long p = -1;
+            for (size_t i = 0; i < g_pv.pages.size(); i++) if (g_pv.pages[i] == pg) p = (long)i;
+            if (p < 0) { logf("probe6: verdict named %s (+0x%x): not readable", nm.what, nm.rva); continue; }
+            size_t f = (size_t)p * 1024 + (a & 0xFFF) / 4; char v0[24], v1[24];
+            pvVal(v0, sizeof v0, pvS(W, f).first, false); pvVal(v1, sizeof v1, g_pv.prev[f], false);
+            logf("probe6: verdict named %s (+0x%x): changes standing %d, walking %d, turning %d, camera only %d, iDroid %d; at the walk start %s, now %s (as a whole number %d)",
+                 nm.what, nm.rva, stillCh(f), ch(W, f), ch(T, f), ch(C, f), ch(M, f), v0, v1, (int32_t)g_pv.prev[f]);
+        }
     }
     int okSteps = 0; for (int i = 0; i < PV_N; i++) if (pvChecked(i) || (g_pv.done[i] && i < 2)) okSteps++;
     logf("probe6: prove: done, %d of %d steps measured, %d redone, %zu fields watched", okSteps, PV_N, g_pv.redoTotal, n);
