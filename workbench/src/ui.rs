@@ -205,6 +205,29 @@ fn link_light(p: &egui::Painter, c: Pos2, r: f32, col: Color32, live: bool, t: f
     }
 }
 
+/// The download bar in the update banner: done of total, speed and time left
+fn progress_bar(ui: &mut Ui, pr: Option<&Progress>, started: Option<std::time::Instant>) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let (done, total) = pr.map(|p| (p.done.load(Relaxed) as f32, p.total.load(Relaxed) as f32)).unwrap_or((0.0, 0.0));
+    let secs = started.map(|t| t.elapsed().as_secs_f32()).unwrap_or(0.0).max(0.1);
+    let speed = done / secs;
+    let mb = |b: f32| b / 1048576.0;
+    let text = if total > 0.0 {
+        let left = if speed > 0.0 { ((total - done) / speed).max(0.0) } else { 0.0 };
+        format!("{:.1} of {:.1} MB · {:.1} MB/s · {:.0} s left", mb(done), mb(total), mb(speed), left)
+    } else if done > 0.0 {
+        format!("{:.1} MB · {:.1} MB/s", mb(done), mb(speed))
+    } else {
+        "connecting…".to_string()
+    };
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(300.0, 22.0), Sense::hover());
+    let p = ui.painter_at(rect);
+    p.rect_filled(rect, CornerRadius::same(3), PANEL);
+    let f = if total > 0.0 { (done / total).clamp(0.0, 1.0) } else { 0.0 };
+    p.rect_filled(Rect::from_min_size(rect.min, Vec2::new(rect.width() * f, rect.height())), CornerRadius::same(3), AMB.linear_multiply(0.55));
+    p.text(rect.center(), Align2::CENTER_CENTER, text, mono(10.5), FG);
+}
+
 fn draw_check(p: &egui::Painter, c: Pos2, s: f32, col: Color32) {
     p.add(Shape::line(vec![c + Vec2::new(-0.45 * s, 0.0), c + Vec2::new(-0.12 * s, 0.32 * s), c + Vec2::new(0.5 * s, -0.35 * s)], Stroke::new(2.2_f32, col)));
 }
@@ -227,7 +250,15 @@ struct App {
     display_warn: bool,
     icon_tex: Option<egui::TextureHandle>,
     exe_sha: Option<String>,
-    sha_rx: Option<mpsc::Receiver<String>>,
+    sha_rx: Option<mpsc::Receiver<(String, Option<String>)>>,
+    exe_ver: Option<String>,
+    // the update download: its progress, when it started, and where it came from
+    update_progress: Option<std::sync::Arc<Progress>>,
+    update_started: Option<std::time::Instant>,
+    // loader-only updates (from 6-0B): a newer loader release, its download
+    newer_loader: Option<(String, String)>,
+    newer_loader_rx: Option<mpsc::Receiver<Option<(String, String)>>>,
+    loader_rx: Option<mpsc::Receiver<Result<(Vec<u8>, Vec<u8>), String>>>,
     log: Vec<(Color32, String)>,
     log_open: bool,
     include_dumps: bool,
@@ -266,8 +297,14 @@ impl App {
             icon_tex: None,
             exe_sha: None,
             sha_rx: None,
+            exe_ver: None,
+            update_progress: None,
+            update_started: None,
+            newer_loader: None,
+            newer_loader_rx: None,
+            loader_rx: None,
             log: Vec::new(),
-            log_open: true,
+            log_open: false,
             include_dumps: false,
             delete_logs: false,
             confirm_remove: false,
@@ -304,13 +341,25 @@ impl App {
         });
         a.newer_rx = Some(rx);
         a.set_game(find_game());
+        if let Some(g) = &a.game {
+            let installed = installed_loader_version(g);
+            let (tx, rx) = mpsc::channel();
+            let ctx = cc.egui_ctx.clone();
+            std::thread::spawn(move || {
+                let _ = tx.send(newer_loader(installed.as_deref()));
+                ctx.request_repaint();
+            });
+            a.newer_loader_rx = Some(rx);
+        }
         match &a.game {
             Some(g) => a.say(OK, format!("Found MGSV in {}", g.dir.display())),
             None => a.say(WARN, "MGSV was not found in your Steam libraries. Paste the game folder (the one with mgsvtpp.exe) and press USE."),
         }
         // An older Joint Operations loader in the game folder is brought up to this kit's version by itself
         if let Some(g) = a.game.clone() {
-            if matches!(status(&g).loader, LoaderState::OlderJo(_)) && !game_running() {
+            let st = status(&g);
+            let behind = matches!(st.loader, LoaderState::OlderJo(_)) || (matches!(st.loader, LoaderState::Current) && matches!(st.xinput, LoaderState::NotInstalled | LoaderState::OlderJo(_)));
+            if behind && !game_running() {
                 match install(&g) {
                     Ok(_) => a.say(OK, format!("Updated the loader in the game folder to {LOADER_VERSION}.")),
                     Err(e) => a.say(BAD, format!("Could not update the loader: {e}")),
@@ -322,18 +371,22 @@ impl App {
     }
 
     fn say(&mut self, c: Color32, s: impl Into<String>) {
+        if c == BAD {
+            self.log_open = true; // errors open the activity log; it stays closed otherwise
+        }
         self.log.push((c, s.into()));
     }
 
     fn set_game(&mut self, g: Option<GameInstall>) {
         self.game = g;
         self.exe_sha = None;
+        self.exe_ver = None;
         self.refresh();
         if let Some(g) = &self.game {
             let exe = g.dir.join("mgsvtpp.exe");
             let (tx, rx) = mpsc::channel();
             std::thread::spawn(move || {
-                let _ = tx.send(sha256_file(&exe).unwrap_or_else(|e| format!("error: {e}")));
+                let _ = tx.send(exe_facts(&exe).unwrap_or_else(|e| (format!("error: {e}"), None)));
             });
             self.sha_rx = Some(rx);
             self.manual = g.dir.display().to_string();
@@ -449,6 +502,43 @@ impl App {
         }
     }
 
+    /// Things the tester should know, each on its own line under the link panel (not crammed into it)
+    fn notes(&self) -> Vec<(Color32, String)> {
+        let mut n = Vec::new();
+        if let (Some(sha), Some(v)) = (&self.exe_sha, &self.exe_ver) {
+            if sha != PINNED_GAME_SHA && v == "1.0.15.4" {
+                n.push((BAD, "mgsvtpp.exe is 1.0.15.4 but was changed, by mods or a patch. Uninstall mods first (SnakeBite: restore original game files), then Steam > MGSV > Properties > Installed Files > Verify.".to_string()));
+            }
+        }
+        if let Some(st) = &self.status {
+            if !st.mods.is_empty() {
+                n.push((WARN, format!("{} found in the game folder. Test on a clean game: uninstall the mods with SnakeBite first, and keep a copy of your mod files.", st.mods.join(" and "))));
+            }
+            if st.proton == Some(false) {
+                n.push((WARN, "No Proton prefix for MGSV yet: start the game once from Steam.".to_string()));
+            }
+            if st.launch_option == Some(1) {
+                n.push((WARN, "Your Steam launch option is from an older kit: COPY the new one below and paste it in Steam (it adds the controller counter).".to_string()));
+            }
+            if matches!(st.xinput, LoaderState::Foreign) {
+                n.push((WARN, "Another mod's xinput1_3.dll is in the game folder: INSTALL backs it up, REMOVE puts it back.".to_string()));
+            }
+        }
+        if self.display_warn {
+            n.push((WARN, "Last time MGSV ran in exclusive fullscreen, where the link window may not show. Switch it to borderless (MGSV > Options > Graphics).".to_string()));
+        }
+        if let Some(l) = &self.link {
+            if !l.partner_version.is_empty() && l.partner_version != LOADER_VERSION {
+                if parse_version(&l.partner_version) < parse_version("0.1.0") {
+                    n.push((WARN, format!("Your partner's kit (loader {}) cannot measure link quality: they press UPDATE NOW.", l.partner_version)));
+                } else {
+                    n.push((DIM, format!("Partner on loader {}, you on {LOADER_VERSION}: you link fine. Update when convenient.", l.partner_version)));
+                }
+            }
+        }
+        n
+    }
+
     fn link_panel(&mut self, ui: &mut Ui, ctx: &egui::Context, full: f32) {
         self.poll_link(ctx);
         let l = self.link.clone().unwrap_or_default();
@@ -469,6 +559,8 @@ impl App {
             "connected" | "done-ok" if l.quality_received > 0 => format!("ping {} ms · {:.1}% lost · jitter {:.0} ms · {}", l.ping, l.loss.max(0.0), l.jitter, if l.relayed { format!("relayed ({})", l.pop) } else { "direct".into() }),
             "connected" | "done-ok" => format!("ping {} ms · {}", if l.ping > 0 { l.ping } else { l.rtt }, if l.relayed { format!("relayed by Steam ({})", l.pop) } else { "direct".into() }),
             "failed" | "done-fail" if !l.reason.is_empty() => l.reason.clone(),
+            "done-fail" if l.source == "workbench" => format!("no answer from {} within a minute: both press TEST CONNECTION within a few seconds of each other", l.partner),
+            "done-fail" => format!("no answer from {}: is your partner in the game, with your ID set?", l.partner),
             "relay" => "starting Steam's relays".into(),
             "searching" | "failed" => format!("partner {} · attempt {}", l.partner, l.attempt),
             "stale" => "the test stopped without a result (game closed?)".into(),
@@ -480,7 +572,12 @@ impl App {
             _ => "LINK",
         };
         section(ui, "LINK  ·  CONNECTION TEST");
-        let (rect, _) = ui.allocate_exact_size(Vec2::new(full, 76.0), Sense::hover());
+        // the detail wraps in the space left of the buttons, and the panel grows to fit it
+        let text_w = full - 88.0 - 200.0 - 14.0;
+        let detail_g = ui.fonts(|f| f.layout(detail.clone(), body(13.0), FG2, text_w));
+        let has_result = matches!(st, "done-ok" | "done-fail" | "connected");
+        let height = (53.0 + detail_g.size().y + 10.0).max(if has_result { 104.0 } else { 76.0 });
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(full, height), Sense::hover());
         let p = ui.painter_at(rect);
         p.rect(rect, CornerRadius::same(4), PANEL, Stroke::new(1.0_f32, LINE), StrokeKind::Inside);
         p.rect_filled(Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())), CornerRadius { nw: 4, sw: 4, ne: 0, se: 0 }, col);
@@ -490,7 +587,7 @@ impl App {
         let g = ui.fonts(|f| f.layout_job(spaced(from, mono(9.5), DIM, 1.8)));
         p.galley(Pos2::new(x, rect.top() + 10.0), g, DIM);
         p.text(Pos2::new(x, rect.top() + 25.0), Align2::LEFT_TOP, headline, head(22.0), col);
-        p.text(Pos2::new(x, rect.top() + 53.0), Align2::LEFT_TOP, &detail, body(13.0), FG2);
+        p.galley(Pos2::new(x, rect.top() + 53.0), detail_g, FG2);
         if !l.me.is_empty() && l.me != "unknown" {
             p.text(Pos2::new(rect.right() - 200.0, rect.top() + 10.0), Align2::LEFT_TOP, format!("you {} → {}", l.me, l.partner), mono(10.5), DIM);
         }
@@ -500,6 +597,14 @@ impl App {
         let can = self.game.is_some() && clean_steam_id(&self.partner).is_some();
         let label = if running { "STOP" } else { "TEST CONNECTION" };
         let resp = ui.put(br, |ui: &mut Ui| button(ui, label, if running { Kind::Secondary } else { Kind::Primary }, running || can, br.size()));
+        if has_result {
+            let cr = Rect::from_min_size(Pos2::new(rect.right() - 200.0, rect.top() + 70.0), Vec2::new(186.0, 24.0));
+            if ui.put(cr, |ui: &mut Ui| button(ui, "COPY RESULT", Kind::Secondary, true, cr.size())).clicked() {
+                ctx.copy_text(link_result_line(&l, LOADER_VERSION));
+                sound::play(Snd::Copy);
+                self.say(OK, "Link result copied: paste it in Discord.");
+            }
+        }
         if resp.clicked() {
             if running {
                 self.stop_link();
@@ -669,8 +774,9 @@ impl eframe::App for App {
 
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         if let Some(rx) = &self.sha_rx {
-            if let Ok(s) = rx.try_recv() {
+            if let Ok((s, v)) = rx.try_recv() {
                 self.exe_sha = Some(s);
+                self.exe_ver = v;
                 self.sha_rx = None;
             } else {
                 ctx.request_repaint_after(std::time::Duration::from_millis(150));
@@ -699,9 +805,52 @@ impl eframe::App for App {
             }
         }
 
+        if let Some(rx) = &self.newer_loader_rx {
+            if let Ok(n) = rx.try_recv() {
+                if let Some((_, v)) = &n {
+                    self.log.push((WARN, format!("Loader {v} is out (this kit has {LOADER_VERSION}): press UPDATE LOADER.")));
+                }
+                self.newer_loader = n;
+                self.newer_loader_rx = None;
+            }
+        }
+        if let Some(rx) = &self.loader_rx {
+            if let Ok(r) = rx.try_recv() {
+                self.loader_rx = None;
+                self.update_progress = None;
+                let ver = self.newer_loader.as_ref().map(|x| x.1.clone()).unwrap_or_default();
+                match (r, self.game.clone()) {
+                    (Ok((a, b)), Some(g)) => {
+                        let res = install_loader_files(&g, &ver, &a, &b);
+                        if res.is_ok() {
+                            self.newer_loader = None;
+                        }
+                        self.run(res);
+                    }
+                    (Err(e), _) => {
+                        sound::play(Snd::Failed);
+                        self.say(BAD, format!("Loader update failed: {e}"));
+                    }
+                    (_, None) => self.say(BAD, "No game folder: set it first."),
+                }
+                self.refresh();
+            } else {
+                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            }
+        }
+        if self.update_rx.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        }
         if let Some(rx) = &self.update_rx {
             if let Ok(r) = rx.try_recv() {
                 self.update_rx = None;
+                if r.is_ok() {
+                    let secs = self.update_started.map(|t| t.elapsed().as_secs_f32()).unwrap_or(0.0);
+                    let mb = self.update_progress.as_ref().map(|p| p.done.load(std::sync::atomic::Ordering::Relaxed) as f32 / 1048576.0).unwrap_or(0.0);
+                    let to = self.newer.as_ref().map(|n| n.name.clone()).unwrap_or_default();
+                    self.say(OK, format!("Downloaded {mb:.1} MB in {secs:.0} s; checksum verified. Probe {PROBE} (v{}) → {to}. Restarting…", env!("CARGO_PKG_VERSION")));
+                }
+                self.update_progress = None;
                 let done = r.and_then(|bytes| {
                     let exe = program_file()?;
                     apply_update(&exe, &bytes)
@@ -733,7 +882,9 @@ impl eframe::App for App {
                             let _ = open::that(&url);
                         }
                         let busy = self.update_rx.is_some();
-                        if button(ui, if busy { "UPDATING…" } else { "UPDATE NOW" }, Kind::Primary, !busy, Vec2::new(120.0, 26.0)).clicked() {
+                        if busy {
+                            progress_bar(ui, self.update_progress.as_deref(), self.update_started);
+                        } else if button(ui, "UPDATE NOW", Kind::Primary, true, Vec2::new(120.0, 26.0)).clicked() {
                             if game_running() {
                                 sound::play(Snd::Failed);
                                 self.say(BAD, "The game is running: quit it fully, then update.");
@@ -742,17 +893,54 @@ impl eframe::App for App {
                                 let (tx, rx) = mpsc::channel();
                                 let ctx2 = ctx.clone();
                                 let tag = tag.clone();
+                                let pr = std::sync::Arc::new(Progress::default());
+                                let pr2 = pr.clone();
                                 std::thread::spawn(move || {
-                                    let _ = tx.send(download_update(&tag));
+                                    let _ = tx.send(download_update_progress(&tag, &pr2));
                                     ctx2.request_repaint();
                                 });
                                 self.update_rx = Some(rx);
+                                self.update_progress = Some(pr);
+                                self.update_started = Some(std::time::Instant::now());
                                 self.say(DIM, format!("Downloading Probe {name} from the project's GitHub releases…"));
                             }
                         }
                     });
                 });
             });
+        }
+        if self.newer.is_none() {
+            if let Some((tag, ver)) = self.newer_loader.clone() {
+                egui::TopBottomPanel::top("newer-loader").exact_height(36.0).frame(egui::Frame::new().fill(AMB.linear_multiply(0.14)).inner_margin(Margin::symmetric(22, 4))).show(ctx, |ui| {
+                    ui.horizontal_centered(|ui| {
+                        ui.label(spaced(&format!("LOADER {ver} IS OUT"), mono_b(11.0), AMB, 1.6));
+                        ui.label(egui::RichText::new(format!("You have {}. About 1 MB.", self.game.as_ref().and_then(installed_loader_version).unwrap_or_else(|| LOADER_VERSION.into()))).font(body(14.0)).color(FG2));
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if self.loader_rx.is_some() {
+                                progress_bar(ui, self.update_progress.as_deref(), self.update_started);
+                            } else if button(ui, "UPDATE LOADER", Kind::Primary, self.game.is_some(), Vec2::new(140.0, 26.0)).clicked() {
+                                if game_running() {
+                                    sound::play(Snd::Failed);
+                                    self.say(BAD, "The game is running: quit it fully, then update the loader.");
+                                } else {
+                                    let (tx, rx) = mpsc::channel();
+                                    let ctx2 = ctx.clone();
+                                    let pr = std::sync::Arc::new(Progress::default());
+                                    let pr2 = pr.clone();
+                                    std::thread::spawn(move || {
+                                        let _ = tx.send(download_loader(&tag, &pr2));
+                                        ctx2.request_repaint();
+                                    });
+                                    self.loader_rx = Some(rx);
+                                    self.update_progress = Some(pr);
+                                    self.update_started = Some(std::time::Instant::now());
+                                    self.say(DIM, format!("Downloading loader {ver} from the project's GitHub releases…"));
+                                }
+                            }
+                        });
+                    });
+                });
+            }
         }
         self.activity(ctx);
 
@@ -863,13 +1051,20 @@ impl eframe::App for App {
             });
             ui.add_space(8.0);
             self.link_panel(ui, ctx, full);
-            if self.display_warn {
-                ui.label(egui::RichText::new("⚠  Last time MGSV ran in exclusive fullscreen, where the link window may not show. Switch it to borderless (MGSV > Options > Graphics).").font(body(13.0)).color(WARN));
-            }
-            if let Some(l) = &self.link {
-                if !l.partner_version.is_empty() && l.partner_version != LOADER_VERSION {
-                    ui.label(egui::RichText::new(format!("⚠  Your partner runs loader {}, you run {LOADER_VERSION}: both press UPDATE NOW (or download the newest kit).", l.partner_version)).font(body(13.0)).color(WARN));
-                }
+            let notes = self.notes();
+            if !notes.is_empty() {
+                ui.add_space(6.0);
+                egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32, LINE)).corner_radius(4).inner_margin(Margin::symmetric(14, 8)).show(ui, |ui| {
+                    ui.set_width(full - 28.0);
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    for (c, t) in notes {
+                        ui.horizontal_top(|ui| {
+                            let (r, _) = ui.allocate_exact_size(Vec2::new(12.0, 17.0), Sense::hover());
+                            ui.painter().circle_filled(Pos2::new(r.left() + 4.0, r.center().y), 3.0, c);
+                            ui.add(egui::Label::new(egui::RichText::new(t).font(body(13.0)).color(if c == DIM { FG2 } else { c })).wrap());
+                        });
+                    }
+                });
             }
             ui.add_space(8.0);
 
@@ -885,14 +1080,17 @@ impl eframe::App for App {
                         let (v, d, c) = match &self.exe_sha {
                             None => ("Checking", "reading mgsvtpp.exe".to_string(), WARN),
                             Some(s) if s == PINNED_GAME_SHA => ("1.0.15.4", "supported build".to_string(), OK),
-                            Some(s) => ("Unsupported", format!("{}… loader stays off", &s[..s.len().min(8)]), BAD),
+                            Some(_) if self.exe_ver.as_deref() == Some("1.0.15.4") => ("Modified", "1.0.15.4, changed: see the note".to_string(), BAD),
+                            Some(_) => ("Unsupported", format!("{} · loader stays off", self.exe_ver.clone().unwrap_or_else(|| "unknown version".into())), BAD),
                         };
                         tile(ui, tw, "BUILD", v, &d, c);
                         let (v, d, c) = match &st.loader {
                             LoaderState::NotInstalled => ("Not installed", "press Install".to_string(), WARN),
+                            LoaderState::Current if !matches!(st.xinput, LoaderState::Current) => ("Incomplete", "counter missing: press Install".to_string(), WARN),
                             LoaderState::Current => (
                                 "Installed",
-                                if st.backup_present { format!("{LOADER_VERSION} · your DLL backed up") } else { format!("version {LOADER_VERSION}") },
+                                format!("{} · counter{}", g.dir.join("JointOps").join(MARKER_NAME).is_file().then(|| installed_loader_version(g)).flatten().unwrap_or_else(|| LOADER_VERSION.into()),
+                                        if st.backup_present { " · your DLL backed up" } else { "" }),
                                 OK,
                             ),
                             LoaderState::OlderJo(_) => ("Outdated", "press Install to update".to_string(), WARN),
@@ -923,17 +1121,13 @@ impl eframe::App for App {
             if let Some(st) = &st {
                 if let Some(set) = st.launch_option {
                     ui.add_space(4.0);
-                    egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32, LINE)).corner_radius(4).inner_margin(Margin::symmetric(14, 10)).show(ui, |ui| {
+                    // one row: caption and state on the left, COPY and ADD TO APP MENU on the right, the option between
+                    egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32, LINE)).corner_radius(4).inner_margin(Margin::symmetric(14, 7)).show(ui, |ui| {
                         ui.set_width(full - 28.0);
                         ui.horizontal(|ui| {
-                            ui.label(spaced("PROTON LAUNCH OPTION", mono(9.5), DIM, 1.8));
-                            ui.label(egui::RichText::new(if set { "SET" } else { "MISSING" }).font(mono_b(10.0)).color(if set { OK } else { WARN }));
-                            if st.proton == Some(false) {
-                                ui.label(egui::RichText::new("· no Proton prefix yet: start the game once").font(body(13.0)).color(DIM));
-                            }
-                        });
-                        ui.horizontal(|ui| {
-                            ui.add(egui::Label::new(egui::RichText::new(LAUNCH_OPTION).font(mono(11.0)).color(FG2)).truncate());
+                            ui.label(spaced("PROTON OPTION", mono(9.5), DIM, 1.8));
+                            let (t, c) = match set { 2 => ("SET", OK), 1 => ("OLDER", WARN), _ => ("MISSING", WARN) };
+                            ui.label(egui::RichText::new(t).font(mono_b(10.0)).color(c));
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 #[cfg(not(windows))]
                                 if !in_app_menu() && button(ui, "ADD TO APP MENU", Kind::Secondary, true, Vec2::new(150.0, 26.0)).clicked() {
@@ -945,11 +1139,12 @@ impl eframe::App for App {
                                         Err(e) => self.say(BAD, format!("Could not add to the app menu: {e}")),
                                     }
                                 }
-                                if button(ui, "COPY", Kind::Secondary, true, Vec2::new(70.0, 26.0)).clicked() {
+                                if button(ui, "COPY", if set == 2 { Kind::Secondary } else { Kind::Primary }, true, Vec2::new(70.0, 26.0)).clicked() {
                                     ctx.copy_text(LAUNCH_OPTION.to_string());
                                     sound::play(Snd::Copy);
                                     self.say(OK, "Copied. Steam > MGSV > Properties > Launch Options: paste, replacing what is there.");
                                 }
+                                ui.add(egui::Label::new(egui::RichText::new(LAUNCH_OPTION).font(mono(10.5)).color(FG2)).truncate());
                             });
                         });
                     });
@@ -971,8 +1166,8 @@ impl eframe::App for App {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 10.0;
                 for (i, (n, t, d, done, en)) in steps.iter().enumerate() {
-                    ui.allocate_ui_with_layout(Vec2::new(sw, 150.0), Layout::top_down(Align::Min), |ui| {
-                        let rect = Rect::from_min_size(ui.cursor().min, Vec2::new(sw, 150.0));
+                    ui.allocate_ui_with_layout(Vec2::new(sw, 142.0), Layout::top_down(Align::Min), |ui| {
+                        let rect = Rect::from_min_size(ui.cursor().min, Vec2::new(sw, 142.0));
                         let p = ui.painter();
                         p.rect(rect, CornerRadius::same(4), PANEL, Stroke::new(1.0_f32, if *done { OK.linear_multiply(0.5) } else { LINE }), StrokeKind::Inside);
                         p.text(rect.min + Vec2::new(14.0, 12.0), Align2::LEFT_TOP, *n, mono_b(22.0), if *done { OK } else { AMB });
@@ -983,7 +1178,7 @@ impl eframe::App for App {
                         p.galley(rect.min + Vec2::new(54.0, 19.0), g, FG);
                         let galley = ui.fonts(|f| f.layout(d.to_string(), body(13.5), DIM, sw - 28.0));
                         p.galley(rect.min + Vec2::new(14.0, 50.0), galley, DIM);
-                        ui.allocate_space(Vec2::new(sw, 150.0 - 44.0));
+                        ui.allocate_space(Vec2::new(sw, 142.0 - 44.0));
                         ui.horizontal(|ui| {
                             ui.add_space(12.0);
                             let label = match i {

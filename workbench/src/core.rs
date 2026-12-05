@@ -9,15 +9,21 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "6-0A";
+pub const PROBE: &str = "6-0B";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.2.0";
+pub const LOADER_VERSION: &str = "0.3.0";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
+/// The controller stand-in (Probe 6-0B): xinput1_3.dll in the game folder, counts the game rhythm (native/xinput)
+pub const XINPUT: &[u8] = include_bytes!("../../native/xinput/out/xinput1_3.dll");
+pub const XINPUT_NAME: &str = "xinput1_3.dll";
+pub const XINPUT_BACKUP: &str = "xinput1_3.dll.jo-backup";
+/// The probe plan (timings the loader reads at start), written to JointOps\probe-plan.ini by Install
+pub const PROBE_PLAN: &str = include_str!("../probes/plan.ini");
 /// mgsvtpp.exe 1.0.15.4 (Steam), 166,517,760 bytes. Pinned from the first tester report, 2026-12-03.
 pub const PINNED_GAME_SHA: &str = "085c2f82d1c963c40b3d2d55786661dfee2b18cbbf388a710c00fa76c5e9bb45";
 /// Earlier Joint Operations loader builds, so they are updated rather than backed up as someone else's DLL.
@@ -36,18 +42,49 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "1be9d207b6189eb26ea3a7212545589539439afe0a0d3127505df88b253c60cb", // 0.0.12, Probe 5-0C fixed build 0.8.2
     "01bf4bfdc6f38269ea148f295189a56b9663c6b07874570c9efedc9b3a094a2b", // 0.1.0, Probe 5-1A
     "b838895b78c9199c3c31630adec44df755af4c1ab858448ca2793e5062b6429b", // 0.1.1, Probe 5-1A fixed build 0.9.1
+    "1342dcbb963b3f9ee956a82c68becc1fbdf6091cfcd0ac03bb56811f809ba7b2", // 0.2.0, Probe 6-0A
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
 pub const BACKUP_NAME: &str = "dinput8.dll.jo-backup";
 pub const MARKER_NAME: &str = "workbench.txt";
-pub const LAUNCH_OPTION: &str = r#"PROTON_LOG=1 WINEDEBUG=+seh,+loaddll WINEDLLOVERRIDES="dinput8=n,b" %command%"#;
+/// Proton loads the game folder's dinput8.dll (the loader) and xinput1_3.dll (the controller stand-in, from 6-0B) only when told to
+pub const LAUNCH_OPTION: &str = r#"PROTON_LOG=1 WINEDEBUG=+seh,+loaddll WINEDLLOVERRIDES="dinput8,xinput1_3=n,b" %command%"#;
 fn ini_default() -> String {
     format!("; Written by JO_Workbench. Install fills in an empty sha256 and leaves other values alone.\n[game]\n; SHA-256 of mgsvtpp.exe 1.0.15.4\nsha256={PINNED_GAME_SHA}\n")
 }
 
 pub fn sha256_bytes(b: &[u8]) -> String {
     hex(&Sha256::digest(b))
+}
+
+/// The game exe's SHA-256 and its file version (from the version resource), read in one pass. Lets the Workbench say
+/// "1.0.15.4, but changed" for an exe that mods or patches altered.
+pub fn exe_facts(p: &Path) -> std::io::Result<(String, Option<String>)> {
+    let mut f = fs::File::open(p)?;
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 1 << 20];
+    let (mut tail, mut ver) = (Vec::<u8>::new(), None);
+    loop {
+        let n = std::io::Read::read(&mut f, &mut buf)?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+        if ver.is_none() {
+            tail.extend_from_slice(&buf[..n]);
+            if let Some(i) = tail.windows(4).position(|w| w == [0xBD, 0x04, 0xEF, 0xFE]) {
+                if tail.len() >= i + 16 {
+                    let rd = |o: usize| u32::from_le_bytes([tail[i + o], tail[i + o + 1], tail[i + o + 2], tail[i + o + 3]]);
+                    let (ms, ls) = (rd(8), rd(12));
+                    ver = Some(format!("{}.{}.{}.{}", ms >> 16, ms & 0xffff, ls >> 16, ls & 0xffff));
+                }
+            }
+            let keep = tail.len().saturating_sub(32);
+            tail.drain(..keep);
+        }
+    }
+    Ok((hex(&h.finalize()), ver))
 }
 
 pub fn sha256_file(p: &Path) -> std::io::Result<String> {
@@ -298,9 +335,11 @@ pub enum LoaderState {
 #[derive(Debug, Clone)]
 pub struct Status {
     pub loader: LoaderState,
+    pub xinput: LoaderState,            // the controller stand-in (6-0B)
+    pub mods: Vec<String>,              // other mods seen in the game folder (SnakeBite, Infinite Heaven)
     pub backup_present: bool,
     pub proton: Option<bool>,           // Some(true) when a Proton prefix for the game exists
-    pub launch_option: Option<bool>,    // Linux: whether a WINEDLLOVERRIDES dinput8 option is set
+    pub launch_option: Option<u8>,      // Linux: 0 missing, 1 an older one without xinput1_3, 2 set
     pub logs: Vec<PathBuf>,
     pub dumps: Vec<PathBuf>,
 }
@@ -310,15 +349,49 @@ pub fn marker_sha(g: &GameInstall) -> Option<String> {
     t.lines().find_map(|l| l.strip_prefix("loader_sha256=").map(|s| s.trim().to_string()))
 }
 
+pub fn xinput_sha() -> String {
+    static S: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    S.get_or_init(|| sha256_bytes(XINPUT)).clone()
+}
+fn marker_value(g: &GameInstall, key: &str) -> Option<String> {
+    let t = fs::read_to_string(g.dir.join("JointOps").join(MARKER_NAME)).ok()?;
+    t.lines().find_map(|l| l.strip_prefix(&format!("{key}=")).map(|s| s.trim().to_string()))
+}
+/// Other mods in the game folder: SnakeBite (snakebite.xml) and Infinite Heaven (the mod folder, IHHook's log)
+pub fn mods_found(g: &GameInstall) -> Vec<String> {
+    let mut m = Vec::new();
+    if g.dir.join("snakebite.xml").is_file() {
+        m.push("SnakeBite".to_string());
+    }
+    if g.dir.join("mod").is_dir() || g.dir.join("ihhook_log.txt").is_file() {
+        m.push("Infinite Heaven".to_string());
+    }
+    m
+}
 pub fn status(g: &GameInstall) -> Status {
     let dll = g.dir.join("dinput8.dll");
     let loader = if !dll.is_file() {
         LoaderState::NotInstalled
     } else {
         let s = sha256_file(&dll).unwrap_or_default();
-        if s == loader_sha() {
-            LoaderState::Current
+        let newer = marker_value(g, "loader_version").and_then(|v| parse_version(&v)) > parse_version(LOADER_VERSION);
+        if s == loader_sha() || (Some(s.clone()) == marker_sha(g) && newer) {
+            LoaderState::Current // the Workbench's own loader, or a newer one from UPDATE LOADER
         } else if Some(s.clone()) == marker_sha(g) || KNOWN_JO_LOADERS.contains(&s.as_str()) {
+            LoaderState::OlderJo(s)
+        } else {
+            LoaderState::Foreign
+        }
+    };
+    let xi = g.dir.join(XINPUT_NAME);
+    let xinput = if !xi.is_file() {
+        LoaderState::NotInstalled
+    } else {
+        let s = sha256_file(&xi).unwrap_or_default();
+        let ours = Some(s.clone()) == marker_value(g, "xinput_sha256");
+        if s == xinput_sha() || (ours && matches!(loader, LoaderState::Current)) {
+            LoaderState::Current
+        } else if ours {
             LoaderState::OlderJo(s)
         } else {
             LoaderState::Foreign
@@ -341,6 +414,8 @@ pub fn status(g: &GameInstall) -> Status {
     let proton = g.library.as_ref().map(|l| l.join("steamapps").join("compatdata").join(APP_ID).is_dir());
     Status {
         loader,
+        xinput,
+        mods: mods_found(g),
         backup_present: g.dir.join(BACKUP_NAME).is_file(),
         proton: if cfg!(windows) { None } else { proton },
         launch_option: if cfg!(windows) { None } else { g.steam_root.as_ref().map(|r| launch_option_set(r)) },
@@ -349,23 +424,33 @@ pub fn status(g: &GameInstall) -> Status {
     }
 }
 
-/// Reads (never writes) Steam's per-user config to see whether the dinput8 override is in the game's launch options.
-pub fn launch_option_set(steam_root: &Path) -> bool {
-    let Ok(rd) = fs::read_dir(steam_root.join("userdata")) else { return false };
+/// Reads (never writes) Steam's per-user config: 2 when the game's launch options load both our files, 1 when only
+/// the loader (an option from before 6-0B), 0 when neither.
+pub fn launch_option_set(steam_root: &Path) -> u8 {
+    let Ok(rd) = fs::read_dir(steam_root.join("userdata")) else { return 0 };
     for u in rd.flatten() {
         let p = u.path().join("config").join("localconfig.vdf");
         if let Ok(t) = fs::read_to_string(&p) {
             let v = parse_vdf(&t);
             if let Some(app) = v.find("apps").and_then(|a| a.get(APP_ID)) {
                 if let Some(o) = app.get("LaunchOptions").and_then(|o| o.str()) {
-                    if o.contains("dinput8=n") {
-                        return true;
-                    }
+                    return launch_option_level(o);
                 }
             }
         }
     }
-    false
+    0
+}
+
+pub fn launch_option_level(o: &str) -> u8 {
+    let Some(i) = o.find("WINEDLLOVERRIDES=") else { return 0 };
+    let v: String = o[i + 17..].trim_start_matches('"').chars().take_while(|c| *c != '"' && *c != ' ').collect();
+    let native = |dll: &str| v.split(';').any(|part| part.split_once('=').is_some_and(|(names, mode)| names.split(',').any(|n| n.trim() == dll) && mode.starts_with('n')));
+    match (native("dinput8"), native("xinput1_3")) {
+        (true, true) => 2,
+        (true, false) => 1,
+        _ => 0,
+    }
 }
 
 // ---------- install and remove ----------
@@ -396,8 +481,23 @@ pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
     if got != loader_sha() {
         return Err("dinput8.dll did not verify after writing. Antivirus may have changed or removed it.".into());
     }
+    // the controller stand-in, backing up an xinput1_3.dll that is not ours (another mod's) the same way
+    let xi = g.dir.join(XINPUT_NAME);
+    let xb = g.dir.join(XINPUT_BACKUP);
+    if matches!(status(g).xinput, LoaderState::Foreign) {
+        if xb.exists() {
+            return Err(format!("There is an {XINPUT_NAME} that is not ours, and a backup ({XINPUT_BACKUP}) already exists. Move one of them out of the game folder by hand, then try again."));
+        }
+        fs::rename(&xi, &xb).map_err(|e| format!("Could not back up the existing {XINPUT_NAME}: {e}"))?;
+        log.push(format!("Backed up the existing {XINPUT_NAME} to {XINPUT_BACKUP}."));
+    }
+    fs::write(&xi, XINPUT).map_err(|e| format!("Could not write {XINPUT_NAME}: {e} (is the game running?)"))?;
+    if sha256_file(&xi).map_err(|e| e.to_string())? != xinput_sha() {
+        return Err(format!("{XINPUT_NAME} did not verify after writing. Antivirus may have changed or removed it."));
+    }
     let jo = g.dir.join("JointOps");
     fs::create_dir_all(&jo).map_err(|e| e.to_string())?;
+    fs::write(jo.join("probe-plan.ini"), PROBE_PLAN).map_err(|e| e.to_string())?;
     let ini = jo.join("jointops.ini");
     match fs::read_to_string(&ini) {
         Err(_) => fs::write(&ini, ini_default()).map_err(|e| e.to_string())?,
@@ -410,8 +510,9 @@ pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
     fs::write(
         jo.join(MARKER_NAME),
         format!(
-            "installed_by=JO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION})\nloader_version={LOADER_VERSION}\nloader_sha256={}\ninstalled_at={}\n",
+            "installed_by=JO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION})\nloader_version={LOADER_VERSION}\nloader_sha256={}\nxinput_sha256={}\ninstalled_at={}\n",
             loader_sha(),
+            xinput_sha(),
             humantime::format_rfc3339_seconds(std::time::SystemTime::now())
         ),
     )
@@ -421,7 +522,7 @@ pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
         set_partner(g, &partner)?;
         log.push(format!("Handshake partner set: {}.", mask_steam_id(&partner)));
     }
-    log.push(format!("Installed loader {LOADER_VERSION} (sha256 {}…) and verified it.", &loader_sha()[..12]));
+    log.push(format!("Installed loader {LOADER_VERSION} (sha256 {}…) and the controller counter, and verified both.", &loader_sha()[..12]));
     Ok(log)
 }
 
@@ -441,6 +542,20 @@ pub fn remove(g: &GameInstall, delete_logs: bool) -> Result<Vec<String>, String>
         fs::rename(&backup, &dll).map_err(|e| format!("Could not restore the backup: {e}"))?;
         log.push("Restored your original dinput8.dll.".into());
     }
+    let xi = g.dir.join(XINPUT_NAME);
+    let xb = g.dir.join(XINPUT_BACKUP);
+    match status(g).xinput {
+        LoaderState::Current | LoaderState::OlderJo(_) => {
+            fs::remove_file(&xi).map_err(|e| format!("Could not delete {XINPUT_NAME}: {e} (is the game running?)"))?;
+            log.push("Removed the controller counter.".into());
+        }
+        LoaderState::Foreign => log.push(format!("The {XINPUT_NAME} in the game folder is not ours; left it alone.")),
+        LoaderState::NotInstalled => {}
+    }
+    if xb.is_file() && !xi.exists() {
+        fs::rename(&xb, &xi).map_err(|e| format!("Could not restore the {XINPUT_NAME} backup: {e}"))?;
+        log.push(format!("Restored your original {XINPUT_NAME}."));
+    }
     let jo = g.dir.join("JointOps");
     if delete_logs {
         if jo.is_dir() {
@@ -458,7 +573,7 @@ pub fn remove(g: &GameInstall, delete_logs: bool) -> Result<Vec<String>, String>
                 }
             }
         }
-        for f in [LINK_STATUS, LINK_STOP] {
+        for f in [LINK_STATUS, LINK_STOP, "probe-plan.ini"] {
             let _ = fs::remove_file(jo.join(f));
         }
         log.push(if dumps > 0 { format!("Kept the JointOps folder with its logs; deleted {dumps} crash dump(s).") } else { "Kept the JointOps folder with its logs.".into() });
@@ -556,6 +671,34 @@ pub fn explain_io(e: &str) -> String {
     }
 }
 
+/// Bytes done and total of a running download, for the progress bar (total 0 while unknown)
+#[derive(Default)]
+pub struct Progress {
+    pub done: std::sync::atomic::AtomicU64,
+    pub total: std::sync::atomic::AtomicU64,
+}
+fn http_get_progress(url: &str, limit: u64, pr: &Progress) -> Result<Vec<u8>, String> {
+    use std::sync::atomic::Ordering::Relaxed;
+    let r = ureq::get(url)
+        .set("User-Agent", concat!("JO_Workbench/", env!("CARGO_PKG_VERSION")))
+        .timeout(std::time::Duration::from_secs(300))
+        .call()
+        .map_err(|e| format!("download failed: {e}"))?;
+    pr.total.store(r.header("Content-Length").and_then(|v| v.parse().ok()).unwrap_or(0), Relaxed);
+    pr.done.store(0, Relaxed);
+    let mut rd = r.into_reader().take(limit);
+    let (mut out, mut buf) = (Vec::new(), vec![0u8; 64 << 10]);
+    loop {
+        let n = std::io::Read::read(&mut rd, &mut buf).map_err(|e| format!("download failed: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        out.extend_from_slice(&buf[..n]);
+        pr.done.store(out.len() as u64, Relaxed);
+    }
+    Ok(out)
+}
+
 fn http_get(url: &str, limit: u64) -> Result<Vec<u8>, String> {
     let r = ureq::get(url)
         .set("User-Agent", concat!("JO_Workbench/", env!("CARGO_PKG_VERSION")))
@@ -592,19 +735,82 @@ pub fn expected_sum(sums: &str, asset: &str) -> Option<String> {
     })
 }
 
-/// Downloads the Workbench of Probe `probe` and checks it against the release's checksums.
-pub fn download_update(tag: &str) -> Result<Vec<u8>, String> {
+/// Downloads the Workbench of Probe `probe` and checks it against the release's checksums, reporting progress.
+pub fn download_update_progress(tag: &str, pr: &Progress) -> Result<Vec<u8>, String> {
     let api = format!("https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases/tags/{tag}");
     let json = String::from_utf8(http_get(&api, 2 << 20)?).map_err(|_| "unreadable release information")?;
     let asset = update_asset_name();
     let (prog, sums_url) = update_urls(&json, asset)?;
     let sums = String::from_utf8(http_get(&sums_url, 64 << 10)?).map_err(|_| "unreadable checksum file")?;
     let want = expected_sum(&sums, asset).ok_or("the checksum file does not list the program")?;
-    let bytes = http_get(&prog, 200 << 20)?;
+    let bytes = http_get_progress(&prog, 200 << 20, pr)?;
     if sha256_bytes(&bytes) != want {
         return Err("the download does not match the release's checksum: refused".into());
     }
     Ok(bytes)
+}
+
+// ---------- loader-only updates (from 6-0B): release loader-v<version> with dinput8.dll, xinput1_3.dll, SHA256SUMS ----------
+
+/// The newest loader-only release newer than the loader this Workbench carries (and newer than the one installed).
+pub fn newer_loader(installed: Option<&str>) -> Option<(String, String)> {
+    let body = String::from_utf8(http_get(RELEASES_API, 4 << 20).ok()?).ok()?;
+    newest_loader_from_json(&body, installed)
+}
+pub fn newest_loader_from_json(body: &str, installed: Option<&str>) -> Option<(String, String)> {
+    let v: serde_json::Value = serde_json::from_str(body).ok()?;
+    let base = [Some(LOADER_VERSION), installed].into_iter().flatten().filter_map(parse_version).max()?;
+    v.as_array()?
+        .iter()
+        .filter(|r| !r["draft"].as_bool().unwrap_or(false))
+        .filter_map(|r| {
+            let tag = r["tag_name"].as_str()?;
+            let ver = tag.strip_prefix("loader-v")?;
+            let names: Vec<&str> = r["assets"].as_array()?.iter().filter_map(|a| a["name"].as_str()).collect();
+            (parse_version(ver)? > base && ["dinput8.dll", XINPUT_NAME, "SHA256SUMS.txt"].iter().all(|n| names.contains(n))).then(|| (tag.to_string(), ver.to_string()))
+        })
+        .max_by_key(|(_, v)| parse_version(v))
+}
+/// Downloads a loader-only release's two files and checks them against its checksums. Returns (loader, stand-in).
+pub fn download_loader(tag: &str, pr: &Progress) -> Result<(Vec<u8>, Vec<u8>), String> {
+    let api = format!("https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases/tags/{tag}");
+    let json = String::from_utf8(http_get(&api, 2 << 20)?).map_err(|_| "unreadable release information")?;
+    let (dll, sums_url) = update_urls(&json, "dinput8.dll")?;
+    let (xi, _) = update_urls(&json, XINPUT_NAME)?;
+    let sums = String::from_utf8(http_get(&sums_url, 64 << 10)?).map_err(|_| "unreadable checksum file")?;
+    let a = http_get_progress(&dll, 16 << 20, pr)?;
+    let b = http_get_progress(&xi, 16 << 20, pr)?;
+    for (bytes, name) in [(&a, "dinput8.dll"), (&b, XINPUT_NAME)] {
+        if Some(sha256_bytes(bytes)) != expected_sum(&sums, name) {
+            return Err(format!("{name} does not match the release's checksum: refused"));
+        }
+    }
+    Ok((a, b))
+}
+/// Installs a downloaded loader over ours (only over a Joint Operations loader, never over another mod's file)
+pub fn install_loader_files(g: &GameInstall, version: &str, dll: &[u8], xi: &[u8]) -> Result<Vec<String>, String> {
+    if game_running() {
+        return Err("The game is running: quit it fully, then update the loader.".into());
+    }
+    let st = status(g);
+    if matches!(st.loader, LoaderState::Foreign) || matches!(st.xinput, LoaderState::Foreign) {
+        return Err("Another mod's file is in the game folder: press INSTALL first (it backs it up), then update the loader.".into());
+    }
+    fs::write(g.dir.join("dinput8.dll"), dll).map_err(|e| explain_io(&format!("Could not write dinput8.dll: {e}")))?;
+    fs::write(g.dir.join(XINPUT_NAME), xi).map_err(|e| explain_io(&format!("Could not write {XINPUT_NAME}: {e}")))?;
+    let jo = g.dir.join("JointOps");
+    fs::create_dir_all(&jo).map_err(|e| e.to_string())?;
+    fs::write(
+        jo.join(MARKER_NAME),
+        format!("installed_by=JO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION}), loader update\nloader_version={version}\nloader_sha256={}\nxinput_sha256={}\ninstalled_at={}\n",
+            sha256_bytes(dll), sha256_bytes(xi), humantime::format_rfc3339_seconds(std::time::SystemTime::now())),
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(vec![format!("Loader {version} installed and verified against the release's checksums.")])
+}
+/// The installed loader's version, from the marker the Workbench writes
+pub fn installed_loader_version(g: &GameInstall) -> Option<String> {
+    marker_value(g, "loader_version")
 }
 
 /// Puts the new program in place of the running one and returns its path. Windows lets a running program be renamed,
@@ -708,6 +914,32 @@ pub fn parse_link_status(t: &str) -> LinkStatus {
             _ => {}
         }
     }
+    s
+}
+
+/// One line for Discord: the link result as the light shows it (Steam IDs stay masked)
+pub fn link_result_line(l: &LinkStatus, kit: &str) -> String {
+    let route = if l.relayed { format!("relayed ({})", l.pop) } else { "direct".into() };
+    let head = match l.state.as_str() {
+        "done-ok" => "LINK CONFIRMED",
+        "connected" => "LINKED",
+        "done-fail" => "LINK FAILED",
+        "searching" | "relay" | "failed" => "SEARCHING",
+        _ => "NO RESULT",
+    };
+    let mut s = format!("{head} · {}", if l.source == "workbench" { "before the game" } else { "in game" });
+    if l.ping > 0 {
+        s += &format!(" · {} ms", l.ping);
+    }
+    if l.quality_received > 0 {
+        s += &format!(" · {:.1}% lost · jitter {:.0} ms", l.loss.max(0.0), l.jitter);
+    }
+    if l.state == "done-ok" || l.state == "connected" {
+        s += &format!(" · {route}");
+    } else if !l.reason.is_empty() {
+        s += &format!(" · {}", l.reason);
+    }
+    s += &format!(" · kits {kit}/{}", if l.partner_version.is_empty() { "?" } else { &l.partner_version });
     s
 }
 
@@ -1320,6 +1552,17 @@ pub fn session_check(log: &str) -> Option<String> {
     parts.push(format!("{crashes} crash{}", if crashes == 1 { "" } else { "es" }));
     parts.push(if t.contains("game closing") { "ended cleanly".into() } else { "did NOT end cleanly".into() });
     parts.push(format!("{mins} min"));
+    // Probe 6 highlights: the game rhythm, and saves
+    let rates: Vec<f64> = t.lines().filter(|l| l.contains("rhythm (")).filter_map(|l| l.split(" read ").nth(1)?.split(' ').next()?.parse().ok()).collect();
+    if !rates.is_empty() {
+        let mut r = rates.clone();
+        r.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        parts.push(format!("rhythm {:.0}/s", r[r.len() / 2]));
+    }
+    let saves = t.lines().filter(|l| l.contains("  SAVE ")).count();
+    if saves > 0 {
+        parts.push(format!("{saves} save{}", if saves == 1 { "" } else { "s" }));
+    }
     Some(parts.join(" · "))
 }
 
@@ -1401,6 +1644,31 @@ pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exe_version_loader_releases_and_result_line() {
+        // a fake exe with a version resource (VS_FIXEDFILEINFO 1.0.15.4) split across the read buffer
+        let base = tmp("exefacts");
+        let p = base.join("fake.exe");
+        let mut b = vec![0u8; (1 << 20) - 6];
+        b.extend_from_slice(&[0xBD, 0x04, 0xEF, 0xFE, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0, 15, 0]);
+        b.extend_from_slice(&[7u8; 100]);
+        fs::write(&p, &b).unwrap();
+        let (sha, ver) = exe_facts(&p).unwrap();
+        assert_eq!(sha, sha256_bytes(&b));
+        assert_eq!(ver.as_deref(), Some("1.0.15.4"));
+        // loader-only releases: only newer than both the built-in and the installed loader, and only with all files
+        let j = r#"[{"tag_name":"loader-v9.9.9","draft":false,"assets":[{"name":"dinput8.dll"},{"name":"SHA256SUMS.txt"}]},
+                    {"tag_name":"loader-v9.1.0","draft":false,"assets":[{"name":"dinput8.dll"},{"name":"xinput1_3.dll"},{"name":"SHA256SUMS.txt"}]},
+                    {"tag_name":"probe-9-0a","draft":false,"assets":[]}]"#;
+        assert_eq!(newest_loader_from_json(j, None).map(|x| x.1), Some("9.1.0".to_string()));
+        assert_eq!(newest_loader_from_json(j, Some("9.2.0")), None);
+        let l = parse_link_status("source=game\nstate=done-ok\nping=152\nrelayed=1\npop=mad\nquality_received=2990\nloss=0.7\njitter=6\npartner_version=0.1.0\n");
+        assert_eq!(link_result_line(&l, "0.3.0"), "LINK CONFIRMED · in game · 152 ms · 0.7% lost · jitter 6 ms · relayed (mad) · kits 0.3.0/0.1.0");
+        let hl = "2026-12-05 20:00:00.000  Joint Operations loader 0.3.0 started (pid 1)\n2026-12-05 20:00:10.000  rhythm (10 s): controller (XInput) read 59.9 times a second (2400 calls)\n\
+                  2026-12-05 20:00:20.000  rhythm (20 s): controller (XInput) read 60.1 times a second (2400 calls)\n2026-12-05 20:01:00.000  SAVE 1: TPP_GAME_DATA (311340) (auto)\n2026-12-05 20:02:00.000  game closing\n";
+        assert_eq!(session_check(hl).unwrap(), "no link test · 0 crashes · ended cleanly · 2 min · rhythm 60/s · 1 save");
+    }
 
     #[test]
     fn session_check_reads_the_last_session() {
@@ -1582,7 +1850,10 @@ mod tests {
         std::env::set_var("JO_STEAM_ROOT", &root);
         let g = find_game().expect("game found");
         assert_eq!(fs::canonicalize(&g.dir).unwrap(), fs::canonicalize(&game).unwrap());
-        assert!(launch_option_set(&root));
+        assert_eq!(launch_option_set(&root), 1); // the test's Steam has the older option, without xinput1_3
+        assert_eq!(launch_option_level(LAUNCH_OPTION), 2);
+        assert_eq!(launch_option_level(r#"WINEDLLOVERRIDES="xinput1_3=n,b;dinput8=n,b" %command%"#), 2);
+        assert_eq!(launch_option_level("%command%"), 0);
         let st = status(&g);
         assert_eq!(st.loader, LoaderState::NotInstalled);
         if !cfg!(windows) {

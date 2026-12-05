@@ -61,7 +61,10 @@ UNDER THE HOOD (Probe 6)
   One player is enough. The kit reads how the game's code is laid out, whether it changes while you
   play, how often the game reads your input (its rhythm), which threads are busy, and when it saves.
   It only reads: nothing is written into the game. Press F10 at each step you were asked to mark.
-  [probe] rhythm=0 in JointOps\jointops.ini switches the input counting off.
+  F11 starts the still-and-move routine: follow the corner window (stand still, move, stand still).
+  The kit adds a second small file, xinput1_3.dll, that counts how often the game asks for the controller.
+  [probe] rhythm=0 in JointOps\jointops.ini switches that counting off.
+  Linux: from Probe 6-0B the launch option loads both files: COPY it again in the Workbench.
 
 Source code: https://github.com/Hound-Protocol/Joint-Operations (workbench/, native/loader/ and native/linktest/)
 License: GPL-3.0-or-later. Not affiliated with or endorsed by Konami.

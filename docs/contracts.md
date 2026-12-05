@@ -80,6 +80,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F40 | Probe 5-1A fixed build 0.9.1: dropped-link re-search, Proton exit, F9 notice, last-game check | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F41 | Probe 6-0A: under the hood (code layout, fingerprint, wrapper, rhythm, load address, threads, runtime code, Lua, saves) | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F42 | Site 2.4.3: Download page keeps a probe open next to the newest | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F43 | Probe 6-0B: rhythm via XInput, still-and-move routine, page-level fingerprint, Proton saves, Workbench 0.11.0 | testing | 🔴 Hard | — | claimed | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -998,3 +999,14 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Smoke test passes in three engines
+
+## F43
+**Probe 6-0B: rhythm via XInput, still-and-move routine, page-level fingerprint, Proton saves, Workbench 0.11.0**  
+Module: testing · Difficulty: 🔴 Hard · Skills: 
+
+**Goal.** Find what changes when the player moves, measure the frame rhythm, and fix what test run 13 found
+
+**Deliverable.** Loader 0.3.0, xinput1_3 stand-in, Workbench 0.11.0, published as probe-6-0b
+
+**Acceptance criteria**
+- Reproducible builds, Workbench tests, publish

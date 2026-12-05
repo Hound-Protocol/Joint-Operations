@@ -5,6 +5,13 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Probe 6-0B · Under the hood, closer** (loader 0.3.0, Workbench 0.11.0), from [test run 13](research/test-runs/2026-12-05-under-the-hood-1.md):
+  - **Game rhythm through XInput:** the DirectInput stand-in is gone (the game never created a device). A new `xinput1_3.dll` stand-in (`native/xinput/`) forwards every controller call and counts the game's reads. Linux launch option: `WINEDLLOVERRIDES="dinput8,xinput1_3=n,b"`.
+  - **F11 still-and-move routine:** stand still, move, stand still (20 s each, cued in the link window); 4 KB pages of the exe's writable sections that change only while moving are logged, with private memory per phase.
+  - **Code fingerprint per 4 KB page:** which pages of the changed blocks changed and how many bytes since the last look (positions and counts only); also at 10 and 30 s and after every save. The overall value no longer includes padding bytes.
+  - **Saves:** one `SAVE` line per save; under Proton the Linux Steam folder is watched too.
+  - **Probe plan:** timings in `probe-plan.ini`, so they change without a new loader.
+  - **Workbench:** update progress and statistics; UPDATE LOADER for loader-only releases (`loader-v<version>`); game check for a changed exe and for SnakeBite or Infinite Heaven; COPY RESULT; notes in their own row; FAILED always says why; link text wraps; one window without scrolling; the activity log opens on errors; LAST GAME adds the rhythm and saves.
 - **One release command** (`tools/release.py`): `bump` sets the probe, Workbench and loader versions (keeping the old loader's hash as known), `pr` commits, opens the pull request, waits for the health check and squash-merges, `publish` runs the Workbench workflow and waits for the pre-release.
 - **Report digest** (`tools/probe_digest.py`): about 2 KB per report zip (session, link results, Probe 6 findings, saves, anything unusual), read in memory without extracting or opening dumps; with several reports it says whether the load address and the changed code blocks agree.
 - **How the game is built** ([test run 13](research/test-runs/2026-12-05-under-the-hood-1.md), Probe 6-0A, three PCs): the exe loads at the same address every start, is not wrapped by Steam's DRM, is not unpacked at start, and its code barely changes while playing. Lua 5.1.5 is built in. Input comes through Raw Input and XInput, not DirectInput. Saves are frequent and seen on Windows. Windows ↔ Windows link: 0–0.1% loss, 2–4 ms jitter at 348 ms.
