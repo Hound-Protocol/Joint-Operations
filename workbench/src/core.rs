@@ -810,6 +810,12 @@ pub fn install_loader_files(g: &GameInstall, version: &str, dll: &[u8], xi: &[u8
     .map_err(|e| e.to_string())?;
     Ok(vec![format!("Loader {version} installed and verified against the release's checksums.")])
 }
+/// The loader version in use: the installed one when UPDATE LOADER put a newer one in place, else this kit's own
+pub fn active_loader_version(g: Option<&GameInstall>) -> String {
+    g.and_then(installed_loader_version)
+        .filter(|v| parse_version(v) > parse_version(LOADER_VERSION) && matches!(g.map(|g| status(g).loader), Some(LoaderState::Current)))
+        .unwrap_or_else(|| LOADER_VERSION.to_string())
+}
 /// The installed loader's version, from the marker the Workbench writes
 pub fn installed_loader_version(g: &GameInstall) -> Option<String> {
     marker_value(g, "loader_version")
