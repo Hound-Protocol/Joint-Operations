@@ -78,7 +78,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F38 | Probe 5-1A: link quality test, automatic link, partner picker, mistake catchers, single-file kit | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F39 | Site 2.4.2: Download page offers one-file kits | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F40 | Probe 5-1A fixed build 0.9.1: dropped-link re-search, Proton exit, F9 notice, last-game check | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
-| F41 | Probe 6-0A: under the hood (code layout, fingerprint, wrapper, rhythm, load address, threads, runtime code, Lua, saves) | testing | 🔴 Hard | — | claimed | Forge77 (with Claude) |
+| F41 | Probe 6-0A: under the hood (code layout, fingerprint, wrapper, rhythm, load address, threads, runtime code, Lua, saves) | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F42 | Site 2.4.3: Download page keeps a probe open next to the newest | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
