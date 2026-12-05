@@ -1,0 +1,58 @@
+# Exe analysis: facts from Ghidra
+Author: TrueMan (analysis), Claude (write-up) · Date: 2026-12-05 · Game build: 1.0.15.4 (Steam, `mgsvtpp.exe`) · Status: Ongoing
+
+Facts only, per [ADR 0023](../docs/decisions/0023-code-analysis-with-ghidra.md): addresses, names, sizes and plain descriptions. The exe, the Ghidra project and any decompiled code stay on the analyst's computer. Addresses are absolute (load address `0x140000000`, fixed).
+
+## Question
+Where in our build are the player, camera and session code, and can the wiki's 1.0.15.3 addresses ([prior art](prior-art/mgsv-modding-wiki.md)) be reused?
+
+## Findings
+
+### Sections (confirmed)
+| Section | Range | Access | Ghidra functions | Byte entropy |
+|---|---|---|---|---|
+| `.xtext` | `140001000`–`14208cfff` (33 MB) | r-x | 109,376 | 6.49 |
+| `.edata` | `14208d000`–`1429e2fff` | r-- | 0 | 5.10 |
+| `.data2` | `1429e3000`–`142ca3fff` | rw- | 0 | 3.58 |
+| `.xdata` | `142f03000`–`149e77dff` (114 MB) | rwx | 25,299 | 6.69 |
+| `.ecode` | `149e7f000`–`14a01cfff` | r-- | 0 | 7.03 |
+
+- `.xdata` is plain machine code on disk, not packed or encrypted: its entropy matches `.xtext`, and Ghidra found 25,299 functions in it. The network code the wiki names lives there. (confirmed)
+- The player-state pages found by Probe 6-0B (`+0x2bb0000`–`+0x2bb3000`, `+0x2b99000`) and the position candidate `+0x2bc34c4` fall in `.data2`. (confirmed)
+- Lua 5.1.5 is built in. (confirmed)
+
+### The wiki's addresses do not fit 1.0.15.4 (confirmed)
+None of the 10 addresses checked starts a function in our exe. Those in `.xtext` land part-way inside other functions; those in `.xdata` land on instructions or undefined bytes. The code has moved between versions, so things are found by their strings and references, not by the wiki's addresses. The wiki's names still say what to look for.
+
+### Session controls exposed to Lua (confirmed)
+One function, `140a1b2e0`, registers the session library for Lua. Name → function:
+
+| Lua name | Function | Size |
+|---|---|---|
+| `GetSessionMemberCount` | `140a1b0a0` | 65 bytes |
+| `GetSessionMemberId` | `140a1b0f0` | 78 bytes |
+| `IsHost` | `140a1b1e0` | 66 bytes |
+| `IsSessionConnect` | `140a1b280` | 84 bytes |
+| `CloseSession` | `140a1a710` | 113 bytes |
+| `SessionDisconnectPreparingMembers` | `140a1b580` | 44 bytes |
+| `SessionEnableAccept` | `140a1b5b0` | 64 bytes |
+| `SetTimeOut` | `140a1b6c0` | 149 bytes |
+| `StartNetSynchronizer`, `SyncedExecute`, `EnableMultiPlaySession` | `141c658e0` | **3 bytes** |
+
+- The session functions are short wrappers (2 to 4 calls each) that hand on to session code elsewhere; nothing in the exe calls them directly, only Lua through the table. (confirmed)
+- **`StartNetSynchronizer`, `SyncedExecute` and `EnableMultiPlaySession` are switched off in the retail build:** all three point to a 3-byte, 2-instruction function that calls nothing and is shared by 20 callers, a do-nothing placeholder. (likely; the shared placeholder is confirmed, that these were working features in other builds is inferred)
+- The same table also holds FOB server functions; noted only, not used (nothing touches Konami online services).
+
+### Leads by name (confirmed: string and the function that uses it)
+- Player: `GetLocalPlayerIndex` / `PlayerInfo` → `140554b80`; `PlayerStatus` → `140554650`; `IsPlayerAndLocal` → `141fead00`; `IsPlayerAndHost` → `141fead90`; `Player2` used by `1409ba700` and `1409bad80`.
+- Camera: `CameraSelector` → `140438970`, `140438fe0`; `GetCameraDirection` → `14043aa70`; `DumpActiveCamera` → `140438550`.
+- Sync: `Vehicle Synchronizer` → `140990a40`, `Soldier Synchronizer` → `1409f8aa0`, `Corpse Synchronizer` → `1409f9a10`, `GameCoreSynchronizer` → `140bf3640`.
+
+## What this means for us
+- The game's own multiplayer sync cannot be turned on from Lua: its start switches are empty in this build. Our own link (ADR 0023 route) stays the way, and the synchronizer names show which kinds of objects the game expected to keep in step.
+- Session wrappers and synchronizer code can be read for facts (what a member, a host, a synced object is), but the wiki map has to be redone for 1.0.15.4.
+- Next: references to the position candidate `+0x2bc34c4` once a run confirms it; the camera direction function's data; the player functions above.
+
+## Sources
+- Ghidra 12 analysis of the lead's `mgsvtpp.exe` 1.0.15.4, scripts JoFacts, Jocheck (wiki check, Lua bindings) and Joxcheck (sections, sizes), 2026-12-05. Scripts and output stay local.
+- [MGSV Modding Wiki notes](prior-art/mgsv-modding-wiki.md) for the 1.0.15.3 names.
