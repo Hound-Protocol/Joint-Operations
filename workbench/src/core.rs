@@ -465,7 +465,14 @@ pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
     let mut log = Vec::new();
     let dll = g.dir.join("dinput8.dll");
     let backup = g.dir.join(BACKUP_NAME);
-    match status(g).loader {
+    // A newer loader from UPDATE LOADER stays: Install never puts this Workbench's older built-in loader over it (0.13.1;
+    // before, REINSTALL brought back the old loader and its old in-game window)
+    let st0 = status(g);
+    let dll_sha = sha256_file(&dll).ok();
+    let keep = matches!(st0.loader, LoaderState::Current) && dll_sha.as_deref().is_some_and(|s| s != loader_sha());
+    let keep_ver = if keep { marker_value(g, "loader_version") } else { None };
+    match st0.loader {
+        LoaderState::Current if keep => log.push(format!("Kept the newer loader {} from UPDATE LOADER.", keep_ver.clone().unwrap_or_default())),
         LoaderState::Current => log.push("The loader is already installed and current; rewriting it.".into()),
         LoaderState::OlderJo(_) => log.push("Updating an older Joint Operations loader.".into()),
         LoaderState::Foreign => {
@@ -482,11 +489,14 @@ pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
         }
         LoaderState::NotInstalled => {}
     }
-    fs::write(&dll, LOADER).map_err(|e| format!("Could not write dinput8.dll: {e} (is the game running?)"))?;
-    let got = sha256_file(&dll).map_err(|e| e.to_string())?;
-    if got != loader_sha() {
-        return Err("dinput8.dll did not verify after writing. Antivirus may have changed or removed it.".into());
+    if !keep {
+        fs::write(&dll, LOADER).map_err(|e| format!("Could not write dinput8.dll: {e} (is the game running?)"))?;
+        let got = sha256_file(&dll).map_err(|e| e.to_string())?;
+        if got != loader_sha() {
+            return Err("dinput8.dll did not verify after writing. Antivirus may have changed or removed it.".into());
+        }
     }
+    let (m_ver, m_sha) = if keep { (keep_ver.clone().unwrap_or_else(|| LOADER_VERSION.into()), dll_sha.clone().unwrap_or_default()) } else { (LOADER_VERSION.to_string(), loader_sha()) };
     // the controller stand-in, backing up an xinput1_3.dll that is not ours (another mod's) the same way
     let xi = g.dir.join(XINPUT_NAME);
     let xb = g.dir.join(XINPUT_BACKUP);
@@ -516,8 +526,8 @@ pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
     fs::write(
         jo.join(MARKER_NAME),
         format!(
-            "installed_by=JO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION})\nloader_version={LOADER_VERSION}\nloader_sha256={}\nxinput_sha256={}\ninstalled_at={}\n",
-            loader_sha(),
+            "installed_by=JO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION})\nloader_version={m_ver}\nloader_sha256={}\nxinput_sha256={}\ninstalled_at={}\n",
+            m_sha,
             xinput_sha(),
             humantime::format_rfc3339_seconds(std::time::SystemTime::now())
         ),
@@ -528,7 +538,11 @@ pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
         set_partner(g, &partner)?;
         log.push(format!("Handshake partner set: {}.", mask_steam_id(&partner)));
     }
-    log.push(format!("Installed loader {LOADER_VERSION} (sha256 {}…) and the controller counter, and verified both.", &loader_sha()[..12]));
+    if keep {
+        log.push(format!("Kept loader {m_ver}, reinstalled the controller counter, and verified it."));
+    } else {
+        log.push(format!("Installed loader {LOADER_VERSION} (sha256 {}…) and the controller counter, and verified both.", &loader_sha()[..12]));
+    }
     Ok(log)
 }
 
@@ -1998,5 +2012,30 @@ mod tests {
         assert!(install(&g).is_err());
         assert_eq!(fs::read(game.join("dinput8.dll")).unwrap(), b"other");
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn install_keeps_a_newer_loader_from_update_loader() {
+        let dir = std::env::temp_dir().join(format!("jo-keep-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("mgsvtpp.exe"), b"MZ").unwrap();
+        let g = GameInstall { dir: dir.clone(), library: None, steam_root: None };
+        install(&g).unwrap();
+        // what UPDATE LOADER leaves: a newer dinput8.dll, and the marker naming it
+        let newer = b"a newer loader".to_vec();
+        fs::write(dir.join("dinput8.dll"), &newer).unwrap();
+        let sha = sha256_file(&dir.join("dinput8.dll")).unwrap();
+        let m = dir.join("JointOps").join(MARKER_NAME);
+        let t = fs::read_to_string(&m).unwrap();
+        let t: String = t.lines().map(|l| if l.starts_with("loader_version=") { "loader_version=99.0.0".to_string() } else if l.starts_with("loader_sha256=") { format!("loader_sha256={sha}") } else { l.to_string() }).collect::<Vec<_>>().join("\n") + "\n";
+        fs::write(&m, t).unwrap();
+        assert!(matches!(status(&g).loader, LoaderState::Current));
+        let log = install(&g).unwrap();
+        assert_eq!(fs::read(dir.join("dinput8.dll")).unwrap(), newer, "install must not put the older built-in loader back");
+        assert_eq!(installed_loader_version(&g).as_deref(), Some("99.0.0"));
+        assert!(log.iter().any(|l| l.contains("Kept the newer loader")));
+        assert!(matches!(status(&g).loader, LoaderState::Current));
+        let _ = fs::remove_dir_all(&dir);
     }
 }
