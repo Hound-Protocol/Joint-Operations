@@ -133,7 +133,7 @@ static bool pvStepOk(int i) {
         g_pv.walkCand.clear(); int still = i - 1;
         for (size_t f = 0; f < g_pv.fields(); f++) {
             const PvStat &w = pvS(i, f), &st0 = pvS(still, f);
-            if (w.changes * 3 >= g_pv.samples[i] && w.sumAbs > 0 && st0.sumAbs <= 0.05f * w.sumAbs && pvFloatOk(w.last)) g_pv.walkCand.push_back((int)f);
+            if (w.changes * 3 >= g_pv.samples[i] && w.sumAbs >= 0.05f && st0.sumAbs <= 0.05f * w.sumAbs && pvFloatOk(w.last) && fabsf(pvF(w.last)) >= 1e-3f) g_pv.walkCand.push_back((int)f);
         }
         return !g_pv.walkCand.empty();
     }
@@ -180,7 +180,7 @@ static void pvVerdicts() {
     auto stillAbs = [&](size_t f) { float a = 0; for (int s : still) a += pvS(s, f).sumAbs; return a; };
     auto stillCh = [&](size_t f) { int c = 0; for (int s : still) c += pvS(s, f).changes; return c; };
     // --- position: vectors of three floats in a row, tested together ---
-    struct Cand { size_t f; int pass, tests; float sprint, back, jump; };
+    struct Cand { size_t f; int pass, tests; float sprint, back, jump, hold, mag; };
     std::vector<Cand> pos;
     for (size_t f = 0; f + 2 < n; f++) {
         if ((f % 1024) > 1021) continue;
@@ -188,9 +188,17 @@ static void pvVerdicts() {
         if (!ok) continue;
         float wAbs = 0, sAbs = 0; int moving = 0;
         for (int k = 0; k < 3; k++) { wAbs += pvS(W, f + k).sumAbs; sAbs += stillAbs(f + k); if (pvS(W, f + k).changes * 3 >= g_pv.samples[W]) moving++; }
-        if (moving < 2 || wAbs <= 0) continue;
-        Cand c = { f, 0, 0, 0, -1, 0 };
+        // 0.4.3: a position is a real place: some value of at least 1, and at least half a unit walked (test run 15:
+        // fields near zero in heap objects, and speeds that go back to 0, came out on top)
+        float mag = 0; for (int k = 0; k < 3; k++) mag = fmaxf(mag, fmaxf(fabsf(pvF(pvS(W, f + k).first)), fabsf(pvF(pvS(W, f + k).last))));
+        if (moving < 2 || wAbs < 0.5f || mag < 1.0f) continue;
+        Cand c = { f, 0, 0, 0, -1, 0, -1, mag };
         c.tests++; if (sAbs <= 0.02f * wAbs) c.pass++;                                    // 1 moves only when moving
+        if (pvChecked(W + 1)) {                                                            // 2 holds where you stopped (a speed drops to 0)
+            float gap = 0, walked = 0;
+            for (int k = 0; k < 3; k++) { gap += powf(pvF(pvS(W + 1, f + k).first) - pvF(pvS(W, f + k).last), 2); walked += powf(pvF(pvS(W, f + k).last) - pvF(pvS(W, f + k).first), 2); }
+            c.hold = walked > 0 ? sqrtf(gap) / sqrtf(walked) : -1; c.tests++; if (c.hold >= 0 && c.hold <= 0.25f) c.pass++;
+        }
         if (pvChecked(R)) { float rAbs = 0; for (int k = 0; k < 3; k++) rAbs += pvS(R, f + k).sumAbs; c.sprint = rAbs / wAbs; c.tests++; if (c.sprint >= 1.3f) c.pass++; }   // 2 faster when sprinting
         if (pvChecked(B) && pvChecked(R)) {                                                // 3 back to the start
             float away = 0, back = 0;
@@ -205,20 +213,20 @@ static void pvVerdicts() {
         }
         pos.push_back(c);
     }
-    std::sort(pos.begin(), pos.end(), [](const Cand &a, const Cand &b) { return a.pass != b.pass ? a.pass > b.pass : a.back < b.back; });
+    std::sort(pos.begin(), pos.end(), [](const Cand &a, const Cand &b) { return a.pass != b.pass ? a.pass > b.pass : a.jump > b.jump; });
     // drop overlapping vectors (f, f+1 of the same three)
     std::vector<Cand> best; for (auto &c : pos) { bool overlap = false; for (auto &b2 : best) if (c.f + 2 >= b2.f && c.f <= b2.f + 2) overlap = true; if (!overlap) best.push_back(c); if (best.size() >= 3) break; }
     int liveN = 0;
     for (size_t i = 0; i < best.size(); i++) {
         auto &c = best[i]; char at[48], a[4][24], z[4][24]; pvAt(at, sizeof at, c.f);
         for (int k = 0; k < 4; k++) { size_t f = (c.f % 1024) + k < 1024 ? c.f + k : c.f; pvVal(a[k], 24, pvS(W, f).first, false); pvVal(z[k], 24, g_pv.prev[f], false); }
-        logf("probe6: verdict position %zu: %s (3 floats) passed %d of %d: moves only when moving, sprint %.1fx the walk, back at start %.0f%% of the way out, teleport jump %.0fx a step; at the walk start (%s, %s, %s | next %s), now (%s, %s, %s | next %s)",
-             i + 1, at, c.pass, c.tests, c.sprint, c.back < 0 ? -1.f : c.back * 100, c.jump, a[0], a[1], a[2], a[3], z[0], z[1], z[2], z[3]);
+        logf("probe6: verdict position %zu: %s (3 floats) passed %d of %d: moves only when moving, holds when stopped (gap %.0f%% of the walk), sprint %.1fx the walk, back at start %.0f%% of the way out, teleport jump %.0fx a step; at the walk start (%s, %s, %s | next %s), now (%s, %s, %s | next %s)",
+             i + 1, at, c.pass, c.tests, c.hold < 0 ? -1.f : c.hold * 100, c.sprint, c.back < 0 ? -1.f : c.back * 100, c.jump, a[0], a[1], a[2], a[3], z[0], z[1], z[2], z[3]);
         for (int k = 0; k < 3; k++) g_pvLive[liveN][k] = g_pv.pages[(c.f + k) / 1024] + ((c.f + k) % 1024) * 4;
         liveN++;
     }
     g_pvLiveN = liveN;
-    if (best.empty()) logf("probe6: verdict position: no candidate (no three floats in a row moved while walking)");
+    if (best.empty()) logf("probe6: verdict position: no candidate (no three floats in a row, with a value of at least 1, moved at least half a unit while walking)");
     // --- facing: one full circle while turning, little change while walking straight or moving only the camera ---
     if (pvChecked(T)) {
         int shown = 0;

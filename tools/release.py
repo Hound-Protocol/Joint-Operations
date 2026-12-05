@@ -48,6 +48,9 @@ def edit(path, pattern, repl, count=1):
 
 def bump(a):
     if a.loader:
+        # the old loader's hash must come from the committed source, not from edits already in the working tree
+        if run("git", "status", "--porcelain", "native/loader"):
+            sys.exit("FAILED: native/loader has uncommitted changes: run bump --loader before editing the loader")
         run("native/loader/build.sh")
         old = hashlib.sha256(open(os.path.join(ROOT, "native/loader/out/dinput8.dll"), "rb").read()).hexdigest()
         oldv = re.search(r'#define JO_VERSION "([\d.]+)"', open(os.path.join(ROOT, "native/loader/loader.cpp")).read()).group(1)
