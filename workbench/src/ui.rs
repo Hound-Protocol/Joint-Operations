@@ -645,7 +645,7 @@ impl App {
         match launch() {
             Ok(()) => {
                 self.launched = true;
-                self.say(OK, "Asked Steam to start MGSV. In free roam press F11 and follow the corner window. Quit fully when done: the report is made by itself.");
+                self.say(OK, "Asked Steam to start MGSV. In free roam press F11 and follow the panel at the top of the screen. Quit fully when done: the report is made by itself.");
             }
             Err(e) => self.say(BAD, e),
         }

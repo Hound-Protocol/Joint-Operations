@@ -84,6 +84,7 @@ static void wwStart(uintptr_t addr) {
     logf("probe6: watch: writes to %s, processor watch set in %d of %d threads", w, g_ww.taken, g_ww.threads);
 }
 
+static volatile LONG g_wwPhaseHits = 0, g_wwPhasePlaces = 0;   // the last finished phase, for the HUD (0.6.0)
 static void wwReport(const char *what, ULONGLONG ms) {
     LONG used = g_wwUsed < WW_MAX ? g_wwUsed : WW_MAX;
     // merge duplicate slots (two threads can claim one place at the same moment), then sort by count
@@ -93,6 +94,7 @@ static void wwReport(const char *what, ULONGLONG ms) {
         if (!merged && g_wwHits[i].rip) v.push_back({ g_wwHits[i].n, g_wwHits[i].rip });
     }
     std::sort(v.begin(), v.end(), [](const std::pair<LONG, uintptr_t> &a, const std::pair<LONG, uintptr_t> &b) { return a.first > b.first; });
+    g_wwPhaseHits = g_wwTotal; g_wwPhasePlaces = (LONG)v.size();
     logf("probe6: verdict %s: %ld hits in %.1f s from %zu places%s%s (own live view %ld)", what, g_wwTotal, ms / 1000.0, v.size(),
          g_wwOverflow ? ", more places than counted" : "", g_ww.busy ? ", stopped early: too busy" : "", g_wwOwn);
     for (size_t i = 0; i < v.size() && i < 16; i++) {

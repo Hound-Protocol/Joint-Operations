@@ -21,7 +21,7 @@
 // which mirror Steam's own interfaces. Declarations only: no Steamworks files, no Steam DLL shipped.
 // The link test itself is shared with the Workbench's connection test (jo_link.h).
 #include "jo_link.h"
-#include "ov_render.h"
+#include "jo_hud.h"
 #include <mmsystem.h>
 #include <string>
 #include <cstdio>
@@ -30,7 +30,8 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.5.0"
+#define JO_VERSION "0.6.0"
+#define JO_PROBE "6-2A"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -493,13 +494,35 @@ static void autoMarkers(DWORD tick) {
 static JoLink g_link;
 static volatile LONG g_linkTick = 0;
 static bool g_ovShow = true, g_ovSound = true, g_buildOk = true, g_autoLink = true;
-static wchar_t g_ovCorner[24];
+// ---- the probe HUD's settings and shared state (0.6.0, docs/probe-overlay.md) ----
+// [overlay] in jointops.ini: show=0 hides the HUD, sound=0 mutes it, hud_motion=0 stops its animation,
+// hud_opacity= the panels' backing in percent (38), hud_hide_key= the key that hides and shows it (F7).
+static bool g_hudMotion = true; static float g_hudBacking = .38f; static int g_hudHideVk = VK_F7; static char g_hudHideName[8] = "F7";
+static volatile bool g_hudHidden = false;
+static void hudSettings(const wchar_t *ini) {
+    g_ovShow = GetPrivateProfileIntW(L"overlay", L"show", 1, ini) != 0;
+    g_ovSound = GetPrivateProfileIntW(L"overlay", L"sound", 1, ini) != 0;
+    g_hudMotion = GetPrivateProfileIntW(L"overlay", L"hud_motion", 1, ini) != 0;
+    int op = (int)GetPrivateProfileIntW(L"overlay", L"hud_opacity", 38, ini); g_hudBacking = (op < 0 ? 0 : op > 90 ? 90 : op) / 100.f;
+    wchar_t k[8] = L""; GetPrivateProfileStringW(L"overlay", L"hud_hide_key", L"F7", k, 8, ini);
+    int n = (k[0] == L'F' || k[0] == L'f') ? _wtoi(k + 1) : 0;
+    if (n >= 1 && n <= 12) { g_hudHideVk = VK_F1 + n - 1; snprintf(g_hudHideName, sizeof g_hudHideName, "F%d", n); }
+}
+// What the start-up banner shows, written by the worker: 0 not known yet
+static volatile int g_bootBuild = 0;   // 1 the pinned build, 2 another build, 3 no pinned hash to check against
+static volatile int g_bootSteam = 0;   // 1 loaded, 2 not loaded
+static char g_dispShort[16] = "";      // WINDOWED, BORDERLESS or FULLSCREEN, once the game's window is there
+// The event log under the verdicts: the newest three things that happened, each fading after 6 s
+struct HudEvt { char txt[80]; int tone; ULONGLONG at; };
+static HudEvt g_hudEvt[3]; static CRITICAL_SECTION g_hudLock;
+static void hudEvent(int tone, const char *fmt, ...) {
+    HudEvt e; va_list ap; va_start(ap, fmt); vsnprintf(e.txt, sizeof e.txt, fmt, ap); va_end(ap); e.tone = tone; e.at = GetTickCount64();
+    EnterCriticalSection(&g_hudLock); g_hudEvt[2] = g_hudEvt[1]; g_hudEvt[1] = g_hudEvt[0]; g_hudEvt[0] = e; LeaveCriticalSection(&g_hudLock);
+}
 static uint64 partnerFromIni() {
     wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir);
     wchar_t v[40] = L""; GetPrivateProfileStringW(L"handshake", L"partner", L"", v, 40, ini);
-    g_ovShow = GetPrivateProfileIntW(L"overlay", L"show", 1, ini) != 0;
-    g_ovSound = GetPrivateProfileIntW(L"overlay", L"sound", 1, ini) != 0;
-    GetPrivateProfileStringW(L"overlay", L"corner", L"top-right", g_ovCorner, 24, ini);
+    hudSettings(ini);
     g_autoLink = GetPrivateProfileIntW(L"link", L"auto", 1, ini) != 0;
     uint64 id = _wcstoui64(v, nullptr, 10);
     return (id > 76561190000000000ULL && id < 76561299999999999ULL) ? id : 0;
@@ -524,17 +547,19 @@ static DWORD WINAPI linkThread(LPVOID) {
 // picture comes from ov_render.h (smooth edges, our fonts, real transparency through UpdateLayeredWindow), scaled
 // for the monitor's display scaling. [overlay] in jointops.ini: show=0 hides it, sound=0 mutes it,
 // corner=top-right|top-left|bottom-right|bottom-left places it.
-extern "C" const unsigned char jo_font_head[], jo_font_mono[], jo_snd_tick[], jo_snd_connected[], jo_snd_failed[], jo_snd_marker[], jo_snd_step[], jo_snd_redo[];
+extern "C" const unsigned char jo_font_head[], jo_font_mono[], jo_snd_connected[], jo_snd_failed[], jo_snd_marker[], jo_snd_step[], jo_snd_redo[],
+    jo_snd_boot[], jo_snd_search[], jo_snd_shutdown[], jo_snd_warning[], jo_snd_complete[], jo_snd_done[], jo_logo[];
+static void play(const unsigned char *w) { if (g_ovSound) PlaySoundW((LPCWSTR)w, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
 static void sound(int kind) {
     if (!g_ovSound) return;
-    const unsigned char *w = kind == 1 ? jo_snd_tick : kind == 2 ? jo_snd_connected : jo_snd_failed;
+    const unsigned char *w = kind == 1 ? jo_snd_search : kind == 2 ? jo_snd_connected : jo_snd_failed;   // 0.6.0: the sonar ping while searching
     PlaySoundW((LPCWSTR)w, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);   // returns at once; Windows plays it
 }
 static HWND gameWindow() {
     struct F { static BOOL CALLBACK cb(HWND h, LPARAM l) {
         DWORD pid = 0; GetWindowThreadProcessId(h, &pid);
         if (pid != GetCurrentProcessId() || !IsWindowVisible(h) || GetWindow(h, GW_OWNER)) return TRUE;
-        wchar_t cls[64]; GetClassNameW(h, cls, 64); if (!wcscmp(cls, L"JointOpsLinkWindow")) return TRUE;
+        wchar_t cls[64]; GetClassNameW(h, cls, 64); if (!wcscmp(cls, L"JointOpsHud")) return TRUE;
         RECT r; GetWindowRect(h, &r); HWND *best = (HWND *)l;
         if (!*best) { *best = h; return TRUE; }
         RECT b; GetWindowRect(*best, &b);
@@ -560,6 +585,8 @@ static void notice(const char *head, const char *line, DWORD tick, bool good = f
     g_noticeGood = good;   // 0.5.0: good news is green (POSITION FOUND showed red)
     snprintf(g_noticeHead, sizeof g_noticeHead, "%s", head); snprintf(g_noticeLine, sizeof g_noticeLine, "%s", line);
     InterlockedExchange(&g_noticeUntil, (LONG)tick + 80);
+    char sc[40]; snprintf(sc, sizeof sc, "%s", head); for (char *q = sc + 1; *q; q++) if (*q >= 'A' && *q <= 'Z') *q += 32;   // sentence case
+    hudEvent(good ? HT_GREEN : HT_RED, "%s", sc);
 }
 static bool noticeOn() { return g_noticeHead[0] && g_linkTick < g_noticeUntil; }
 static void linkView(OvView &v, double t) {
@@ -617,55 +644,226 @@ static LRESULT CALLBACK ovProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     if (msg == WM_NCHITTEST) return HTTRANSPARENT;
     return DefWindowProcW(h, msg, w, l);
 }
-// The window's own thread: shows it while a test runs and for 15 s after, and plays the sounds on changes
+// ---- the probe HUD's own thread (0.6.0): four small windows of our own (banner, prompt, verdicts, controls) ----
+// Each is always on top, ignores clicks, never takes focus and never draws into the game; its picture comes from
+// jo_hud.h. Placed on the game's window and scaled with its height (1080p = 100%). It repaints only when the picture
+// changed: up to 30 times a second while something moves, 4 times a second when nothing does.
+struct HudWin { HWND h = nullptr; HBITMAP dib = nullptr; void *bits = nullptr; int w = 0, ht = 0, x = 0, y = 0; bool shown = false; uint32_t sig = 0; };
+static HBITMAP g_hudBase = nullptr;   // a 1x1 picture kept selected in the memory DC, so a panel's old picture can be freed
+static void hudPut(HudWin &w, HDC screen, HDC mem, const OvCanvas &c, int x, int y, bool fresh) {
+    if (!w.h) return;
+    if (!fresh && x == w.x && y == w.y && (w.shown || !c.w)) return;   // not painted again and not moved: nothing to do
+    w.x = x; w.y = y;
+    if (!c.w || !c.h) { if (w.shown) { ShowWindow(w.h, SW_HIDE); w.shown = false; } w.sig = 0; return; }
+    uint32_t sig = 2166136261u ^ (uint32_t)x * 31u ^ (uint32_t)y * 131u; for (uint32_t q : c.px) sig = (sig ^ q) * 16777619u;
+    if (w.shown && sig == w.sig) return;
+    if (c.w != w.w || c.h != w.ht) {
+        if (w.dib) { SelectObject(mem, g_hudBase); DeleteObject(w.dib); w.dib = nullptr; }
+        BITMAPINFO bi = {}; bi.bmiHeader.biSize = sizeof bi.bmiHeader; bi.bmiHeader.biWidth = c.w; bi.bmiHeader.biHeight = -c.h;
+        bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
+        w.dib = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &w.bits, nullptr, 0); w.w = c.w; w.ht = c.h;
+    }
+    if (!w.dib || !w.bits) return;
+    memcpy(w.bits, c.px.data(), c.px.size() * 4); SelectObject(mem, w.dib);
+    POINT pos = { x, y }; SIZE sz = { c.w, c.h }; POINT zero = { 0, 0 }; BLENDFUNCTION bf = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
+    UpdateLayeredWindow(w.h, screen, &pos, &sz, mem, &zero, 0, &bf, ULW_ALPHA);
+    SelectObject(mem, g_hudBase);
+    if (!w.shown) { ShowWindow(w.h, SW_SHOWNOACTIVATE); w.shown = true; }
+    SetWindowPos(w.h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    w.sig = sig;
+}
+// A panel's life: opening when it is wanted, closing (0.32 s) when it no longer is
+struct HudLife { ULONGLONG openAt = 0, closeAt = 0; bool on = false; };
+static void hudLife(HudLife &l, bool want, ULONGLONG now, HudAnim &a) {
+    if (want && !l.on) { l.on = true; l.openAt = now; l.closeAt = 0; }
+    if (!want && l.on) { l.on = false; l.closeAt = now; }
+    a.t = l.openAt ? (now - l.openAt) / 1000.f : 99; a.close = l.on ? -1 : l.closeAt ? (now - l.closeAt) / 1000.f : 99;
+}
+static void hudClock(char *b, size_t n, long secs) { if (secs < 0) secs = 0; snprintf(b, n, "%02ld:%02ld", secs / 60, secs % 60); }
+static int hudTone(int ovState) {
+    return ovState == OV_CONNECTED || ovState == OV_DONE_OK ? HT_GREEN : ovState == OV_FAILED ? HT_RED : ovState == OV_IDLE ? HT_DIM : HT_AMBER;
+}
+// What the prompt panel says: the writer watch, a notice, the routine, the live position or the link test
+static bool hudPrompt(HudPrompt &p) {
+    if (g_ww.phase) {
+        ULONGLONG ms = GetTickCount64() - g_ww.phaseAt; float f = ovClamp(ms / (WW_SECS * 1000.f));
+        snprintf(p.tab, sizeof p.tab, "PROBE %s", g_p6Name); snprintf(p.right, sizeof p.right, "WATCH %d/2", g_ww.phase);
+        snprintf(p.head, sizeof p.head, "KEEP WALKING AROUND"); p.headTone = HT_AMBER; hudClock(p.timer, sizeof p.timer, WW_SECS - (long)(ms / 1000));
+        snprintf(p.sub, sizeof p.sub, "%s", g_ww.phase == 1 ? "who writes the position" : "who reads the position");
+        p.nbars = 2; snprintf(p.barLab[0], 8, "WRITE"); snprintf(p.barLab[1], 8, "READ");
+        p.bar[0] = g_ww.phase == 1 ? f : 1; p.bar[1] = g_ww.phase == 2 ? f : 0; p.barTone[0] = g_ww.phase == 1 ? HT_AMBER : HT_WHITE; p.barTone[1] = g_ww.phase == 2 ? HT_AMBER : HT_WHITE;
+        return true;
+    }
+    bool notice = noticeOn() && !g_link.running();
+    char h[64], d[128]; float pr; bool mv;
+    if (!notice && pvView(h, sizeof h, d, sizeof d, &pr, &mv)) {
+        int i = g_pv.step; long left = (long)pvSecs(i) - (long)(g_pv.stepActiveMs / 1000);
+        snprintf(p.tab, sizeof p.tab, "PROBE %s", g_p6Name); snprintf(p.right, sizeof p.right, "STEP %d/%d", i + 1, PV_N);
+        snprintf(p.head, sizeof p.head, "%.47s", h);
+        p.headTone = !strcmp(h, "DO IT AGAIN") ? HT_RED : !strcmp(h, "PAUSED") ? HT_AMBER : mv ? HT_GREEN : HT_AMBER;
+        if (!strcmp(h, "PAUSED")) snprintf(p.sub, sizeof p.sub, "back to the game to go on");
+        else if (!strcmp(h, "DO IT AGAIN")) snprintf(p.sub, sizeof p.sub, "didn't catch that: %s", kPv[i].head);
+        else snprintf(p.sub, sizeof p.sub, "%s", kPv[i].detail);
+        hudClock(p.timer, sizeof p.timer, left);
+        p.nbars = 2; snprintf(p.barLab[0], 8, "STEP"); snprintf(p.barLab[1], 8, "ALL");
+        p.bar[0] = pvSecs(i) ? ovClamp(g_pv.stepActiveMs / (pvSecs(i) * 1000.f)) : 0; p.bar[1] = ovClamp(pr); p.barTone[0] = HT_WHITE; p.barTone[1] = HT_AMBER;
+        return true;
+    }
+    OvView v; linkView(v, 0);
+    const char *headline = v.head[0] ? v.head : v.state == OV_PREPARING ? "PREPARING" : v.state == OV_SEARCHING ? "SEARCHING\xE2\x80\xA6" : v.state == OV_RETRY ? "NO LINK YET" :
+                           v.state == OV_CONNECTED ? "CONNECTED" : v.state == OV_DONE_OK ? "LINK CONFIRMED" : v.state == OV_FAILED ? "NO LINK" : "IDLE";
+    snprintf(p.head, sizeof p.head, "%.47s", headline); p.headTone = hudTone(v.state); snprintf(p.sub, sizeof p.sub, "%.95s", v.detail);
+    if (notice) snprintf(p.tab, sizeof p.tab, "JOINT OPERATIONS");
+    else if (g_pvLiveShow) snprintf(p.tab, sizeof p.tab, "POSITION");
+    else {
+        snprintf(p.tab, sizeof p.tab, "LINK TEST");
+        char pm[24]; joMaskId(g_link.partner, pm, sizeof pm); snprintf(p.right, sizeof p.right, "PARTNER %s", pm);
+        if (g_link.running()) hudClock(p.timer, sizeof p.timer, (long)((joMs() - g_link.start) / 1000));
+    }
+    if (v.progress >= 0) { p.nbars = 1; snprintf(p.barLab[0], 8, "TEST"); p.bar[0] = ovClamp(v.progress); p.barTone[0] = p.headTone == HT_GREEN ? HT_WHITE : HT_AMBER; }
+    return true;
+}
+// The verdict column: the routine's step groups while it runs, its verdicts after
+static const struct { const char *name; int from, to; } kHudGroups[] = { { "MOVE", 0, 8 }, { "TURN", 9, 9 }, { "CAMERA", 10, 10 }, { "STANCE", 11, 13 }, { "iDROID", 14, 15 }, { "TRAVEL", 16, 17 } };
+static const char *kHudVerdicts[PR_N] = { "POSITION", "FACING", "CAMERA", "STANCE", "MOVEMENT", "FRAMES", "CLOCK", "PAUSE", "AREA" };
+static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
+    if (g_pv.on && g_pv.step >= 0) {
+        snprintf(l.tab, sizeof l.tab, "STEPS"); l.nrows = 6; int cur = g_pv.step;
+        for (int g = 0; g < 6; g++) {
+            HudRow &r = l.rows[g]; snprintf(r.k, sizeof r.k, "%s", kHudGroups[g].name);
+            bool skipped = true; for (int s = kHudGroups[g].from; s <= kHudGroups[g].to; s++) if (!g_pv.skipped[s]) skipped = false;
+            if (cur > kHudGroups[g].to) { snprintf(r.v, sizeof r.v, "%s", skipped ? "SKIPPED" : "DONE"); r.tone = skipped ? HT_DIM : HT_WHITE; }
+            else if (cur >= kHudGroups[g].from) { snprintf(r.v, sizeof r.v, "NOW"); r.tone = HT_AMBER; }
+            else { snprintf(r.v, sizeof r.v, "--"); r.tone = HT_DIM; }
+        }
+        return true;
+    }
+    if (g_pvResAt && (g_ww.phase || now - g_pvResAt < 45000)) {
+        snprintf(l.tab, sizeof l.tab, "VERDICTS"); l.nrows = PR_N;
+        for (int i = 0; i < PR_N; i++) {
+            HudRow &r = l.rows[i]; snprintf(r.k, sizeof r.k, "%s", kHudVerdicts[i]); int v = g_pvRes[i];
+            snprintf(r.v, sizeof r.v, "%s", v > 0 ? "FOUND" : v == 0 ? "NONE" : "SKIPPED"); r.tone = v > 0 ? HT_WHITE : HT_DIM;
+            float age = (now - g_pvResAt) / 1000.f - .9f - i * .12f; r.flash = age >= 0 && age < .7f ? age : -1;   // the verdicts land one by one
+        }
+        return true;
+    }
+    return false;
+}
 static DWORD WINAPI overlayThread(LPVOID) {
     // Real pixels on scaled displays: this thread only, so the game's own windows are not affected (Windows 10 1607+)
     typedef HANDLE (WINAPI *STDAC)(HANDLE);
     STDAC stdac = (STDAC)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetThreadDpiAwarenessContext");
     if (stdac) stdac((HANDLE)(intptr_t)-4);
     OvFont head, mono; ovFontInit(head, jo_font_head); ovFontInit(mono, jo_font_mono);
-    WNDCLASSW wc = {}; wc.lpfnWndProc = ovProc; wc.hInstance = g_self; wc.lpszClassName = L"JointOpsLinkWindow";
+    HudLogo logo; memcpy(&logo.w, jo_logo, 4); memcpy(&logo.h, jo_logo + 4, 4); logo.ga = jo_logo + 8;
+    WNDCLASSW wc = {}; wc.lpfnWndProc = ovProc; wc.hInstance = g_self; wc.lpszClassName = L"JointOpsHud";
     RegisterClassW(&wc);
-    HWND ov = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName,
-                              L"Joint Operations link test", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_self, nullptr);
-    if (!ov) { logf("link: window could not be created (error %lu); sounds only", GetLastError()); }
-    else logf("link: window ready (%s, corner %ls)", stdac ? "scaled per monitor" : "no scaling on this Windows", g_ovCorner);
-    HDC screen = GetDC(nullptr), mem = CreateCompatibleDC(screen); HBITMAP dib = nullptr; void *bits = nullptr; int dw = 0, dh = 0;
-    int last = JL_IDLE; bool shown = false; DWORD lastPing = 0, t0 = GetTickCount(); OvCanvas canvas;
+    HudWin win[4];
+    for (auto &w : win) w.h = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName,
+                                              L"Joint Operations HUD", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_self, nullptr);
+    if (!win[0].h) logf("hud: windows could not be created (error %lu); sounds only", GetLastError());
+    else logf("hud: ready (%s; motion %s, backing %d%%, %s hides it)", stdac ? "scaled with the game's height" : "no per-monitor pixels on this Windows",
+              g_hudMotion ? "on" : "off", (int)(g_hudBacking * 100 + .5f), g_hudHideName);
+    HDC screen = GetDC(nullptr), mem = CreateCompatibleDC(screen);
+    g_hudBase = CreateCompatibleBitmap(screen, 1, 1); SelectObject(mem, g_hudBase);
+    int last = JL_IDLE; DWORD lastPing = 0; ULONGLONG t0 = GetTickCount64(), gameSeen = 0;
+    LARGE_INTEGER qf; QueryPerformanceFrequency(&qf); double drawSec = 0; long frames = 0; ULONGLONG costAt = GetTickCount64();   // what drawing costs, logged each minute
+    HudLife lb, lp, ll, lr; char lastHead[48] = ""; ULONGLONG headAt = 0;
+    int bannerStage = 0; ULONGLONG readyAt = 0; int bannerShown = 0; ULONGLONG rowAt[5] = {};
+    OvCanvas cb, cp, cl, cr;
+    HudBanner keepB; HudPrompt keepP; HudLeft keepL;   // a closing panel keeps its last words while it folds away
     for (;;) {
         MSG msg; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
-        int st = g_link.state; DWORD now = GetTickCount();
+        ULONGLONG now = GetTickCount64(); DWORD nowd = GetTickCount();
+        // the link test's sounds, as before
+        int st = g_link.state;
         if (st != last) {
             if (st == JL_CONNECTED || (st == JL_DONE_OK && last != JL_CONNECTED)) sound(2);
             else if (st == JL_DONE_FAIL || (st == JL_FAILED && last == JL_CONNECTED)) sound(3);
+            if (st == JL_CONNECTED) hudEvent(HT_GREEN, "Link connected");
+            else if (st == JL_DONE_OK) hudEvent(HT_GREEN, "Link confirmed");
+            else if (st == JL_DONE_FAIL) hudEvent(HT_RED, "No link");
+            else if (st == JL_FAILED && last == JL_CONNECTED) hudEvent(HT_RED, "Link lost");
             last = st;
         }
-        if ((st == JL_SEARCHING || st == JL_RELAY) && !g_pv.on && now - lastPing >= 2000) { sound(1); lastPing = now; }
-        bool want = ov && g_ovShow && (g_link.running() || noticeOn() || g_pv.on || g_ww.phase || g_pvLiveShow || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
-        if (!want) { if (shown) { ShowWindow(ov, SW_HIDE); shown = false; } Sleep(100); continue; }
-        // where: the game's monitor, the chosen corner, 24 px from the edges
-        HWND g = gameWindow(); HMONITOR mon = MonitorFromWindow(g ? g : GetDesktopWindow(), MONITOR_DEFAULTTOPRIMARY);
-        MONITORINFO mi; mi.cbSize = sizeof mi; GetMonitorInfoW(mon, &mi);
-        float s = monitorDpi(mon) / 96.f;
-        OvView v; linkView(v, (now - t0) / 1000.0);
-        ovDraw(canvas, v, head, mono, s);
-        if (canvas.w != dw || canvas.h != dh) {
-            if (dib) DeleteObject(dib);
-            BITMAPINFO bi = {}; bi.bmiHeader.biSize = sizeof bi.bmiHeader; bi.bmiHeader.biWidth = canvas.w; bi.bmiHeader.biHeight = -canvas.h;
-            bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
-            dib = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0); dw = canvas.w; dh = canvas.h;
-            if (dib) SelectObject(mem, dib);
+        if ((st == JL_SEARCHING || st == JL_RELAY) && !g_pv.on && nowd - lastPing >= 2000) { sound(1); lastPing = nowd; }
+        // where: on the game's window, scaled with its height
+        HWND g = gameWindow(); RECT cr0 = {}; POINT org = { 0, 0 }; bool gameOk = false;
+        if (g && IsWindowVisible(g) && !IsIconic(g) && GetClientRect(g, &cr0) && cr0.right >= 640 && cr0.bottom >= 360) { ClientToScreen(g, &org); gameOk = true; }
+        if (gameOk && !gameSeen) gameSeen = now;
+        if (!gameOk) { HMONITOR mon = MonitorFromWindow(GetDesktopWindow(), MONITOR_DEFAULTTOPRIMARY); MONITORINFO mi; mi.cbSize = sizeof mi; GetMonitorInfoW(mon, &mi); cr0 = mi.rcMonitor; org = { mi.rcMonitor.left, mi.rcMonitor.top }; cr0.right -= cr0.left; cr0.bottom -= cr0.top; }
+        float gw = (float)cr0.right, gh = (float)cr0.bottom;
+        HudStyle sty; sty.s = fmaxf(.5f, gh / 1080.f); sty.backing = g_hudBacking; sty.motion = g_hudMotion; sty.clock = (now - t0) / 1000.0;
+        bool hidden = g_hudHidden || !g_ovShow, probe = g_pv.on || g_ww.phase;
+        // the start-up banner: once, when the game's window has been up 1.5 s; each check lands when it is known
+        HudBanner b; bool bannerWant = false;
+        if (bannerStage == 0 && gameSeen && now - gameSeen >= 1500 && !hidden) { bannerStage = 1; play(jo_snd_boot); }
+        if (bannerStage == 1 || bannerStage == 2) {
+            const char *k[5] = { "LOADER", "GAME BUILD", "STEAM", "PROBE PLAN", "DISPLAY" };
+            char v[5][24]; int tone[5]; bool known[5];
+            snprintf(v[0], 24, "%s", JO_VERSION); tone[0] = HT_WHITE; known[0] = true;
+            int bb = g_bootBuild; known[1] = bb != 0; snprintf(v[1], 24, "%s", bb == 1 ? "1.0.15.4" : bb == 2 ? "WRONG BUILD" : "NOT CHECKED"); tone[1] = bb == 1 ? HT_WHITE : bb == 2 ? HT_RED : HT_AMBER;
+            int ss = g_bootSteam; known[2] = ss != 0; snprintf(v[2], 24, "%s", ss == 1 ? "READY" : "NOT LOADED"); tone[2] = ss == 1 ? HT_WHITE : HT_AMBER;
+            known[3] = g_p6PlanFile != 0; snprintf(v[3], 24, "%s%s", g_p6Name, g_p6PlanFile == 2 ? " BUILT-IN" : ""); tone[3] = HT_WHITE;
+            known[4] = g_dispShort[0] != 0; snprintf(v[4], 24, "%s", g_dispShort); tone[4] = !strcmp(g_dispShort, "FULLSCREEN") ? HT_AMBER : HT_WHITE;
+            while (bannerShown < 5 && known[bannerShown] && (!g_hudMotion || (lb.openAt && (now - lb.openAt) / 1000.f >= .6f + .38f * bannerShown))) rowAt[bannerShown++] = now;
+            b.nrows = bannerShown;
+            for (int i = 0; i < bannerShown; i++) { snprintf(b.rows[i].k, 24, "%s", k[i]); snprintf(b.rows[i].v, 24, "%s", v[i]); b.rows[i].tone = tone[i]; b.rowAge[i] = (now - rowAt[i]) / 1000.f; }
+            b.bar = bannerShown / 5.f;
+            bool stopped = bb == 2 && bannerShown >= 2;
+            if (bannerStage == 1 && (bannerShown == 5 || stopped)) { bannerStage = 2; readyAt = now; play(stopped ? jo_snd_failed : jo_snd_done);
+                logf("hud: start-up banner %s", stopped ? "stopped: not the pinned game build" : "ready"); }
+            if (bannerStage == 2) {
+                if (stopped) { snprintf(b.status, sizeof b.status, "STOPPED"); b.statusTone = HT_RED; }
+                else { snprintf(b.status, sizeof b.status, "READY \xC2\xB7 F11 TO START"); b.statusTone = ss == 1 && bb != 2 ? HT_GREEN : HT_AMBER; }
+            } else { snprintf(b.status, sizeof b.status, "INITIALIZING"); b.statusTone = HT_AMBER; }
+            bool late = bannerStage == 1 && lb.openAt && now - lb.openAt > 20000;   // a check that never comes (Steam slow): fold anyway
+            if (late) logf("hud: start-up banner folded after 20 s with %d of 5 checks in", bannerShown);
+            bannerWant = !hidden && !probe && !late && !(bannerStage == 2 && now - readyAt >= (stopped ? 20000u : 2600u));
+            if (!bannerWant && bannerStage == 2) { bannerStage = 3; play(jo_snd_shutdown); }
+            if (!bannerWant && bannerStage == 1) bannerStage = 3;
         }
-        if (dib && bits) {
-            memcpy(bits, canvas.px.data(), canvas.px.size() * 4);
-            int m = (int)(24 * s); bool right = wcsstr(g_ovCorner, L"right") != nullptr, bottom = wcsstr(g_ovCorner, L"bottom") != nullptr;
-            POINT pos = { right ? mi.rcMonitor.right - dw - m : mi.rcMonitor.left + m, bottom ? mi.rcMonitor.bottom - dh - m : mi.rcMonitor.top + m };
-            SIZE sz = { dw, dh }; POINT zero = { 0, 0 }; BLENDFUNCTION bf = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
-            UpdateLayeredWindow(ov, screen, &pos, &sz, mem, &zero, 0, &bf, ULW_ALPHA);
-            if (!shown) { ShowWindow(ov, SW_SHOWNOACTIVATE); shown = true; }
-            SetWindowPos(ov, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-        }
-        Sleep(v.state == OV_PREPARING || v.state == OV_SEARCHING || v.state == OV_RETRY ? 33 : 100);
+        if (bannerWant) keepB = b; else { HudAnim a = b.a; b = keepB; b.a = a; }
+        hudLife(lb, bannerWant, now, b.a);
+        // the prompt panel and the controls
+        HudPrompt p; bool promptWant = !hidden && (g_link.running() || noticeOn() || probe || g_pvLiveShow || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
+        if (promptWant) { hudPrompt(p); keepP = p; } else p = keepP;
+        if (strcmp(p.head, lastHead)) { snprintf(lastHead, sizeof lastHead, "%s", p.head); headAt = now; }
+        p.headAge = (now - headAt) / 1000.f;
+        hudLife(lp, promptWant, now, p.a);
+        HudRight r; snprintf(r.hideKey, sizeof r.hideKey, "%s", g_hudHideName);
+        hudLife(lr, promptWant, now, r.a); r.compact = lr.on && now - lr.openAt > 8000;
+        // the verdict column and the event log
+        HudLeft l; bool rows = !hidden && hudLeftRows(l, now);
+        if (rows) keepL = l; else { l = keepL; l.nlog = 0; }
+        hudLife(ll, rows, now, l.a);
+        EnterCriticalSection(&g_hudLock);
+        for (int i = 0; i < 3; i++) if (g_hudEvt[i].txt[0] && now - g_hudEvt[i].at < 6000 && !hidden) { l.log[l.nlog] = { "", g_hudEvt[i].tone, (now - g_hudEvt[i].at) / 1000.f }; snprintf(l.log[l.nlog].txt, 80, "%s", g_hudEvt[i].txt); l.nlog++; }
+        LeaveCriticalSection(&g_hudLock);
+        // draw and place
+        LARGE_INTEGER q0; QueryPerformanceCounter(&q0);
+        // a panel is painted again only when what it shows changed (hudSigOf)
+        static uint32_t sb = 0, sp = 0, sl = 0, sr = 0; uint32_t k;
+        bool fb = false, fp = false, fl = false, fr = false;
+        if ((k = hudSigOf(b, sty)) != sb) { sb = k; hudDrawBanner(cb, b, head, mono, logo, sty); fb = true; }
+        if ((k = hudSigOf(p, sty)) != sp) { sp = k; hudDrawPrompt(cp, p, head, mono, logo, sty); fp = true; }
+        if ((k = hudSigOf(l, sty)) != sl) { sl = k; hudDrawLeft(cl, l, head, mono, sty); fl = true; }
+        if ((k = hudSigOf(r, sty)) != sr) { sr = k; hudDrawRight(cr, r, head, mono, sty); fr = true; }
+        HudPlace pl = hudPlace(gw, gh, cb, cp, cr);
+        hudPut(win[0], screen, mem, cb, org.x + (int)pl.bx, org.y + (int)pl.by, fb);
+        hudPut(win[1], screen, mem, cp, org.x + (int)pl.px, org.y + (int)pl.py, fp);
+        hudPut(win[2], screen, mem, cl, org.x + (int)pl.lx, org.y + (int)pl.ly, fl);
+        hudPut(win[3], screen, mem, cr, org.x + (int)pl.rx, org.y + (int)pl.ry, fr);
+        { LARGE_INTEGER q1; QueryPerformanceCounter(&q1); drawSec += (double)(q1.QuadPart - q0.QuadPart) / qf.QuadPart; frames++; }
+        if (now - costAt >= 60000) { if (frames && (lb.on || lp.on || ll.on || lr.on)) logf("hud: %ld frames in the last minute, %.2f ms each", frames, drawSec * 1000 / frames); frames = 0; drawSec = 0; costAt = now; }
+        // how often: fast while anything moves, slow otherwise
+        auto busy = [](const HudAnim &a) { return a.t < 1.2f || (a.close >= 0 && a.close < .4f); };
+        bool moving = g_hudMotion && (bannerStage == 1 || busy(b.a) || busy(p.a) || p.headAge < .5f || busy(l.a) || busy(r.a));
+        for (int i = 0; i < l.nlog; i++) if (l.log[i].age < .5f || (l.log[i].age > 4.9f && l.log[i].age < 6.1f)) moving = true;
+        bool gentle = false;   // only the wait pulse or a gauge moves: 10 looks a second are enough
+        for (int i = 0; i < l.nrows; i++) { if (l.rows[i].flash >= 0) moving = true; if (l.rows[i].tone == HT_AMBER && ll.on) gentle = true; }
+        if (lp.on && p.nbars) gentle = true;
+        Sleep(moving ? 33 : gentle && g_hudMotion ? 100 : 250);
     }
 }
 
@@ -683,7 +881,8 @@ static void displayMode(bool force) {
     typedef HRESULT (WINAPI *QN)(int *); static QN qn = (QN)GetProcAddress(LoadLibraryW(L"shell32.dll"), "SHQueryUserNotificationState");
     int ns = 0; if (qn) qn(&ns);
     bool covers = r.left <= mi.rcMonitor.left && r.top <= mi.rcMonitor.top && r.right >= mi.rcMonitor.right && r.bottom >= mi.rcMonitor.bottom;
-    const char *mode = ns == 3 ? "exclusive fullscreen (Direct3D): the link window may not show" : covers && !(st & WS_CAPTION) ? "borderless or fullscreen, covering the screen" : "windowed";
+    const char *mode = ns == 3 ? "exclusive fullscreen (Direct3D): the HUD may not show" : covers && !(st & WS_CAPTION) ? "borderless or fullscreen, covering the screen" : "windowed";
+    snprintf(g_dispShort, sizeof g_dispShort, "%s", ns == 3 ? "FULLSCREEN" : covers && !(st & WS_CAPTION) ? "BORDERLESS" : "WINDOWED");
     char line[200]; snprintf(line, sizeof line, "%s, game %ldx%ld on a %ldx%ld screen at %u%% scaling", mode, r.right - r.left, r.bottom - r.top,
                              mi.rcMonitor.right - mi.rcMonitor.left, mi.rcMonitor.bottom - mi.rcMonitor.top, monitorDpi(m) * 100 / 96);
     if (force || strcmp(line, last)) { logf("display: %s", line); strcpy(last, line); }
@@ -712,9 +911,15 @@ static void rhythmTick(const char *why, int secs) {
     }
     if (r) rhythmReport(*r, why, secs, logf);
 }
+static void hudStart() {
+    static bool started = false; if (started || !g_ovShow) return; started = true;
+    HANDLE ot = CreateThread(nullptr, 0, overlayThread, nullptr, 0, nullptr); if (ot) CloseHandle(ot);
+}
 static DWORD WINAPI worker(LPVOID) {
     // Probe 6: the first look at the code, as early as we can (before the game has run long)
     p6ReadPlan(g_dir);
+    // 0.6.0: the HUD starts at once, so its start-up banner can show the checks below as they finish
+    { wchar_t hi[MAX_PATH]; swprintf(hi, MAX_PATH, L"%ls\\jointops.ini", g_dir); hudSettings(hi); hudStart(); }
     p6LoadAddress(); p6Layout("start"); p6Fingerprint("start"); p6MemoryEntropy("start");
     wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr, exe, MAX_PATH);
     char ver[64]; fileVersion(exe, ver, sizeof ver);
@@ -726,16 +931,18 @@ static DWORD WINAPI worker(LPVOID) {
 
     wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir);
     wchar_t pin[80] = L""; GetPrivateProfileStringW(L"game", L"sha256", L"", pin, 80, ini);
+    g_bootBuild = !pin[0] ? 3 : 1;
     if (!pin[0]) logf("build check: no pinned hash yet (jointops.ini [game] sha256=). Not checked: send this log to the project so the hash of build 1.0.15.4 can be pinned");
     else {
         char p8[80]; WideCharToMultiByte(CP_UTF8, 0, pin, -1, p8, sizeof p8, nullptr, nullptr);
         if (_stricmp(p8, hash) == 0) logf("build check: PASS, matches the pinned build");
-        else { g_buildOk = false; logf("build check: FAIL, this is not the pinned build (pinned %s). Watching only: the link test (F9) and its window stay off", p8); }
+        else { g_buildOk = false; g_bootBuild = 2; logf("build check: FAIL, this is not the pinned build (pinned %s). Watching only: the link test (F9) and its window stay off", p8); }
     }
 
     // Steam: the game loads steam_api64.dll itself; wait up to 120 s for it (R13)
     HMODULE st = nullptr;
     for (int i = 0; i < 240 && !(st = GetModuleHandleW(L"steam_api64.dll")); i++) Sleep(500);
+    g_bootSteam = st ? 1 : 2;
     if (!st) { logf("steam: steam_api64.dll not loaded within 120 s"); }
     else {
         wchar_t sp[MAX_PATH]; GetModuleFileNameW(st, sp, MAX_PATH); char sv[64]; fileVersion(sp, sv, sizeof sv);
@@ -765,7 +972,7 @@ static DWORD WINAPI worker(LPVOID) {
     { HANDLE lt = CreateThread(nullptr, 0, linkThread, nullptr, 0, nullptr); if (lt) CloseHandle(lt); }
     bool linkPartner = partnerFromIni() != 0;
     static bool ovStarted = false;
-    auto startOverlay = [&]() { if (ovStarted) return; ovStarted = true; HANDLE ot = CreateThread(nullptr, 0, overlayThread, nullptr, 0, nullptr); if (ot) CloseHandle(ot); };
+    auto startOverlay = [&]() { if (ovStarted) return; ovStarted = true; hudStart(); };   // 0.6.0: the HUD is already up (unless show=0)
     if (linkPartner && g_buildOk) startOverlay();
     // One loop, ticking every 100 ms: the tester's marker key, threads and modules every 10 s, memory and the
     // heartbeat every minute, the Steam probe once, 30 s after Steam is up.
@@ -782,6 +989,7 @@ static DWORD WINAPI worker(LPVOID) {
         if (down && !keyWasDown) {
             logf("MARK %d (tester)", ++marks);
             if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_marker, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);   // audible confirmation
+            hudEvent(HT_WHITE, "Marker %d dropped", marks);
             threadCensus("mark"); nameSweep("mark"); moduleDiff("mark"); netShape("mark"); memoryLine("mark");
             p6Fingerprint("mark"); p6Layout("mark"); p6RuntimeCode("mark"); p6Busy("mark");
         }
@@ -801,7 +1009,11 @@ static DWORD WINAPI worker(LPVOID) {
         InterlockedExchange(&g_linkTick, (LONG)tick);
         // After the first 2 minutes the census runs every 30 s instead of 10 s: fewer lines, same picture
         if (tick % (tick < 1200 ? 100 : 300) == 0) { threadCensus(tick < 1200 ? "10 s" : "30 s"); moduleDiff(tick < 1200 ? "10 s" : "30 s"); netShape(tick < 1200 ? "10 s" : "30 s"); }
-        if (tick % 100 == 0) displayMode(false);
+        if (tick % 100 == 0 || (!g_dispShort[0] && tick % 10 == 0)) displayMode(false);   // every second until the HUD knows the display mode
+        // F7 (hud_hide_key): hide or show the HUD
+        static bool f7Was = false; bool f7 = front && (GetAsyncKeyState(g_hudHideVk) & 0x8000) != 0;
+        if (f7 && !f7Was) { g_hudHidden = !g_hudHidden; logf("hud: %s (%s)", g_hudHidden ? "hidden" : "shown", g_hudHideName); play(g_hudHidden ? jo_snd_shutdown : jo_snd_boot); }
+        f7Was = f7;
         // Probe 6, on the plan's timers (probe-plan.ini): the controller rhythm, busy threads, runtime code, the code
         // fingerprint at set moments and then regularly, and after every save; memory entropy once after a minute
         DWORD sec = tick / 10;
@@ -823,11 +1035,14 @@ static DWORD WINAPI worker(LPVOID) {
         if ((f11 && !f11Was) || padStart) {
             if (g_pv.on) pvSkip();
             else if (g_ww.phase) {}   // the writer watch finishes first
-            else { startOverlay(); g_pvLiveShow = 0; pvStart(); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_step, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
+            else { startOverlay(); g_pvLiveShow = 0; pvStart(); if (g_pv.on) hudEvent(HT_WHITE, "Probe %s started", g_p6Name); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_step, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
         }
         f11Was = f11;
         int pv = pvTick(front);
-        if (pv && g_ovSound) PlaySoundW((LPCWSTR)(pv == 2 ? jo_snd_redo : pv == 3 ? jo_snd_connected : jo_snd_step), nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+        if (pv && g_ovSound) PlaySoundW((LPCWSTR)(pv == 2 ? jo_snd_redo : pv == 3 ? jo_snd_complete : jo_snd_step), nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+        if (pv == 1 && g_pv.step >= 0) hudEvent(HT_AMBER, "Step %d: %s", g_pv.step + 1, kPv[g_pv.step].detail);
+        else if (pv == 2) hudEvent(HT_RED, "Again from step %d", g_pv.step + 1);
+        else if (pv == 3) hudEvent(HT_AMBER, "Routine complete \xC2\xB7 verdicts in");
         if (pv == 3 && g_pvLiveN) {
             // a position was found: share it with a linked partner and keep the next link open 10 minutes for the same-spot check
             g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; g_link.keepMs = 600000;
@@ -835,9 +1050,15 @@ static DWORD WINAPI worker(LPVOID) {
             wwStart(g_pvLive[0][0]);
             if (!g_ww.phase) notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true);
         }
-        { static bool wwWas = false; bool wwOn = wwTick();
-          if (wwWas && !wwOn) { notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_connected, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
-          wwWas = wwOn; }
+        { static bool wwWas = false, busyWas = false; static int phaseWas = 0; bool wwOn = wwTick();
+          if (g_ww.busy && !busyWas) { hudEvent(HT_AMBER, "Watch stopped early: too busy"); play(jo_snd_warning); }
+          busyWas = g_ww.busy;
+          if (phaseWas == 1 && g_ww.phase != 1) hudEvent(HT_AMBER, "Writer phase done \xC2\xB7 %ld hits", (long)g_wwPhaseHits);
+          if (wwWas && !wwOn) {
+              if (g_ww.taken == 0) { hudEvent(HT_RED, "Processor watch was not taken"); play(jo_snd_failed); }
+              else { hudEvent(HT_AMBER, "Reader phase done \xC2\xB7 %ld hits", (long)g_wwPhaseHits); notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_connected, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
+          }
+          wwWas = wwOn; phaseWas = g_ww.phase; }
         // F8: the live position view, cycling through the candidates
         static bool f8Was = false; bool f8 = front && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
         if (f8 && !f8Was) {
@@ -853,6 +1074,7 @@ static DWORD WINAPI worker(LPVOID) {
                 if (d < closest) closest = d;
                 if (d < 1.5f && !together) {
                     together = true;
+                    hudEvent(HT_GREEN, "Same spot: partner %.1f away", d);
                     logf("probe6: verdict same spot: partner %.2f away; you (%.2f, %.2f, %.2f), partner (%.2f, %.2f, %.2f)", d, me[0], me[1], me[2], g_link.partnerPos[0], g_link.partnerPos[1], g_link.partnerPos[2]);
                     if (g_ovSound) sound(2);
                 }
@@ -893,7 +1115,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
             const wchar_t *base = wcsrchr(self, L'\\'); base = base ? base + 1 : self;
             if (_wcsicmp(base, L"mgsvtpp.exe") != 0) return TRUE;
         }
-        InitializeCriticalSection(&g_logLock);
+        InitializeCriticalSection(&g_logLock); InitializeCriticalSection(&g_hudLock);
         wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr, exe, MAX_PATH);
         wchar_t *slash = wcsrchr(exe, L'\\'); if (slash) *slash = 0;
         swprintf(g_dir, MAX_PATH, L"%ls\\JointOps", exe);

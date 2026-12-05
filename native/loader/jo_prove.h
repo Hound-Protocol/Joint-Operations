@@ -58,6 +58,9 @@ static PvState g_pv;
 // What the window and the live view show (written by the worker, read by the window thread)
 static char g_pvFlash[48] = "";
 static uintptr_t g_pvLive[3][3] = {}; static int g_pvLiveN = 0; static volatile int g_pvLiveShow = 0;   // F8: 0 off, 1-3 a candidate
+// For the HUD (0.6.0): each verdict's outcome, -1 not checked (step skipped), 0 nothing found, 1 found; and when they landed
+enum { PR_POSITION, PR_FACING, PR_CAMERA, PR_STANCE, PR_MOVEMENT, PR_FRAMES, PR_CLOCK, PR_PAUSE, PR_AREA, PR_N };
+static volatile signed char g_pvRes[PR_N]; static volatile ULONGLONG g_pvResAt = 0;
 
 static int pvSecs(int i) { return kPv[i].secs * g_p6Plan.scale / 100; }
 static bool pvFloatOk(uint32_t u) { float f; memcpy(&f, &u, 4); return std::isfinite(f) && fabsf(f) < 1e7f; }
@@ -183,7 +186,9 @@ static void pvAt(char *o, size_t n, size_t f) {
     if (g_pv.pageKind[f / 1024] == 2) snprintf(o, n, "heap %p", (void *)a); else snprintf(o, n, "+0x%llx", (unsigned long long)(a - base));
 }
 static void pvVerdicts() {
-    size_t n = g_pv.fields(); if (!n) { logf("probe6: verdict: nothing watched (the walk found no moving pages)"); return; }
+    for (int r = 0; r < PR_N; r++) g_pvRes[r] = -1;
+    g_pvResAt = GetTickCount64();
+    size_t n = g_pv.fields(); if (!n) { for (int r = 0; r < PR_N; r++) g_pvRes[r] = 0; logf("probe6: verdict: nothing watched (the walk found no moving pages)"); return; }
     int W = pvStepOf(K_WALK), R = pvStepOf(K_SPRINT), B = pvStepOf(K_BACK), T = pvStepOf(K_TURN), C = pvStepOf(K_CAMERA), TP = pvStepOf(K_TELEPORT);
     int CR = pvStepOf(K_CROUCH), PR = pvStepOf(K_PRONE), ST = pvStepOf(K_STAND), M = pvStepOf(K_MENU), MB = pvStepOf(K_MENUBACK);
     std::vector<int> still; for (int i = 2; i < PV_N; i++) if (pvStillStep(i) && pvChecked(i)) still.push_back(i);
@@ -235,7 +240,7 @@ static void pvVerdicts() {
         for (int k = 0; k < 3; k++) g_pvLive[liveN][k] = g_pv.pages[(c.f + k) / 1024] + ((c.f + k) % 1024) * 4;
         liveN++;
     }
-    g_pvLiveN = liveN;
+    g_pvLiveN = liveN; g_pvRes[PR_POSITION] = liveN ? 1 : 0;
     if (best.empty()) logf("probe6: verdict position: no candidate (no three floats in a row, with a value of at least 1, moved at least half a unit while walking)");
     // --- facing: one full circle while turning, little change while walking straight or moving only the camera ---
     if (pvChecked(T)) {
@@ -252,12 +257,14 @@ static void pvVerdicts() {
             shown++;
         }
         if (!shown) logf("probe6: verdict facing: no field made one full circle");
+        g_pvRes[PR_FACING] = shown ? 1 : 0;
     }
     // --- camera: changes when only the camera moves, still otherwise ---
     if (pvChecked(C)) {
         int cnt = 0; std::string list;
         for (size_t f = 0; f < n; f++) if (pvS(C, f).changes * 2 >= g_pv.samples[C] && stillCh(f) == 0 && pvFloatOk(pvS(C, f).last)) { if (++cnt <= 6) { char at[48]; pvAt(at, sizeof at, f); list += (list.empty() ? "" : " ") + std::string(at); } }
         logf("probe6: verdict camera: %d fields move with the camera only%s%s", cnt, cnt ? ", first: " : "", list.c_str());
+        g_pvRes[PR_CAMERA] = cnt ? 1 : 0;
     }
     // --- stance: a small whole number, steady in each of crouch, prone and stand, different in each ---
     if (pvChecked(CR) && pvChecked(PR) && pvChecked(ST)) {
@@ -271,6 +278,7 @@ static void pvVerdicts() {
             char at[48]; pvAt(at, sizeof at, f); logf("probe6: verdict stance: %s = %d standing, %d crouching, %d prone", at, s, c, p); shown++;
         }
         if (!shown) logf("probe6: verdict stance: no small number matched the three stances");
+        g_pvRes[PR_STANCE] = shown ? 1 : 0;
     }
     // --- movement state: a small whole number, steady within still, walk and sprint, different between them ---
     if (pvChecked(W) && pvChecked(R)) {
@@ -282,6 +290,7 @@ static void pvVerdicts() {
             char at[48]; pvAt(at, sizeof at, f); logf("probe6: verdict movement state: %s = %d still, %d walking, %d sprinting", at, a, w, r); shown++;
         }
         if (!shown) logf("probe6: verdict movement state: no small number told still, walk and sprint apart");
+        g_pvRes[PR_MOVEMENT] = shown ? 1 : 0;
     }
     // --- frame counter and game clock: rise steadily while standing still; freeze or not in the menu ---
     {
@@ -306,6 +315,7 @@ static void pvVerdicts() {
             }
         }
         if (!fc) logf("probe6: verdict frame counter: none found in the watched pages");
+        g_pvRes[PR_FRAMES] = fc ? 1 : 0; g_pvRes[PR_CLOCK] = ck ? 1 : 0;
     }
     // --- pause flag: steady and different while the iDroid is open ---
     if (pvChecked(M) && pvChecked(MB)) {
@@ -318,6 +328,7 @@ static void pvVerdicts() {
             char at[48]; pvAt(at, sizeof at, f); logf("probe6: verdict pause: %s = %d with the iDroid open, %d in play", at, m, b2); shown++;
         }
         if (!shown) logf("probe6: verdict pause: no small number marked the open iDroid");
+        g_pvRes[PR_PAUSE] = shown ? 1 : 0;
     }
     // --- area: changes on the teleport only ---
     if (pvChecked(TP)) {
@@ -329,6 +340,7 @@ static void pvVerdicts() {
             char at[48]; pvAt(at, sizeof at, f); logf("probe6: verdict area: %s changed %d -> %d on the teleport and nowhere else", at, a, b2); shown++;
         }
         if (!shown) logf("probe6: verdict area: no field changed only on the teleport");
+        g_pvRes[PR_AREA] = shown ? 1 : 0;
     }
     // --- 6-2A: the named places from the exe analysis ---
     {

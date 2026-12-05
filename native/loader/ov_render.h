@@ -157,7 +157,7 @@ struct OvView {
 };
 static const float OV_W = 344, OV_H = 86;   // at 100% scaling
 
-static void ovDraw(OvCanvas &c, const OvView &v, const OvFont &head, const OvFont &mono, float s) {
+static inline void ovDraw(OvCanvas &c, const OvView &v, const OvFont &head, const OvFont &mono, float s) {
     c.reset((int)ceilf(OV_W * s), (int)ceilf(OV_H * s));
     uint32_t hc = v.state == OV_CONNECTED || v.state == OV_DONE_OK ? OV_OK : v.state == OV_FAILED ? OV_BAD : v.state == OV_RETRY ? OV_WARN : v.state == OV_IDLE ? OV_GD : OV_AMB;
     OvRGB col = ovHex(hc);

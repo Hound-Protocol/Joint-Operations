@@ -1,0 +1,76 @@
+// Draws the loader's probe HUD (native/loader/jo_hud.h) in a few typical moments into raw RGBA files, with where each
+// panel sits on a game picture of the given size, so its look can be checked without Windows. Used by hud.sh.
+// Written from scratch (HP-POL-003).
+#include "../../native/loader/jo_hud.h"
+#include <cstdlib>
+#include <string>
+static std::vector<unsigned char> slurp(const char *p) { std::vector<unsigned char> d; FILE *f = fopen(p, "rb"); if (!f) return d; fseek(f, 0, SEEK_END); d.resize(ftell(f)); fseek(f, 0, SEEK_SET); if (fread(d.data(), 1, d.size(), f) != d.size()) d.clear(); fclose(f); return d; }
+static void save(const std::string &p, const OvCanvas &c) {
+    FILE *f = fopen(p.c_str(), "wb"); fprintf(f, "%d %d\n", c.w, c.h);
+    for (uint32_t q : c.px) { unsigned char b[4] = { (unsigned char)(q >> 16), (unsigned char)(q >> 8), (unsigned char)q, (unsigned char)(q >> 24) }; fwrite(b, 1, 4, f); }
+    fclose(f);
+}
+static void row(HudRow &r, const char *k, const char *v, int tone, float flash = -1) { snprintf(r.k, sizeof r.k, "%s", k); snprintf(r.v, sizeof r.v, "%s", v); r.tone = tone; r.flash = flash; }
+int main(int argc, char **argv) {
+    if (argc < 4) { fprintf(stderr, "usage: hud_preview <out dir> <width> <height>\n"); return 2; }
+    auto head = slurp("native/loader/assets/BarlowSemiCondensed-Medium.ttf"), mono = slurp("native/loader/assets/JetBrainsMono-Regular.ttf"), lg = slurp("native/loader/assets/jo-mark.bin");
+    OvFont H, M; ovFontInit(H, head.data()); ovFontInit(M, mono.data());
+    HudLogo logo; if (lg.size() > 8) { memcpy(&logo.w, lg.data(), 4); memcpy(&logo.h, lg.data() + 4, 4); logo.ga = lg.data() + 8; }
+    float W = (float)atof(argv[2]), Hh = (float)atof(argv[3]);
+    HudStyle st; st.s = Hh / 1080.f; st.clock = 3.0;
+    const char *scenes[] = { "banner", "banner-fail", "banner-opening", "routine", "watch", "verdicts", "link", "notice" };
+    for (const char *sc : scenes) {
+        std::string n = sc;
+        HudBanner b; HudPrompt p; HudLeft l; HudRight r;
+        b.a.close = p.a.close = l.a.close = r.a.close = 0.5f;          // closed unless the scene opens it
+        if (n.rfind("banner", 0) == 0) {
+            b.a = HudAnim(); b.a.t = n == "banner-opening" ? .9f : 9;
+            const char *k[] = { "LOADER", "GAME BUILD", "STEAM", "PROBE PLAN", "DISPLAY" }, *v[] = { "0.6.0", "1.0.15.4", "READY", "6-2A", "BORDERLESS" };
+            b.nrows = n == "banner-opening" ? 3 : 5;
+            for (int i = 0; i < b.nrows; i++) { row(b.rows[i], k[i], v[i], HT_WHITE); b.rowAge[i] = 5; }
+            if (n == "banner-fail") { row(b.rows[1], "GAME BUILD", "WRONG BUILD", HT_RED); snprintf(b.status, sizeof b.status, "STOPPED"); b.statusTone = HT_RED; b.nrows = 2; b.bar = .4f; }
+            else if (n == "banner-opening") { snprintf(b.status, sizeof b.status, "INITIALIZING"); b.statusTone = HT_AMBER; b.bar = .6f; b.rowAge[2] = .12f; }
+            else { snprintf(b.status, sizeof b.status, "READY \xC2\xB7 F11 TO START"); b.statusTone = HT_GREEN; b.bar = 1; }
+        }
+        if (n == "routine" || n == "watch" || n == "verdicts" || n == "link" || n == "notice") { p.a = HudAnim(); r.a = HudAnim(); }
+        if (n == "routine") {
+            snprintf(p.tab, sizeof p.tab, "PROBE 6-2A"); snprintf(p.right, sizeof p.right, "STEP 4/18"); snprintf(p.head, sizeof p.head, "WALK FORWARD"); p.headTone = HT_GREEN;
+            snprintf(p.timer, sizeof p.timer, "00:06"); snprintf(p.sub, sizeof p.sub, "straight, no sprint"); p.nbars = 2;
+            snprintf(p.barLab[0], 8, "STEP"); p.bar[0] = .25f; p.barTone[0] = HT_WHITE; snprintf(p.barLab[1], 8, "ALL"); p.bar[1] = .19f; p.barTone[1] = HT_AMBER;
+            l.a = HudAnim(); snprintf(l.tab, sizeof l.tab, "STEPS"); l.nrows = 6;
+            row(l.rows[0], "MOVE", "NOW", HT_AMBER); row(l.rows[1], "TURN", "--", HT_DIM); row(l.rows[2], "CAMERA", "--", HT_DIM);
+            row(l.rows[3], "STANCE", "--", HT_DIM); row(l.rows[4], "iDROID", "--", HT_DIM); row(l.rows[5], "TRAVEL", "--", HT_DIM);
+            l.nlog = 2; snprintf(l.log[0].txt, 80, "Step 4: walk forward"); l.log[0].tone = HT_AMBER; l.log[0].age = 1; snprintf(l.log[1].txt, 80, "Probe started"); l.log[1].age = 30;
+        }
+        if (n == "watch" || n == "verdicts") {
+            snprintf(p.tab, sizeof p.tab, "PROBE 6-2A"); snprintf(p.right, sizeof p.right, "WATCH 2/2"); snprintf(p.head, sizeof p.head, "KEEP WALKING AROUND"); p.headTone = HT_AMBER;
+            snprintf(p.timer, sizeof p.timer, "00:04"); snprintf(p.sub, sizeof p.sub, "who reads the position"); p.nbars = 2;
+            snprintf(p.barLab[0], 8, "WRITE"); p.bar[0] = 1; p.barTone[0] = HT_WHITE; snprintf(p.barLab[1], 8, "READ"); p.bar[1] = .6f; p.barTone[1] = HT_AMBER;
+            l.a = HudAnim(); snprintf(l.tab, sizeof l.tab, "VERDICTS"); l.nrows = 9;
+            row(l.rows[0], "POSITION", "FOUND", HT_WHITE); row(l.rows[1], "FACING", "FOUND", HT_WHITE); row(l.rows[2], "CAMERA", "FOUND", HT_WHITE);
+            row(l.rows[3], "STANCE", "FOUND", HT_WHITE); row(l.rows[4], "MOVEMENT", "NONE", HT_DIM); row(l.rows[5], "FRAMES", "FOUND", HT_WHITE);
+            row(l.rows[6], "CLOCK", "FOUND", HT_WHITE, n == "verdicts" ? .2f : -1); row(l.rows[7], "PAUSE", "NONE", HT_DIM); row(l.rows[8], "AREA", "SKIPPED", HT_DIM);
+            l.nlog = 3; snprintf(l.log[0].txt, 80, "Writer phase done \xC2\xB7 6 hits"); l.log[0].tone = HT_AMBER; l.log[0].age = 1;
+            snprintf(l.log[1].txt, 80, "Position found"); l.log[1].age = 12; snprintf(l.log[2].txt, 80, "Routine complete"); l.log[2].age = 14;
+            if (n == "verdicts") r.compact = true;
+        }
+        if (n == "link") {
+            snprintf(p.tab, sizeof p.tab, "LINK TEST"); snprintf(p.right, sizeof p.right, "PARTNER 7656...5116"); snprintf(p.head, sizeof p.head, "CONNECTED"); p.headTone = HT_GREEN;
+            snprintf(p.timer, sizeof p.timer, "00:41"); snprintf(p.sub, sizeof p.sub, "86 ms \xC2\xB7 0.0%% lost \xC2\xB7 jitter 3 ms \xC2\xB7 relayed (fra)"); p.nbars = 1;
+            snprintf(p.barLab[0], 8, "TEST"); p.bar[0] = .45f; p.barTone[0] = HT_WHITE; r.compact = true;
+        }
+        if (n == "notice") {
+            snprintf(p.tab, sizeof p.tab, "JOINT OPERATIONS"); snprintf(p.head, sizeof p.head, "NO PARTNER SET"); p.headTone = HT_RED;
+            snprintf(p.sub, sizeof p.sub, "set it in the Workbench, then F9 again"); r.compact = true;
+            l.nlog = 1; l.panel = false; snprintf(l.log[0].txt, 80, "Link test: no partner set"); l.log[0].tone = HT_RED; l.log[0].age = 1;
+        }
+        OvCanvas cb, cp, cl, cr;
+        hudDrawBanner(cb, b, H, M, logo, st); hudDrawPrompt(cp, p, H, M, logo, st); hudDrawLeft(cl, l, H, M, st); hudDrawRight(cr, r, H, M, st);
+        HudPlace pl = hudPlace(W, Hh, cb, cp, cr);
+        std::string d = std::string(argv[1]) + "/" + n;
+        save(d + ".banner.rgba", cb); save(d + ".prompt.rgba", cp); save(d + ".left.rgba", cl); save(d + ".right.rgba", cr);
+        FILE *f = fopen((d + ".place").c_str(), "w");
+        fprintf(f, "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", pl.bx, pl.by, pl.px, pl.py, pl.lx, pl.ly, pl.rx, pl.ry); fclose(f);
+    }
+    return 0;
+}
