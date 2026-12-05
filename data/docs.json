@@ -68,6 +68,12 @@
       "path": "docs/spotter.md"
     },
     {
+      "id": "probe-overlay",
+      "title": "Probe Overlay (In-game HUD)",
+      "group": "Technical",
+      "path": "docs/probe-overlay.md"
+    },
+    {
       "id": "phase1",
       "title": "Phase 1 Research Plan",
       "group": "Technical",

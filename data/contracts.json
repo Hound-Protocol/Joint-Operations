@@ -1677,6 +1677,29 @@
     "Forge77"
    ],
    "completed": "2026-12-05"
+  },
+  {
+   "id": "F47",
+   "title": "Probe overlay: in-game HUD design",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Design the probe overlay so it sits with MGSV's own HUD",
+   "deliverable": "docs/probe-overlay.md",
+   "acceptance": [
+    "Design doc merged and listed on the website"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
   }
  ],
  "updated": "2026-12-05"

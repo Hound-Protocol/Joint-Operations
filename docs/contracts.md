@@ -84,6 +84,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F44 | Probe 6-1A: prove it (guided routine, verdicts, live position, partner distance, auto report) | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F45 | Probe 6-2A: who writes the position | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F46 | Site 2.4.4: retire Probe 5-1A from the Download page | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F47 | Probe overlay: in-game HUD design | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1046,3 +1047,14 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - The Download page shows no Still open section
+
+## F47
+**Probe overlay: in-game HUD design**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Design the probe overlay so it sits with MGSV's own HUD
+
+**Deliverable.** `docs/probe-overlay.md`
+
+**Acceptance criteria**
+- Design doc merged and listed on the website
