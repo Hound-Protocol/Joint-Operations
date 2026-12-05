@@ -1539,6 +1539,51 @@
     "Forge77"
    ],
    "completed": "2026-12-05"
+  },
+  {
+   "id": "F41",
+   "title": "Probe 6-0A: under the hood (code layout, fingerprint, wrapper, rhythm, load address, threads, runtime code, Lua, saves)",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Learn how the game's code is built and behaves before any change to it",
+   "deliverable": "Loader 0.2.0 and Workbench 0.10.0, published as probe-6-0a",
+   "acceptance": [
+    "Builds reproducible, tests pass, a solo dry run by the lead"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
+  },
+  {
+   "id": "F42",
+   "title": "Site 2.4.3: Download page keeps a probe open next to the newest",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Testers can still get Probe 5-1A while Probe 6-0A is newest",
+   "deliverable": "probesOpen in config.json, Still open panel, smoke test",
+   "acceptance": [
+    "Smoke test passes in three engines"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
   }
  ],
  "updated": "2026-12-05"

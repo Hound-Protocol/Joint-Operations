@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "5-1A";
+pub const PROBE: &str = "6-0A";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.1.1";
+pub const LOADER_VERSION: &str = "0.2.0";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -35,6 +35,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "370deca8e69bf37e983f77746d2ba67cc3a341d4e0c0925f01babb9f531cbb72", // 0.0.11, Probe 5-0C fixed build 0.8.1
     "1be9d207b6189eb26ea3a7212545589539439afe0a0d3127505df88b253c60cb", // 0.0.12, Probe 5-0C fixed build 0.8.2
     "01bf4bfdc6f38269ea148f295189a56b9663c6b07874570c9efedc9b3a094a2b", // 0.1.0, Probe 5-1A
+    "b838895b78c9199c3c31630adec44df755af4c1ab858448ca2793e5062b6429b", // 0.1.1, Probe 5-1A fixed build 0.9.1
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -1254,6 +1255,14 @@ pub fn summary(g: Option<&GameInstall>, tester: &str) -> String {
             s += &format!("mgsvtpp.exe sha256: {h} ({})\n", if h == PINNED_GAME_SHA { "1.0.15.4, pinned" } else { "NOT the pinned 1.0.15.4" });
             if let Some(c) = last_session_check(g) {
                 s += &format!("last game: {c}\n");
+            }
+            // Probe 6: where the exe loaded, this session and the one before (same address every start or not)
+            let addr = |f: &str| fs::read_to_string(g.dir.join("JointOps").join(f)).ok().and_then(|t| {
+                t.lines().find(|l| l.contains("probe6: load address ")).and_then(|l| l.split("probe6: load address ").nth(1)).and_then(|x| x.split(',').next()).map(str::to_string)
+            });
+            if let Some(a) = addr("jointops.log") {
+                let prev = addr("jointops.previous.log");
+                s += &format!("exe load address: {a}{}\n", match prev { Some(p) if p == a => " (same as the previous session)".to_string(), Some(p) => format!(" (previous session {p})"), None => String::new() });
             }
             if let Some(ended) = last_session_closed(g) {
                 s += &format!("last game session ended cleanly: {ended}\n");
