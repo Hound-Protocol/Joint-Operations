@@ -83,6 +83,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F43 | Probe 6-0B: rhythm via XInput, still-and-move routine, page-level fingerprint, Proton saves, Workbench 0.11.0 | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F44 | Probe 6-1A: prove it (guided routine, verdicts, live position, partner distance, auto report) | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F45 | Probe 6-2A: who writes the position | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
+| F46 | Site 2.4.4: retire Probe 5-1A from the Download page | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1034,3 +1035,14 @@ Module: testing · Difficulty: 🔴 Hard · Skills:
 
 **Acceptance criteria**
 - A run logs writer and reader verdict lines, or says plainly why the watch was not taken
+
+## F46
+**Site 2.4.4: retire Probe 5-1A from the Download page**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Offer only the newest probe now that 6-2A is out
+
+**Deliverable.** probesOpen emptied, Site 2.4.4
+
+**Acceptance criteria**
+- The Download page shows no Still open section

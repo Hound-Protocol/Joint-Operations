@@ -1654,6 +1654,29 @@
     "Forge77"
    ],
    "completed": "2026-12-05"
+  },
+  {
+   "id": "F46",
+   "title": "Site 2.4.4: retire Probe 5-1A from the Download page",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Offer only the newest probe now that 6-2A is out",
+   "deliverable": "probesOpen emptied, Site 2.4.4",
+   "acceptance": [
+    "The Download page shows no Still open section"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
   }
  ],
  "updated": "2026-12-05"
