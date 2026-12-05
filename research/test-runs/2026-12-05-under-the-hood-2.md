@@ -13,7 +13,7 @@ Date: 2026-12-05 · Testers: project lead (Portugal, Linux, Bazzite, Proton 11.0
 | One look of the routine | 74–83 ms | 578–641 ms | Asking Windows about each 4 KB page is slow there. Fix: ask once per memory region |
 | Code fingerprint | 97 ms | up to 1047 ms | The same cause |
 
-**Link (Proton ↔ Windows, the two in-game tests):** 180–195 ms through Steam's Frankfurt and London relays. Test 1: lead 3.0% lost, jitter 43 ms; SHAK 0% lost, jitter 46 ms. Test 2: both clean (0% lost, jitter 1.8 and 5.7 ms). The first test after start was the rough one, as in test run 12; the game may still have been loading.
+**Link (Proton ↔ Windows, the two in-game tests):** 180–195 ms through Steam's Frankfurt and London relays. Test 1: lead 3.0% lost, jitter 43 ms; SHAK 0% lost, jitter 46 ms. Test 2: both clean (0% lost, jitter 1.8 and 5.7 ms). **The lead changed his internet connection between test 1 and test 2.** So the loss and jitter of test 1 came from his old connection, and test 2 shows the new one is clean. This likely also explains the one-way loss in [test run 12](2026-12-05-link-quality-1.md), which arrived on the lead's side: his connection then, not Proton.
 
 ## Problems found
 1. **The rhythm needs a controller.** Without one, Windows has no data.
