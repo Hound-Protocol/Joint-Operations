@@ -3,6 +3,7 @@
 // Steam IDs are written masked; IP addresses are never written (Steam's own failure text is scrubbed of them).
 // Declarations from Valve's open-source GameNetworkingSockets (BSD-3, third_party/gns). Written from scratch (HP-POL-003).
 //
+// 0.1.1: a link that is down for 5 s while connected goes back to searching (lost()).
 // Probe 5-1A (0.1.0): after the link is up, a quality test sends game-like traffic: small unreliable updates 25 times a
 // second for 2 minutes (channel 8), and measures loss, order, duplicates and jitter. Timing is in milliseconds and the
 // link is driven by pump(), called every few milliseconds from its own thread, so the 25 Hz is even.
@@ -82,6 +83,7 @@ struct JoLink {
     int seq = 0, sent = 0, sendFail = 0, hellosIn = 0, echoesIn = 0, ignored = 0, attempt = 0, lastAvail = 9999, ping = -1, pingSum = 0, pingN = 0;
     bool relayed = false, warnedStranger = false, sessionSeen = false; char pop[8] = "-"; char reason[200] = ""; int endCode = 0;
     char partnerVer[16] = ""; volatile bool partnerOld = false;
+    ULONGLONG downSince = 0; volatile int drops = 0;   // 0.1.1: a link that drops while connected goes back to searching
     double rttMin = 1e12, rttMax = 0, rttSum = 0;
     // quality test (channel 8)
     static const int Q_HZ = 25, Q_BYTES = 128; static const ULONGLONG Q_MS = 120000;
@@ -131,7 +133,7 @@ struct JoLink {
         if (!bind(steam)) { if (log) log("link: Steam is not ready yet; try again in a moment"); return false; }
         partner = partnerId; peer.Clear(); peer.SetSteamID64(partner);
         seq = sent = sendFail = hellosIn = echoesIn = ignored = attempt = 0; rttMin = 1e12; rttMax = rttSum = 0; ping = -1; pingSum = pingN = 0; relayed = false;
-        warnedStranger = sessionSeen = false; reason[0] = 0; endCode = 0; strcpy(pop, "-"); partnerVer[0] = 0; partnerOld = false;
+        warnedStranger = sessionSeen = false; downSince = 0; drops = 0; reason[0] = 0; endCode = 0; strcpy(pop, "-"); partnerVer[0] = 0; partnerOld = false;
         qSent = qRecv = qOutOfOrder = qDup = qSendFail = 0; qMaxSeq = -1; qJitter = 0; qHaveTransit = false; memset(qSeen, 0, sizeof qSeen);
         start = joMs(); connectedAt = failedAt = endAt = lastAsk = 0; searchFor = searchMs;
         char a[24], b[24], utc[32]; joMaskId(me, a, sizeof a); joMaskId(partner, b, sizeof b); joUtc(utc, sizeof utc);
@@ -157,6 +159,7 @@ struct JoLink {
             snprintf(reason, sizeof reason, "%s (code %d)", joEndHint(endCode), endCode);
             if (log) log("link: session ended by %s, reason %d: %s. Steam says: %s", cs == 4 ? "the partner" : "this PC", endCode, joEndHint(endCode), dbg[0] ? dbg : "-");
         }
+        if (state == JL_CONNECTED) { if (up) downSince = 0; else if (!downSince) downSince = joMs(); }
         if (why && log) log("link (%s): state %d, ping %d ms, quality local %.2f remote %.2f, %s%s%s", why, (int)cs, st.m_nPing, st.m_flConnectionQualityLocal,
                             st.m_flConnectionQualityRemote, !up ? "not connected" : relayed ? "relayed via Steam (relay " : "direct", up && relayed ? pop : "", up && relayed ? ")" : "");
         if ((cs == k_ESteamNetworkingConnectionState_ClosedByPeer || cs == k_ESteamNetworkingConnectionState_ProblemDetectedLocally) && state == JL_SEARCHING) {
@@ -252,6 +255,7 @@ struct JoLink {
             }
         }
         if (now - lastConn >= 1000) { lastConn = now; conn((now - start) / 1000 % 5 == 0 ? "5 s" : nullptr); }
+        if (state == JL_CONNECTED && downSince && now - downSince >= 5000) { lost(now); return; }
         // A failed attempt is closed and tried again after 3 s, for as long as we are looking
         if (state == JL_FAILED && now - failedAt >= 3000 && age < searchFor) {
             m->CloseSessionWithUser(peer); attempt++; sessionSeen = false; endCode = 0;
@@ -262,11 +266,21 @@ struct JoLink {
         if (searching && age >= searchFor + 5000) finish();
         if (state == JL_CONNECTED && now - connectedAt >= (quality && !partnerOld ? Q_MS + 3000 : 20000)) finish();
     }
+    // The session was down for 5 s while connected (test run 12: one side left during the quality test and the other
+    // kept "testing" an empty line). Go back to searching with a fresh window and fresh counters.
+    void lost(ULONGLONG now) {
+        drops++;
+        if (log) log("link: LOST after %llu s connected (%s); looking for the partner again", (unsigned long long)(now - connectedAt) / 1000, reason[0] ? reason : "no reason given");
+        if (!reason[0]) snprintf(reason, sizeof reason, "link lost");
+        qSent = qRecv = qOutOfOrder = qDup = qSendFail = 0; qMaxSeq = -1; qJitter = 0; qHaveTransit = false; memset(qSeen, 0, sizeof qSeen);
+        start = now; connectedAt = 0; downSince = 0;
+        setState(JL_FAILED); failedAt = now - 3000;      // close the dead session and try again straight away
+    }
     double lossPct() const { int exp = qMaxSeq + 1; return exp > 0 ? 100.0 * (exp - qRecv) / exp : -1; }
     void finish() {
         conn("end");
         char utc[32]; joUtc(utc, sizeof utc);
-        bool ok = echoesIn > 0;
+        bool ok = echoesIn > 0 && state == JL_CONNECTED;     // a link that dropped and did not come back is not a pass
         if (ok && log) log("link: RESULT %s CONNECTED: sent %d, partner hellos %d, echoes %d, round trip min %.1f / avg %.1f / max %.1f ms, Steam ping avg %d ms, %s%s%s, attempts %d, ignored %d",
                            utc, sent, hellosIn, echoesIn, rttMin, rttSum / echoesIn, rttMax, pingAvg(), relayed ? "relayed (" : "direct", relayed ? pop : "", relayed ? ")" : "", attempt, ignored);
         if (ok && quality && log) {
@@ -274,8 +288,8 @@ struct JoLink {
             else log("link: QUALITY %d s at %d Hz, %d bytes: sent %d, received %d of %d (%.1f%% lost), out of order %d, duplicates %d, jitter %.1f ms, send failures %d",
                      (int)(Q_MS / 1000), Q_HZ, Q_BYTES, qSent, qRecv, qMaxSeq + 1, lossPct() < 0 ? 0 : lossPct(), qOutOfOrder, qDup, qJitter, qSendFail);
         }
-        if (!ok && log) log("link: RESULT %s NOT CONNECTED: sent %d, partner hellos %d, echoes 0, attempts %d, ignored %d, last reason: %s",
-                            utc, sent, hellosIn, attempt, ignored, reason[0] ? reason : "none given");
+        if (!ok && log) log("link: RESULT %s NOT CONNECTED: sent %d, partner hellos %d, echoes %d, attempts %d, ignored %d, links lost %d, last reason: %s",
+                            utc, sent, hellosIn, echoesIn, attempt, ignored, drops, reason[0] ? reason : "none given");
         m->CloseSessionWithUser(peer);
         setState(ok ? JL_DONE_OK : JL_DONE_FAIL); endAt = joMs();
     }
@@ -295,9 +309,9 @@ struct JoLink {
         FILE *f = _wfopen(tmp, L"w"); if (!f) return;
         char a[24], b[24], utc[32]; joMaskId(me, a, sizeof a); joMaskId(partner, b, sizeof b); joUtc(utc, sizeof utc);
         fprintf(f, "source=%s\nstate=%s\nupdated=%s\nme=%s\npartner=%s\nping=%d\nrtt=%.0f\nrelayed=%d\npop=%s\nattempt=%d\nhellos=%d\nechoes=%d\nreason=%s\n"
-                   "partner_version=%s\nquality_sent=%d\nquality_received=%d\nloss=%.1f\njitter=%.1f\nout_of_order=%d\n",
+                   "partner_version=%s\nquality_sent=%d\nquality_received=%d\nloss=%.1f\njitter=%.1f\nout_of_order=%d\nlinks_lost=%d\n",
                 source, joLinkStateName(state), utc, a, b, pingAvg(), avg(), relayed ? 1 : 0, pop, attempt, hellosIn, echoesIn, (state == JL_DONE_OK || state == JL_CONNECTED) ? "" : reason,
-                partnerVer, qSent, qRecv, lossPct(), qJitter, qOutOfOrder);
+                partnerVer, qSent, qRecv, lossPct(), qJitter, qOutOfOrder, (int)drops);
         fclose(f); MoveFileExW(tmp, path, MOVEFILE_REPLACE_EXISTING);
     }
 };

@@ -14,7 +14,7 @@ pub const PROBE: &str = "5-1A";
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.1.0";
+pub const LOADER_VERSION: &str = "0.1.1";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -34,6 +34,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "9313c2226da84837d7460ca461ac107840b172a7881b2a7c33739309fe7857d6", // 0.0.10, Probe 5-0C
     "370deca8e69bf37e983f77746d2ba67cc3a341d4e0c0925f01babb9f531cbb72", // 0.0.11, Probe 5-0C fixed build 0.8.1
     "1be9d207b6189eb26ea3a7212545589539439afe0a0d3127505df88b253c60cb", // 0.0.12, Probe 5-0C fixed build 0.8.2
+    "01bf4bfdc6f38269ea148f295189a56b9663c6b07874570c9efedc9b3a094a2b", // 0.1.0, Probe 5-1A
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -1251,6 +1252,9 @@ pub fn summary(g: Option<&GameInstall>, tester: &str) -> String {
             s += &format!("game folder: {}\n", g.dir.display());
             let h = sha256_file(&g.dir.join("mgsvtpp.exe")).unwrap_or_else(|e| e.to_string());
             s += &format!("mgsvtpp.exe sha256: {h} ({})\n", if h == PINNED_GAME_SHA { "1.0.15.4, pinned" } else { "NOT the pinned 1.0.15.4" });
+            if let Some(c) = last_session_check(g) {
+                s += &format!("last game: {c}\n");
+            }
             if let Some(ended) = last_session_closed(g) {
                 s += &format!("last game session ended cleanly: {ended}\n");
             }
@@ -1275,6 +1279,45 @@ pub fn summary(g: Option<&GameInstall>, tester: &str) -> String {
     scrub(&s)
 }
 
+/// One line on the last game session, from the loader's log, shown before the report is made so the tester sees
+/// what it will say: "link confirmed · 0.4% lost · 0 crashes · ended cleanly · 23 min". None when there is no log.
+pub fn session_check(log: &str) -> Option<String> {
+    let at = log.rfind("Joint Operations loader ")?; // its start line (other lines name the partner's loader)
+    let t = &log[log[..at].rfind('\n').map_or(0, |n| n + 1)..]; // from the start of that line, with its time
+    let stamp = |l: &str| l.get(..19).and_then(|d| humantime::parse_rfc3339(&format!("{}T{}Z", &d[..10], &d[11..])).ok());
+    let mins = match (t.lines().next().and_then(stamp), t.lines().rev().find_map(stamp)) {
+        (Some(a), Some(b)) => b.duration_since(a).map(|d| d.as_secs() / 60).unwrap_or(0),
+        _ => 0,
+    };
+    let mut parts = Vec::new();
+    match t.lines().rev().find(|l| l.contains("link: RESULT")) {
+        Some(l) if l.contains("NOT CONNECTED") => parts.push("link NOT confirmed".to_string()),
+        Some(_) => {
+            parts.push("link confirmed".to_string());
+            if let Some(q) = t.lines().rev().find(|l| l.contains("link: QUALITY ")) {
+                if let Some(pct) = q.split(" (").nth(1).and_then(|x| x.split('%').next()) {
+                    parts.push(format!("{pct}% lost"));
+                }
+            }
+        }
+        None if t.contains("link: started") => parts.push("link test did not finish".to_string()),
+        None => parts.push("no link test".to_string()),
+    }
+    let lost = t.matches("link: LOST").count();
+    if lost > 0 {
+        parts.push(format!("link lost {lost}×"));
+    }
+    let crashes = t.matches("crash: UNHANDLED").count();
+    parts.push(format!("{crashes} crash{}", if crashes == 1 { "" } else { "es" }));
+    parts.push(if t.contains("game closing") { "ended cleanly".into() } else { "did NOT end cleanly".into() });
+    parts.push(format!("{mins} min"));
+    Some(parts.join(" · "))
+}
+
+pub fn last_session_check(g: &GameInstall) -> Option<String> {
+    session_check(&tail_text(&g.dir.join("JointOps").join("jointops.log")).ok()?)
+}
+
 /// Whether the loader's log ends with its "game closing" line. None when there is no log.
 pub fn last_session_closed(g: &GameInstall) -> Option<bool> {
     session_closed(&g.dir.join("JointOps").join("jointops.log"))
@@ -1282,7 +1325,7 @@ pub fn last_session_closed(g: &GameInstall) -> Option<bool> {
 
 fn session_closed(log: &Path) -> Option<bool> {
     let t = fs::read_to_string(log).ok()?;
-    let last_start = t.rfind("loader ")?;
+    let last_start = t.rfind("Joint Operations loader ")?;
     Some(t[last_start..].contains("game closing"))
 }
 
@@ -1349,6 +1392,17 @@ pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn session_check_reads_the_last_session() {
+        let ok = "2026-12-05 20:00:00.000  Joint Operations loader 0.1.0 started (pid 1)\n2026-12-05 20:01:00.000  link: the partner runs loader 0.0.12\n2026-12-05 20:01:10.000  link: started\n2026-12-05 20:03:00.000  link: RESULT 2026 CONNECTED: sent 9\n\
+                  2026-12-05 20:03:00.001  link: QUALITY 120 s at 25 Hz, 128 bytes: sent 3000, received 2990 of 3000 (0.3% lost), out of order 0\n2026-12-05 20:23:30.000  game closing\n";
+        assert_eq!(session_check(ok).unwrap(), "link confirmed · 0.3% lost · 0 crashes · ended cleanly · 23 min");
+        let bad = "2026-12-05 20:00:00.000  Joint Operations loader 0.1.1 started (pid 1)\n2026-12-05 20:01:10.000  link: started\n2026-12-05 20:02:00.000  link: LOST after 30 s\n\
+                   2026-12-05 20:08:00.000  link: RESULT x NOT CONNECTED\n2026-12-05 20:09:00.000  crash: UNHANDLED exception\n";
+        assert_eq!(session_check(bad).unwrap(), "link NOT confirmed · link lost 1× · 1 crash · did NOT end cleanly · 9 min");
+        assert!(session_check("").is_none());
+    }
 
     #[test]
     fn update_only_from_our_releases_and_checksums_match() {

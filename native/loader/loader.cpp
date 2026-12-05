@@ -29,7 +29,7 @@
 #include <cwchar>
 #include <cmath>
 
-#define JO_VERSION "0.1.0"
+#define JO_VERSION "0.1.1"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -562,6 +562,7 @@ static void linkView(OvView &v, double t) {
         snprintf(v.head, sizeof v.head, "%s", g_noticeHead); snprintf(v.detail, sizeof v.detail, "%s", g_noticeLine);
         return;
     }
+    bool soft = noticeOn();                               // a notice while a test runs keeps the test's colour and bar
     char pm[24]; joMaskId(g_link.partner, pm, sizeof pm);
     long age = (long)((joMs() - g_link.start) / 1000);
     int st = g_link.state;
@@ -577,6 +578,8 @@ static void linkView(OvView &v, double t) {
     else snprintf(v.detail, sizeof v.detail, "waiting for %s \xC2\xB7 attempt %d \xC2\xB7 %ld s", pm, g_link.attempt, age);
     v.progress = g_link.running() ? g_link.progress() : -1.f;
     if (st == JL_CONNECTED && q) snprintf(v.head, sizeof v.head, "LINK \xC2\xB7 TESTING");
+    if ((st == JL_SEARCHING || st == JL_FAILED) && g_link.drops) snprintf(v.head, sizeof v.head, "LINK LOST \xC2\xB7 SEARCHING");
+    if (soft) { snprintf(v.head, sizeof v.head, "%s", g_noticeHead); snprintf(v.detail, sizeof v.detail, "%s", g_noticeLine); }
 }
 static LRESULT CALLBACK ovProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
@@ -603,7 +606,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
         int st = g_link.state; DWORD now = GetTickCount();
         if (st != last) {
             if (st == JL_CONNECTED || (st == JL_DONE_OK && last != JL_CONNECTED)) sound(2);
-            else if (st == JL_DONE_FAIL) sound(3);
+            else if (st == JL_DONE_FAIL || (st == JL_FAILED && last == JL_CONNECTED)) sound(3);
             last = st;
         }
         if ((st == JL_SEARCHING || st == JL_RELAY) && now - lastPing >= 2000) { sound(1); lastPing = now; }
@@ -729,7 +732,7 @@ static DWORD WINAPI worker(LPVOID) {
             startOverlay();
             if (!g_buildOk) { logf("link: F9 ignored: this is not the pinned game build"); notice("WRONG GAME BUILD", "the link test only runs on MGSV 1.0.15.4", tick); sound(3); }
             else if (!partner) { g_link.log("link: no partner set (Workbench > Partner Steam ID). Nothing sent"); notice("NO PARTNER SET", "set it in the Workbench, then F9 again", tick); sound(3); }
-            else if (g_link.running()) logf("link: F9: a test is already running");
+            else if (g_link.running()) { logf("link: F9: a test is already running"); notice("TEST RUNNING", "already linking: wait for the result", tick); }
             else if (g_link.begin(steam, partner, 90000)) linkStatusFile();
             else { notice("NOT READY", "Steam is still starting: try F9 again in a moment", tick); sound(3); }
         }
