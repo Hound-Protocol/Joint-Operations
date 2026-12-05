@@ -1554,13 +1554,14 @@
    ],
    "refs": [],
    "kind": "work",
-   "working": [
-    "Forge77"
-   ],
    "agents": [
     "Claude"
    ],
-   "status": "claimed"
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
   },
   {
    "id": "F42",
