@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **First leads to the player's state** ([test run 14](research/test-runs/2026-12-05-under-the-hood-2.md), Probe 6-0B): pages in `.data2` that change only while the player moves, at fixed addresses (`+0x2bb0000`–`+0x2bb3000` in every run on Proton, `+0x2b99000` on both PCs). The game polls XInput at a steady 60 a second, but only while a controller is present.
 - **Probe 6-0B · Under the hood, closer** (loader 0.3.0, Workbench 0.11.0), from [test run 13](research/test-runs/2026-12-05-under-the-hood-1.md):
   - **Game rhythm through XInput:** the DirectInput stand-in is gone (the game never created a device). A new `xinput1_3.dll` stand-in (`native/xinput/`) forwards every controller call and counts the game's reads. Linux launch option: `WINEDLLOVERRIDES="dinput8,xinput1_3=n,b"`.
   - **F11 still-and-move routine:** stand still, move, stand still (20 s each, cued in the link window); 4 KB pages of the exe's writable sections that change only while moving are logged, with private memory per phase.
