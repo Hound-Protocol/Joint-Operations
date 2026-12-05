@@ -1,0 +1,128 @@
+# Packline: the networking layer
+
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Status: **Draft for review**. Nothing here is built yet beyond the probe link.
+
+Packline is how the players' games in one Joint Operations session talk to each other. This document sets out its shape, its messages and its rules, so the first build (after Probe 7) has a plan to follow. It builds on [ADR 0003](decisions/0003-transport.md) (transport), [ADR 0007](decisions/0007-host-authority.md) (host authority), [ADR 0012](decisions/0012-shared-alert.md) (one detection status), [ADR 0018](decisions/0018-steam-networking-sockets.md) (Steam Networking Sockets), the [state inventory](../research/state-inventory.md) and the [netcode summary](../research/networking-playbook-summary.md).
+
+## 1. Shape
+- **One host, up to 15 clients.** Slot 1 is the host; clients take slots 2 to 16 (ADR 0007).
+- **Star, not mesh:** every client connects to the host only. The host passes on what the others need. 16 players means 15 connections at the host and 1 at each client.
+- **The host's game is the truth** for the mission, enemies, detection status, world objects and hits. **Each player owns their own movement and camera**, so moving and aiming feel instant whatever the ping.
+
+## 2. Transport
+| Path | Used for | Notes |
+|---|---|---|
+| Steam Networking Sockets | Normal play | Host listens; clients connect to the host's Steam ID. Relay and NAT traversal by Steam. One poll group at the host (ADR 0018) |
+| GameNetworkingSockets over UDP | LAN, tests, non-Steam | Same API shape, behind one transport interface (ADR 0003) |
+| Steam Networking Messages | Fallback only | What the probe link uses today (channel 8 quality test, channel 9 position "JO7P") |
+
+## 3. Lanes
+One connection carries three lanes. A lane decides how a message is delivered and how much of the bandwidth it may take when the link is busy.
+
+| Lane | Delivery | Share when busy | Carries |
+|---|---|---|---|
+| **Movement** | Unreliable, no delay | 60% | Player and enemy snapshots: position, facing, stance, animation, aim |
+| **Events** | Reliable, in order | 30% | Everything that must arrive once: shots, hits, equipment, alerts, marks, mission flags, joins and leaves |
+| **Bulk** | Reliable, low priority | 10% | Late-join snapshot, large lists |
+
+Rule: movement is **never** sent reliably. A lost movement update is replaced by the next one; resending it would only add delay.
+
+## 4. Messages
+
+### Framing
+Every message starts with one byte: its **type**. Then its fields, numbers as variable-length integers where they are small. The first message on a connection is **HELLO** with the protocol version; a mismatch ends the connection with a plain reason ("host runs Packline 3, you run 2: update").
+
+### Identity
+- **Slot** (1 to 16) names a player in every message. Steam IDs appear only in HELLO and WELCOME, and are masked in logs.
+- **Net IDs** (16-bit, given out by the host) name enemies, vehicles and objects. Never a memory address: addresses differ on every PC.
+- **Event IDs**: each sender numbers its events; the receiver ignores a number it has already applied.
+
+### Time
+The host runs a **session tick** at 30 a second. Clients learn the offset to the host clock from PING/PONG. Every snapshot carries its tick, so a receiver places it in time correctly, however late it arrived.
+
+### First message set
+| Type | Lane | From → to | Meaning |
+|---|---|---|---|
+| HELLO | Events | client → host | Protocol and mod version, game build, Steam ID |
+| WELCOME | Events | host → client | Slot, session tick, the other players, then the late-join snapshot on Bulk |
+| REFUSE | Events | host → client | Reason in plain words (full, wrong version, wrong build) |
+| JOIN / LEAVE | Events | host → all | A player came or went |
+| PING / PONG | Events | both ways | Once a second: round trip, clock offset, keep-alive |
+| PLAYER | Movement | client → host → others | One player's snapshot (below) |
+| ENEMIES | Movement | host → clients | Snapshots of the enemies near that client |
+| SHOT | Movement | client → host → others | Muzzle, sound and tracer (cosmetic) |
+| HIT_CLAIM | Events | client → host | "I hit net ID n with this weapon, here" |
+| HIT | Events | host → all | The host's decision: damage, stun, sleep, kill |
+| EQUIP | Events | client → host → others | Weapon, item, suppressor, suit, arm |
+| STATUS | Events | host → all | Detection status and who has joined it (ADR 0012) |
+| CP_PHASE | Events | host → all | One outpost's phase |
+| MARK | Events | any → host → all | A marked enemy or object, a map pin |
+| FLAG | Events | host → all | A mission or world flag changed |
+| SNAPSHOT | Bulk | host → client | Everything a late joiner needs, then deltas from then on |
+
+### The player snapshot
+About 24 bytes per player:
+
+| Field | Size | Notes |
+|---|---|---|
+| Slot, tick | 3 bytes | |
+| Position x, y, z | 3 × 3 bytes | Centimetres from the area's origin: about ±80 km per axis |
+| Facing | 2 bytes | 1/65536 of a turn |
+| Aim yaw and pitch | 3 bytes | |
+| Stance, movement mode | 1 byte | stand, crouch, prone; still, walk, run, sprint, climb, ride |
+| Animation state | 2 bytes | The game's own state ID, not bones (to be confirmed by the probes) |
+| Flags | 1 byte | Weapon raised, in vehicle, hurt, … |
+| Velocity (optional) | 3 bytes | Only when it changes a lot; helps carry a late player forward |
+
+Only fields that changed since the last snapshot the receiver confirmed are sent (delta).
+
+## 5. Rates and bandwidth
+| Stream | Rate | Size |
+|---|---|---|
+| Own player → host | 30 a second | ~24 bytes |
+| Other players → each client | 20 a second near (under 150 m), 5 far | ~24 bytes each |
+| Enemies → each client | 10 to 20 a second near, 2 far, by priority | ~14 bytes each |
+
+Rough worst case at 16 players: a client receives about 15 × 20 × 24 bytes = **7 KB/s** of players plus about 10 KB/s of enemies. The host sends that to 15 clients: about **250 KB/s (2 Mbit/s) upload**. That is fine on most connections, and the reason the host gets a warning if its upload is weak. Interest management (near and far rates) and deltas keep it there; without them it would be several times more.
+
+Packets stay under 1,200 bytes. When more is waiting than fits, a **priority** for each object (higher when it is close to the player and the longer since it was last sent) decides what goes first; what waits gains priority, so nothing starves.
+
+## 6. Making it look smooth
+- **Interpolation:** other players are shown about **100 ms in the past**, blended between the two snapshots around that moment. Movement looks smooth even when some updates are lost.
+- **Extrapolation:** if snapshots stop, a player is carried forward on their last velocity for up to **250 ms**, then held.
+- **Snap:** if the shown position is more than **5 m** off the real one (a teleport, a reload), it jumps instead of sliding.
+- **Own player:** never corrected by the host in normal play. The host only checks for impossible speed (anti-nonsense, not anti-cheat) and logs it.
+
+## 7. Fairness rules
+- **Hits:** the shooter claims, the host decides (HIT_CLAIM, then HIT). In co-op this is fair: a hit that looked right to the shooter usually counts. The host refuses only claims that cannot be true (target already dead, far out of range).
+- **Pick-ups and Fulton:** the first claim the host receives wins.
+- **Doors, alarms, mission flags:** host only.
+
+## 8. Connection health
+- **Keep-alive:** PING every second. No message for 5 s: the player shows as "connection trouble"; 15 s: they are dropped and their character removed.
+- **Quality on screen:** ping, loss and jitter per player, as the probe link already measures.
+- **Desync check:** once a second each game logs a short hash of what it believes (player positions rounded, CP phases, flags). A report from two PCs shows the first second they disagreed.
+
+## 9. Late join and areas
+- A joiner gets the **SNAPSHOT** on Bulk, then deltas like everyone else. Nothing else waits for them.
+- A player loading a new area does not tear down the others' state; while they load, others see their character held where it was.
+
+## 10. Testing
+- Two games on one PC through the direct path (GNS on localhost).
+- Bad networks on purpose: `tc netem` on Linux, clumsy on Windows (100 ms, 200 ms, 5% loss, jitter).
+- Soak tests of 30 to 60 minutes, with the desync hash compared afterwards.
+- The probe kits keep measuring ping, loss and jitter on real tester connections.
+
+## 11. Open questions
+- **Animation:** does sending the game's animation state ID reproduce what others see, or must we send more? (Probe 7 and later)
+- **Area origin:** is a position relative to one origin per map, or to streamed blocks? (6-2A and the player update code will tell)
+- **Vehicles and horses:** who drives the simulation: the driver or the host? (Draft: the driver, like their own player.)
+- **Host upload:** what is the real minimum for 16 players once enemies are measured?
+- **Native session code:** can parts of the game's own session and synchronizer code carry some of this later ([exe analysis](../research/exe-analysis.md))?
+
+## 12. Build order
+1. **Probe 7:** one stand-in moved to the partner's position (the first write into the game, needs its own green light).
+2. **Packline core:** HELLO/WELCOME, PING, PLAYER on the Movement lane, interpolation. Two players see each other walk.
+3. Events lane: EQUIP, SHOT, HIT_CLAIM/HIT.
+4. Enemies, STATUS and CP phases (host-owned AI).
+5. Late join, marks, mission flags; then scaling to 16 with interest management.
