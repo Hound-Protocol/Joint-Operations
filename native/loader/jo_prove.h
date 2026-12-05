@@ -43,7 +43,7 @@ struct PvStat { uint32_t first, last; uint16_t changes, ups; float sumAbs, maxJu
 
 struct PvState {
     volatile bool on = false; volatile int step = -1; ULONGLONG stepActiveMs = 0, lastTick = 0, lastLook = 0, flashUntil = 0;
-    volatile bool paused = false; int redos = 0, redoTotal = 0; bool skipped[PV_N] = {}; bool done[PV_N] = {};
+    volatile bool paused = false; int redos = 0, redoTotal = 0, redoStep = -1; bool skipped[PV_N] = {}; bool done[PV_N] = {};
     // discovery (steps 0-1): page fingerprints of all writable pages of the exe
     std::vector<uint32_t> dRva; std::vector<uint64_t> dPrev; std::vector<uint16_t> dStill, dMove; int dLooks[2] = {}; bool dPrimed = false;
     // the watched pages (absolute addresses) and their fields
@@ -77,7 +77,7 @@ static void pvDiscoverLook(int phase) {
 static bool pvRwPrivate(uintptr_t a) {
     if (a < 0x10000 || a > 0x7FFFFFFF0000ULL || (a & 7)) return false;
     MEMORY_BASIC_INFORMATION mi;
-    return VirtualQuery((void *)a, &mi, sizeof mi) && mi.State == MEM_COMMIT && mi.Type == MEM_PRIVATE && ((mi.Protect & 0xff) == PAGE_READWRITE);
+    return VirtualQuery((void *)a, &mi, sizeof mi) && mi.State == MEM_COMMIT && mi.Type != MEM_IMAGE && ((mi.Protect & 0xff) == PAGE_READWRITE || (mi.Protect & 0xff) == PAGE_WRITECOPY);
 }
 // After discovery: pages that change only while moving, pages that change all the time, and where the moving pages' pointers lead
 static int pvBuildWatch() {
@@ -87,9 +87,10 @@ static int pvBuildWatch() {
     for (size_t i = 0; i < g_pv.dRva.size() && moving < 16; i++) if (g_pv.dMove[i] >= 2 && g_pv.dStill[i] == 0) { add((uintptr_t)(b + g_pv.dRva[i]), 1); moving++; }
     for (size_t i = 0; i < g_pv.dRva.size() && always < 16; i++) if (g_pv.dStill[i] * 2 >= g_pv.dLooks[0] && g_pv.dStill[i]) { add((uintptr_t)(b + g_pv.dRva[i]), 0); always++; }
     int targets = 0; size_t movingPages = g_pv.pages.size();
-    for (size_t p = 0; p < movingPages && targets < 16; p++) {
-        if (g_pv.pageKind[p] != 1) continue;
-        for (int k = 0; k < 512 && targets < 16; k++) {
+    for (int pass = 1; pass >= 0; pass--)   // the moving pages' pointers first, then the always-changing pages'
+    for (size_t p = 0; p < movingPages && targets < 24; p++) {
+        if (g_pv.pageKind[p] != pass) continue;
+        for (int k = 0; k < 512 && targets < 24; k++) {
             uint64_t v; memcpy(&v, (void *)(g_pv.pages[p] + k * 8), 8);
             if (pvRwPrivate((uintptr_t)v)) { uintptr_t pg = (uintptr_t)v & ~(uintptr_t)0xFFF; size_t before = g_pv.pages.size(); add(pg, 2); if (g_pv.pages.size() > before) targets++; }
         }
@@ -130,7 +131,10 @@ static bool pvStepOk(int i) {
     if (k == K_DWALK) return pvBuildWatch() > 0;
     if (k == K_WALK) {
         g_pv.walkCand.clear(); int still = i - 1;
-        for (size_t f = 0; f < g_pv.fields(); f++) if (pvS(i, f).changes * 3 >= g_pv.samples[i] && pvS(still, f).changes == 0 && pvFloatOk(pvS(i, f).last)) g_pv.walkCand.push_back((int)f);
+        for (size_t f = 0; f < g_pv.fields(); f++) {
+            const PvStat &w = pvS(i, f), &st0 = pvS(still, f);
+            if (w.changes * 3 >= g_pv.samples[i] && w.sumAbs > 0 && st0.sumAbs <= 0.05f * w.sumAbs && pvFloatOk(w.last)) g_pv.walkCand.push_back((int)f);
+        }
         return !g_pv.walkCand.empty();
     }
     if (g_pv.walkCand.empty()) return true;
@@ -192,7 +196,7 @@ static void pvVerdicts() {
             float away = 0, back = 0;
             for (int k = 0; k < 3; k++) { float s0 = pvF(pvS(W, f + k).first); away += powf(pvF(pvS(R, f + k).last) - s0, 2); back += powf(pvF(pvS(B, f + k).last) - s0, 2); }
             away = sqrtf(away); back = sqrtf(back);
-            if (away > 0) { c.back = back / away; c.tests++; if (c.back <= 0.3f) c.pass++; }
+            if (away > 0) { c.back = back / away; c.tests++; if (c.back <= 0.5f) c.pass++; }
         }
         if (pvChecked(TP)) {                                                               // 4 jumps on a teleport
             float step = 0, jump = 0; int ch = 0;
@@ -206,10 +210,10 @@ static void pvVerdicts() {
     std::vector<Cand> best; for (auto &c : pos) { bool overlap = false; for (auto &b2 : best) if (c.f + 2 >= b2.f && c.f <= b2.f + 2) overlap = true; if (!overlap) best.push_back(c); if (best.size() >= 3) break; }
     int liveN = 0;
     for (size_t i = 0; i < best.size(); i++) {
-        auto &c = best[i]; char at[48], a[3][24], z[3][24]; pvAt(at, sizeof at, c.f);
-        for (int k = 0; k < 3; k++) { pvVal(a[k], 24, pvS(W, c.f + k).first, false); pvVal(z[k], 24, g_pv.prev[c.f + k], false); }
-        logf("probe6: verdict position %zu: %s (3 floats) passed %d of %d: moves only when moving, sprint %.1fx the walk, back at start %.0f%% of the way out, teleport jump %.0fx a step; at the walk start (%s, %s, %s), now (%s, %s, %s)",
-             i + 1, at, c.pass, c.tests, c.sprint, c.back < 0 ? -1.f : c.back * 100, c.jump, a[0], a[1], a[2], z[0], z[1], z[2]);
+        auto &c = best[i]; char at[48], a[4][24], z[4][24]; pvAt(at, sizeof at, c.f);
+        for (int k = 0; k < 4; k++) { size_t f = (c.f % 1024) + k < 1024 ? c.f + k : c.f; pvVal(a[k], 24, pvS(W, f).first, false); pvVal(z[k], 24, g_pv.prev[f], false); }
+        logf("probe6: verdict position %zu: %s (3 floats) passed %d of %d: moves only when moving, sprint %.1fx the walk, back at start %.0f%% of the way out, teleport jump %.0fx a step; at the walk start (%s, %s, %s | next %s), now (%s, %s, %s | next %s)",
+             i + 1, at, c.pass, c.tests, c.sprint, c.back < 0 ? -1.f : c.back * 100, c.jump, a[0], a[1], a[2], a[3], z[0], z[1], z[2], z[3]);
         for (int k = 0; k < 3; k++) g_pvLive[liveN][k] = g_pv.pages[(c.f + k) / 1024] + ((c.f + k) % 1024) * 4;
         liveN++;
     }
@@ -280,7 +284,7 @@ static void pvVerdicts() {
             if (rate >= 20 && rate <= 400 && fc < 3) { logf("probe6: verdict frame counter: %s rises %.1f a second while standing (%s in the iDroid)", at, rate, frozen ? "frozen" : "still rising"); fc++; }
             else if (ck < 3) {
                 float a = 0, b2 = 0; int k = 0; for (int s : still) { a += pvF(pvS(s, f).last) - pvF(pvS(s, f).first); b2 += g_pv.stepMs[s] / 1000.f; k++; }
-                if (pvFloatOk(pvS(still[0], f).last) && b2 > 0 && a > 0) { logf("probe6: verdict clock: %s (float) rises %.3f a second (%s in the iDroid), now %.3f", at, a / b2, frozen ? "frozen" : "still running", pvF(g_pv.prev[f])); ck++; }
+                if (pvFloatOk(pvS(still[0], f).last) && b2 > 0 && a / b2 > 0.001f) { logf("probe6: verdict clock: %s (float) rises %.3f a second (%s in the iDroid), now %.3f", at, a / b2, frozen ? "frozen" : "still running", pvF(g_pv.prev[f])); ck++; }
             }
         }
         if (!fc) logf("probe6: verdict frame counter: none found in the watched pages");
@@ -329,14 +333,17 @@ static int pvTick(bool front) {
     if (k == K_TELEPORT && g_loadEnds != g_pv.loadsAtStep) { if (!g_pv.loadSeenAt) { g_pv.loadSeenAt = now; logf("probe6: prove: load seen, 8 s more"); } if (now - g_pv.loadSeenAt >= 8000) end = true; }
     if (!end) return 0;
     g_pv.done[i] = true;
-    if (!g_pv.skipped[i] && !pvStepOk(i) && g_pv.redos < 2) {
+    bool ok = g_pv.skipped[i] || pvStepOk(i);
+    if (!ok && g_pv.redoStep != i) { g_pv.redoStep = i; g_pv.redos = 0; }
+    if (!ok && g_pv.redos < 2) {
         g_pv.redos++; g_pv.redoTotal++;
         int back = (k == K_DWALK) ? 0 : (k == K_WALK || k == K_SPRINT) ? i - 1 : i;
         snprintf(g_pvFlash, sizeof g_pvFlash, "DO IT AGAIN"); g_pv.flashUntil = now + 2500;
         logf("probe6: prove: step %d did not show what it should; again from step %d", i + 1, back + 1);
         pvStartStep(back); return 2;
     }
-    g_pv.redos = 0;
+    if (!ok) logf("probe6: prove: step %d still did not show it after 2 tries; going on", i + 1);
+    if (g_pv.redoStep == i) { g_pv.redoStep = -1; g_pv.redos = 0; }
     if (i + 1 >= PV_N) { pvVerdicts(); g_pv.on = false; g_pv.step = -1; g_pv.st.clear(); g_pv.st.shrink_to_fit(); return 3; }
     pvStartStep(i + 1); return 1;
 }
