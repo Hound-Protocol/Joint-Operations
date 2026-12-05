@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **One release command** (`tools/release.py`): `bump` sets the probe, Workbench and loader versions (keeping the old loader's hash as known), `pr` commits, opens the pull request, waits for the health check and squash-merges, `publish` runs the Workbench workflow and waits for the pre-release.
 - **Report digest** (`tools/probe_digest.py`): about 2 KB per report zip (session, link results, Probe 6 findings, saves, anything unusual), read in memory without extracting or opening dumps; with several reports it says whether the load address and the changed code blocks agree.
 - **How the game is built** ([test run 13](research/test-runs/2026-12-05-under-the-hood-1.md), Probe 6-0A, three PCs): the exe loads at the same address every start, is not wrapped by Steam's DRM, is not unpacked at start, and its code barely changes while playing. Lua 5.1.5 is built in. Input comes through Raw Input and XInput, not DirectInput. Saves are frequent and seen on Windows. Windows ↔ Windows link: 0–0.1% loss, 2–4 ms jitter at 348 ms.
 - **Probe 6-0A · Under the hood** (loader 0.2.0, Workbench 0.10.0): how the game's code is built and behaves, read-only, one player.

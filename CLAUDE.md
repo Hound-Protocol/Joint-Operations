@@ -33,7 +33,7 @@ Read by Claude Code and other AI agents at the start of every session in this re
 | `research/` | Findings in our own words with sources. `test-runs/` holds one record per tester run |
 | `docs/` | Project documentation: architecture, decisions, guides (`guides/HP-*`), privacy, sign-in, contracts |
 | `data/` | JSON the website and tools read (contracts, docs index, records) |
-| `tools/` | Python tools: `work.py` (contracts), `probe_digest.py` (short digest of report zips), `probe_map.py` (turns a report zip into a map), `check_links.py`, `discord/` (server layout) |
+| `tools/` | Python tools: `work.py` (contracts), `probe_digest.py` (short digest of report zips), `release.py` (bump versions, PR to merge, publish a probe in one command), `probe_map.py` (turns a report zip into a map), `check_links.py`, `discord/` (server layout) |
 | `.github/workflows/` | `checks.yml` (the short health check on every PR), `workbench.yml` (build, test and publish a probe; manual only), `pages.yml`, claim and standing bots |
 
 ## Checks to run before a PR
@@ -49,6 +49,7 @@ Both native builds are reproducible: the publishing run rebuilds them and compar
 - **Three versions per kit:** the probe (what is tested), the Workbench version in `workbench/Cargo.toml` (the program: minor for features, patch for fixes) and the loader version. A fixed build of the same probe keeps `PROBE`, raises the Workbench version, and is published as `probe-<probe>-v<version>`; installed Workbenches offer it as an update.
 - A new loader version: bump `JO_VERSION` in `loader.cpp` and `LOADER_VERSION` in `core.rs`, and add the previous loader's hash to `KNOWN_JO_LOADERS`.
 - Write `workbench/probes/<probe>.md` (what it tests, how, two short lists; plain words for testers), bump the Workbench version in `Cargo.toml`, update `TESTERS.txt`.
+- `tools/release.py` does the routine: `bump --probe … --workbench … [--loader …]`, `pr --branch … --title … [--changelog …]` (commit, PR, wait for the health check, squash-merge), `publish`. Set `JO_TRAILERS` and `JO_PR_FOOTER` to the agent's trailer lines first.
 - After merging, run the **Workbench** workflow manually on `main`: it attests the build and publishes the pre-release `probe-<n>-<m><x>` (or `…-v<version>` for a fixed build) with the program files that one-click updates download. Tags are never overwritten. The website's Download page picks up the newest probe by itself.
 - Report analysis: start with `python3 tools/probe_digest.py <zips>` (about 2 KB per report, reads the zips in memory, never opens dumps). For more, unzip into a fresh temporary folder, read `summary.txt` and `JointOps/jointops.log` (`tools/probe_map.py` helps), write `research/test-runs/<date>-<platform>-<topic>.md` in the format of the earlier runs, then delete the copies.
 
