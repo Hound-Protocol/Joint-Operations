@@ -45,7 +45,7 @@ struct PvState {
     volatile bool on = false; volatile int step = -1; ULONGLONG stepActiveMs = 0, lastTick = 0, lastLook = 0, flashUntil = 0;
     volatile bool paused = false; int redos = 0, redoTotal = 0; bool skipped[PV_N] = {}; bool done[PV_N] = {};
     // discovery (steps 0-1): page fingerprints of all writable pages of the exe
-    std::vector<uint32_t> dRva; std::vector<uint64_t> dPrev; std::vector<uint16_t> dStill, dMove; int dLooks[2] = {};
+    std::vector<uint32_t> dRva; std::vector<uint64_t> dPrev; std::vector<uint16_t> dStill, dMove; int dLooks[2] = {}; bool dPrimed = false;
     // the watched pages (absolute addresses) and their fields
     std::vector<uintptr_t> pages; std::vector<int> pageKind;          // 0 always, 1 moving, 2 pointed to
     std::vector<uint32_t> prev; std::vector<PvStat> st;                // st[step * fields + i]
@@ -66,7 +66,7 @@ static float pvF(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 static void pvDiscoverLook(int phase) {
     BYTE *b = p6Base(); auto *nt = p6Nt(); if (!nt) return;
     P6Map m; m.build(b, b + nt->OptionalHeader.SizeOfImage);
-    bool first = g_pv.dLooks[0] + g_pv.dLooks[1] == 0;
+    bool first = !g_pv.dPrimed; g_pv.dPrimed = true;   // 0.4.1: the first look only takes the starting values (0.4.0 never left it)
     for (size_t i = 0; i < g_pv.dRva.size(); i++) {
         uint64_t h = 0xDEAD; p6PageM(m, b + g_pv.dRva[i], &h);
         if (!first && h != g_pv.dPrev[i]) { auto &c = phase ? g_pv.dMove[i] : g_pv.dStill[i]; if (c < 65535) c++; }
@@ -142,7 +142,7 @@ static bool pvStepOk(int i) {
 static void pvStartStep(int i) {
     g_pv.step = i; g_pv.stepActiveMs = 0; g_pv.loadsAtStep = g_loadEnds; g_pv.loadSeenAt = 0;
     g_pv.samples[i] = 0; if (!g_pv.st.empty()) memset(&g_pv.st[i * g_pv.fields()], 0, g_pv.fields() * sizeof(PvStat));
-    if (i == 0) { g_pv.dLooks[0] = g_pv.dLooks[1] = 0; std::fill(g_pv.dStill.begin(), g_pv.dStill.end(), 0); std::fill(g_pv.dMove.begin(), g_pv.dMove.end(), 0); }
+    if (i == 0) { g_pv.dLooks[0] = g_pv.dLooks[1] = 0; g_pv.dPrimed = false; std::fill(g_pv.dStill.begin(), g_pv.dStill.end(), 0); std::fill(g_pv.dMove.begin(), g_pv.dMove.end(), 0); }
     logf("probe6: prove: step %d of %d: %s (%s)", i + 1, PV_N, kPv[i].head, kPv[i].detail);
 }
 static void pvStart() {
@@ -320,8 +320,10 @@ static int pvTick(bool front) {
     if (g_pv.paused) return 0;
     int i = g_pv.step; g_pv.stepActiveMs += dt; g_pv.stepMs[i] += dt;
     int k = kPv[i].kind;
-    if (k == K_DSTILL || k == K_DWALK) { if (now - g_pv.lastLook >= 1000) { g_pv.lastLook = now; pvDiscoverLook(k == K_DWALK); } }
-    else if (now - g_pv.lastLook >= (ULONGLONG)g_p6Plan.sampleMs) { g_pv.lastLook = now; pvLook(i); }
+    // 0.4.1: the first second of a step is not measured, so Snake still sliding from the last step is not counted
+    bool settled = g_pv.stepActiveMs >= 1000;
+    if (k == K_DSTILL || k == K_DWALK) { if (settled && now - g_pv.lastLook >= 1000) { g_pv.lastLook = now; pvDiscoverLook(k == K_DWALK); } }
+    else if (settled && now - g_pv.lastLook >= (ULONGLONG)g_p6Plan.sampleMs) { g_pv.lastLook = now; pvLook(i); }
     // the teleport step ends 8 s after the game finished a load
     bool end = g_pv.stepActiveMs >= (ULONGLONG)pvSecs(i) * 1000;
     if (k == K_TELEPORT && g_loadEnds != g_pv.loadsAtStep) { if (!g_pv.loadSeenAt) { g_pv.loadSeenAt = now; logf("probe6: prove: load seen, 8 s more"); } if (now - g_pv.loadSeenAt >= 8000) end = true; }
