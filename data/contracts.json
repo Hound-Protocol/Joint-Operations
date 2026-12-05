@@ -1585,6 +1585,28 @@
     "Forge77"
    ],
    "completed": "2026-12-05"
+  },
+  {
+   "id": "F43",
+   "title": "Probe 6-0B: rhythm via XInput, still-and-move routine, page-level fingerprint, Proton saves, Workbench 0.11.0",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Find what changes when the player moves, measure the frame rhythm, and fix what test run 13 found",
+   "deliverable": "Loader 0.3.0, xinput1_3 stand-in, Workbench 0.11.0, published as probe-6-0b",
+   "acceptance": [
+    "Reproducible builds, Workbench tests, publish"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-05"

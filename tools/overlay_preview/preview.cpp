@@ -20,11 +20,15 @@ int main(int argc, char **argv) {
         { "nopartner", OV_FAILED, "set it in the Workbench, then F9 again", -1, 0 },
         { "lost", OV_RETRY, "retrying \xC2\xB7 link lost", 0.02f, 1.2 },
         { "running", OV_SEARCHING, "already linking: wait for the result", 0.3f, 0.7 },
+        { "still", OV_SEARCHING, "F11 \xC2\xB7 noting what changes in memory", 0.15f, 0.7 },
+        { "move", OV_CONNECTED, "F11 \xC2\xB7 noting what changes in memory", 0.5f, 0 },
     };
     for (auto &x : shots) {
         OvView v; v.state = x.st; if (!strcmp(x.name, "nopartner")) snprintf(v.head, sizeof v.head, "NO PARTNER SET");
         if (!strcmp(x.name, "lost")) snprintf(v.head, sizeof v.head, "LINK LOST \xC2\xB7 SEARCHING");
-        if (!strcmp(x.name, "running")) snprintf(v.head, sizeof v.head, "TEST RUNNING"); snprintf(v.detail, sizeof v.detail, "%s", x.detail); v.progress = x.prog; v.t = x.t;
+        if (!strcmp(x.name, "running")) snprintf(v.head, sizeof v.head, "TEST RUNNING");
+        if (!strcmp(x.name, "still")) snprintf(v.head, sizeof v.head, "STAND STILL \xC2\xB7 14 S");
+        if (!strcmp(x.name, "move")) snprintf(v.head, sizeof v.head, "MOVE AROUND \xC2\xB7 9 S"); snprintf(v.detail, sizeof v.detail, "%s", x.detail); v.progress = x.prog; v.t = x.t;
         OvCanvas c; ovDraw(c, v, H, M, s);
         std::string p = std::string(argv[1]) + "/" + x.name + ".rgba";
         FILE *f = fopen(p.c_str(), "wb"); fprintf(f, "%d %d\n", c.w, c.h);

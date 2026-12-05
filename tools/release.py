@@ -8,8 +8,9 @@ GitHub pre-release) without twenty separate steps.
   python3 tools/release.py pr --branch <name> --title "<title>" [--body "<text>"] [--changelog "<line>"] [--no-merge]
       Commits everything on a new branch (author TrueMan), pushes, opens the pull request, waits for the health check
       and squash-merges it, then returns to an up-to-date main.
-  python3 tools/release.py publish
-      Starts the Workbench workflow on main (build, attest, publish) and waits for the pre-release.
+  python3 tools/release.py publish [--loader-only]
+      Starts the Workbench workflow on main (build, attest, publish) and waits for the pre-release. With
+      --loader-only it publishes loader-v<version> (the loader's two files) for UPDATE LOADER instead of a probe.
 
 Agent trailers: the commit message gets the lines in the JO_TRAILERS environment variable, and the pull request body
 the lines in JO_PR_FOOTER (HP-POL-002: an agent's trailers are never removed). Needs git and gh, logged in.
@@ -102,7 +103,8 @@ def pr(a):
 
 def publish(a):
     before = gh(f"repos/{REPO}/actions/workflows/workbench.yml/runs?per_page=1")["workflow_runs"]
-    gh("-X", "POST", f"repos/{REPO}/actions/workflows/workbench.yml/dispatches", "-f", "ref=main")
+    extra = ["-F", "inputs[loader_only]=true"] if a.loader_only else []
+    gh("-X", "POST", f"repos/{REPO}/actions/workflows/workbench.yml/dispatches", "-f", "ref=main", *extra)
     rid = None
     for _ in range(30):
         time.sleep(5)
@@ -130,7 +132,7 @@ def main():
     b = sp.add_parser("bump"); b.add_argument("--probe"); b.add_argument("--workbench", required=True); b.add_argument("--loader")
     p = sp.add_parser("pr"); p.add_argument("--branch", required=True); p.add_argument("--title", required=True)
     p.add_argument("--body"); p.add_argument("--changelog"); p.add_argument("--no-merge", action="store_true")
-    sp.add_parser("publish")
+    pu = sp.add_parser("publish"); pu.add_argument("--loader-only", action="store_true", help="publish loader-v<version> for UPDATE LOADER")
     a = ap.parse_args()
     {"bump": bump, "pr": pr, "publish": publish}[a.cmd](a)
 

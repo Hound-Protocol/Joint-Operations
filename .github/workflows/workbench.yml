@@ -8,6 +8,11 @@ name: Workbench
 # A tag that already exists is never overwritten: raise PROBE for every new kit.
 on:
   workflow_dispatch:
+    inputs:
+      loader_only:
+        description: "Publish only the loader (release loader-v<version>, for UPDATE LOADER), not a probe"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,6 +41,9 @@ jobs:
           b=$(sha256sum native/linktest/out/jo-linktest.exe | cut -d' ' -f1)
           native/linktest/build.sh >/dev/null
           [ "$b" = "$(sha256sum native/linktest/out/jo-linktest.exe | cut -d' ' -f1)" ]
+          c=$(sha256sum native/xinput/out/xinput1_3.dll | cut -d' ' -f1)
+          native/xinput/build.sh >/dev/null
+          [ "$c" = "$(sha256sum native/xinput/out/xinput1_3.dll | cut -d' ' -f1)" ]
       - name: Attest
         if: github.event_name == 'workflow_dispatch'
         uses: actions/attest-build-provenance@v2
@@ -43,6 +51,8 @@ jobs:
           subject-path: |
             workbench/dist/JO_Workbench.exe
             workbench/dist/jo-workbench
+            workbench/dist/dinput8.dll
+            workbench/dist/xinput1_3.dll
       - name: Upload packages
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
@@ -53,10 +63,23 @@ jobs:
             workbench/dist/JO_Workbench.exe
             workbench/dist/jo-workbench
             workbench/dist/SHA256SUMS.txt
+      - name: Publish the loader alone
+        # UPDATE LOADER in the Workbench: release loader-v<version> with the loader's two files and their checksums
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.loader_only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          L=$(grep -m1 'pub const LOADER_VERSION' workbench/src/core.rs | cut -d'"' -f2)
+          TAG="loader-v$L"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already published: raise the loader version"; exit 1; fi
+          (cd workbench/dist && sha256sum dinput8.dll xinput1_3.dll > /tmp/SHA256SUMS.txt)
+          { printf '**Loader %s** for UPDATE LOADER in the Workbench: no new kit to download.\n\n' "$L"; printf '**SHA-256**\n```\n'; cat /tmp/SHA256SUMS.txt; printf '```\n'; } > /tmp/notes.md
+          gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Loader $L" --notes-file /tmp/notes.md \
+            workbench/dist/dinput8.dll workbench/dist/xinput1_3.dll /tmp/SHA256SUMS.txt
       - name: Publish the probe as a pre-release
         # Kit versioning: the first build of a probe is tagged probe-<n>-<m><x>; a later build of the same probe
         # (fixes, no new test) is tagged probe-<n>-<m><x>-v<Workbench version>. Tags are never overwritten.
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.loader_only
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -73,10 +96,10 @@ jobs:
           [ -f "$NOTES" ] || { echo "Missing $NOTES"; exit 1; }
           { printf '**Kit:** Probe %s · Workbench %s · loader %s\n\n' "$P" "$V" "$L"; cat "$NOTES"; printf '\n**SHA-256**\n```\n'; cat workbench/dist/SHA256SUMS.txt; printf '```\n'; } > /tmp/notes.md
           gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "$TITLE" --notes-file /tmp/notes.md \
-            workbench/dist/JO_Workbench.exe workbench/dist/jo-workbench workbench/dist/SHA256SUMS.txt
+            workbench/dist/JO_Workbench.exe workbench/dist/jo-workbench workbench/dist/dinput8.dll workbench/dist/xinput1_3.dll workbench/dist/SHA256SUMS.txt
       - name: Announce the probe on Discord
         # Optional: repository secret DISCORD_PROBE_WEBHOOK = a webhook of #probe-briefing (docs/discord.md). Skipped when unset.
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.loader_only
         env:
           HOOK: ${{ secrets.DISCORD_PROBE_WEBHOOK }}
         run: |

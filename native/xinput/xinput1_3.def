@@ -1,0 +1,15 @@
+LIBRARY xinput1_3.dll
+EXPORTS
+    XInputGetState                  = JX_GetState         @2
+    XInputSetState                  = JX_SetState         @3
+    XInputGetCapabilities           = JX_GetCapabilities  @4
+    XInputEnable                    = JX_Enable           @5
+    XInputGetDSoundAudioDeviceGuids = JX_GetDSound        @6
+    XInputGetBatteryInformation     = JX_GetBattery       @7
+    XInputGetKeystroke              = JX_GetKeystroke     @8
+    JX_GetStateEx                                         @100 NONAME
+    JX_WaitGuide                                          @101 NONAME
+    JX_CancelGuide                                        @102 NONAME
+    JX_PowerOff                                           @103 NONAME
+    JO_Rhythm                       = JX_Rhythm           @200
+    JO_Version                      = JX_Version          @201

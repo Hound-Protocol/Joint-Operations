@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ../native/loader/build.sh >/dev/null
 ../native/linktest/build.sh >/dev/null
+../native/xinput/build.sh >/dev/null
 V=Probe-$(grep -m1 'pub const PROBE' src/core.rs | cut -d'"' -f2)
 export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
 cargo test --release --quiet
@@ -21,4 +22,6 @@ cp TESTERS.txt dist/linux/TESTERS.txt
 # itself in the app menu with its icon on first start. The old zips are no longer made.
 cp dist/win/JO_Workbench.exe dist/JO_Workbench.exe
 cp dist/linux/jo-workbench dist/jo-workbench
-(cd dist && sha256sum JO_Workbench.exe jo-workbench win/JO_Workbench.exe linux/jo-workbench > SHA256SUMS.txt && cat SHA256SUMS.txt)
+# the loader's two files on their own, for loader-only updates (UPDATE LOADER in the Workbench)
+cp ../native/loader/out/dinput8.dll ../native/xinput/out/xinput1_3.dll dist/
+(cd dist && sha256sum JO_Workbench.exe jo-workbench win/JO_Workbench.exe linux/jo-workbench dinput8.dll xinput1_3.dll > SHA256SUMS.txt && cat SHA256SUMS.txt)

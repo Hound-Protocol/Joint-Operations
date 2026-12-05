@@ -27,7 +27,8 @@ Read by Claude Code and other AI agents at the start of every session in this re
 ## Repository map
 | Path | What it is |
 |---|---|
-| `native/loader/` | The loader: a `dinput8.dll` proxy in C++ (MinGW), observation only. `loader.cpp`, the shared link test `jo_link.h`, Valve's GameNetworkingSockets headers in `third_party/gns` (BSD-3, declarations only); Probe 6 observation in `jo_probe6.h`, the DirectInput stand-in that counts reads in `jo_rhythm.h`. Build: `native/loader/build.sh` |
+| `native/loader/` | The loader: a `dinput8.dll` proxy in C++ (MinGW), observation only. `loader.cpp`, the shared link test `jo_link.h`, Valve's GameNetworkingSockets headers in `third_party/gns` (BSD-3, declarations only); Probe 6 observation in `jo_probe6.h` (with the F11 still-and-move routine and the probe plan, `JointOps\\probe-plan.ini`), the rhythm counter in `jo_rhythm.h`. Build: `native/loader/build.sh` |
+| `native/xinput/` | `xinput1_3.dll`, the controller stand-in (6-0B): forwards every XInput call to Windows and counts the game rhythm. Build: `native/xinput/build.sh` |
 | `native/linktest/` | `jo-linktest.exe`, the Workbench's connection test before the game (same link code). Build: `native/linktest/build.sh` |
 | `workbench/` | **JO_Workbench**, the testers' kit (Rust, eframe/egui): install/remove the loader, launch, link light, reports. `src/core.rs` (logic, `PROBE`, `LOADER_VERSION`, known loader hashes), `src/ui.rs`, `probes/<probe>.md` (release notes), `TESTERS.txt`, `package.sh` |
 | `research/` | Findings in our own words with sources. `test-runs/` holds one record per tester run |
@@ -39,7 +40,7 @@ Read by Claude Code and other AI agents at the start of every session in this re
 ## Checks to run before a PR
 ```bash
 python3 tools/check_links.py && python3 tools/guides_index.py --check && python3 tools/contracts_md.py --check
-native/loader/build.sh && native/linktest/build.sh          # needs g++-mingw-w64-x86-64
+native/loader/build.sh && native/linktest/build.sh && native/xinput/build.sh   # needs g++-mingw-w64-x86-64
 (cd workbench && cargo test --release && cargo build --release --target x86_64-pc-windows-gnu)
 ```
 Both native builds are reproducible: the publishing run rebuilds them and compares hashes. GitHub runs only the short health check (`checks.yml`) on pull requests, so build and test locally before every PR that touches native code or the Workbench.
@@ -47,7 +48,7 @@ Both native builds are reproducible: the publishing run rebuilds them and compar
 ## Probes (test kits)
 - Named **Probe N-MX**: N a new test, M a deeper pass of the same test, X a small targeted variant (5-0A, 5-0B, …). Set `PROBE` in `workbench/src/core.rs`.
 - **Three versions per kit:** the probe (what is tested), the Workbench version in `workbench/Cargo.toml` (the program: minor for features, patch for fixes) and the loader version. A fixed build of the same probe keeps `PROBE`, raises the Workbench version, and is published as `probe-<probe>-v<version>`; installed Workbenches offer it as an update.
-- A new loader version: bump `JO_VERSION` in `loader.cpp` and `LOADER_VERSION` in `core.rs`, and add the previous loader's hash to `KNOWN_JO_LOADERS`.
+- A new loader version: bump `JO_VERSION` in `loader.cpp` and `LOADER_VERSION` in `core.rs`, and add the previous loader's hash to `KNOWN_JO_LOADERS`. A loader-only change can ship as `loader-v<version>` (`tools/release.py publish --loader-only`): Workbenches offer it as UPDATE LOADER without a new kit. Timings live in `workbench/probes/plan.ini` (written as `probe-plan.ini` by Install).
 - Write `workbench/probes/<probe>.md` (what it tests, how, two short lists; plain words for testers), bump the Workbench version in `Cargo.toml`, update `TESTERS.txt`.
 - `tools/release.py` does the routine: `bump --probe … --workbench … [--loader …]`, `pr --branch … --title … [--changelog …]` (commit, PR, wait for the health check, squash-merge), `publish`. Set `JO_TRAILERS` and `JO_PR_FOOTER` to the agent's trailer lines first.
 - After merging, run the **Workbench** workflow manually on `main`: it attests the build and publishes the pre-release `probe-<n>-<m><x>` (or `…-v<version>` for a fixed build) with the program files that one-click updates download. Tags are never overwritten. The website's Download page picks up the newest probe by itself.
