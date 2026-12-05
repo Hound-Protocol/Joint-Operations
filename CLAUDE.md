@@ -34,7 +34,7 @@ Read by Claude Code and other AI agents at the start of every session in this re
 | `docs/` | Project documentation: architecture, decisions, guides (`guides/HP-*`), privacy, sign-in, contracts |
 | `data/` | JSON the website and tools read (contracts, docs index, records) |
 | `tools/` | Python tools: `work.py` (contracts), `probe_map.py` (turns a report zip into a map), `check_links.py`, `discord/` (server layout) |
-| `.github/workflows/` | `checks.yml` (every PR), `workbench.yml` (builds; publishes a probe on manual run), `pages.yml`, claim and standing bots |
+| `.github/workflows/` | `checks.yml` (the short health check on every PR), `workbench.yml` (build, test and publish a probe; manual only), `pages.yml`, claim and standing bots |
 
 ## Checks to run before a PR
 ```bash
@@ -42,7 +42,7 @@ python3 tools/check_links.py && python3 tools/guides_index.py --check && python3
 native/loader/build.sh && native/linktest/build.sh          # needs g++-mingw-w64-x86-64
 (cd workbench && cargo test --release && cargo build --release --target x86_64-pc-windows-gnu)
 ```
-Both native builds are reproducible: CI rebuilds them and compares hashes.
+Both native builds are reproducible: the publishing run rebuilds them and compares hashes. GitHub runs only the short health check (`checks.yml`) on pull requests, so build and test locally before every PR that touches native code or the Workbench.
 
 ## Probes (test kits)
 - Named **Probe N-MX**: N a new test, M a deeper pass of the same test, X a small targeted variant (5-0A, 5-0B, …). Set `PROBE` in `workbench/src/core.rs`.

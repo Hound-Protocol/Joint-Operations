@@ -1,16 +1,12 @@
 name: Workbench
 
-# Tests JO_Workbench and the loader on every change to them. Run by hand (Actions > Workbench > Run workflow)
-# to publish the probe set in workbench/src/core.rs as a GitHub pre-release (tag probe-<n>-<m><x>) with a build
-# attestation, so anyone can check a package came from this source:
+# Builds and tests JO_Workbench and the loader, and publishes the probe set in workbench/src/core.rs as a GitHub
+# pre-release (tag probe-<n>-<m><x>) with a build attestation. Runs only when started by hand (Actions > Workbench >
+# Run workflow): pull requests get the short health check (checks.yml); build and test locally before a PR (CLAUDE.md).
+# Anyone can check a package came from this source:
 #   gh attestation verify <file> -R Hound-Protocol/Joint-Operations
 # A tag that already exists is never overwritten: raise PROBE for every new kit.
 on:
-  pull_request:
-    paths: [workbench/**, native/loader/**, native/linktest/**, .github/workflows/workbench.yml]
-  push:
-    branches: [main]
-    paths: [workbench/**, native/loader/**, native/linktest/**, .github/workflows/workbench.yml]
   workflow_dispatch:
 
 permissions:
