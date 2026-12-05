@@ -170,7 +170,7 @@ fn section(ui: &mut Ui, title: &str) {
         let (r, _) = ui.allocate_exact_size(Vec2::new(14.0, 12.0), Sense::hover());
         ui.painter().line_segment([Pos2::new(r.left(), r.center().y), Pos2::new(r.right() - 2.0, r.center().y)], Stroke::new(2.0_f32, AMB));
         ui.label(spaced(title, mono(10.5), DIM, 2.0));
-        let (line, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 12.0), Sense::hover());
+        let (line, _) = ui.allocate_exact_size(Vec2::new((ui.available_width() - 10.0).max(0.0), 12.0), Sense::hover());
         ui.painter().line_segment([Pos2::new(line.left() + 6.0, line.center().y), Pos2::new(line.right(), line.center().y)], Stroke::new(1.0_f32, LINE));
     });
 }
@@ -185,7 +185,10 @@ fn tile(ui: &mut Ui, w: f32, cap: &str, value: &str, detail: &str, c: Color32) {
     let g = ui.fonts(|f| f.layout_job(spaced(cap, mono(9.5), DIM, 1.8)));
     p.galley(Pos2::new(x, rect.top() + 11.0), g, DIM);
     p.text(Pos2::new(x, rect.top() + 27.0), Align2::LEFT_TOP, value, head(20.0), c);
-    p.text(Pos2::new(x, rect.top() + 55.0), Align2::LEFT_TOP, detail, body(13.0), DIM);
+    let mut job = egui::text::LayoutJob::simple_singleline(detail.to_string(), body(13.0), DIM);
+    job.wrap = egui::text::TextWrapping { max_width: rect.right() - 10.0 - x, max_rows: 1, break_anywhere: true, overflow_character: Some('…') };
+    let g = ui.fonts(|f| f.layout_job(job));
+    p.galley(Pos2::new(x, rect.top() + 55.0), g, DIM);
 }
 
 /// The link light: a ring with a radar sweep and a pulse while searching, a solid lamp once settled.
@@ -619,6 +622,7 @@ impl App {
                 self.say(OK, "Link result copied: paste it in Discord.");
             }
         }
+        ui.advance_cursor_after_rect(rect);   // ui.put moved the cursor to below the button, inside the card
         if resp.clicked() {
             if running {
                 self.stop_link();
@@ -1051,9 +1055,9 @@ impl eframe::App for App {
             section(ui, "HANDSHAKE  ·  STEAM IDS");
             ui.horizontal(|ui| {
                 ui.label(spaced("YOU", mono(10.0), DIM, 1.8));
-                let mine = self.own_id.clone().unwrap_or_else(|| "not found: is Steam installed?".into());
+                let mine = self.own_id.clone().unwrap_or_else(|| "not found".into());
                 ui.add_sized([170.0, 30.0], egui::Label::new(egui::RichText::new(&mine).font(mono(12.5)).color(FG2)))
-                    .on_hover_text(if self.own_name.is_empty() { "The Steam account last signed in on this PC".to_string() } else { format!("Steam account: {} (the one last signed in on this PC)", self.own_name) });
+                    .on_hover_text(if self.own_id.is_none() { "No Steam account found on this PC: is Steam installed and signed in?".to_string() } else if self.own_name.is_empty() { "The Steam account last signed in on this PC".to_string() } else { format!("Steam account: {} (the one last signed in on this PC)", self.own_name) });
                 if button(ui, "COPY", Kind::Secondary, self.own_id.is_some(), Vec2::new(70.0, 30.0)).clicked() {
                     ctx.copy_text(mine.clone());
                     sound::play(Snd::Copy);
@@ -1061,8 +1065,10 @@ impl eframe::App for App {
                 }
                 ui.add_space(14.0);
                 ui.label(spaced("PARTNER", mono(10.0), DIM, 1.8));
+                // what is left of the row after the other parts (YOU, ID, COPY, PARTNER, FRIENDS, state), 140 to 190 px
+                let pw = (full - (30.0 + 170.0 + 70.0 + 14.0 + 62.0 + 104.0 + 64.0 + 7.0 * 8.0)).clamp(140.0, 190.0);
                 let r = ui.add_sized(
-                    [190.0, 30.0],
+                    [pw, 30.0],
                     egui::TextEdit::singleline(&mut self.partner).font(mono(12.5)).text_color(AMB).hint_text("Partner's Steam ID").char_limit(20).margin(Margin::symmetric(8, 7)),
                 );
                 let valid = clean_steam_id(&self.partner);
@@ -1105,8 +1111,8 @@ impl eframe::App for App {
                     }
                 }
                 let valid = clean_steam_id(&self.partner);
-                let (txt, c) = if self.partner.trim().is_empty() { ("optional", GD) } else if valid.is_some() { ("set", OK) } else { ("17 digits, 7656…", WARN) };
-                ui.label(egui::RichText::new(txt).font(mono(11.0)).color(c));
+                let (txt, c) = if self.partner.trim().is_empty() { ("optional", GD) } else if valid.is_some() { ("set", OK) } else { ("check", WARN) };
+                ui.label(egui::RichText::new(txt).font(mono(11.0)).color(c)).on_hover_text("A Steam ID has 17 digits and starts with 7656");
             });
             ui.add_space(8.0);
             self.link_panel(ui, ctx, full);
@@ -1114,7 +1120,7 @@ impl eframe::App for App {
             if !notes.is_empty() {
                 ui.add_space(6.0);
                 egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32, LINE)).corner_radius(4).inner_margin(Margin::symmetric(14, 8)).show(ui, |ui| {
-                    ui.set_width(full - 28.0);
+                    ui.set_width(full - 30.0);   // 14 px margins and the 1 px edge on each side
                     ui.spacing_mut().item_spacing.y = 2.0;
                     for (c, t) in notes {
                         ui.horizontal_top(|ui| {
@@ -1182,7 +1188,7 @@ impl eframe::App for App {
                     ui.add_space(4.0);
                     // one row: caption and state on the left, COPY and ADD TO APP MENU on the right, the option between
                     egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32, LINE)).corner_radius(4).inner_margin(Margin::symmetric(14, 7)).show(ui, |ui| {
-                        ui.set_width(full - 28.0);
+                        ui.set_width(full - 30.0);   // 14 px margins and the 1 px edge on each side
                         ui.horizontal(|ui| {
                             ui.label(spaced("PROTON OPTION", mono(9.5), DIM, 1.8));
                             let (t, c) = match set { 2 => ("SET", OK), 1 => ("OLDER", WARN), _ => ("MISSING", WARN) };
@@ -1280,6 +1286,7 @@ impl eframe::App for App {
                 ui.add_space(4.0);
             }
             ui.horizontal(|ui| {
+                ui.set_max_width(full);
                 ui.checkbox(&mut self.include_dumps, egui::RichText::new("Include crash dumps in the report (large; contains game memory)").font(body(14.0)).color(DIM));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if button(ui, "REMOVE FROM GAME", Kind::Danger, have, Vec2::new(160.0, 28.0)).clicked() {
