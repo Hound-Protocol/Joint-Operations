@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **GitHub checks:** pull requests run only the short health check. The Workbench and loader builds run by hand, when a probe is published.
 - **Link quality measured** ([test run 12](research/test-runs/2026-12-05-link-quality-1.md)): 25 updates a second between Windows and Proton for 2 minutes, with 0–0.7% loss, about 5 ms jitter and about 150 ms delay. The automatic link and the Linux connection test through Proton both worked.
 - **Probe 5-1A · Link quality** (loader 0.1.0, Workbench 0.9.0).
   - **Quality test:** once linked, game-like traffic for 2 minutes (25 updates a second, 128 bytes, unreliable), measuring loss, order, duplicates and jitter.
