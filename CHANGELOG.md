@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Loader 0.4.1** (UPDATE LOADER, no new kit): the 6-1A routine said DO IT AGAIN after every walk, because its first discovery look never ended, so no moving page was ever counted. Also, the first second of each step is no longer measured, so Snake still sliding from the step before does not count as movement.
 - **Probe 6-1A · Prove it** (loader 0.4.0, Workbench 0.12.0):
   - **Guided routine** (F11, or Back + Start on a controller): 18 cued steps with a sound per step; a step that showed nothing runs again (DO IT AGAIN); alt-tab pauses it; optional steps can be skipped.
   - **Proof by agreement:** each position candidate (three floats in a row) is scored on four tests: moves only when moving, faster when sprinting, back at the start, jumps on a teleport. The same routine looks for facing, camera, stance, movement state, frame counter, game clock, pause state and area, and logs one verdict line each, with the values of the found fields only (the lead's decision).
