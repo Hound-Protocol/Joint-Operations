@@ -81,7 +81,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F41 | Probe 6-0A: under the hood (code layout, fingerprint, wrapper, rhythm, load address, threads, runtime code, Lua, saves) | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F42 | Site 2.4.3: Download page keeps a probe open next to the newest | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F43 | Probe 6-0B: rhythm via XInput, still-and-move routine, page-level fingerprint, Proton saves, Workbench 0.11.0 | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
-| F44 | Probe 6-1A: prove it (guided routine, verdicts, live position, partner distance, auto report) | testing | 🔴 Hard | — | claimed | Forge77 (with Claude) |
+| F44 | Probe 6-1A: prove it (guided routine, verdicts, live position, partner distance, auto report) | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
