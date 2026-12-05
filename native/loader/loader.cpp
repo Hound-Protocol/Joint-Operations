@@ -28,8 +28,9 @@
 #include <cstdarg>
 #include <cwchar>
 #include <cmath>
+#include <new>
 
-#define JO_VERSION "0.1.1"
+#define JO_VERSION "0.2.0"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -62,11 +63,21 @@ static FARPROC real(const char *name) {
     }
     return GetProcAddress(g_real, name);
 }
+#include "jo_rhythm.h"
+static bool rhythmOn() {                                   // [probe] rhythm=0 in jointops.ini: plain forwarding, as before 0.2.0
+    if (!g_dir[0]) return false;                           // dormant (not The Phantom Pain): never wrap
+    wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir);
+    return GetPrivateProfileIntW(L"probe", L"rhythm", 1, ini) != 0;
+}
 extern "C" {
 HRESULT WINAPI JO_DirectInput8Create(HINSTANCE h, DWORD v, REFIID r, LPVOID *o, void * u) {
     typedef HRESULT (WINAPI *F)(HINSTANCE, DWORD, REFIID, LPVOID *, void *);
-    static bool once = false; if (!once) { once = true; logf("game called DirectInput8Create: forwarding to the system dinput8.dll"); }
-    F f = (F)real("DirectInput8Create"); return f ? f(h, v, r, o, u) : E_FAIL;
+    static int once = 0; bool wrap = rhythmOn() && !u;
+    if (!once++) logf("game called DirectInput8Create (%s): forwarding to the system dinput8.dll%s", IsEqualIID(r, IID_IDirectInput8W) ? "W" : IsEqualIID(r, IID_IDirectInput8A) ? "A" : "other interface",
+                      wrap ? ", counting device reads for the game rhythm" : "");
+    F f = (F)real("DirectInput8Create"); HRESULT hr = f ? f(h, v, r, o, u) : E_FAIL;
+    if (SUCCEEDED(hr) && wrap) rhythmWrap(r, o);
+    return hr;
 }
 HRESULT WINAPI JO_DllCanUnloadNow() { typedef HRESULT (WINAPI *F)(); F f = (F)real("DllCanUnloadNow"); return f ? f() : S_FALSE; }
 HRESULT WINAPI JO_DllGetClassObject(REFCLSID c, REFIID r, LPVOID *o) { typedef HRESULT (WINAPI *F)(REFCLSID, REFIID, LPVOID *); F f = (F)real("DllGetClassObject"); return f ? f(c, r, o) : E_FAIL; }
@@ -443,6 +454,8 @@ static void memoryLine(const char *why) {
          (unsigned long long)pm.WorkingSetSize >> 20, (unsigned long long)pm.PrivateUsage >> 20, (unsigned long long)pm.PeakWorkingSetSize >> 20, handles, g_threads.size());
 }
 
+#include "jo_probe6.h"
+
 // ---- automatic markers (Probe 5): loads, memory steps and focus, from Windows' own counters ----
 // Probe 5-0A saw no LOAD at all: the game maps its files into memory, so loads show as page faults and memory growth
 // more than as file reads. 0.0.9 also counts page faults, uses lower thresholds, and logs the peaks of busy 10 s
@@ -659,6 +672,8 @@ static void displayMode(bool force) {
 }
 
 static DWORD WINAPI worker(LPVOID) {
+    // Probe 6: the first look at the code, as early as we can (before the game has run long)
+    p6LoadAddress(); p6Layout("start"); p6Fingerprint("start"); p6MemoryEntropy("start");
     wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr, exe, MAX_PATH);
     char ver[64]; fileVersion(exe, ver, sizeof ver);
     logf("game executable: %ls", exe);
@@ -693,6 +708,8 @@ static DWORD WINAPI worker(LPVOID) {
     }
     pruneDumps(5);
     logModules();
+    p6StartSaveWatch();
+    p6ExeFile(exe);
     logPeMap();
     moduleDiff("start"); threadCensus("start"); nameSweep("start"); netShape("start"); memoryLine("start");
     g_prevFilter = SetUnhandledExceptionFilter(unhandled);
@@ -724,6 +741,7 @@ static DWORD WINAPI worker(LPVOID) {
             logf("MARK %d (tester)", ++marks);
             if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_marker, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);   // audible confirmation
             threadCensus("mark"); nameSweep("mark"); moduleDiff("mark"); netShape("mark"); memoryLine("mark");
+            p6Fingerprint("mark"); p6Layout("mark"); p6RuntimeCode("mark"); p6Busy("mark"); rhythmReport("mark", logf);
         }
         keyWasDown = down;
         static bool f9Was = false; bool f9 = front && (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
@@ -742,6 +760,13 @@ static DWORD WINAPI worker(LPVOID) {
         // After the first 2 minutes the census runs every 30 s instead of 10 s: fewer lines, same picture
         if (tick % (tick < 1200 ? 100 : 300) == 0) { threadCensus(tick < 1200 ? "10 s" : "30 s"); moduleDiff(tick < 1200 ? "10 s" : "30 s"); netShape(tick < 1200 ? "10 s" : "30 s"); }
         if (tick % 100 == 0) displayMode(false);
+        // Probe 6: rhythm every 10 s, busy threads every 30 s, runtime code every minute, the code fingerprint at
+        // 1, 5 and then every 15 minutes, memory entropy once after a minute
+        if (tick % 100 == 0) rhythmReport("10 s", logf);
+        if (tick % 300 == 0) p6Busy("30 s");
+        if (tick % 600 == 0) { p6RuntimeCode("1 min"); p6Layout("1 min"); }
+        if (tick == 600 || tick == 3000 || tick % 9000 == 0) { const char *w = tick == 600 ? "1 min" : tick == 3000 ? "5 min" : "15 min"; p6Fingerprint(w); }
+        if (tick == 600) p6MemoryEntropy("1 min");
         if (tick % 300 == 0) nameSweep("30 s");
         if (tick % 600 == 0) { memoryLine("1 min"); logf("alive: %lu min, %ld faults, %ld debug lines, %d marks", tick / 600, g_faults, g_dbgLines, marks); }
         if (!steamUp && pipe() != 0) { steamUp = true; steamUpTick = tick; logf("steam: Steam API is up (pipe %d)", pipe()); }

@@ -27,7 +27,7 @@ Read by Claude Code and other AI agents at the start of every session in this re
 ## Repository map
 | Path | What it is |
 |---|---|
-| `native/loader/` | The loader: a `dinput8.dll` proxy in C++ (MinGW), observation only. `loader.cpp`, the shared link test `jo_link.h`, Valve's GameNetworkingSockets headers in `third_party/gns` (BSD-3, declarations only). Build: `native/loader/build.sh` |
+| `native/loader/` | The loader: a `dinput8.dll` proxy in C++ (MinGW), observation only. `loader.cpp`, the shared link test `jo_link.h`, Valve's GameNetworkingSockets headers in `third_party/gns` (BSD-3, declarations only); Probe 6 observation in `jo_probe6.h`, the DirectInput stand-in that counts reads in `jo_rhythm.h`. Build: `native/loader/build.sh` |
 | `native/linktest/` | `jo-linktest.exe`, the Workbench's connection test before the game (same link code). Build: `native/linktest/build.sh` |
 | `workbench/` | **JO_Workbench**, the testers' kit (Rust, eframe/egui): install/remove the loader, launch, link light, reports. `src/core.rs` (logic, `PROBE`, `LOADER_VERSION`, known loader hashes), `src/ui.rs`, `probes/<probe>.md` (release notes), `TESTERS.txt`, `package.sh` |
 | `research/` | Findings in our own words with sources. `test-runs/` holds one record per tester run |

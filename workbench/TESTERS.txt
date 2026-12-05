@@ -2,7 +2,7 @@ JO_WORKBENCH - MGSV: Joint Operations test kit
 =============================================
 Each test kit is a Probe, named N-MX: N a new test, M a deeper pass of the same test,
 X a small targeted variant. The Probe name is shown at the top of the window, next to the
-Workbench's own version (v0.8.0) and the loader's version.
+Workbench's own version and the loader's version.
 
 Thank you for testing. This kit adds a small logger to Metal Gear Solid V: The Phantom Pain.
 It watches the game and writes what it sees (and any crash) to a log. It changes nothing in the
@@ -57,5 +57,12 @@ WHAT A REPORT CONTAINS
 COMMAND LINE (no window)
   jo-workbench status | install | remove | report | launch   [--game <folder>]
 
+UNDER THE HOOD (Probe 6)
+  One player is enough. The kit reads how the game's code is laid out, whether it changes while you
+  play, how often the game reads your input (its rhythm), which threads are busy, and when it saves.
+  It only reads: nothing is written into the game. Press F10 at each step you were asked to mark.
+  [probe] rhythm=0 in JointOps\jointops.ini switches the input counting off.
+
 Source code: https://github.com/Hound-Protocol/Joint-Operations (workbench/, native/loader/ and native/linktest/)
 License: GPL-3.0-or-later. Not affiliated with or endorsed by Konami.
+

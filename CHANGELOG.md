@@ -5,6 +5,12 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Probe 6-0A · Under the hood** (loader 0.2.0, Workbench 0.10.0): how the game's code is built and behaves, read-only, one player.
+  - **Code layout** in memory, and changes to it; **code fingerprint** of every runnable section in 64 KB blocks at start, 1 and 5 minutes, then every 15 minutes.
+  - **Steam's wrapper:** the section the program starts in, the `.bind` section, and entropy per section on disk and in memory.
+  - **Game rhythm:** the game gets a thin stand-in for DirectInput that forwards every call and counts device reads (reads a second, gaps, stalls). `[probe] rhythm=0` turns it off.
+  - **Load address** and ASLR, compared across sessions in `summary.txt`; **busy threads**; **runtime code** outside DLLs; **Lua** strings in the exe; **save moments** (`SAVE` lines, file names only).
+  - The link test from 5-1A stays inside; 5-1A and 6-0A kits link with each other.
 - **Probe 5-1A fixed build** (Workbench 0.9.1, loader 0.1.1), from [test run 12](research/test-runs/2026-12-05-link-quality-1.md):
   - **Dropped link:** a session down for 5 s while connected goes back to searching with fresh counters (**LINK LOST · SEARCHING**). A test that ends without the link counts as not connected; the status file gains `links_lost`.
   - **Proton:** the connection test leaves without `SteamAPI_Shutdown`, which tripped a fatal assert and a crash upload in Proton's Steam bridge.

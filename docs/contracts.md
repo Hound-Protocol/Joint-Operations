@@ -78,6 +78,8 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F38 | Probe 5-1A: link quality test, automatic link, partner picker, mistake catchers, single-file kit | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F39 | Site 2.4.2: Download page offers one-file kits | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F40 | Probe 5-1A fixed build 0.9.1: dropped-link re-search, Proton exit, F9 notice, last-game check | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F41 | Probe 6-0A: under the hood (code layout, fingerprint, wrapper, rhythm, load address, threads, runtime code, Lua, saves) | testing | 🔴 Hard | — | claimed | Forge77 (with Claude) |
+| F42 | Site 2.4.3: Download page keeps a probe open next to the newest | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -974,3 +976,25 @@ Module: testing · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Builds reproducible, Workbench tests pass, pre-release published
+
+## F41
+**Probe 6-0A: under the hood (code layout, fingerprint, wrapper, rhythm, load address, threads, runtime code, Lua, saves)**  
+Module: testing · Difficulty: 🔴 Hard · Skills: 
+
+**Goal.** Learn how the game's code is built and behaves before any change to it
+
+**Deliverable.** Loader 0.2.0 and Workbench 0.10.0, published as probe-6-0a
+
+**Acceptance criteria**
+- Builds reproducible, tests pass, a solo dry run by the lead
+
+## F42
+**Site 2.4.3: Download page keeps a probe open next to the newest**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Testers can still get Probe 5-1A while Probe 6-0A is newest
+
+**Deliverable.** probesOpen in config.json, Still open panel, smoke test
+
+**Acceptance criteria**
+- Smoke test passes in three engines
