@@ -56,6 +56,12 @@
       "path": "docs/architecture.md"
     },
     {
+      "id": "packline",
+      "title": "Packline (Networking Layer)",
+      "group": "Technical",
+      "path": "docs/packline.md"
+    },
+    {
       "id": "phase1",
       "title": "Phase 1 Research Plan",
       "group": "Technical",
