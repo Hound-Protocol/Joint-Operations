@@ -252,6 +252,8 @@ struct App {
     exe_sha: Option<String>,
     sha_rx: Option<mpsc::Receiver<(String, Option<String>)>>,
     exe_ver: Option<String>,
+    /// the loader in use (a newer one after UPDATE LOADER), shown in the title bar
+    loader_now: String,
     show_guide: bool,
     report_ready: Option<(PathBuf, String)>,
     // the update download: its progress, when it started, and where it came from
@@ -300,6 +302,7 @@ impl App {
             exe_sha: None,
             sha_rx: None,
             exe_ver: None,
+            loader_now: LOADER_VERSION.to_string(),
             show_guide: false,
             report_ready: None,
             update_progress: None,
@@ -412,6 +415,7 @@ impl App {
 
     fn refresh(&mut self) {
         self.status = self.game.as_ref().map(status);
+        self.loader_now = active_loader_version(self.game.as_ref());
         self.check = self.game.as_ref().and_then(last_session_check);
     }
 
@@ -535,11 +539,11 @@ impl App {
             n.push((WARN, "Last time MGSV ran in exclusive fullscreen, where the link window may not show. Switch it to borderless (MGSV > Options > Graphics).".to_string()));
         }
         if let Some(l) = &self.link {
-            if !l.partner_version.is_empty() && l.partner_version != LOADER_VERSION {
+            if !l.partner_version.is_empty() && l.partner_version != self.loader_now {
                 if parse_version(&l.partner_version) < parse_version("0.1.0") {
                     n.push((WARN, format!("Your partner's kit (loader {}) cannot measure link quality: they press UPDATE NOW.", l.partner_version)));
                 } else {
-                    n.push((DIM, format!("Partner on loader {}, you on {LOADER_VERSION}: you link fine. Update when convenient.", l.partner_version)));
+                    n.push((DIM, format!("Partner on loader {}, you on {}: you link fine. Update when convenient.", l.partner_version, self.loader_now)));
                 }
             }
         }
@@ -607,7 +611,7 @@ impl App {
         if has_result {
             let cr = Rect::from_min_size(Pos2::new(rect.right() - 200.0, rect.top() + 70.0), Vec2::new(186.0, 24.0));
             if ui.put(cr, |ui: &mut Ui| button(ui, "COPY RESULT", Kind::Secondary, true, cr.size())).clicked() {
-                ctx.copy_text(link_result_line(&l, LOADER_VERSION));
+                ctx.copy_text(link_result_line(&l, &self.loader_now));
                 sound::play(Snd::Copy);
                 self.say(OK, "Link result copied: paste it in Discord.");
             }
@@ -707,7 +711,7 @@ impl App {
             p.galley(br.min + Vec2::new(8.0, 4.0), bg, AMB);
             // the software's own versions, stacked to the right of the probe it tests
             let v1 = ui.fonts(|f| f.layout_job(spaced(&format!("WORKBENCH v{}", env!("CARGO_PKG_VERSION")), mono(9.5), DIM, 1.4)));
-            let v2 = ui.fonts(|f| f.layout_job(spaced(&format!("LOADER {LOADER_VERSION}"), mono(9.5), DIM, 1.4)));
+            let v2 = ui.fonts(|f| f.layout_job(spaced(&format!("LOADER {}", self.loader_now), mono(9.5), DIM, 1.4)));
             p.galley(Pos2::new(br.right() + 14.0, rect.center().y - 13.0), v1, DIM);
             p.galley(Pos2::new(br.right() + 14.0, rect.center().y + 2.0), v2, DIM);
 
