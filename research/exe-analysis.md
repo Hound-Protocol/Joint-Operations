@@ -48,11 +48,17 @@ One function, `140a1b2e0`, registers the session library for Lua. Name → funct
 - Camera: `CameraSelector` → `140438970`, `140438fe0`; `GetCameraDirection` → `14043aa70`; `DumpActiveCamera` → `140438550`.
 - Sync: `Vehicle Synchronizer` → `140990a40`, `Soldier Synchronizer` → `1409f8aa0`, `Corpse Synchronizer` → `1409f9a10`, `GameCoreSynchronizer` → `140bf3640`.
 
+### Who touches the player pages (Joref, confirmed)
+- A static search finds no real code that names the player pages directly: the hits come from bytes in `.xdata` that Ghidra did not turn into functions, and they point at uneven addresses where no float can start. So the game reaches the player through a pointer (a stored address), and only a run can tie code to the position. Probe 6-2A does this with the processor's own watch.
+- **Camera:** the camera selector (`140438fe0`), the active-camera dump (`140438550`) and the camera direction (`14043aa70`) read and write fixed places in one page: `142ba1670`, `142ba17a8` (read and written by two of them), `142ba17e0`, `142ba1918`. They may be live camera data or one-time setup values; Probe 6-2A watches them in every run. (likely camera globals, role unknown)
+- **Local player:** `GetLocalPlayerIndex` / `PlayerInfo` (`140554b80`) reads `142b49330`. Also watched in 6-2A. (likely)
+- The camera page lies about 130 KB before the position candidate, in the same stretch of `.data2` as the 6-0B moving pages: the game seems to keep player and camera state close together. (confirmed for the addresses, the reading is likely)
+
 ## What this means for us
 - The game's own multiplayer sync cannot be turned on from Lua: its start switches are empty in this build. Our own link (ADR 0023 route) stays the way, and the synchronizer names show which kinds of objects the game expected to keep in step.
 - Session wrappers and synchronizer code can be read for facts (what a member, a host, a synced object is), but the wiki map has to be redone for 1.0.15.4.
-- Next: references to the position candidate `+0x2bc34c4` once a run confirms it; the camera direction function's data; the player functions above.
+- Next: the writer and reader places from Probe 6-2A lead to the player's update code; then the Lua commands that move objects (for a Probe 7 stand-in) and the fields the game's own synchronizers carry.
 
 ## Sources
-- Ghidra 12 analysis of the lead's `mgsvtpp.exe` 1.0.15.4, scripts JoFacts, Jocheck (wiki check, Lua bindings) and Joxcheck (sections, sizes), 2026-12-05. Scripts and output stay local.
+- Ghidra 12 analysis of the lead's `mgsvtpp.exe` 1.0.15.4, scripts JoFacts, Jocheck (wiki check, Lua bindings), Joxcheck (sections, sizes) and Joref (references to the player pages, globals of the player and camera functions), 2026-12-05. Scripts and output stay local.
 - [MGSV Modding Wiki notes](prior-art/mgsv-modding-wiki.md) for the 1.0.15.3 names.
