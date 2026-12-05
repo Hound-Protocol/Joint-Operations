@@ -194,6 +194,18 @@
       "path": "docs/decisions/0021-github-is-the-login.md"
     },
     {
+      "id": "adr-0022",
+      "title": "0022 Sign-in Returns",
+      "group": "Decisions",
+      "path": "docs/decisions/0022-sign-in-returns.md"
+    },
+    {
+      "id": "adr-0023",
+      "title": "0023 Code Analysis with Ghidra",
+      "group": "Decisions",
+      "path": "docs/decisions/0023-code-analysis-with-ghidra.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",
@@ -288,6 +300,18 @@
       "title": "Prior Art Study",
       "group": "Research",
       "path": "research/prior-art/two-player-mod.md"
+    },
+    {
+      "id": "r-wiki",
+      "title": "MGSV Modding Wiki Facts",
+      "group": "Research",
+      "path": "research/prior-art/mgsv-modding-wiki.md"
+    },
+    {
+      "id": "r-exe",
+      "title": "Exe Analysis (Ghidra)",
+      "group": "Research",
+      "path": "research/exe-analysis.md"
     },
     {
       "id": "contributing",
