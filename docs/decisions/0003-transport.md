@@ -4,6 +4,8 @@ Status: Proposed · Date: 2026-10-21 · Deciders: technical lead · Supersedes: 
 ## Context
 The first draft said "GameNetworkingSockets over Steam relay". The open-source GameNetworkingSockets does not include Steam Datagram Relay; relay is only available through the Steamworks version. See `research/steam-networking.md`.
 
+**Name (2026-12-05):** the networking layer described here is called **Packline**.
+
 ## Decision (proposed)
 - **Steam path:** call Steam's networking interfaces (`ISteamNetworkingMessages` or `ISteamNetworkingSockets`) through the Steam API already loaded in the game process. Gives relay, NAT traversal and identity by Steam ID.
 - **Direct path:** open-source GameNetworkingSockets (BSD-3-Clause) over UDP for LAN, testing and non-Steam use.
