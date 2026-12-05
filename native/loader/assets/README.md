@@ -11,6 +11,8 @@ Built into `dinput8.dll` by `../assets.S`, and some into the Workbench (`workben
 | `marker.wav` | *UI Sound 132*, juniorsoundays | F10 marker | Pixabay Content License |
 | `click.wav` | *UI Sound 123*, juniorsoundays | Workbench buttons | Pixabay Content License |
 | `done.wav` | *UI Sound 138*, juniorsoundays | Workbench: install, remove, report done | Pixabay Content License |
+| `step.wav` | *UI Sound 06*, juniorsoundays | 6-1A routine: next step | Pixabay Content License |
+| `redo.wav` | *UI error pop*, soundshelfstudio | 6-1A routine: do it again | Pixabay Content License |
 | `copy.wav` | *UI Sound 28*, juniorsoundays | Workbench: copied | Pixabay Content License |
 | `notify.wav` | *UI AI system notification*, soundshelfstudio | Workbench: a newer probe is out | Pixabay Content License |
 

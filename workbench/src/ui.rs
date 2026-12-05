@@ -252,6 +252,8 @@ struct App {
     exe_sha: Option<String>,
     sha_rx: Option<mpsc::Receiver<(String, Option<String>)>>,
     exe_ver: Option<String>,
+    show_guide: bool,
+    report_ready: Option<(PathBuf, String)>,
     // the update download: its progress, when it started, and where it came from
     update_progress: Option<std::sync::Arc<Progress>>,
     update_started: Option<std::time::Instant>,
@@ -298,6 +300,8 @@ impl App {
             exe_sha: None,
             sha_rx: None,
             exe_ver: None,
+            show_guide: false,
+            report_ready: None,
             update_progress: None,
             update_started: None,
             newer_loader: None,
@@ -448,6 +452,9 @@ impl App {
                 }
                 self.display_warn = last_display_mode(&g).is_some_and(|d| d.starts_with("exclusive"));
                 self.refresh();
+                if fresh && matches!(self.status.as_ref().map(|s| &s.loader), Some(LoaderState::Current)) {
+                    self.auto_report();
+                }
             }
         }
     }
@@ -619,6 +626,37 @@ impl App {
                     Err(e) => self.say(BAD, e),
                 }
             }
+        }
+    }
+
+    fn launch_now(&mut self) {
+        self.check_game_settings();
+        if self.link_child.is_some() {
+            self.stop_link(); // so Steam does not see MGSV twice
+            self.say(DIM, "Stopped the connection test before starting the game.");
+        }
+        match launch() {
+            Ok(()) => {
+                self.launched = true;
+                self.say(OK, "Asked Steam to start MGSV. In free roam press F11 and follow the corner window. Quit fully when done: the report is made by itself.");
+            }
+            Err(e) => self.say(BAD, e),
+        }
+    }
+
+    /// When the game closes after a session with the loader: make the report straight away and offer the summary
+    fn auto_report(&mut self) {
+        self.refresh();
+        match make_report(self.game.as_ref(), self.include_dumps, &report_dir(), &self.tester) {
+            Ok(p) => {
+                sound::play(Snd::Done);
+                let who = { let c = clean_name(&self.tester); if c.is_empty() { "anonymous".to_string() } else { c } };
+                let summary = format!("Probe {PROBE} · {who} · {}", self.check.clone().unwrap_or_else(|| "no game log".into()));
+                self.say(OK, format!("Report made by itself: {}", p.display()));
+                self.last_report = Some(p.clone());
+                self.report_ready = Some((p, summary));
+            }
+            Err(e) => self.say(BAD, format!("Could not make the report: {e}. Press MAKE REPORT.")),
         }
     }
 
@@ -1202,20 +1240,8 @@ impl eframe::App for App {
                     let r = install(self.game.as_ref().unwrap());
                     self.run(r);
                 }
-                Some(1) => match {
-                    self.check_game_settings();
-                    if self.link_child.is_some() {
-                        self.stop_link(); // so Steam does not see MGSV twice
-                        self.say(DIM, "Stopped the connection test before starting the game.");
-                    }
-                    launch()
-                } {
-                    Ok(()) => {
-                        self.launched = true;
-                        self.say(OK, "Asked Steam to start MGSV. Both press F9 when you're in: the light above and a small window in the game show the link. Quit fully, then make the report.");
-                    }
-                    Err(e) => self.say(BAD, e),
-                },
+                Some(1) if !guide_seen() => self.show_guide = true,
+                Some(1) => self.launch_now(),
                 Some(2) if game_running() => self.confirm_report = true,
                 Some(2) => self.make_report_now(),
                 _ => {}
@@ -1275,6 +1301,68 @@ impl eframe::App for App {
             });
             if r.should_close() {
                 self.confirm_report = false;
+            }
+        }
+
+        if self.show_guide {
+            let m = egui::Modal::new(egui::Id::new("guide")).frame(egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32, LINE)).corner_radius(6).inner_margin(Margin::same(20)));
+            let mut go = false;
+            let r = m.show(ctx, |ui| {
+                ui.set_width(520.0);
+                ui.label(spaced(&format!("PROBE {PROBE} · WHAT YOU'LL DO"), mono_b(13.0), AMB, 2.0));
+                ui.add_space(6.0);
+                for (n, t) in guide_steps().iter().enumerate() {
+                    ui.horizontal_top(|ui| {
+                        ui.label(egui::RichText::new(format!("{:02}", n + 1)).font(mono_b(13.0)).color(AMB));
+                        ui.add(egui::Label::new(egui::RichText::new(t).font(body(14.0)).color(FG2)).wrap());
+                    });
+                    ui.add_space(2.0);
+                }
+                ui.add_space(4.0);
+                ui.label(egui::RichText::new("Keys in the game: F11 routine (or Back + Start) · F8 live position · F9 link · F10 mark").font(mono(11.0)).color(DIM));
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    if button(ui, "GOT IT · LAUNCH", Kind::Primary, true, Vec2::new(180.0, 30.0)).clicked() {
+                        go = true;
+                    }
+                });
+            });
+            if go {
+                set_guide_seen();
+                self.show_guide = false;
+                self.launch_now();
+            } else if r.should_close() {
+                self.show_guide = false;
+            }
+        }
+
+        if let Some((path, summary)) = self.report_ready.clone() {
+            let m = egui::Modal::new(egui::Id::new("report-ready")).frame(egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32, LINE)).corner_radius(6).inner_margin(Margin::same(20)));
+            let mut close = false;
+            let r = m.show(ctx, |ui| {
+                ui.set_width(520.0);
+                ui.label(spaced("REPORT READY", mono_b(13.0), OK, 2.0));
+                ui.add_space(4.0);
+                ui.add(egui::Label::new(egui::RichText::new(&summary).font(mono(12.0)).color(FG)).wrap());
+                ui.add_space(4.0);
+                ui.label(egui::RichText::new(format!("{} · on your Desktop", path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())).font(body(13.0)).color(DIM));
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    if button(ui, "COPY SUMMARY", Kind::Primary, true, Vec2::new(150.0, 30.0)).clicked() {
+                        ctx.copy_text(summary.clone());
+                        sound::play(Snd::Copy);
+                        self.say(OK, "Summary copied: paste it in #probe-reports with the zip.");
+                    }
+                    if button(ui, "OPEN FOLDER", Kind::Secondary, true, Vec2::new(130.0, 30.0)).clicked() {
+                        let _ = open::that(path.parent().unwrap_or(&path));
+                    }
+                    if button(ui, "CLOSE", Kind::Secondary, true, Vec2::new(90.0, 30.0)).clicked() {
+                        close = true;
+                    }
+                });
+            });
+            if close || r.should_close() {
+                self.report_ready = None;
             }
         }
 

@@ -5,6 +5,13 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Probe 6-1A · Prove it** (loader 0.4.0, Workbench 0.12.0):
+  - **Guided routine** (F11, or Back + Start on a controller): 18 cued steps with a sound per step; a step that showed nothing runs again (DO IT AGAIN); alt-tab pauses it; optional steps can be skipped.
+  - **Proof by agreement:** each position candidate (three floats in a row) is scored on four tests: moves only when moving, faster when sprinting, back at the start, jumps on a teleport. The same routine looks for facing, camera, stance, movement state, frame counter, game clock, pause state and area, and logs one verdict line each, with the values of the found fields only (the lead's decision).
+  - **Pointers followed:** pages that the moving data points to are watched too.
+  - **F8 live position** in the corner window; **partner distance** over the link ("JO7P" on channel 9, 5 a second), with the same-spot check logged when partners stand within 1.5.
+  - **Faster page scans on Windows** (one memory query per region); `probe-plan.ini` put back by the Workbench when missing.
+  - **Workbench:** a guide card before the first launch of a probe; the report is made by itself when the game closes, with COPY SUMMARY; LAST GAME shows the routine and the position verdict.
 - **First leads to the player's state** ([test run 14](research/test-runs/2026-12-05-under-the-hood-2.md), Probe 6-0B): pages in `.data2` that change only while the player moves, at fixed addresses (`+0x2bb0000`–`+0x2bb3000` in every run on Proton, `+0x2b99000` on both PCs). The game polls XInput at a steady 60 a second, but only while a controller is present.
 - **Probe 6-0B · Under the hood, closer** (loader 0.3.0, Workbench 0.11.0), from [test run 13](research/test-runs/2026-12-05-under-the-hood-1.md):
   - **Game rhythm through XInput:** the DirectInput stand-in is gone (the game never created a device). A new `xinput1_3.dll` stand-in (`native/xinput/`) forwards every controller call and counts the game's reads. Linux launch option: `WINEDLLOVERRIDES="dinput8,xinput1_3=n,b"`.

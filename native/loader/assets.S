@@ -23,3 +23,9 @@ jo_snd_failed:     .incbin "assets/failed.wav"
     .balign 16
     .globl jo_snd_marker
 jo_snd_marker:     .incbin "assets/marker.wav"
+    .balign 16
+    .globl jo_snd_step
+jo_snd_step:       .incbin "assets/step.wav"
+    .balign 16
+    .globl jo_snd_redo
+jo_snd_redo:       .incbin "assets/redo.wav"

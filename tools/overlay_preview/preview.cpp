@@ -20,6 +20,10 @@ int main(int argc, char **argv) {
         { "nopartner", OV_FAILED, "set it in the Workbench, then F9 again", -1, 0 },
         { "lost", OV_RETRY, "retrying \xC2\xB7 link lost", 0.02f, 1.2 },
         { "running", OV_SEARCHING, "already linking: wait for the result", 0.3f, 0.7 },
+        { "step", OV_CONNECTED, "6 s \xC2\xB7 4/18 \xC2\xB7 straight, no sprint", 0.22f, 0 },
+        { "again", OV_FAILED, "didn't catch that \xC2\xB7 4/18 WALK FORWARD", -1, 0 },
+        { "live", OV_CONNECTED, "x 1234.5 \xC2\xB7 y 12.0 \xC2\xB7 z -560.2 \xC2\xB7 F8 next", -1, 0 },
+        { "partner", OV_CONNECTED, "walk to each other: same spot under 1.5", 0.4f, 0 },
         { "still", OV_SEARCHING, "F11 \xC2\xB7 noting what changes in memory", 0.15f, 0.7 },
         { "move", OV_CONNECTED, "F11 \xC2\xB7 noting what changes in memory", 0.5f, 0 },
     };
@@ -27,6 +31,10 @@ int main(int argc, char **argv) {
         OvView v; v.state = x.st; if (!strcmp(x.name, "nopartner")) snprintf(v.head, sizeof v.head, "NO PARTNER SET");
         if (!strcmp(x.name, "lost")) snprintf(v.head, sizeof v.head, "LINK LOST \xC2\xB7 SEARCHING");
         if (!strcmp(x.name, "running")) snprintf(v.head, sizeof v.head, "TEST RUNNING");
+        if (!strcmp(x.name, "step")) snprintf(v.head, sizeof v.head, "BACK TO THE START");
+        if (!strcmp(x.name, "again")) snprintf(v.head, sizeof v.head, "DO IT AGAIN");
+        if (!strcmp(x.name, "live")) snprintf(v.head, sizeof v.head, "POSITION 1 \xC2\xB7 LIVE");
+        if (!strcmp(x.name, "partner")) snprintf(v.head, sizeof v.head, "PARTNER 12.3 AWAY");
         if (!strcmp(x.name, "still")) snprintf(v.head, sizeof v.head, "STAND STILL \xC2\xB7 14 S");
         if (!strcmp(x.name, "move")) snprintf(v.head, sizeof v.head, "MOVE AROUND \xC2\xB7 9 S"); snprintf(v.detail, sizeof v.detail, "%s", x.detail); v.progress = x.prog; v.t = x.t;
         OvCanvas c; ovDraw(c, v, H, M, s);
