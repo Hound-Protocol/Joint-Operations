@@ -1516,7 +1516,30 @@
     "Forge77"
    ],
    "completed": "2026-12-04"
+  },
+  {
+   "id": "F40",
+   "title": "Probe 5-1A fixed build 0.9.1: dropped-link re-search, Proton exit, F9 notice, last-game check",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Fix what test run 12 found and show testers what their report says",
+   "deliverable": "Workbench 0.9.1 and loader 0.1.1, published as probe-5-1a-v0.9.1",
+   "acceptance": [
+    "Builds reproducible, Workbench tests pass, pre-release published"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
   }
  ],
- "updated": "2026-12-04"
+ "updated": "2026-12-05"
 }

@@ -240,6 +240,8 @@ struct App {
     newer_rx: Option<mpsc::Receiver<Option<Release>>>,
     update_rx: Option<mpsc::Receiver<Result<Vec<u8>, String>>>,
     last_report: Option<PathBuf>,
+    /// What the report will say about the last game (link, loss, crashes, minutes)
+    check: Option<String>,
     link: Option<LinkStatus>,
     link_child: Option<std::process::Child>,
     link_polled: std::time::Instant,
@@ -276,6 +278,7 @@ impl App {
             newer_rx: None,
             update_rx: None,
             last_report: None,
+            check: None,
             link: None,
             link_child: None,
             link_polled: std::time::Instant::now(),
@@ -352,6 +355,7 @@ impl App {
 
     fn refresh(&mut self) {
         self.status = self.game.as_ref().map(status);
+        self.check = self.game.as_ref().and_then(last_session_check);
     }
 
     fn run(&mut self, r: Result<Vec<String>, String>) {
@@ -518,6 +522,9 @@ impl App {
             Ok(p) => {
                 sound::play(Snd::Done);
                 self.say(OK, format!("Report written: {}", p.display()));
+                if let Some(c) = &self.check {
+                    self.say(if c.starts_with("link confirmed") && c.contains("ended cleanly") { OK } else { WARN }, format!("Last game: {c}"));
+                }
                 self.say(OK, "Post this zip in #probe-reports on Discord.");
                 self.last_report = Some(p);
             }
@@ -1020,6 +1027,16 @@ impl eframe::App for App {
             }
 
             ui.add_space(6.0);
+            if let Some(c) = self.check.clone() {
+                let good = c.starts_with("link confirmed") && c.contains("ended cleanly");
+                ui.horizontal(|ui| {
+                    ui.add_space(2.0);
+                    ui.label(spaced("LAST GAME", mono_b(11.5), DIM, 2.0));
+                    ui.add_space(8.0);
+                    ui.label(egui::RichText::new(c).font(mono(12.5)).color(if good { OK } else { WARN }));
+                });
+                ui.add_space(4.0);
+            }
             ui.horizontal(|ui| {
                 ui.checkbox(&mut self.include_dumps, egui::RichText::new("Include crash dumps in the report (large; contains game memory)").font(body(14.0)).color(DIM));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

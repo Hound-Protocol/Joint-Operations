@@ -77,6 +77,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F37 | Site 2.4.1: Download page reads versioned probe tags and mentions Update now | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F38 | Probe 5-1A: link quality test, automatic link, partner picker, mistake catchers, single-file kit | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F39 | Site 2.4.2: Download page offers one-file kits | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F40 | Probe 5-1A fixed build 0.9.1: dropped-link re-search, Proton exit, F9 notice, last-game check | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -962,3 +963,14 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Deliverable.** 13-download.js, browser test
 
+
+## F40
+**Probe 5-1A fixed build 0.9.1: dropped-link re-search, Proton exit, F9 notice, last-game check**  
+Module: testing · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Fix what test run 12 found and show testers what their report says
+
+**Deliverable.** Workbench 0.9.1 and loader 0.1.1, published as probe-5-1a-v0.9.1
+
+**Acceptance criteria**
+- Builds reproducible, Workbench tests pass, pre-release published

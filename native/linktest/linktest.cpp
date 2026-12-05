@@ -9,7 +9,7 @@
 #include <cwchar>
 #include <cstdlib>
 
-#define LT_VERSION "0.1.0"   // follows the loader's version (loader.cpp JO_VERSION)
+#define LT_VERSION "0.1.1"   // follows the loader's version (loader.cpp JO_VERSION)
 static FILE *g_log = nullptr;
 static void logf(const char *fmt, ...) {
     if (!g_log) return;
@@ -49,9 +49,10 @@ int wmain(int argc, wchar_t **argv) {
     if (!init()) return failSetup("Steam did not start the test: is Steam running and signed in, and is MGSV in this account's library?", 2);
     logf("steam: signed in to Steam as MGSV (app 287700)");
     // Under Proton, very early Steam networking calls crashed inside Proton's Steam bridge (test run 9): settle first
-    if (GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version")) { logf("steam: running under Proton; waiting 8 s before the test"); for (int i = 0; i < 80; i++) { Sleep(100); run(); } }
+    bool wine = GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version") != nullptr;
+    if (wine) { logf("steam: running under Proton; waiting 8 s before the test"); for (int i = 0; i < 80; i++) { Sleep(100); run(); } }
     g_link.quality = false; g_link.version = LT_VERSION;
-    if (!g_link.begin(steam, partner, 60000)) { shut(); return failSetup("Steam networking is not available", 2); }
+    if (!g_link.begin(steam, partner, 60000)) { if (!wine) shut(); return failSetup("Steam networking is not available", 2); }
     g_link.writeStatus(g_status);
     ULONGLONG lastRun = 0, lastFile = 0;
     for (;;) {
@@ -67,8 +68,13 @@ int wmain(int argc, wchar_t **argv) {
     }
     // let Steam send the session close before signing out
     for (int i = 0; i < 10; i++) { Sleep(100); run(); }
+    int code = g_link.state == JL_DONE_OK ? 0 : 1;
+    // Under Proton, SteamAPI_Shutdown trips a fatal assert in Steam's Proton bridge, which then uploads a crash dump
+    // (test run 12). There the test ends without signing out, and without the DLL unload code that could do the same:
+    // Steam sees the process end and closes its side.
+    if (wine) { logf("steam: test finished (Proton: leaving without SteamAPI_Shutdown)"); if (g_log) fclose(g_log); TerminateProcess(GetCurrentProcess(), (UINT)code); }
     shut();
     logf("steam: signed out; test finished");
     if (g_log) fclose(g_log);
-    return g_link.state == JL_DONE_OK ? 0 : 1;
+    return code;
 }
