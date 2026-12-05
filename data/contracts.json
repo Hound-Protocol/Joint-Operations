@@ -1631,6 +1631,29 @@
     "Forge77"
    ],
    "completed": "2026-12-05"
+  },
+  {
+   "id": "F45",
+   "title": "Probe 6-2A: who writes the position",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Find the game instruction that writes and reads the player's position, and test the camera and local-player places from the exe analysis",
+   "deliverable": "Loader 0.5.0 with a processor watch on the found position, named camera/local-player places, Workbench 0.13.0",
+   "acceptance": [
+    "A run logs writer and reader verdict lines, or says plainly why the watch was not taken"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
   }
  ],
  "updated": "2026-12-05"

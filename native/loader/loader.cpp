@@ -30,7 +30,7 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.4.3"
+#define JO_VERSION "0.5.0"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -447,6 +447,7 @@ static void memoryLine(const char *why) {
 #include "jo_rhythm.h"
 #include "jo_probe6.h"
 #include "jo_prove.h"
+#include "jo_watch.h"
 
 // ---- automatic markers (Probe 5): loads, memory steps and focus, from Windows' own counters ----
 // Probe 5-0A saw no LOAD at all: the game maps its files into memory, so loads show as page faults and memory growth
@@ -554,16 +555,20 @@ static int linkViewState() {
     return OV_IDLE;
 }
 // A short notice in the window when F9 cannot start (0.0.12): before, the tester only heard the error sound
-static char g_noticeHead[40] = "", g_noticeLine[160] = ""; static volatile LONG g_noticeUntil = 0;
-static void notice(const char *head, const char *line, DWORD tick) {
+static char g_noticeHead[40] = "", g_noticeLine[160] = ""; static volatile LONG g_noticeUntil = 0; static volatile bool g_noticeGood = false;
+static void notice(const char *head, const char *line, DWORD tick, bool good = false) {
+    g_noticeGood = good;   // 0.5.0: good news is green (POSITION FOUND showed red)
     snprintf(g_noticeHead, sizeof g_noticeHead, "%s", head); snprintf(g_noticeLine, sizeof g_noticeLine, "%s", line);
     InterlockedExchange(&g_noticeUntil, (LONG)tick + 80);
 }
 static bool noticeOn() { return g_noticeHead[0] && g_linkTick < g_noticeUntil; }
 static void linkView(OvView &v, double t) {
     v.state = linkViewState(); v.t = t;
+    // 6-2A: the writer watch takes the window while it runs (green: keep walking)
+    { char h[64], d[128]; float pr;
+      if (wwView(h, sizeof h, d, sizeof d, &pr)) { v.state = OV_CONNECTED; v.progress = pr; snprintf(v.head, sizeof v.head, "%.39s", h); snprintf(v.detail, sizeof v.detail, "%s", d); return; } }
     if (noticeOn() && !g_link.running()) {
-        v.state = OV_FAILED; v.progress = -1;
+        v.state = g_noticeGood ? OV_DONE_OK : OV_FAILED; v.progress = -1;
         snprintf(v.head, sizeof v.head, "%s", g_noticeHead); snprintf(v.detail, sizeof v.detail, "%s", g_noticeLine);
         return;
     }
@@ -636,7 +641,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
             last = st;
         }
         if ((st == JL_SEARCHING || st == JL_RELAY) && !g_pv.on && now - lastPing >= 2000) { sound(1); lastPing = now; }
-        bool want = ov && g_ovShow && (g_link.running() || noticeOn() || g_pv.on || g_pvLiveShow || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
+        bool want = ov && g_ovShow && (g_link.running() || noticeOn() || g_pv.on || g_ww.phase || g_pvLiveShow || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
         if (!want) { if (shown) { ShowWindow(ov, SW_HIDE); shown = false; } Sleep(100); continue; }
         // where: the game's monitor, the chosen corner, 24 px from the edges
         HWND g = gameWindow(); HMONITOR mon = MonitorFromWindow(g ? g : GetDesktopWindow(), MONITOR_DEFAULTTOPRIMARY);
@@ -817,6 +822,7 @@ static DWORD WINAPI worker(LPVOID) {
         if ((pad & 0x0030) == 0x0030) { if (!padSince) padSince = GetTickCount64(); else if (GetTickCount64() - padSince >= 2000) { padStart = true; padSince = ~0ULL >> 1; } } else padSince = 0;
         if ((f11 && !f11Was) || padStart) {
             if (g_pv.on) pvSkip();
+            else if (g_ww.phase) {}   // the writer watch finishes first
             else { startOverlay(); g_pvLiveShow = 0; pvStart(); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_step, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
         }
         f11Was = f11;
@@ -825,8 +831,13 @@ static DWORD WINAPI worker(LPVOID) {
         if (pv == 3 && g_pvLiveN) {
             // a position was found: share it with a linked partner and keep the next link open 10 minutes for the same-spot check
             g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; g_link.keepMs = 600000;
-            notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick);
+            // 6-2A: watch who writes and reads the position's first float, then say it was found
+            wwStart(g_pvLive[0][0]);
+            if (!g_ww.phase) notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true);
         }
+        { static bool wwWas = false; bool wwOn = wwTick();
+          if (wwWas && !wwOn) { notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_connected, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
+          wwWas = wwOn; }
         // F8: the live position view, cycling through the candidates
         static bool f8Was = false; bool f8 = front && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
         if (f8 && !f8Was) {

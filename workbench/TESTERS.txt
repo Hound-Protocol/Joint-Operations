@@ -63,7 +63,8 @@ UNDER THE HOOD (Probe 6)
   It only reads: nothing is written into the game. Press F10 at each step you were asked to mark.
   F11 (or Back + Start held 2 s on a controller) starts the guided routine: follow the corner window step
   by step. DO IT AGAIN repeats a step; alt-tab pauses it; F11 skips an optional step. F8 then shows the
-  found position live. When the game closes, the Workbench makes the report and offers a summary to copy.
+  found position live. From 6-2A the routine then asks you to KEEP WALKING AROUND for 20 s while the
+  processor watches which part of the game writes and reads the position. When the game closes, the Workbench makes the report and offers a summary to copy.
   The kit adds a second small file, xinput1_3.dll, that counts how often the game asks for the controller.
   [probe] rhythm=0 in JointOps\jointops.ini switches that counting off.
   Linux: from Probe 6-0B the launch option loads both files: COPY it again in the Workbench.

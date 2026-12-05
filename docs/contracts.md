@@ -82,6 +82,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F42 | Site 2.4.3: Download page keeps a probe open next to the newest | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F43 | Probe 6-0B: rhythm via XInput, still-and-move routine, page-level fingerprint, Proton saves, Workbench 0.11.0 | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F44 | Probe 6-1A: prove it (guided routine, verdicts, live position, partner distance, auto report) | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
+| F45 | Probe 6-2A: who writes the position | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1022,3 +1023,14 @@ Module: testing · Difficulty: 🔴 Hard · Skills:
 
 **Acceptance criteria**
 - Reproducible builds, tests, publish
+
+## F45
+**Probe 6-2A: who writes the position**  
+Module: testing · Difficulty: 🔴 Hard · Skills: 
+
+**Goal.** Find the game instruction that writes and reads the player's position, and test the camera and local-player places from the exe analysis
+
+**Deliverable.** Loader 0.5.0 with a processor watch on the found position, named camera/local-player places, Workbench 0.13.0
+
+**Acceptance criteria**
+- A run logs writer and reader verdict lines, or says plainly why the watch was not taken
