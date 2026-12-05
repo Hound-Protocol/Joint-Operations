@@ -30,7 +30,7 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.4.1"
+#define JO_VERSION "0.4.2"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable

@@ -254,6 +254,8 @@ struct App {
     exe_ver: Option<String>,
     /// the loader in use (a newer one after UPDATE LOADER), shown in the title bar
     loader_now: String,
+    /// when the loader-only check last ran (again every 10 minutes while the Workbench is open)
+    loader_checked: std::time::Instant,
     show_guide: bool,
     report_ready: Option<(PathBuf, String)>,
     // the update download: its progress, when it started, and where it came from
@@ -303,6 +305,7 @@ impl App {
             sha_rx: None,
             exe_ver: None,
             loader_now: LOADER_VERSION.to_string(),
+            loader_checked: std::time::Instant::now(),
             show_guide: false,
             report_ready: None,
             update_progress: None,
@@ -847,6 +850,20 @@ impl eframe::App for App {
             }
         }
 
+        // a loader-only update can come out while the Workbench is open (the lead started his before 0.4.1 was out)
+        if self.newer_loader_rx.is_none() && self.newer_loader.is_none() && self.loader_checked.elapsed().as_secs() >= 600 {
+            if let Some(g) = &self.game {
+                self.loader_checked = std::time::Instant::now();
+                let installed = installed_loader_version(g);
+                let (tx, rx) = mpsc::channel();
+                let ctx2 = ctx.clone();
+                std::thread::spawn(move || {
+                    let _ = tx.send(newer_loader(installed.as_deref()));
+                    ctx2.request_repaint();
+                });
+                self.newer_loader_rx = Some(rx);
+            }
+        }
         if let Some(rx) = &self.newer_loader_rx {
             if let Ok(n) = rx.try_recv() {
                 if let Some((_, v)) = &n {
