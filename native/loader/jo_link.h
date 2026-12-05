@@ -78,6 +78,10 @@ struct JoLink {
     SteamNetworkingIdentity peer; uint64 partner = 0, me = 0;
     const char *source = "game"; const char *version = "0";
     bool quality = true;                 // run the 2-minute quality test once connected (the Workbench's quick test does not)
+    // 0.4.0 (Probe 6-1A): partners share their found position 5 times a second while linked ("JO7P", channel 9), so the
+    // window can show the distance and both logs can compare the same spot. posFn fills our position; keepMs keeps the
+    // link open longer than the quality test (10 minutes) when there is a position to share.
+    bool (*posFn)(float out[3]) = nullptr; ULONGLONG keepMs = 0, lastPos = 0, partnerPosAt = 0; float partnerPos[3] = {};
     ULONGLONG searchFor = 60000;         // how long to keep looking for the partner (auto link: longer)
     volatile int state = JL_IDLE; ULONGLONG start = 0, stateSince = 0, connectedAt = 0, failedAt = 0, endAt = 0, lastHello = 0, lastConn = 0, lastQ = 0, lastAsk = 0;
     int seq = 0, sent = 0, sendFail = 0, hellosIn = 0, echoesIn = 0, ignored = 0, attempt = 0, lastAvail = 9999, ping = -1, pingSum = 0, pingN = 0;
@@ -134,7 +138,7 @@ struct JoLink {
         partner = partnerId; peer.Clear(); peer.SetSteamID64(partner);
         seq = sent = sendFail = hellosIn = echoesIn = ignored = attempt = 0; rttMin = 1e12; rttMax = rttSum = 0; ping = -1; pingSum = pingN = 0; relayed = false;
         warnedStranger = sessionSeen = false; downSince = 0; drops = 0; reason[0] = 0; endCode = 0; strcpy(pop, "-"); partnerVer[0] = 0; partnerOld = false;
-        qSent = qRecv = qOutOfOrder = qDup = qSendFail = 0; qMaxSeq = -1; qJitter = 0; qHaveTransit = false; memset(qSeen, 0, sizeof qSeen);
+        qSent = qRecv = qOutOfOrder = qDup = qSendFail = 0; qMaxSeq = -1; qJitter = 0; qHaveTransit = false; memset(qSeen, 0, sizeof qSeen); partnerPosAt = 0;
         start = joMs(); connectedAt = failedAt = endAt = lastAsk = 0; searchFor = searchMs;
         char a[24], b[24], utc[32]; joMaskId(me, a, sizeof a); joMaskId(partner, b, sizeof b); joUtc(utc, sizeof utc);
         if (log) log("link: started %s: you are %s, partner %s (looking for up to %llu s%s)", utc, a, b, (unsigned long long)searchMs / 1000, quality ? ", then a 2-minute quality test" : "");
@@ -181,7 +185,7 @@ struct JoLink {
     }
     void receive() {
         SteamNetworkingMessage_t *in[32];
-        for (int ch = 7; ch <= 8; ch++) {
+        for (int ch = 7; ch <= 9; ch++) {
             int got = m->ReceiveMessagesOnChannel(ch, in, 32);
             for (int i = 0; i < got; i++) {
                 SteamNetworkingMessage_t *msg = in[i];
@@ -191,7 +195,9 @@ struct JoLink {
                     if (!warnedStranger && log) { char f[24]; joMaskId(from, f, sizeof f); log("link: message from %s, who is not your partner: check the Partner ID on both PCs", f); warnedStranger = true; }
                     msg->Release(); continue;
                 }
-                if (ch == 8) qualityIn(msg); else textIn(msg);
+                if (ch == 8) qualityIn(msg);
+                else if (ch == 9) { if (msg->m_cbSize >= 16 && !memcmp(msg->m_pData, "JO7P", 4)) { memcpy(partnerPos, (const char *)msg->m_pData + 4, 12); partnerPosAt = joMs(); } }
+                else textIn(msg);
                 msg->Release();
             }
         }
@@ -264,7 +270,13 @@ struct JoLink {
         }
         bool searching = state == JL_SEARCHING || state == JL_FAILED;
         if (searching && age >= searchFor + 5000) finish();
-        if (state == JL_CONNECTED && now - connectedAt >= (quality && !partnerOld ? Q_MS + 3000 : 20000)) finish();
+        if (state == JL_CONNECTED && posFn && now - lastPos >= 200) {
+            lastPos = now; float p[3];
+            if (posFn(p)) { unsigned char b[16]; memcpy(b, "JO7P", 4); memcpy(b + 4, p, 12); sendTo(b, sizeof b, k_nSteamNetworkingSend_UnreliableNoNagle, 9); }
+        }
+        ULONGLONG hold = quality && !partnerOld ? Q_MS + 3000 : 20000;
+        if (keepMs > hold) hold = keepMs;
+        if (state == JL_CONNECTED && now - connectedAt >= hold) finish();
     }
     // The session was down for 5 s while connected (test run 12: one side left during the quality test and the other
     // kept "testing" an empty line). Go back to searching with a fresh window and fresh counters.

@@ -27,7 +27,7 @@ Read by Claude Code and other AI agents at the start of every session in this re
 ## Repository map
 | Path | What it is |
 |---|---|
-| `native/loader/` | The loader: a `dinput8.dll` proxy in C++ (MinGW), observation only. `loader.cpp`, the shared link test `jo_link.h`, Valve's GameNetworkingSockets headers in `third_party/gns` (BSD-3, declarations only); Probe 6 observation in `jo_probe6.h` (with the F11 still-and-move routine and the probe plan, `JointOps\\probe-plan.ini`), the rhythm counter in `jo_rhythm.h`. Build: `native/loader/build.sh` |
+| `native/loader/` | The loader: a `dinput8.dll` proxy in C++ (MinGW), observation only. `loader.cpp`, the shared link test `jo_link.h`, Valve's GameNetworkingSockets headers in `third_party/gns` (BSD-3, declarations only); Probe 6 observation in `jo_probe6.h` (with the probe plan, `JointOps\\probe-plan.ini`), the 6-1A guided routine and its verdicts in `jo_prove.h` (F11; F8 live position), the rhythm counter in `jo_rhythm.h`. Build: `native/loader/build.sh` |
 | `native/xinput/` | `xinput1_3.dll`, the controller stand-in (6-0B): forwards every XInput call to Windows and counts the game rhythm. Build: `native/xinput/build.sh` |
 | `native/linktest/` | `jo-linktest.exe`, the Workbench's connection test before the game (same link code). Build: `native/linktest/build.sh` |
 | `workbench/` | **JO_Workbench**, the testers' kit (Rust, eframe/egui): install/remove the loader, launch, link light, reports. `src/core.rs` (logic, `PROBE`, `LOADER_VERSION`, known loader hashes), `src/ui.rs`, `probes/<probe>.md` (release notes), `TESTERS.txt`, `package.sh` |

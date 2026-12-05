@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "6-0B";
+pub const PROBE: &str = "6-1A";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.3.0";
+pub const LOADER_VERSION: &str = "0.4.0";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -43,6 +43,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "01bf4bfdc6f38269ea148f295189a56b9663c6b07874570c9efedc9b3a094a2b", // 0.1.0, Probe 5-1A
     "b838895b78c9199c3c31630adec44df755af4c1ab858448ca2793e5062b6429b", // 0.1.1, Probe 5-1A fixed build 0.9.1
     "1342dcbb963b3f9ee956a82c68becc1fbdf6091cfcd0ac03bb56811f809ba7b2", // 0.2.0, Probe 6-0A
+    "c6058627044de4e7197e3c4e37dff2ff9f023e3f6a6afacd26d0bec02ab7a052", // 0.3.0, Probe 6-0B
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -1214,6 +1215,12 @@ pub fn ensure_game_settings(g: &GameInstall, partner: &str) -> Result<Option<Str
         fs::write(&ini, t.replace("\nsha256=\n", &format!("\nsha256={PINNED_GAME_SHA}\n"))).map_err(|e| e.to_string())?;
         fixed.push("pinned the game build in jointops.ini");
     }
+    // the probe plan (test run 14: a game folder without it)
+    let plan = g.dir.join("JointOps").join("probe-plan.ini");
+    if fs::read_to_string(&plan).ok().as_deref() != Some(PROBE_PLAN) {
+        fs::write(&plan, PROBE_PLAN).map_err(|e| format!("Could not write JointOps\\probe-plan.ini: {e}"))?;
+        fixed.push("wrote this probe's plan (probe-plan.ini)");
+    }
     if let Some(id) = clean_steam_id(partner) {
         let has = fs::read_to_string(&ini).ok().is_some_and(|t| t.lines().any(|l| l.trim().eq_ignore_ascii_case(&format!("partner={id}"))));
         if !has {
@@ -1310,6 +1317,40 @@ pub fn load_tester() -> String {
 }
 
 /// The Workbench's sounds: on unless the tester muted them (a "sound-off" file next to the tester name).
+/// Whether the tester has seen this probe's guide (shown once, before the first launch)
+pub fn guide_seen() -> bool {
+    settings_file().map(|p| p.with_file_name(format!("guide-{PROBE}")).exists()).unwrap_or(false)
+}
+pub fn set_guide_seen() {
+    if let Some(p) = settings_file() {
+        let _ = p.parent().map(fs::create_dir_all);
+        let _ = fs::write(p.with_file_name(format!("guide-{PROBE}")), b"");
+    }
+}
+/// The probe's guide: the notes' "How to test" list, plain text, for the card before launch
+pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-1A", ".md"));
+pub fn guide_steps() -> Vec<String> {
+    let t = PROBE_NOTES;
+    let Some(i) = t.find("**How to test**") else { return Vec::new() };
+    let mut out: Vec<String> = Vec::new();
+    for l in t[i..].lines().skip(1) {
+        let l = l.trim();
+        if l.is_empty() {
+            break;
+        }
+        match l.split_once(". ").filter(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())) {
+            Some((_, rest)) => out.push(rest.replace("**", "")),
+            None => {
+                if let Some(last) = out.last_mut() {
+                    last.push(' ');
+                    last.push_str(&l.replace("**", ""));
+                }
+            }
+        }
+    }
+    out
+}
+
 pub fn load_sound_on() -> bool {
     settings_file().map(|p| !p.with_file_name("sound-off").exists()).unwrap_or(true)
 }
@@ -1559,6 +1600,21 @@ pub fn session_check(log: &str) -> Option<String> {
         r.sort_by(|a, b| a.partial_cmp(b).unwrap());
         parts.push(format!("rhythm {:.0}/s", r[r.len() / 2]));
     }
+    if let Some(l) = t.lines().rev().find(|l| l.contains("probe6: prove: done, ")) {
+        if let Some(x) = l.split("done, ").nth(1).and_then(|x| x.split(" steps").next()) {
+            parts.push(format!("routine {}", x.replace(" of ", "/")));
+        }
+    }
+    if let Some(l) = t.lines().find(|l| l.contains("probe6: verdict position 1:")) {
+        if let Some(x) = l.split(" passed ").nth(1).and_then(|x| x.split(':').next()) {
+            parts.push(format!("position found {}", x.replace(" of ", "/")));
+        }
+    } else if t.contains("probe6: verdict position: no candidate") {
+        parts.push("position not found".into());
+    }
+    if t.contains("probe6: verdict same spot:") {
+        parts.push("same spot confirmed".into());
+    }
     let saves = t.lines().filter(|l| l.contains("  SAVE ")).count();
     if saves > 0 {
         parts.push(format!("{saves} save{}", if saves == 1 { "" } else { "s" }));
@@ -1668,6 +1724,11 @@ mod tests {
         let hl = "2026-12-05 20:00:00.000  Joint Operations loader 0.3.0 started (pid 1)\n2026-12-05 20:00:10.000  rhythm (10 s): controller (XInput) read 59.9 times a second (2400 calls)\n\
                   2026-12-05 20:00:20.000  rhythm (20 s): controller (XInput) read 60.1 times a second (2400 calls)\n2026-12-05 20:01:00.000  SAVE 1: TPP_GAME_DATA (311340) (auto)\n2026-12-05 20:02:00.000  game closing\n";
         assert_eq!(session_check(hl).unwrap(), "no link test · 0 crashes · ended cleanly · 2 min · rhythm 60/s · 1 save");
+        let pv = hl.replace("game closing", "probe6: prove: done, 17 of 18 steps measured, 1 redone, 40960 fields watched\n2026-12-05 20:01:30.000  probe6: verdict position 1: +0x2bb0040 (3 floats) passed 4 of 4: x\n2026-12-05 20:02:40.000  game closing");
+        assert_eq!(session_check(&pv).unwrap(), "no link test · 0 crashes · ended cleanly · 2 min · rhythm 60/s · routine 17/18 · position found 4/4 · 1 save");
+        let g = guide_steps();
+        assert_eq!(g.len(), 7, "{g:?}");
+        assert!(g[0].contains("UPDATE NOW") && g[0].contains("Install") && !g[0].contains("**"));
     }
 
     #[test]

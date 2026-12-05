@@ -18,7 +18,7 @@ def backdrop(w, h):
     for i in range(0, w, 18): d.line([(i, 0), (i - 120, h)], fill=(70, 82, 66), width=7)
     d.ellipse([w * .55, -h * .4, w * 1.2, h * .9], fill=(150, 140, 110))
     return bg.filter(ImageFilter.GaussianBlur(3))
-order = ["preparing", "searching", "retry", "connected", "done-ok", "failed", "nopartner", "lost", "running", "still", "move"]
+order = ["preparing", "searching", "retry", "connected", "done-ok", "failed", "nopartner", "lost", "running", "step", "again", "live", "partner"]
 tiles = []
 for n in order:
     im = load(f"{out}/{n}.rgba"); pad = 22

@@ -77,12 +77,27 @@ static uint64_t p6Hash(const BYTE *p, size_t n) {            // fast 64-bit hash
     for (; i < n; i++) { h ^= p[i]; h *= 0x100000001B3ULL; }
     return h;
 }
-// Reads one 4 KB page if Windows says it is there and readable; false otherwise (never touches a guard page)
-static bool p6Page(BYTE *p, uint64_t *h) {
-    MEMORY_BASIC_INFORMATION mi;
-    if (!VirtualQuery(p, &mi, sizeof mi) || mi.State != MEM_COMMIT || !p6Readable(mi.Protect)) return false;
-    *h = p6Hash(p, 4096); return true;
-}
+// Which parts of a range Windows says are there and readable, asked once per region (0.4.0: asking once per 4 KB page
+// took 0.6-1 s per look on Windows, test run 14)
+struct P6Map {
+    std::vector<std::pair<uintptr_t, uintptr_t>> r;
+    void build(BYTE *a, BYTE *e) {
+        r.clear();
+        for (BYTE *p = a; p < e;) {
+            MEMORY_BASIC_INFORMATION mi; if (!VirtualQuery(p, &mi, sizeof mi)) break;
+            BYTE *re = (BYTE *)mi.BaseAddress + mi.RegionSize;
+            if (mi.State == MEM_COMMIT && p6Readable(mi.Protect)) r.push_back({ (uintptr_t)(p > (BYTE *)mi.BaseAddress ? p : (BYTE *)mi.BaseAddress), (uintptr_t)re });
+            if (re <= p) break;
+            p = re;
+        }
+    }
+    bool ok(const void *p, size_t n) const {
+        uintptr_t a = (uintptr_t)p; size_t lo = 0, hi = r.size();
+        while (lo < hi) { size_t m = (lo + hi) / 2; if (r[m].second <= a) lo = m + 1; else hi = m; }
+        return lo < r.size() && r[lo].first <= a && a + n <= r[lo].second;
+    }
+};
+static bool p6PageM(const P6Map &m, BYTE *p, uint64_t *h) { if (!m.ok(p, 4096)) return false; *h = p6Hash(p, 4096); return true; }
 struct P6Page { uint32_t rva; uint64_t h; bool ok; };
 static std::vector<P6Page> g_p6PagesFirst, g_p6PagesLast;
 static std::vector<std::pair<uint32_t, std::vector<BYTE>>> g_p6Copies;   // pages seen changed: their last bytes, to count changes
@@ -91,13 +106,14 @@ static void p6Fingerprint(const char *why) {
     auto *nt = p6Nt(); if (!nt) return;
     BYTE *b = p6Base(); IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
     ULONGLONG t0 = GetTickCount64();
+    P6Map map; map.build(b, b + nt->OptionalHeader.SizeOfImage);
     std::vector<P6Page> now;
     for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; i++) {
         if (!(sec[i].Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
         DWORD size = sec[i].Misc.VirtualSize ? sec[i].Misc.VirtualSize : sec[i].SizeOfRawData;
         for (DWORD off = 0; off < size; off += 4096) {
             P6Page pg = { sec[i].VirtualAddress + off, 0, false };
-            pg.ok = p6Page(b + pg.rva, &pg.h); now.push_back(pg);
+            pg.ok = p6PageM(map, b + pg.rva, &pg.h); now.push_back(pg);
         }
     }
     // 64 KB blocks from the pages, and the overall value from the blocks
@@ -356,110 +372,10 @@ static void p6StartSaveWatch() {
          n ? "" : ": none found, saves are not tracked this session");
 }
 
-// 8. Still-and-move routine (F11): what changes in the game's own writable memory while the player stands still and
-//    while they move. The window shows STAND STILL, then MOVE, then STAND STILL again. Every 2 s the loader takes a
-//    fingerprint of every 4 KB page in the exe's writable sections (.data2, .bss, .xdata, .xtls) and counts the
-//    private memory the game holds. Pages that change only while moving are the first leads to where the player's
-//    state lives. Positions and counts only, never the bytes. Read-only.
-struct P6Plan { int still = 20, move = 20, snapMs = 2000; };
-static P6Plan g_p6Plan;
-struct P6Routine {
-    volatile bool on = false; ULONGLONG start = 0, lastSnap = 0; int phase = -1;
-    std::vector<uint32_t> rva; std::vector<uint64_t> prev; std::vector<uint16_t> still, move; int snapsStill = 0, snapsMove = 0, skip = 0;
-    unsigned long long heapMin[3] = { ~0ULL, ~0ULL, ~0ULL }, heapMax[3] = {};
-};
-static P6Routine g_p6R;
-static int p6RoutinePhase() {                               // 0 still, 1 move, 2 still again, 3 done
-    if (!g_p6R.on) return -1;
-    ULONGLONG s = (GetTickCount64() - g_p6R.start) / 1000;
-    return s < (ULONGLONG)g_p6Plan.still ? 0 : s < (ULONGLONG)(g_p6Plan.still + g_p6Plan.move) ? 1 : s < (ULONGLONG)(2 * g_p6Plan.still + g_p6Plan.move) ? 2 : 3;
-}
-static int p6RoutineLeft() {
-    ULONGLONG s = (GetTickCount64() - g_p6R.start) / 1000; int p = p6RoutinePhase();
-    long end = p == 0 ? g_p6Plan.still : p == 1 ? g_p6Plan.still + g_p6Plan.move : 2 * g_p6Plan.still + g_p6Plan.move;
-    return (int)(end - (long)s);
-}
-static float p6RoutineProgress() { return (GetTickCount64() - g_p6R.start) / 1000.f / (2 * g_p6Plan.still + g_p6Plan.move); }
-static unsigned long long p6PrivateBytes() {
-    unsigned long long t = 0;
-    for (BYTE *p = (BYTE *)0x10000; (uintptr_t)p < 0x7FFFFFFF0000ULL;) {
-        MEMORY_BASIC_INFORMATION mi; if (!VirtualQuery(p, &mi, sizeof mi)) break;
-        if (mi.State == MEM_COMMIT && mi.Type == MEM_PRIVATE) t += mi.RegionSize;
-        BYTE *nx = (BYTE *)mi.BaseAddress + mi.RegionSize; if (nx <= p) break; p = nx;
-    }
-    return t;
-}
-static void p6Snapshot(bool first) {
-    BYTE *b = p6Base(); int ph = p6RoutinePhase();
-    for (size_t i = 0; i < g_p6R.rva.size(); i++) {
-        uint64_t h = 0; bool ok = p6Page(b + g_p6R.rva[i], &h); if (!ok) h = 0xDEADULL;
-        if (!first && h != g_p6R.prev[i] && g_p6R.skip == 0) { if (ph == 1) { if (g_p6R.move[i] < 65535) g_p6R.move[i]++; } else if (ph == 0 || ph == 2) { if (g_p6R.still[i] < 65535) g_p6R.still[i]++; } }
-        g_p6R.prev[i] = h;
-    }
-    if (!first && g_p6R.skip == 0) { if (ph == 1) g_p6R.snapsMove++; else g_p6R.snapsStill++; }
-    if (g_p6R.skip > 0) g_p6R.skip--;
-    unsigned long long pb = p6PrivateBytes();
-    if (ph >= 0 && ph <= 2) { if (pb < g_p6R.heapMin[ph]) g_p6R.heapMin[ph] = pb; if (pb > g_p6R.heapMax[ph]) g_p6R.heapMax[ph] = pb; }
-}
-static void p6RoutineStart() {
-    if (g_p6R.on) { logf("probe6: routine: already running"); return; }
-    auto *nt = p6Nt(); if (!nt) return;
-    IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
-    g_p6R = P6Routine();
-    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; i++) {
-        if (!(sec[i].Characteristics & IMAGE_SCN_MEM_WRITE)) continue;
-        DWORD size = sec[i].Misc.VirtualSize ? sec[i].Misc.VirtualSize : sec[i].SizeOfRawData;
-        for (DWORD off = 0; off < size; off += 4096) g_p6R.rva.push_back(sec[i].VirtualAddress + off);
-    }
-    g_p6R.prev.assign(g_p6R.rva.size(), 0); g_p6R.still.assign(g_p6R.rva.size(), 0); g_p6R.move.assign(g_p6R.rva.size(), 0);
-    g_p6R.start = GetTickCount64(); g_p6R.on = true; g_p6R.phase = 0;
-    ULONGLONG t0 = GetTickCount64(); p6Snapshot(true);
-    logf("probe6: routine: started (F11): stand still %d s, move %d s, stand still %d s; %zu writable pages, one look every %d ms (a look takes %llu ms)",
-         g_p6Plan.still, g_p6Plan.move, g_p6Plan.still, g_p6R.rva.size(), g_p6Plan.snapMs, GetTickCount64() - t0);
-    g_p6R.lastSnap = GetTickCount64();
-}
-static const char *p6SecOf(uint32_t rva, char out[9]) {
-    auto *nt = p6Nt(); strcpy(out, "?"); if (!nt) return out;
-    IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
-    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; i++) {
-        DWORD size = sec[i].Misc.VirtualSize ? sec[i].Misc.VirtualSize : sec[i].SizeOfRawData;
-        if (rva >= sec[i].VirtualAddress && rva < sec[i].VirtualAddress + size) { p6SecName(sec[i], out); break; }
-    }
-    return out;
-}
-// Called every 100 ms by the worker. Returns true on a phase change (for the sound).
-static bool p6RoutineTick() {
-    if (!g_p6R.on) return false;
-    int ph = p6RoutinePhase(); bool changed = ph != g_p6R.phase;
-    if (changed && ph <= 2) { logf("probe6: routine: %s", ph == 1 ? "MOVE now" : "STAND STILL again"); g_p6R.skip = 1; }   // the first look of a phase mixes both
-    g_p6R.phase = ph;
-    if (ph <= 2 && GetTickCount64() - g_p6R.lastSnap >= (ULONGLONG)g_p6Plan.snapMs) { g_p6R.lastSnap = GetTickCount64(); p6Snapshot(false); }
-    if (ph == 3) {
-        int always = 0, moveOnly = 0, stillOnly = 0, both = 0; std::string list; int listed = 0;
-        struct Sec { char n[9]; int moveOnly, always; }; std::vector<Sec> secs;
-        auto bump = [&](uint32_t rva, bool mo) { char n[9]; p6SecOf(rva, n); for (auto &x : secs) if (!strcmp(x.n, n)) { (mo ? x.moveOnly : x.always)++; return; } Sec s; strcpy(s.n, n); s.moveOnly = mo; s.always = !mo; secs.push_back(s); };
-        for (size_t i = 0; i < g_p6R.rva.size(); i++) {
-            int m = g_p6R.move[i], s = g_p6R.still[i];
-            if (!m && !s) continue;
-            if (m >= 3 && s == 0) {
-                moveOnly++; bump(g_p6R.rva[i], true);
-                if (listed < 40) { char it[24]; snprintf(it, sizeof it, "%s+0x%x", list.empty() ? "" : " ", g_p6R.rva[i]); list += it; listed++; }
-            } else if (s * 2 >= g_p6R.snapsStill && s) { always++; bump(g_p6R.rva[i], false); }
-            else if (!m) stillOnly++; else both++;
-        }
-        std::string bysec; for (auto &x : secs) { char it[64]; snprintf(it, sizeof it, "%s%s %d/%d", bysec.empty() ? "" : ", ", x.n, x.moveOnly, x.always); bysec += it; }
-        logf("probe6: routine: done, %d still and %d moving looks; pages changing all the time %d, only while moving %d, now and then %d (by section, moving/always: %s)",
-             g_p6R.snapsStill, g_p6R.snapsMove, always, moveOnly, stillOnly + both, bysec.empty() ? "none" : bysec.c_str());
-        if (moveOnly) logf("probe6: routine: pages changing only while moving: %s%s", list.c_str(), moveOnly > 40 ? " ..." : "");
-        logf("probe6: routine: private memory still %llu-%llu MB, moving %llu-%llu MB, still again %llu-%llu MB",
-             g_p6R.heapMin[0] >> 20, g_p6R.heapMax[0] >> 20, g_p6R.heapMin[1] >> 20, g_p6R.heapMax[1] >> 20, g_p6R.heapMin[2] >> 20, g_p6R.heapMax[2] >> 20);
-        g_p6R.on = false; g_p6R.rva.clear(); g_p6R.prev.clear(); g_p6R.still.clear(); g_p6R.move.clear();
-        g_p6R.rva.shrink_to_fit(); g_p6R.prev.shrink_to_fit(); g_p6R.still.shrink_to_fit(); g_p6R.move.shrink_to_fit();
-    }
-    return changed;
-}
-
 // 9. The probe plan: timings that can change without a new loader (JointOps\probe-plan.ini, written by the Workbench)
+// The routine (jo_prove.h): step lengths in percent of the built-in ones, and how often it looks at the watched pages
+struct P6Plan { int scale = 100, sampleMs = 100; };
+static P6Plan g_p6Plan;
 struct P6Times { std::vector<int> fpAt{ 10, 30, 60, 300 }; int fpEvery = 900, busy = 30, runtime = 60, rhythm = 10; };
 static P6Times g_p6T;
 static void p6ReadPlan(const wchar_t *dir) {
@@ -468,10 +384,10 @@ static void p6ReadPlan(const wchar_t *dir) {
     auto num = [&](const wchar_t *k, int d, int lo, int hi) { int v = (int)GetPrivateProfileIntW(L"plan", k, d, ini); return v < lo ? lo : v > hi ? hi : v; };
     g_p6T.fpEvery = num(L"fingerprint_every", 900, 60, 3600); g_p6T.busy = num(L"busy_every", 30, 5, 600);
     g_p6T.runtime = num(L"runtime_every", 60, 10, 600); g_p6T.rhythm = num(L"rhythm_every", 10, 5, 120);
-    g_p6Plan.still = num(L"routine_still", 20, 5, 120); g_p6Plan.move = num(L"routine_move", 20, 5, 120); g_p6Plan.snapMs = num(L"routine_look_ms", 2000, 500, 10000);
+    g_p6Plan.scale = num(L"routine_scale", 100, 50, 300); g_p6Plan.sampleMs = num(L"routine_look_ms", 100, 50, 1000);
     wchar_t at[200] = L""; GetPrivateProfileStringW(L"plan", L"fingerprint_at", L"", at, 200, ini);
     if (at[0]) { g_p6T.fpAt.clear(); for (wchar_t *c = at; *c;) { int v = (int)wcstol(c, &c, 10); if (v > 0 && v < 3600) g_p6T.fpAt.push_back(v); while (*c && (*c < L'0' || *c > L'9')) c++; } }
     std::string at8; for (int v : g_p6T.fpAt) { if (!at8.empty()) at8 += ","; at8 += std::to_string(v); }
-    logf("probe6: plan: fingerprint at %s s and every %d s, busy threads every %d s, runtime code every %d s, rhythm every %d s, routine %d/%d/%d s, a look every %d ms",
-         at8.c_str(), g_p6T.fpEvery, g_p6T.busy, g_p6T.runtime, g_p6T.rhythm, g_p6Plan.still, g_p6Plan.move, g_p6Plan.still, g_p6Plan.snapMs);
+    logf("probe6: plan: fingerprint at %s s and every %d s, busy threads every %d s, runtime code every %d s, rhythm every %d s, routine steps at %d%%, a look every %d ms",
+         at8.c_str(), g_p6T.fpEvery, g_p6T.busy, g_p6T.runtime, g_p6T.rhythm, g_p6Plan.scale, g_p6Plan.sampleMs);
 }

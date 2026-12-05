@@ -30,7 +30,7 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.3.0"
+#define JO_VERSION "0.4.0"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -446,6 +446,7 @@ static void memoryLine(const char *why) {
 
 #include "jo_rhythm.h"
 #include "jo_probe6.h"
+#include "jo_prove.h"
 
 // ---- automatic markers (Probe 5): loads, memory steps and focus, from Windows' own counters ----
 // Probe 5-0A saw no LOAD at all: the game maps its files into memory, so loads show as page faults and memory growth
@@ -468,7 +469,7 @@ static void autoMarkers(DWORD tick) {
     if (!loading && hot >= 2) { loading = true; loadStart = tick; loadBytes = 0; logf("LOAD %d start (auto)", ++g_loads); }
     if (loading) {
         loadBytes += rd;
-        if (cold >= 3) { loading = false;
+        if (cold >= 3) { loading = false; InterlockedIncrement(&g_loadEnds);
             logf("LOAD %d end (auto): %.0f s, %llu MB read, working set %llu MB", g_loads, (tick - loadStart) / 10.0, loadBytes >> 20, (unsigned long long)pm.WorkingSetSize >> 20); }
     }
     if (tick % 100 == 0) {                                  // every 10 s: the busiest second, when anything was busy
@@ -522,7 +523,7 @@ static DWORD WINAPI linkThread(LPVOID) {
 // picture comes from ov_render.h (smooth edges, our fonts, real transparency through UpdateLayeredWindow), scaled
 // for the monitor's display scaling. [overlay] in jointops.ini: show=0 hides it, sound=0 mutes it,
 // corner=top-right|top-left|bottom-right|bottom-left places it.
-extern "C" const unsigned char jo_font_head[], jo_font_mono[], jo_snd_tick[], jo_snd_connected[], jo_snd_failed[], jo_snd_marker[];
+extern "C" const unsigned char jo_font_head[], jo_font_mono[], jo_snd_tick[], jo_snd_connected[], jo_snd_failed[], jo_snd_marker[], jo_snd_step[], jo_snd_redo[];
 static void sound(int kind) {
     if (!g_ovSound) return;
     const unsigned char *w = kind == 1 ? jo_snd_tick : kind == 2 ? jo_snd_connected : jo_snd_failed;
@@ -566,12 +567,18 @@ static void linkView(OvView &v, double t) {
         snprintf(v.head, sizeof v.head, "%s", g_noticeHead); snprintf(v.detail, sizeof v.detail, "%s", g_noticeLine);
         return;
     }
-    // The still-and-move routine (F11) takes the window while it runs: amber STAND STILL, green MOVE
-    int rp = p6RoutinePhase();
-    if (rp >= 0 && rp <= 2) {
-        v.state = rp == 1 ? OV_CONNECTED : OV_SEARCHING; v.progress = p6RoutineProgress();
-        snprintf(v.head, sizeof v.head, "%s \xC2\xB7 %d S", rp == 0 ? "STAND STILL" : rp == 1 ? "MOVE AROUND" : "STILL AGAIN", p6RoutineLeft());
-        snprintf(v.detail, sizeof v.detail, "F11 \xC2\xB7 noting what changes in memory");
+    // The 6-1A routine (F11) takes the window while it runs: amber to stand, green to move, red for "again"
+    { char h[64], d[128]; float pr; bool mv;
+      if (pvView(h, sizeof h, d, sizeof d, &pr, &mv)) {
+          v.state = !strcmp(h, "DO IT AGAIN") ? OV_FAILED : !strcmp(h, "PAUSED") ? OV_RETRY : mv ? OV_CONNECTED : OV_SEARCHING; v.progress = pr;
+          snprintf(v.head, sizeof v.head, "%.39s", h); snprintf(v.detail, sizeof v.detail, "%s", d); return;
+      } }
+    // F8: the live position view
+    if (g_pvLiveShow) {
+        float p[3]; v.state = OV_CONNECTED; v.progress = -1;
+        snprintf(v.head, sizeof v.head, "POSITION %d \xC2\xB7 LIVE", (int)g_pvLiveShow);
+        if (pvLiveRead(g_pvLiveShow - 1, p)) snprintf(v.detail, sizeof v.detail, "x %.1f \xC2\xB7 y %.1f \xC2\xB7 z %.1f%s", p[0], p[1], p[2], g_pvLiveN > 1 ? " \xC2\xB7 F8 next" : "");
+        else snprintf(v.detail, sizeof v.detail, "not readable now (a new area?) \xC2\xB7 F8 next");
         return;
     }
     bool soft = noticeOn();                               // a notice while a test runs keeps the test's colour and bar
@@ -590,6 +597,13 @@ static void linkView(OvView &v, double t) {
     else snprintf(v.detail, sizeof v.detail, "waiting for %s \xC2\xB7 attempt %d \xC2\xB7 %ld s", pm, g_link.attempt, age);
     v.progress = g_link.running() ? g_link.progress() : -1.f;
     if (st == JL_CONNECTED && q) snprintf(v.head, sizeof v.head, "LINK \xC2\xB7 TESTING");
+    if (st == JL_CONNECTED && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && g_pvLiveN) {
+        float me[3];
+        if (pvLiveRead(0, me)) {
+            float d = sqrtf(powf(me[0] - g_link.partnerPos[0], 2) + powf(me[1] - g_link.partnerPos[1], 2) + powf(me[2] - g_link.partnerPos[2], 2));
+            snprintf(v.head, sizeof v.head, "PARTNER %.1f AWAY", d); snprintf(v.detail, sizeof v.detail, "walk to each other: same spot under 1.5");
+        }
+    }
     if ((st == JL_SEARCHING || st == JL_FAILED) && g_link.drops) snprintf(v.head, sizeof v.head, "LINK LOST \xC2\xB7 SEARCHING");
     if (soft) { snprintf(v.head, sizeof v.head, "%s", g_noticeHead); snprintf(v.detail, sizeof v.detail, "%s", g_noticeLine); }
 }
@@ -621,8 +635,8 @@ static DWORD WINAPI overlayThread(LPVOID) {
             else if (st == JL_DONE_FAIL || (st == JL_FAILED && last == JL_CONNECTED)) sound(3);
             last = st;
         }
-        if ((st == JL_SEARCHING || st == JL_RELAY) && !g_p6R.on && now - lastPing >= 2000) { sound(1); lastPing = now; }
-        bool want = ov && g_ovShow && (g_link.running() || noticeOn() || g_p6R.on || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
+        if ((st == JL_SEARCHING || st == JL_RELAY) && !g_pv.on && now - lastPing >= 2000) { sound(1); lastPing = now; }
+        bool want = ov && g_ovShow && (g_link.running() || noticeOn() || g_pv.on || g_pvLiveShow || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
         if (!want) { if (shown) { ShowWindow(ov, SW_HIDE); shown = false; } Sleep(100); continue; }
         // where: the game's monitor, the chosen corner, 24 px from the edges
         HWND g = gameWindow(); HMONITOR mon = MonitorFromWindow(g ? g : GetDesktopWindow(), MONITOR_DEFAULTTOPRIMARY);
@@ -670,6 +684,15 @@ static void displayMode(bool force) {
     if (force || strcmp(line, last)) { logf("display: %s", line); strcpy(last, line); }
 }
 
+// The controller stand-in's buttons (Back + Start starts the routine); 0 when there is no stand-in or no controller
+static WORD padButtons() {
+    typedef WORD (WINAPI *P)(); static P p = nullptr; static int tried = 0;
+    if (!p && tried++ < 3) {
+        wchar_t path[MAX_PATH]; GetModuleFileNameW(nullptr, path, MAX_PATH); wchar_t *sl = wcsrchr(path, L'\\'); if (sl) wcscpy(sl + 1, L"xinput1_3.dll");
+        HMODULE h = GetModuleHandleW(path); if (h) p = (P)GetProcAddress(h, "JO_Pad");
+    }
+    return p ? p() : 0;
+}
 // The controller stand-in (xinput1_3.dll in the game folder) keeps the rhythm counters; read them through JO_Rhythm
 static void rhythmTick(const char *why, int secs) {
     static JoRhythm *r = nullptr; static int state = 0;   // 0 not looked, 1 found, 2 absent (said once)
@@ -730,7 +753,7 @@ static DWORD WINAPI worker(LPVOID) {
     logf("crash handler: the game had %s before ours (ours chains to it)", g_prevFilter ? "its own top-level crash handler" : "no top-level crash handler");
     logf("first stage done. Watching for crashes and debug output; nothing in the game was changed.");
     // heartbeat: shows how long the game ran when it ends without a "game closing" line
-    logf("map: loads, memory steps, focus and saves are marked automatically; F10 or Ctrl+Alt+M marks anything odd (a beep confirms); F9 starts the link test; F11 the still-and-move routine");
+    logf("map: loads, memory steps, focus and saves are marked automatically; F10 or Ctrl+Alt+M marks anything odd (a beep confirms); F9 starts the link test; F11 (or Back + Start) the 6-1A routine; F8 the live position");
     {   TIME_ZONE_INFORMATION tz; DWORD k = GetTimeZoneInformation(&tz); LONG bias = -(tz.Bias + (k == TIME_ZONE_ID_DAYLIGHT ? tz.DaylightBias : 0));
         char utc[32]; joUtc(utc, sizeof utc); logf("clock: now %s; this log's times are UTC%+ld:%02ld", utc, bias / 60, labs(bias % 60)); }
     g_link.log = logf; g_link.source = "game"; g_link.version = JO_VERSION;
@@ -787,11 +810,44 @@ static DWORD WINAPI worker(LPVOID) {
             if (sec == 60) p6MemoryEntropy(w);
         }
         if (p6SaveFlush()) p6Fingerprint("save");
-        // F11: the still-and-move routine, with its cue in the link window and a click at each change
+        // F11 (or Back + Start held 2 s on a controller): the 6-1A routine; F11 during an optional step skips it
         static bool f11Was = false; bool f11 = front && (GetAsyncKeyState(VK_F11) & 0x8000) != 0;
-        if (f11 && !f11Was) { startOverlay(); p6RoutineStart(); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_marker, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
+        static ULONGLONG padSince = 0; WORD pad = padButtons();
+        bool padStart = false;
+        if ((pad & 0x0030) == 0x0030) { if (!padSince) padSince = GetTickCount64(); else if (GetTickCount64() - padSince >= 2000) { padStart = true; padSince = ~0ULL >> 1; } } else padSince = 0;
+        if ((f11 && !f11Was) || padStart) {
+            if (g_pv.on) pvSkip();
+            else { startOverlay(); g_pvLiveShow = 0; pvStart(); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_step, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
+        }
         f11Was = f11;
-        if (p6RoutineTick() && g_ovSound) PlaySoundW((LPCWSTR)jo_snd_marker, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+        int pv = pvTick(front);
+        if (pv && g_ovSound) PlaySoundW((LPCWSTR)(pv == 2 ? jo_snd_redo : pv == 3 ? jo_snd_connected : jo_snd_step), nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+        if (pv == 3 && g_pvLiveN) {
+            // a position was found: share it with a linked partner and keep the next link open 10 minutes for the same-spot check
+            g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; g_link.keepMs = 600000;
+            notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick);
+        }
+        // F8: the live position view, cycling through the candidates
+        static bool f8Was = false; bool f8 = front && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
+        if (f8 && !f8Was) {
+            if (!g_pvLiveN) { notice("NO POSITION YET", "run the F11 routine first", tick); sound(3); }
+            else { startOverlay(); g_pvLiveShow = g_pvLiveShow >= g_pvLiveN ? 0 : g_pvLiveShow + 1; }
+        }
+        f8Was = f8;
+        // the same-spot check: log how close the partner came, and the moment they stood together
+        if (tick % 10 == 0 && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000) {
+            static float closest = 1e30f; static bool together = false; float me[3];
+            if (pvLiveRead(0, me)) {
+                float d = sqrtf(powf(me[0] - g_link.partnerPos[0], 2) + powf(me[1] - g_link.partnerPos[1], 2) + powf(me[2] - g_link.partnerPos[2], 2));
+                if (d < closest) closest = d;
+                if (d < 1.5f && !together) {
+                    together = true;
+                    logf("probe6: verdict same spot: partner %.2f away; you (%.2f, %.2f, %.2f), partner (%.2f, %.2f, %.2f)", d, me[0], me[1], me[2], g_link.partnerPos[0], g_link.partnerPos[1], g_link.partnerPos[2]);
+                    if (g_ovSound) sound(2);
+                }
+                if (tick % 300 == 0) logf("probe6: partner distance now %.1f, closest %.1f", d, closest);
+            }
+        }
         if (tick % 300 == 0) nameSweep("30 s");
         if (tick % 600 == 0) { memoryLine("1 min"); logf("alive: %lu min, %ld faults, %ld debug lines, %d marks", tick / 600, g_faults, g_dbgLines, marks); }
         if (!steamUp && pipe() != 0) { steamUp = true; steamUpTick = tick; logf("steam: Steam API is up (pipe %d)", pipe()); }

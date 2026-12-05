@@ -11,6 +11,7 @@
 static HMODULE g_real = nullptr; static volatile LONG g_tried = 0;
 static bool g_count = false;
 static JoRhythm g_r;
+static volatile LONG g_pad[4];                   // 0.4.0: the buttons of each slot, for the routine's controller start (Back + Start)
 
 static HMODULE realDll() {
     if (g_real || InterlockedExchange(&g_tried, 1)) return g_real;
@@ -27,7 +28,9 @@ extern "C" {
 DWORD WINAPI JX_GetState(DWORD i, void *s) {
     if (g_count) g_r.hit();
     typedef DWORD (WINAPI *F)(DWORD, void *); static F f = (F)fn("XInputGetState");
-    return f ? f(i, s) : ERROR_DEVICE_NOT_CONNECTED;
+    DWORD r = f ? f(i, s) : ERROR_DEVICE_NOT_CONNECTED;
+    if (g_count && i < 4) { WORD b = 0; if (r == ERROR_SUCCESS && s) memcpy(&b, (const char *)s + 4, 2); InterlockedExchange(&g_pad[i], b); }   // read what Windows returned, change nothing
+    return r;
 }
 DWORD WINAPI JX_SetState(DWORD i, void *v) { typedef DWORD (WINAPI *F)(DWORD, void *); static F f = (F)fn("XInputSetState"); return f ? f(i, v) : ERROR_DEVICE_NOT_CONNECTED; }
 DWORD WINAPI JX_GetCapabilities(DWORD i, DWORD fl, void *c) { typedef DWORD (WINAPI *F)(DWORD, DWORD, void *); static F f = (F)fn("XInputGetCapabilities"); return f ? f(i, fl, c) : ERROR_DEVICE_NOT_CONNECTED; }
@@ -46,7 +49,8 @@ DWORD WINAPI JX_CancelGuide(DWORD i) { typedef DWORD (WINAPI *F)(DWORD); static 
 DWORD WINAPI JX_PowerOff(DWORD i) { typedef DWORD (WINAPI *F)(DWORD); static F f = (F)fn(MAKEINTRESOURCEA(103)); return f ? f(i) : ERROR_DEVICE_NOT_CONNECTED; }
 // For the loader: the counters, and this stand-in's version
 JoRhythm *WINAPI JX_Rhythm() { return g_count ? &g_r : nullptr; }
-const char *WINAPI JX_Version() { return "0.3.0"; }
+const char *WINAPI JX_Version() { return "0.4.0"; }
+WORD WINAPI JX_Pad() { return (WORD)(g_pad[0] | g_pad[1] | g_pad[2] | g_pad[3]); }
 }
 
 BOOL WINAPI DllMain(HINSTANCE, DWORD why, LPVOID) {
