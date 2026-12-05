@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+**Spotter, cinematic tools** ([ADR 0024](docs/decisions/0024-spotter-cinematic-tools.md), [design](docs/spotter.md)): free camera, hidden HUD, time and weather; camera paths, slow motion and pause; session record and replay and a director slot. Built after 0.1; posing and spawning are out. Packline keeps its stream recordable for replays.
 **Workbench 0.13.1** (ships with the next kit): LAST GAME and COPY SUMMARY show the writer watch at a glance: *writer found (N places), M readers*, *writer not seen* or *watch not taken*.
 **Workbench 0.13.1** (ships with the next kit): LAST GAME and COPY SUMMARY show the writer watch at a glance: *writer found (N places), M readers*, *writer not seen* or *watch not taken*.
 **Packline spec, draft** ([docs/packline.md](docs/packline.md)): how the networking layer will work — one host and up to 15 clients over Steam, three lanes (movement, events, bulk), the first message set, a 24-byte player snapshot, rates and bandwidth, smoothing, fairness rules, health checks and a build order. For review.

@@ -107,6 +107,8 @@ Packets stay under 1,200 bytes. When more is waiting than fits, a **priority** f
 - A joiner gets the **SNAPSHOT** on Bulk, then deltas like everyone else. Nothing else waits for them.
 - A player loading a new area does not tear down the others' state; while they load, others see their character held where it was.
 
+- **Recordable stream:** a session's Packline messages, with their ticks, can be written to a file and fed back in later as if they came from the network. This is the base of Spotter's replays ([spotter.md](spotter.md), ADR 0024), so messages carry everything needed to show a player without asking the sender again.
+
 ## 10. Testing
 - Two games on one PC through the direct path (GNS on localhost).
 - Bad networks on purpose: `tc netem` on Linux, clumsy on Windows (100 ms, 200 ms, 5% loss, jitter).

@@ -29,6 +29,7 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0021](0021-github-is-the-login.md) | GitHub is the login: no sign-in or relay on the website; Hound IDs looked up by GitHub username; claims and restricted documents on GitHub | Partly superseded by 0022 (sign-in) |
 | [0022](0022-sign-in-returns.md) | Sign-in returns, identity only: a storage-free Worker confirms GitHub, Discord or Steam and hands the site a signed 12-hour pass; GitHub stays the Hound ID and still decides claims and access | Accepted |
 | [0023](0023-code-analysis-with-ghidra.md) | Our own route to a second player: code analysis of the retail exe in Ghidra on the analyst's computer; facts shared, decompiled code stays local; no debug build; other mods' code read only for facts, clean room | Accepted |
+| [0024](0024-spotter-cinematic-tools.md) | Spotter, cinematic tools (free camera, camera paths, time and weather, record and replay, director slot) after 0.1; no posing or spawning | Accepted |
 
 ## Template
 ```
