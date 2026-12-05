@@ -79,6 +79,13 @@ def main():
         if not (ROOT / entry["path"]).exists():
             errors.append(f"site/data: {entry['id']} points to missing {entry['path']}")
 
+    # every decision and research note must be listed, or the website never shows it (test-run records are not listed)
+    listed = {d["path"] for d in docs}
+    for p in sorted(list((ROOT / "docs/decisions").glob("0*.md")) + list((ROOT / "research").glob("*.md")) + list((ROOT / "research/prior-art").glob("*.md"))):
+        rel = p.relative_to(ROOT).as_posix()
+        if rel not in listed:
+            errors.append(f"data/docs.json: {rel} is not listed, so the website does not show it")
+
     for p in md_files():
         rel = p.relative_to(ROOT)
         text = strip_code(p.read_text(encoding="utf-8"))
