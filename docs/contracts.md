@@ -85,7 +85,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F45 | Probe 6-2A: who writes the position | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F46 | Site 2.4.4: retire Probe 5-1A from the Download page | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F47 | Probe overlay: in-game HUD design | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F48 | Loader 0.6.0: the probe HUD | testing | 🔴 Hard | — | claimed | Forge77 (with Claude) |
+| F48 | Loader 0.6.0: the probe HUD | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
