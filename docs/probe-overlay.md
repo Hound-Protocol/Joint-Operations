@@ -1,27 +1,27 @@
 # Probe overlay: in-game HUD design
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Status: **Design locked, build not started** (needs a green light; comes after the Probe 7 order is settled)
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Status: **Built in loader 0.6.0** (code: `native/loader/jo_hud.h`, drawing; `loader.cpp`, windows and state)
 
-The probe overlay is what testers see on the game screen while a probe runs: the current step, the verdicts, the processor watch and the controls. It replaces the plain link window text with something that sits with MGSV's own HUD instead of on top of it. Our own shapes, colours, fonts and sounds; no game art, icons, fonts or logos.
+The probe overlay is what testers see on the game screen: a start-up banner when the game opens, then, while a probe runs, the current step, the verdicts, an event log and the controls. It replaced the link window in loader 0.6.0. It sits with MGSV's own HUD instead of on top of it. Our own shapes, colours, fonts and sounds; no game art, icons, fonts or logos.
 
-A clickable preview with the real sounds was made during design (private, kept by TrueMan).
+Check it without Windows: `tools/overlay_preview/hud.sh <out dir> [width height] [screenshot.png]` draws the loader's real panels in typical moments, over a screenshot of your own (none is kept in the repository).
 
 ## 1. Rules
 - **Never cover the game's HUD.** Every element stays out of the zones in section 2.
 - **Quiet by default.** Nothing moves or plays when nothing changes.
-- **Cheap.** Flat boxes and text the loader already draws; no images, shaders or particles.
+- **Cheap.** Flat boxes and text in small windows of our own; no images apart from our mark, no shaders, no particles.
 - **Observation only.** The overlay reads and draws; it never touches game memory or game timing.
 
 ## 2. Screen layout (1080p reference)
-Sizes are in pixels at 1920×1080 and scale with screen height (1440p ×1.33, 4K ×2). Edge margin is 48 px on every side.
+Sizes are in pixels at 1920×1080 and scale with the game window's height (1440p ×1.33, 4K ×2). Edge margin is 48 px.
 
-Game zones to keep clear, measured from an in-game screenshot:
+Game zones to keep clear, measured from in-game screenshots:
 
 | Game element | Zone (x, y, width, height) |
 |---|---|
 | Small icon, top left | 461, 108, 50, 50 |
 | Tape player bar and time; loading spinner | 1382, 60, 511, 44 |
-| Weapon box and ammo | 1565, 842, 328, 142 |
+| Weapon name, box, ammo and its tick gauge | 1350, 810, 543, 180 |
 | Subtitles | 480, 900, 960, 110 |
 | Reticle, threat indicators, markers | 660, 300, 600, 480 |
 
@@ -29,109 +29,122 @@ Our elements:
 
 | Element | Position | Size | Content |
 |---|---|---|---|
-| Prompt panel | Top centre, y 150 | about 300 wide | Probe name, step (13/18), what to do, timer, write and read bars |
-| Verdict panel | Left, x 48, y 240 | about 180 wide | Up to 5 verdict rows |
-| Event log | Under the verdict panel, 10 px gap | auto | Up to 3 lines |
-| Controls | Right, 48 from the edge, y 300 | about 170 wide | Key list (section 5) |
-| Version | Bottom left, 48 / 40 | text only | `JO 0.5.0` |
+| Start-up banner | Top centre, y 20 | 560 wide | Five checks, a status, a tick gauge |
+| Prompt panel | Top centre, y 56 | 430 wide | Title tab, step or source, what to do, timer, one line of detail, one or two gauges |
+| Verdict column | Left, x 48, y 240, tilted | 250 wide | Steps while the routine runs (6 rows), verdicts after it (9 rows); the event log under it (up to 3 lines) |
+| Controls | Right, 48 from the edge, y 240, tilted | 250 wide | Key list; after 8 s one line, `F7 Hide overlay` |
 
-The verdict panel and the event log are one column: the log's position comes from the panel's height, so they never overlap.
+The banner and the prompt are both centred on x 960; the two side panels mirror each other. The side panels lean inward toward the player, like the game's weapon box (outer edge nearer, inner edge about 8% smaller).
 
-Still to check: the game's notification log (Fulton, task complete) may sit on the left. If it meets our left column, the column moves up to the icon's row.
+Still to check: the game's notification log (Fulton, task complete) may sit on the left. If it meets our column, the column moves up.
 
 ## 3. Look
 | Part | Value |
 |---|---|
-| Panel backing | Black-green `rgba(6,10,9,0.38)`; controls `0.28`. Opacity is a setting (section 7) |
-| Panel border | 1 px, white at 28% |
-| Corners | Top-left and bottom-right cut at 45°, 6 px |
-| Header tab | Solid off-white at 75% with dark text, 12 px, letter spacing 2 px |
-| Main text | Off-white `#E9ECE6` at 88%, 1 px dark shadow |
-| Attention | Amber `#F2C14E`, with a soft 5 px glow. The only colour that glows |
-| Failure | Soft red `#F0786E` |
-| Waiting, unused | White at 40% |
-| Bars | 10 blocks, 3 px high, 2 px gaps |
-| Fonts | Barlow Semi Condensed (labels), JetBrains Mono (numbers, keys). Both already in the loader, SIL OFL 1.1 |
-| Text sizes | Prompt 17, timer 18, verdicts 13, log and controls 14, tabs 12, small labels 11 |
+| Panel backing | `#060A09` at 38% (`hud_opacity`); controls at three quarters of that |
+| Frame | 1 px edge at 10% white, and corner brackets: 16 px arms, 2 px, white at 75% |
+| Header tab | Off-white at 75% with dark text, 17 px, letter spacing 2 px |
+| Main text | `#E9ECE6` at 90%, soft dark shadow |
+| Attention | Amber `#F2C14E`, with a faint glow |
+| Failure | Soft red `#F0786E`, with a faint glow |
+| Good | Soft green `#A0DCA0` |
+| Waiting, unused | White at 45% |
+| Gauges | Tick marks 2 px wide every 6 px, 11 px high, like the game's ammo gauge |
+| Mark | Our Joint Operations mark at 9%, behind the banner and the prompt |
+| Fonts | Barlow Semi Condensed (labels), JetBrains Mono (numbers, keys); already in the loader, SIL OFL 1.1 |
+| Text sizes (em, as in the design) | Headline 25, timer 26, rows 17, log and controls 19, tabs 17, detail 16, gauge labels 14 |
 
-State is shown by shape as well as colour: ■ done, □ waiting.
+State is shown by shape as well as colour: ■ done or found, □ waiting or none.
 
-## 4. Behaviour
-- **Loading screens:** hidden completely.
-- **Probe running:** shown. The verdict panel fades out about 5 s after every verdict is OK.
-- **Event log:** a line fades about 6 s after it appears; at most 3 lines.
-- **Controls:** shown for about 8 s when a probe starts or the overlay comes back, then shrinks to one line: `F7 hide`.
-- **Alert and reflex:** the overlay dims. This needs the game's alert state, which a probe has not found yet; until then F7 is the answer.
-- **F7:** hides and shows the whole overlay.
+## 4. Start-up banner
+Shown once, 1.5 s after the game window appears. The checks land one by one (0.38 s apart, each waiting until the loader knows it):
 
-## 5. Controls
-| Key | Action | Status |
-|---|---|---|
-| F11 (pad: Back+Start 2 s) | Run the guided routine | Exists |
-| F10 (or Ctrl+Alt+M) | Drop a marker | Exists |
-| F9 | Link test | Exists |
-| F8 | Show the position live | Exists |
-| F7 | Hide or show the overlay | New |
+| Check | Shows |
+|---|---|
+| Loader | Its version |
+| Game build | `1.0.15.4`; `WRONG BUILD` in red; `NOT CHECKED` in amber when no hash is pinned |
+| Steam | `READY`, or `NOT LOADED` in amber |
+| Probe plan | The probe's name (`[plan] probe=` in `probe-plan.ini`), `BUILT-IN` when the file is missing |
+| Display | `WINDOWED`, `BORDERLESS`, or `FULLSCREEN` in amber (exclusive fullscreen can hide our windows) |
 
-F7 is not bound in MGSV's default PC controls, and the loader reads keys only while the game window is in front. A player who has bound F7 in the game's Key Assignments menu would trigger both; the loader's ini will allow another key. A pad combination for hiding is an open question.
+All in: `READY · F11 TO START`, then it folds away 2.6 s later. A wrong game build: `STOPPED` in red, and it stays 20 s. F11 or F7 folds it at once.
 
-## 6. Animation
-All animation runs on the wall clock, not the frame count, so it looks the same at any frame rate and never depends on game timing. `hud_motion=0` makes every change instant.
+## 5. Behaviour
+- **Probe running** (routine or watch): the prompt, the verdict column and the controls show.
+- **Prompt sources, in order:** the writer watch (KEEP WALKING AROUND, WRITE and READ gauges), a notice (NO PARTNER SET, POSITION FOUND…), the routine (step, timer, STEP and ALL gauges; amber to stand, green to move, red for DO IT AGAIN), the live position (F8), the link test (state, partner, time, TEST gauge).
+- **Verdicts** stay 45 s after the routine ends (and while the watch runs); they land one by one.
+- **Event log:** a line slides in, older ones dim; each fades after 6 s.
+- **Controls:** full for 8 s whenever the prompt opens, then one line.
+- **F7:** hides and shows everything.
+- **Loading screens and alerts:** not detected yet (needs probe data). Until then F7 is the answer; probes do not run during loading.
+
+## 6. Controls
+| Key | Action |
+|---|---|
+| F11 (pad: Back+Start 2 s) | Run the guided routine |
+| F10 (or Ctrl+Alt+M) | Drop a marker |
+| F9 | Link test |
+| F8 | Show the position live |
+| F7 | Hide or show the HUD (new) |
+
+F7 is not bound in MGSV's default PC controls, and the loader reads keys only while the game window is in front. A player who bound F7 in the game picks another key with `hud_hide_key`. A pad combination for hiding is an open question.
+
+## 7. Animation
+All animation runs on the wall clock, so it looks the same at any frame rate and never depends on game timing. `hud_motion=0` makes every change instant.
 
 | Animation | When | Length | What changes |
 |---|---|---|---|
-| Boot-up | Probe starts | about 0.6 s | Panel width opens from the left with a bright edge; contents fade in. Panels start 130 ms apart |
-| Text decode | New label | 0.25–0.4 s | Random characters settle into the real text, left to right |
-| Rows in | After boot-up | 70 ms apart | Each row slides 6 px and fades in |
-| Bars fill | Progress | 45 ms per block | One block lights at a time |
-| Verdict lands | Check passes or fails | 0.7 s | White (or red) flash under the row fades; the value decodes |
-| Log line | New event | 0.3 s | Slides in; older lines dim |
-| Shut down | Probe ends or F7 | about 0.3 s | Panel squeezes to a line, then shrinks and fades |
-| Wait pulse | While waiting | Loops, 1.2 s | Transparency only; stops when nothing waits |
+| Open | A panel appears | about 0.7 s | Width opens from the left with a bright edge; contents fade in; labels decode |
+| Text decode | New headline, row, log line | 0.25–0.4 s | Random symbols settle into the real text, left to right |
+| Rows in | After opening | 70 ms apart | Each row slides 6 px and fades in |
+| Gauges | Progress | continuous | Tick marks light up |
+| Verdict lands | After the routine | 0.7 s, 120 ms apart | A white flash under the row fades |
+| Log line | New event | 0.3 s in, 1 s out | Slides in; fades after 5 s |
+| Close | Panel no longer needed | 0.32 s | Squeezes to a line, then shrinks and fades |
+| Wait pulse | A row marked NOW | 1.2 s loop | Transparency only |
 
-## 7. Sounds
-Played with the loader's existing method (Windows `PlaySound` from memory, asynchronous). `sound=0` in `[overlay]` of `jointops.ini` mutes all of them.
+## 8. Sounds
+Played with Windows `PlaySound` from memory, asynchronous. It plays one sound at a time, so the quiet decode tick from the design is left out: it would cut the louder sounds short. `sound=0` mutes all of them.
 
-| Event | File | Notes |
-|---|---|---|
-| Boot-up | `boot.wav` | New |
-| Next step, prompt changes | `step.wav` | Existing |
-| Text decode | `decode.wav` | New; half volume, once per event, never per label |
-| Verdict OK | `done.wav` | Existing (Workbench); new in game |
-| Verdict failed, do it again | `redo.wav` | Existing |
-| Position found | `connected.wav` | Shared with link connected until a lock-on sound is chosen |
-| Probe complete | `complete.wav` | New |
-| Busy guard (watch stopped early) | `warning.wav` | New |
-| Watch not taken, errors | `failed.wav` | Existing |
-| Marker | `marker.wav` | Existing |
-| Link searching (every 2 s) | `search.wav` | New; replaces `tick.wav` |
-| Shut down | `shutdown.wav` | New |
-| Rows, bar blocks, log lines | none | Too frequent |
+| Event | File |
+|---|---|
+| Banner appears, F7 shows | `boot.wav` |
+| Checks ready | `done.wav` |
+| Banner folds, F7 hides | `shutdown.wav` |
+| Routine start, next step | `step.wav` |
+| Do it again | `redo.wav` |
+| Routine complete | `complete.wav` |
+| Position found, link connected | `connected.wav` |
+| Watch stopped early (busy guard) | `warning.wav` |
+| Wrong build, watch not taken, errors | `failed.wav` |
+| Marker | `marker.wav` |
+| Link searching (every 2 s) | `search.wav` (replaces `tick.wav` in the loader) |
 
-New sources (Pixabay Content License, added to `native/loader/assets/README.md` and `THIRD_PARTY_NOTICES.md` with the build): rescopicsound *window open small* (230486) and *pop-up small* (230480); freesound_community *sonar ping* (95840) and *digital noise* (56746); juniorsoundays *UI Sound 85* (527871) and *UI Sound 133* (540442). Treated like the others: silence trimmed, mono 48 kHz 16-bit WAV, levelled; longer files trimmed with a fade (sonar to 1.4 s so it fits the 2 s ping, digital noise to a 0.35 s slice).
+Sources and licences: `native/loader/assets/README.md` and `THIRD_PARTY_NOTICES.md`.
 
-## 8. Settings
+## 9. Settings
 In `JointOps\jointops.ini`, section `[overlay]`:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `show` | 1 | 0 hides the overlay (exists) |
-| `sound` | 1 | 0 mutes the sounds (exists) |
+| `show` | 1 | 0 switches the HUD off |
+| `sound` | 1 | 0 mutes the sounds |
 | `hud_motion` | 1 | 0 turns animation off |
-| `hud_opacity` | 38 | Panel backing, percent |
-| `hud_hide_key` | F7 | Key that hides the overlay |
+| `hud_opacity` | 38 | Panel backing, percent (0 to 90) |
+| `hud_hide_key` | F7 | F1 to F12 |
 
-## 9. Open questions
-1. Lock-on sound for position found, so it stops sharing `connected.wav`.
-2. Text height against the game's own lettering: needs a full-resolution 1080p screenshot.
-3. The game's notification log against our left column: needs a screenshot right after a Fulton.
-4. Detecting alert and reflex for dimming: needs probe data.
-5. Backing opacity on bright decks: testers try 38% and report.
-6. A pad combination for hiding.
+`corner=` (the old link window's place) no longer does anything.
 
-## 10. Build order
-1. Drawing: panels, text, bars, layout and scaling, F7.
-2. Animation set and `hud_motion`.
-3. Sounds into `assets/`, the README and the notices.
-4. Settings in `jointops.ini`.
-5. Workbench tester notes and `TESTERS.txt`: how the overlay looks and the F7 key.
+## 10. How it is drawn
+- Four windows of our own (banner, prompt, verdict column, controls): layered, always on top, click-through, never focused, placed on the game window's client area.
+- Each picture is painted in software (`jo_hud.h` on `ov_render.h`), then shown with `UpdateLayeredWindow` only when it changed (a checksum of the pixels).
+- Up to 30 frames a second while something moves, 4 when nothing does. The pictures are small (about 250 to 560 px wide).
+- The tilt and the open and close effects are one resampling pass per panel.
+- Known limits: exclusive fullscreen and Gamescope (SteamOS or Bazzite game mode) may hide extra windows; the banner says FULLSCREEN when it can tell.
+
+## 11. Open questions
+1. Lock-on sound for position found, so it stops sharing `connected.wav` with link connected.
+2. The game's notification log against our left column: needs a screenshot right after a Fulton.
+3. Detecting loading screens, alert and reflex: needs probe data.
+4. Backing opacity on bright decks: testers try 38% and report.
+5. A pad combination for hiding.

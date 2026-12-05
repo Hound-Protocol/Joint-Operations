@@ -85,6 +85,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F45 | Probe 6-2A: who writes the position | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F46 | Site 2.4.4: retire Probe 5-1A from the Download page | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F47 | Probe overlay: in-game HUD design | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F48 | Loader 0.6.0: the probe HUD | testing | 🔴 Hard | — | claimed | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1058,3 +1059,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Design doc merged and listed on the website
+
+## F48
+**Loader 0.6.0: the probe HUD**  
+Module: testing · Difficulty: 🔴 Hard · Skills: 
+
+**Goal.** Replace the link window with the in-game HUD from docs/probe-overlay.md
+
+**Deliverable.** native/loader/jo_hud.h, loader 0.6.0, loader-v0.6.0 release
+
+**Acceptance criteria**
+- Builds reproducibly; preview matches the design; published as loader-v0.6.0

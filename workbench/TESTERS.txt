@@ -32,11 +32,18 @@ TWO-PLAYER LINK TEST (Probe 5)
   2. Optional: both press TEST CONNECTION (Windows, and Linux through Proton). The light turns
      green (CONNECTED) or red with the reason. For that minute Steam shows you as playing MGSV.
   3. In the game the link test starts by itself about a minute in and looks for your partner for
-     5 minutes, then measures the link for 2 minutes. F9 restarts it. A small window in the top-right corner shows the link (it ignores
-     clicks); sounds: soft ping = searching, rising tone = connected, low tone = failed.
-     Use borderless or windowed display mode if you don't see the window.
-     Switch them off with [overlay] show=0 / sound=0 in JointOps\jointops.ini.
+     5 minutes, then measures the link for 2 minutes. F9 restarts it. The panel at the top of the screen shows the link
+     (LINK TEST); sounds: sonar ping = searching, rising tone = connected, low tone = failed.
   Only small test messages, only to the partner you chose. No IP address is recorded.
+
+THE IN-GAME HUD (loader 0.6.0)
+  When the game opens, a banner at the top checks the loader, the game build, Steam, the probe plan and the
+  display mode, then folds away (READY · F11 TO START). If the game build is wrong it stays red.
+  While a probe runs: what to do at the top, steps and verdicts on the left, the keys on the right, and the
+  last few events under the verdicts. F7 hides or shows it. It never takes clicks or focus.
+  Use borderless or windowed display mode if you don't see it (exclusive fullscreen can hide it).
+  In JointOps\jointops.ini, [overlay]: show=0 switches it off, sound=0 mutes it, hud_motion=0 stops the
+  animation, hud_opacity=38 sets the panels' backing (percent), hud_hide_key=F7 picks another key.
 
 NEWER PROBES AND UPDATES
   At start the Workbench asks GitHub once whether a newer Probe is out, and shows a banner if so.
@@ -61,8 +68,8 @@ UNDER THE HOOD (Probe 6)
   One player is enough. The kit reads how the game's code is laid out, whether it changes while you
   play, how often the game reads your input (its rhythm), which threads are busy, and when it saves.
   It only reads: nothing is written into the game. Press F10 at each step you were asked to mark.
-  F11 (or Back + Start held 2 s on a controller) starts the guided routine: follow the corner window step
-  by step. DO IT AGAIN repeats a step; alt-tab pauses it; F11 skips an optional step. F8 then shows the
+  F11 (or Back + Start held 2 s on a controller) starts the guided routine: follow the panel at the top
+  of the screen step by step. DO IT AGAIN repeats a step; alt-tab pauses it; F11 skips an optional step. F8 then shows the
   found position live. From 6-2A the routine then asks you to KEEP WALKING AROUND for 20 s while the
   processor watches which part of the game writes and reads the position. When the game closes, the Workbench makes the report and offers a summary to copy.
   The kit adds a second small file, xinput1_3.dll, that counts how often the game asks for the controller.

@@ -4,13 +4,19 @@ Built into `dinput8.dll` by `../assets.S`, and some into the Workbench (`workben
 
 | File | What it is | Used for | Licence |
 |---|---|---|---|
-| `BarlowSemiCondensed-Medium.ttf`, `JetBrainsMono-Regular.ttf` | Typefaces (copies of `workbench/assets/fonts`) | Link window text | SIL OFL 1.1 |
-| `tick.wav` | *UI Sound 40*, juniorsoundays | Searching ping (every 2 s) | Pixabay Content License |
-| `connected.wav` | *UI Sound 47*, juniorsoundays | Link connected | Pixabay Content License |
-| `failed.wav` | *UI Sound 32*, juniorsoundays | No link, errors | Pixabay Content License |
+| `BarlowSemiCondensed-Medium.ttf`, `JetBrainsMono-Regular.ttf` | Typefaces (copies of `workbench/assets/fonts`) | HUD text | SIL OFL 1.1 |
+| `jo-mark.bin` | Our own Joint Operations mark, grey and alpha (made by `tools/hud_logo/make.py` from the website's `joint-operations-mark.svg`) | Faint mark behind the HUD's banner and prompt | Ours (Hound Protocol) |
+| `tick.wav` | *UI Sound 40*, juniorsoundays | Workbench: connection test ping (the loader uses the sonar ping since 0.6.0) | Pixabay Content License |
+| `search.wav` | *Sonar ping* (95840), freesound_community; cut to 1.4 s with a fade | Link test: searching ping (every 2 s) | Pixabay Content License |
+| `boot.wav` | *UI movement menu, window open small* (230486), rescopicsound | HUD: start-up banner appears, F7 shows the HUD | Pixabay Content License |
+| `shutdown.wav` | *UI alert menu, pop-up small* (230480), rescopicsound | HUD: banner folds away, F7 hides the HUD | Pixabay Content License |
+| `warning.wav` | *UI Sound 85* (527871), juniorsoundays | HUD: the watch stopped early (busy guard) | Pixabay Content License |
+| `complete.wav` | *UI Sound 133* (540442), juniorsoundays | HUD: the routine is complete | Pixabay Content License |
+| `connected.wav` | *UI Sound 47*, juniorsoundays | Link connected, position found | Pixabay Content License |
+| `failed.wav` | *UI Sound 32*, juniorsoundays | No link, errors, wrong game build, processor watch not taken | Pixabay Content License |
 | `marker.wav` | *UI Sound 132*, juniorsoundays | F10 marker | Pixabay Content License |
 | `click.wav` | *UI Sound 123*, juniorsoundays | Workbench buttons | Pixabay Content License |
-| `done.wav` | *UI Sound 138*, juniorsoundays | Workbench: install, remove, report done | Pixabay Content License |
+| `done.wav` | *UI Sound 138*, juniorsoundays | Workbench: install, remove, report done; HUD: start-up checks ready | Pixabay Content License |
 | `step.wav` | *UI Sound 06*, juniorsoundays | 6-1A routine: next step | Pixabay Content License |
 | `redo.wav` | *UI error pop*, soundshelfstudio | 6-1A routine: do it again | Pixabay Content License |
 | `copy.wav` | *UI Sound 28*, juniorsoundays | Workbench: copied | Pixabay Content License |

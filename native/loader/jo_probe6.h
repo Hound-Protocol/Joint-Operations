@@ -376,11 +376,14 @@ static void p6StartSaveWatch() {
 // The routine (jo_prove.h): step lengths in percent of the built-in ones, and how often it looks at the watched pages
 struct P6Plan { int scale = 100, sampleMs = 100; };
 static P6Plan g_p6Plan;
+static char g_p6Name[16] = JO_PROBE; static int g_p6PlanFile = 0;   // HUD (0.6.0): [plan] probe=, and whether the file was there
 struct P6Times { std::vector<int> fpAt{ 10, 30, 60, 300 }; int fpEvery = 900, busy = 30, runtime = 60, rhythm = 10; };
 static P6Times g_p6T;
 static void p6ReadPlan(const wchar_t *dir) {
     wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\probe-plan.ini", dir);
-    if (GetFileAttributesW(ini) == INVALID_FILE_ATTRIBUTES) { logf("probe6: plan: no probe-plan.ini, using the built-in timings"); return; }
+    if (GetFileAttributesW(ini) == INVALID_FILE_ATTRIBUTES) { logf("probe6: plan: no probe-plan.ini, using the built-in timings"); g_p6PlanFile = 2; return; }
+    g_p6PlanFile = 1;
+    { wchar_t nm[16] = L""; GetPrivateProfileStringW(L"plan", L"probe", L"", nm, 16, ini); if (nm[0]) WideCharToMultiByte(CP_UTF8, 0, nm, -1, g_p6Name, sizeof g_p6Name, nullptr, nullptr); }
     auto num = [&](const wchar_t *k, int d, int lo, int hi) { int v = (int)GetPrivateProfileIntW(L"plan", k, d, ini); return v < lo ? lo : v > hi ? hi : v; };
     g_p6T.fpEvery = num(L"fingerprint_every", 900, 60, 3600); g_p6T.busy = num(L"busy_every", 30, 5, 600);
     g_p6T.runtime = num(L"runtime_every", 60, 10, 600); g_p6T.rhythm = num(L"rhythm_every", 10, 5, 120);

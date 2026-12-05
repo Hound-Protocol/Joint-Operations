@@ -1700,6 +1700,28 @@
     "Forge77"
    ],
    "completed": "2026-12-05"
+  },
+  {
+   "id": "F48",
+   "title": "Loader 0.6.0: the probe HUD",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Replace the link window with the in-game HUD from docs/probe-overlay.md",
+   "deliverable": "native/loader/jo_hud.h, loader 0.6.0, loader-v0.6.0 release",
+   "acceptance": [
+    "Builds reproducibly; preview matches the design; published as loader-v0.6.0"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-05"
