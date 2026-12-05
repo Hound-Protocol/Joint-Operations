@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+**Packline** is the name of our networking layer (glossary, ADR 0003 and 0018). The exe analysis is corrected: the empty sync functions close only the Lua door, the game's native session and synchronizer code is still there.
 **Website index:** ADR 0022, ADR 0023, the exe analysis and the modding-wiki notes are now listed, so the website shows them; `check_links.py` fails when a decision or research note is left out.
 **Exe analysis:** the player is reached through a pointer (no code names its pages directly); the camera functions share fixed places in one page near the position, and the local-player function reads one fixed place; Probe 6-2A watches them ([note](research/exe-analysis.md)).
 **Probe 6-2A · Who writes here** (loader 0.5.0, Workbench 0.13.0): after the F11 routine finds the position, the processor's own watch is set on it for 20 s (KEEP WALKING AROUND) and the loader logs which places in the game's code write it and which read it: the way to the player's update code. Nothing is written into the game's memory; a busy-guard stops the watch early. The camera and local-player places from the [exe analysis](research/exe-analysis.md) are watched in every run, with a verdict line each. POSITION FOUND now shows in green (it was red).

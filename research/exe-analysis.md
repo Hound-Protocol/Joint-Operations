@@ -40,7 +40,7 @@ One function, `140a1b2e0`, registers the session library for Lua. Name → funct
 | `StartNetSynchronizer`, `SyncedExecute`, `EnableMultiPlaySession` | `141c658e0` | **3 bytes** |
 
 - The session functions are short wrappers (2 to 4 calls each) that hand on to session code elsewhere; nothing in the exe calls them directly, only Lua through the table. (confirmed)
-- **`StartNetSynchronizer`, `SyncedExecute` and `EnableMultiPlaySession` are switched off in the retail build:** all three point to a 3-byte, 2-instruction function that calls nothing and is shared by 20 callers, a do-nothing placeholder. (likely; the shared placeholder is confirmed, that these were working features in other builds is inferred)
+- **`StartNetSynchronizer`, `SyncedExecute` and `EnableMultiPlaySession` do nothing when called from Lua:** all three point to a 3-byte, 2-instruction function that calls nothing and is shared by 20 callers, a do-nothing placeholder. (confirmed) This closes the *Lua* door only: the game's own online play (FOB) still runs its synchronizers from native code, so the session and sync code itself is in the exe and may be usable later. (likely)
 - The same table also holds FOB server functions; noted only, not used (nothing touches Konami online services).
 
 ### Leads by name (confirmed: string and the function that uses it)
@@ -55,9 +55,12 @@ One function, `140a1b2e0`, registers the session library for Lua. Name → funct
 - The camera page lies about 130 KB before the position candidate, in the same stretch of `.data2` as the 6-0B moving pages: the game seems to keep player and camera state close together. (confirmed for the addresses, the reading is likely)
 
 ## What this means for us
-- The game's own multiplayer sync cannot be turned on from Lua: its start switches are empty in this build. Our own link (ADR 0023 route) stays the way, and the synchronizer names show which kinds of objects the game expected to keep in step.
+- The game's own multiplayer sync cannot be started from Lua: those entry points are empty in this build. Our own link (Packline, ADR 0023 route) stays the way; the native session and synchronizer code is worth mapping, both for facts (which objects the game kept in step) and as a possible later shortcut.
 - Session wrappers and synchronizer code can be read for facts (what a member, a host, a synced object is), but the wiki map has to be redone for 1.0.15.4.
 - Next: the writer and reader places from Probe 6-2A lead to the player's update code; then the Lua commands that move objects (for a Probe 7 stand-in) and the fields the game's own synchronizers carry.
+
+## Background
+- Kojima, 28 November 2014: the Mother Base battle shown at Gamescom was "one of the online elements in MAIN STORY that players can sneak in MB together", not MGO ([report](https://gamerheadlines.com/infiltrating-someones-mother-base-is-not-part-of-metal-gear-online-hideo-kojima-confirms/)). Campaign co-op did not ship; that it was planned and partly built is a community claim without a primary source.
 
 ## Sources
 - Ghidra 12 analysis of the lead's `mgsvtpp.exe` 1.0.15.4, scripts JoFacts, Jocheck (wiki check, Lua bindings), Joxcheck (sections, sizes) and Joref (references to the player pages, globals of the player and camera functions), 2026-12-05. Scripts and output stay local.
