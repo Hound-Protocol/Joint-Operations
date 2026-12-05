@@ -5,6 +5,8 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+**Workbench 0.13.1** (ships with the next kit): LAST GAME and COPY SUMMARY show the writer watch at a glance: *writer found (N places), M readers*, *writer not seen* or *watch not taken*.
+**Workbench 0.13.1** (ships with the next kit): LAST GAME and COPY SUMMARY show the writer watch at a glance: *writer found (N places), M readers*, *writer not seen* or *watch not taken*.
 **Packline spec, draft** ([docs/packline.md](docs/packline.md)): how the networking layer will work — one host and up to 15 clients over Steam, three lanes (movement, events, bulk), the first message set, a 24-byte player snapshot, rates and bandwidth, smoothing, fairness rules, health checks and a build order. For review.
 **Packline** is the name of our networking layer (glossary, ADR 0003 and 0018). The exe analysis is corrected: the empty sync functions close only the Lua door, the game's native session and synchronizer code is still there.
 **Website index:** ADR 0022, ADR 0023, the exe analysis and the modding-wiki notes are now listed, so the website shows them; `check_links.py` fails when a decision or research note is left out.

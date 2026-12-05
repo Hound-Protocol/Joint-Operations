@@ -1622,6 +1622,22 @@ pub fn session_check(log: &str) -> Option<String> {
     } else if t.contains("probe6: verdict position: no candidate") {
         parts.push("position not found".into());
     }
+    // 6-2A: the writer watch (hits and places from "probe6: verdict writer: N hits in S s from K places")
+    let watch = |kind: &str| -> Option<(u64, u64)> {
+        let l = t.lines().find(|l| l.contains(&format!("probe6: verdict {kind}: ")) && l.contains(" hits in "))?;
+        let hits = l.split(&format!("verdict {kind}: ")).nth(1)?.split(' ').next()?.parse().ok()?;
+        let places = l.split(" from ").nth(1)?.split(' ').next()?.parse().ok()?;
+        Some((hits, places))
+    };
+    if t.contains("processor watch was not taken") {
+        parts.push("watch not taken".into());
+    } else if let Some((h, p)) = watch("writer") {
+        let mut w = if h > 0 { format!("writer found ({p} place{})", if p == 1 { "" } else { "s" }) } else { "writer not seen".to_string() };
+        if let Some((rh, rp)) = watch("reader") {
+            w.push_str(&if rh > 0 { format!(", {rp} reader{}", if rp == 1 { "" } else { "s" }) } else { ", no readers".to_string() });
+        }
+        parts.push(w);
+    }
     if t.contains("probe6: verdict same spot:") {
         parts.push("same spot confirmed".into());
     }
@@ -1736,6 +1752,10 @@ mod tests {
         assert_eq!(session_check(hl).unwrap(), "no link test · 0 crashes · ended cleanly · 2 min · rhythm 60/s · 1 save");
         let pv = hl.replace("game closing", "probe6: prove: done, 17 of 18 steps measured, 1 redone, 40960 fields watched\n2026-12-05 20:01:30.000  probe6: verdict position 1: +0x2bb0040 (3 floats) passed 4 of 4: x\n2026-12-05 20:02:40.000  game closing");
         assert_eq!(session_check(&pv).unwrap(), "no link test · 0 crashes · ended cleanly · 2 min · rhythm 60/s · routine 17/18 · position found 4/4 · 1 save");
+        let ww = pv.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:01:41.000  probe6: verdict writer: 612 hits in 10.0 s from 2 places (own live view 0)\n2026-12-05 20:01:52.000  probe6: verdict reader: 9100 hits in 10.0 s from 14 places (own live view 3)\n2026-12-05 20:02:40.000  game closing");
+        assert_eq!(session_check(&ww).unwrap(), "no link test · 0 crashes · ended cleanly · 2 min · rhythm 60/s · routine 17/18 · position found 4/4 · writer found (2 places), 14 readers · 1 save");
+        let nt = pv.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:01:41.000  probe6: verdict writer: 0 hits in 10.0 s from 0 places (own live view 0)\n2026-12-05 20:01:41.001  probe6: verdict writer: the processor watch was not taken by any thread (this system may not allow it)\n2026-12-05 20:02:40.000  game closing");
+        assert!(session_check(&nt).unwrap().contains("watch not taken"));
         let g = guide_steps();
         assert_eq!(g.len(), 7, "{g:?}");
         assert!(g[0].contains("UPDATE NOW") && g[0].contains("Install") && !g[0].contains("**"));
