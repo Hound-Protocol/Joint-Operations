@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Decision record [0023](docs/decisions/0023-code-analysis-with-ghidra.md):** our own route to a second player (no FOB online path); the retail exe is analysed in Ghidra on the analyst's computer, facts are shared and decompiled code stays local; no debug build; other mods' code read only for facts, clean room.
 - **A real map position candidate** ([test run 15](research/test-runs/2026-12-05-prove-it-1.md), Probe 6-1A): `+0x2bc34c4` (x, y, z, w with w 1.0) jumped on the teleport and held still; an area number and a frame counter (rising with each PC's frame rate) were found; facing, camera and stance were not in the watched pages.
 - **Loader 0.4.3** (UPDATE LOADER): a position must be a real place: a value of at least 1, at least half a unit walked, and a new test, *holds where you stopped* (a speed drops to 0, a position stays). In test run 15 near-zero heap fields and a speed vector came out on top, so the live view and the partner distance showed 0. Ranked by tests passed, then by the teleport jump. `release.py bump --loader` refuses to run on an edited loader, so the old hash is always the committed one.
 - **Probe 6-1A fixed build** (Workbench 0.12.1, loader 0.4.2), from the first 6-1A runs:
