@@ -1,4 +1,4 @@
-# Loader (0.0.12): first stage, crash watch, mapping, link test
+# Loader (0.1.0): first stage, crash watch, mapping, link test
 
 Status: runs in the real game on Windows (test run 1); Proton pending · Contracts C04, C05 · Research R2, R3, R13 (first evidence)
 
@@ -25,6 +25,7 @@ A `dinput8.dll` proxy, written from scratch with the Windows API only. Windows l
 | `LOAD n start/end (auto)` | 0.0.8: loading screens found from the process's disk reads and memory growth, with duration and MB read. 0.0.9 also counts page faults (the game maps its files into memory) and uses lower thresholds |
 | `activity (10 s): …` | 0.0.9: the busiest second of each busy 10 s window (reads, memory growth, page faults), to tune the load thresholds |
 | `link: you are …; warming up Steam's relays` | 0.0.11: 60 s after Steam is up, not at once (an early relay query crashed the game under Proton, test run 9); the relay status is not polled while idle |
+| `link: QUALITY …` | 0.1.0, Probe 5-1A: once linked, 25 unreliable 128-byte updates a second for 2 minutes on channel 8. The line gives sent, received, % lost, out of order, duplicates and jitter (from arrival-time changes, no clock sync needed). The link runs on its own thread every 4 ms. A 30 s first-connection window, retries while looking, the partner's loader version (a warning if it differs). **Automatic link:** about 70 s after Steam is up, it starts by itself and looks for 5 minutes (`[link] auto=0` turns it off); F9 looks for 90 s |
 | `link: no partner set …` | 0.0.12: F9 that cannot start shows why in the link window for 8 s (NO PARTNER SET, WRONG GAME BUILD, NOT READY); the partner is read again on every F9 |
 | `display: …` | 0.0.10: how the game shows itself (exclusive fullscreen, borderless or windowed), its size, the screen and its scaling; logged again when it changes |
 | `link: window ready …` | 0.0.10: the link window, now drawn by [ov_render.h](ov_render.h) (smooth edges, our fonts, see-through, scaled per monitor) and its sounds ([assets](assets/README.md)). `[overlay] corner=` places it. F9 and F10 count only while the game is in front; with a failed build check F9 stays off |

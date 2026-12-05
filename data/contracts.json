@@ -1474,6 +1474,48 @@
     "Forge77"
    ],
    "completed": "2026-12-04"
+  },
+  {
+   "id": "F38",
+   "title": "Probe 5-1A: link quality test, automatic link, partner picker, mistake catchers, single-file kit",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Measure game-like traffic between two players and make the link test work without coordination",
+   "deliverable": "loader 0.1.0, Workbench 0.9.0, linktest via Proton, site Download buttons",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
+  },
+  {
+   "id": "F39",
+   "title": "Site 2.4.2: Download page offers one-file kits",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Testers download one file per system, no unzipping",
+   "deliverable": "13-download.js, browser test",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
   }
  ],
  "updated": "2026-12-04"

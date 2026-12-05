@@ -11,7 +11,7 @@ game, and it contains no game files.
 Needs: MGSV: The Phantom Pain on Steam (PC), Windows 10/11 or Linux (Proton).
 
 WINDOWS
-  1. Unzip anywhere. Run JO_Workbench.exe.
+  1. Run JO_Workbench.exe (one file; keep it in a folder of your own, for example Documents).
      Windows may warn ("Windows protected your PC"): this test build is not code-signed yet.
      Click "More info" > "Run anyway". Your antivirus may also ask.
   2. Type your name in the Tester box (top left). It goes into the report's name.
@@ -20,17 +20,19 @@ WINDOWS
      Desktop. Post it in #probe-reports on our Discord (https://discord.gg/QTpJ89kMCM).
 
 LINUX (Steam Deck desktop mode, Bazzite, other distros)
-  1. Unpack, then run ./jo-workbench (chmod +x jo-workbench if needed).
+  1. Run jo-workbench (one file; chmod +x jo-workbench if needed). ADD TO APP MENU puts it in your
+     app menu with its icon.
   2. Type your name in the Tester box, then press Install.
   3. In the Workbench, press Copy next to "Linux launch option". In Steam: MGSV > Properties >
      Launch Options, paste it (replace what is there). Without it, Proton ignores the logger.
   4. Launch, play, quit, Make report, post the zip in #probe-reports on Discord (https://discord.gg/QTpJ89kMCM).
 
 TWO-PLAYER LINK TEST (Probe 5)
-  1. Copy your Steam ID (Copy button) and send it to your partner. Paste theirs into Partner.
-  2. Windows: both press TEST CONNECTION. The light turns green (CONNECTED) or red with the reason.
-     For that minute Steam shows you as playing MGSV.
-  3. In the game, both press F9. A small window in the top-right corner shows the link (it ignores
+  1. FRIENDS: pick your partner from your Steam friends (or paste their Steam ID). They pick you.
+  2. Optional: both press TEST CONNECTION (Windows, and Linux through Proton). The light turns
+     green (CONNECTED) or red with the reason. For that minute Steam shows you as playing MGSV.
+  3. In the game the link test starts by itself about a minute in and looks for your partner for
+     5 minutes, then measures the link for 2 minutes. F9 restarts it. A small window in the top-right corner shows the link (it ignores
      clicks); sounds: soft ping = searching, rising tone = connected, low tone = failed.
      Use borderless or windowed display mode if you don't see the window.
      Switch them off with [overlay] show=0 / sound=0 in JointOps\jointops.ini.

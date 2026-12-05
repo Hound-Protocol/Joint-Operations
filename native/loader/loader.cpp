@@ -29,7 +29,7 @@
 #include <cwchar>
 #include <cmath>
 
-#define JO_VERSION "0.0.12"
+#define JO_VERSION "0.1.0"
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -486,7 +486,7 @@ static void autoMarkers(DWORD tick) {
 // never takes focus. JointOps\jointops.ini [overlay] show=0 / sound=0 switch the window and the sounds off.
 static JoLink g_link;
 static volatile LONG g_linkTick = 0;
-static bool g_ovShow = true, g_ovSound = true, g_buildOk = true;
+static bool g_ovShow = true, g_ovSound = true, g_buildOk = true, g_autoLink = true;
 static wchar_t g_ovCorner[24];
 static uint64 partnerFromIni() {
     wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir);
@@ -494,10 +494,24 @@ static uint64 partnerFromIni() {
     g_ovShow = GetPrivateProfileIntW(L"overlay", L"show", 1, ini) != 0;
     g_ovSound = GetPrivateProfileIntW(L"overlay", L"sound", 1, ini) != 0;
     GetPrivateProfileStringW(L"overlay", L"corner", L"top-right", g_ovCorner, 24, ini);
+    g_autoLink = GetPrivateProfileIntW(L"link", L"auto", 1, ini) != 0;
     uint64 id = _wcstoui64(v, nullptr, 10);
     return (id > 76561190000000000ULL && id < 76561299999999999ULL) ? id : 0;
 }
 static void linkStatusFile() { wchar_t p[MAX_PATH]; swprintf(p, MAX_PATH, L"%ls\\link-status.txt", g_dir); g_link.writeStatus(p); }
+// The link's own thread (0.1.0): pumps the test every 4 ms, so the quality updates go out at an even 25 Hz, and writes
+// the Workbench's status file once a second. Idle, it only sleeps.
+static DWORD WINAPI linkThread(LPVOID) {
+    ULONGLONG lastFile = 0; bool was = false;
+    for (;;) {
+        bool on = g_link.running();
+        if (on) g_link.pump();
+        ULONGLONG now = joMs();
+        if ((on && now - lastFile >= 1000) || (was && !on)) { linkStatusFile(); lastFile = now; }
+        was = on;
+        Sleep(on ? 4 : 50);
+    }
+}
 
 // ---- the link window and its sounds (0.0.10) ----
 // A small window of our own: always on top, ignores clicks, never takes focus, never draws into the game. Its
@@ -549,15 +563,20 @@ static void linkView(OvView &v, double t) {
         return;
     }
     char pm[24]; joMaskId(g_link.partner, pm, sizeof pm);
-    LONG age = g_linkTick - (LONG)g_link.start;
+    long age = (long)((joMs() - g_link.start) / 1000);
     int st = g_link.state;
-    if (st == JL_CONNECTED) snprintf(v.detail, sizeof v.detail, "%.0f ms round trip \xC2\xB7 %s%s%s", g_link.avg(), g_link.relayed ? "relayed (" : "direct", g_link.relayed ? g_link.pop : "", g_link.relayed ? ")" : "");
-    else if (st == JL_DONE_OK) snprintf(v.detail, sizeof v.detail, "%.0f ms average \xC2\xB7 %s%s%s \xC2\xB7 %d round trips", g_link.avg(), g_link.relayed ? "relayed (" : "direct", g_link.relayed ? g_link.pop : "", g_link.relayed ? ")" : "", g_link.echoesIn);
+    const char *via = g_link.relayed ? "relayed (" : "direct", *pop = g_link.relayed ? g_link.pop : "", *close = g_link.relayed ? ")" : "";
+    bool q = g_link.quality && !g_link.partnerOld && g_link.qMaxSeq >= 0;
+    if (st == JL_CONNECTED && q) snprintf(v.detail, sizeof v.detail, "%d ms \xC2\xB7 %.1f%% lost \xC2\xB7 jitter %.0f ms \xC2\xB7 %s%s%s", g_link.pingAvg(), g_link.lossPct(), g_link.qJitter, via, pop, close);
+    else if (st == JL_CONNECTED) snprintf(v.detail, sizeof v.detail, "%d ms ping \xC2\xB7 %s%s%s%s", g_link.pingAvg(), via, pop, close, g_link.partnerOld ? " \xC2\xB7 partner: update" : "");
+    else if (st == JL_DONE_OK && q) snprintf(v.detail, sizeof v.detail, "ping %d ms \xC2\xB7 %.1f%% lost \xC2\xB7 jitter %.0f ms", g_link.pingAvg(), g_link.lossPct(), g_link.qJitter);
+    else if (st == JL_DONE_OK) snprintf(v.detail, sizeof v.detail, "ping %d ms \xC2\xB7 %s%s%s%s", g_link.pingAvg(), via, pop, close, g_link.partnerOld ? " \xC2\xB7 partner must update" : "");
     else if ((st == JL_FAILED || st == JL_DONE_FAIL) && g_link.reason[0]) snprintf(v.detail, sizeof v.detail, "%s%s", st == JL_FAILED ? "retrying \xC2\xB7 " : "", g_link.reason);
-    else if (st == JL_DONE_FAIL) snprintf(v.detail, sizeof v.detail, "no answer from %s in 60 s", pm);
+    else if (st == JL_DONE_FAIL) snprintf(v.detail, sizeof v.detail, "no answer from %s: F9 to try again", pm);
     else if (st == JL_RELAY) snprintf(v.detail, sizeof v.detail, "starting Steam relays \xC2\xB7 partner %s", pm);
-    else snprintf(v.detail, sizeof v.detail, "partner %s \xC2\xB7 attempt %d \xC2\xB7 %ld s", pm, g_link.attempt, age / 10);
-    v.progress = g_link.running() ? (float)age / 650.f : -1.f;
+    else snprintf(v.detail, sizeof v.detail, "waiting for %s \xC2\xB7 attempt %d \xC2\xB7 %ld s", pm, g_link.attempt, age);
+    v.progress = g_link.running() ? g_link.progress() : -1.f;
+    if (st == JL_CONNECTED && q) snprintf(v.head, sizeof v.head, "LINK \xC2\xB7 TESTING");
 }
 static LRESULT CALLBACK ovProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
@@ -588,7 +607,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
             last = st;
         }
         if ((st == JL_SEARCHING || st == JL_RELAY) && now - lastPing >= 2000) { sound(1); lastPing = now; }
-        bool want = ov && g_ovShow && (g_link.running() || noticeOn() || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && g_linkTick - (LONG)g_link.endAt < 150));
+        bool want = ov && g_ovShow && (g_link.running() || noticeOn() || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
         if (!want) { if (shown) { ShowWindow(ov, SW_HIDE); shown = false; } Sleep(100); continue; }
         // where: the game's monitor, the chosen corner, 24 px from the edges
         HWND g = gameWindow(); HMONITOR mon = MonitorFromWindow(g ? g : GetDesktopWindow(), MONITOR_DEFAULTTOPRIMARY);
@@ -680,7 +699,8 @@ static DWORD WINAPI worker(LPVOID) {
     logf("map: loads, memory steps and focus are marked automatically; F10 or Ctrl+Alt+M marks anything odd (a beep confirms); F9 starts the link test");
     {   TIME_ZONE_INFORMATION tz; DWORD k = GetTimeZoneInformation(&tz); LONG bias = -(tz.Bias + (k == TIME_ZONE_ID_DAYLIGHT ? tz.DaylightBias : 0));
         char utc[32]; joUtc(utc, sizeof utc); logf("clock: now %s; this log's times are UTC%+ld:%02ld", utc, bias / 60, labs(bias % 60)); }
-    g_link.log = logf; g_link.source = "game";
+    g_link.log = logf; g_link.source = "game"; g_link.version = JO_VERSION;
+    { HANDLE lt = CreateThread(nullptr, 0, linkThread, nullptr, 0, nullptr); if (lt) CloseHandle(lt); }
     bool linkPartner = partnerFromIni() != 0;
     static bool ovStarted = false;
     auto startOverlay = [&]() { if (ovStarted) return; ovStarted = true; HANDLE ot = CreateThread(nullptr, 0, overlayThread, nullptr, 0, nullptr); if (ot) CloseHandle(ot); };
@@ -709,13 +729,13 @@ static DWORD WINAPI worker(LPVOID) {
             startOverlay();
             if (!g_buildOk) { logf("link: F9 ignored: this is not the pinned game build"); notice("WRONG GAME BUILD", "the link test only runs on MGSV 1.0.15.4", tick); sound(3); }
             else if (!partner) { g_link.log("link: no partner set (Workbench > Partner Steam ID). Nothing sent"); notice("NO PARTNER SET", "set it in the Workbench, then F9 again", tick); sound(3); }
-            else if (g_link.begin(steam, partner, tick)) linkStatusFile();
+            else if (g_link.running()) logf("link: F9: a test is already running");
+            else if (g_link.begin(steam, partner, 90000)) linkStatusFile();
             else { notice("NOT READY", "Steam is still starting: try F9 again in a moment", tick); sound(3); }
         }
         f9Was = f9;
         if (tick % 10 == 0) autoMarkers(tick);
         InterlockedExchange(&g_linkTick, (LONG)tick);
-        if (g_link.running()) { g_link.tick(tick, JO_VERSION); if (tick % 10 == 0 || !g_link.running()) linkStatusFile(); }
         // After the first 2 minutes the census runs every 30 s instead of 10 s: fewer lines, same picture
         if (tick % (tick < 1200 ? 100 : 300) == 0) { threadCensus(tick < 1200 ? "10 s" : "30 s"); moduleDiff(tick < 1200 ? "10 s" : "30 s"); netShape(tick < 1200 ? "10 s" : "30 s"); }
         if (tick % 100 == 0) displayMode(false);
@@ -729,6 +749,14 @@ static DWORD WINAPI worker(LPVOID) {
         if (linkPartner && steamUp && !warmed && tick - steamUpTick >= 600 && g_link.state == JL_IDLE) {
             warmed = true;
             if (g_link.bind(steam)) { char me[24]; joMaskId(g_link.me, me, sizeof me); logf("link: you are %s; warming up Steam's relays for F9", me); g_link.warmRelays(); }
+        }
+        // Automatic link (0.1.0, on unless [link] auto=0): 10 s after the warm-up the loader starts looking for the
+        // partner by itself and keeps looking for 5 minutes, so nobody has to press F9 at the same moment. Once.
+        static bool autoDone = false;
+        if (!autoDone && warmed && g_autoLink && g_buildOk && tick - steamUpTick >= 700 && g_link.state == JL_IDLE) {
+            autoDone = true;
+            uint64 partner = partnerFromIni();
+            if (partner) { logf("link: starting by itself (automatic link; [link] auto=0 in jointops.ini turns it off)"); startOverlay(); g_link.begin(steam, partner, 300000); }
         }
     }
     return 0;

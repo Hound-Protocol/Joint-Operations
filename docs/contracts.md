@@ -75,6 +75,8 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F35 | Probe 5-0B: link light and connection test before the game | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F36 | Probe 5-0C: one-click updates, kit versioning, new link window and sounds, loader hardening | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F37 | Site 2.4.1: Download page reads versioned probe tags and mentions Update now | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F38 | Probe 5-1A: link quality test, automatic link, partner picker, mistake catchers, single-file kit | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
+| F39 | Site 2.4.2: Download page offers one-file kits | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -939,6 +941,24 @@ Module: testing · Difficulty: 🔴 Hard · Skills:
 Module: web · Difficulty: 🟢 Easy · Skills: 
 
 **Goal.** The Download page shows fixed builds of a probe and points kit owners to one-click updates
+
+**Deliverable.** 13-download.js, browser test
+
+
+## F38
+**Probe 5-1A: link quality test, automatic link, partner picker, mistake catchers, single-file kit**  
+Module: testing · Difficulty: 🔴 Hard · Skills: 
+
+**Goal.** Measure game-like traffic between two players and make the link test work without coordination
+
+**Deliverable.** loader 0.1.0, Workbench 0.9.0, linktest via Proton, site Download buttons
+
+
+## F39
+**Site 2.4.2: Download page offers one-file kits**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Testers download one file per system, no unzipping
 
 **Deliverable.** 13-download.js, browser test
 

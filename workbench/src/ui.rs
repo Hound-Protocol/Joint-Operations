@@ -209,19 +209,6 @@ fn draw_check(p: &egui::Painter, c: Pos2, s: f32, col: Color32) {
     p.add(Shape::line(vec![c + Vec2::new(-0.45 * s, 0.0), c + Vec2::new(-0.12 * s, 0.32 * s), c + Vec2::new(0.5 * s, -0.35 * s)], Stroke::new(2.2_f32, col)));
 }
 
-fn emblem(p: &egui::Painter, c: Pos2, r: f32) {
-    let hex: Vec<Pos2> = (0..6).map(|i| {
-        let a = (60.0 * i as f32 - 90.0).to_radians();
-        c + Vec2::new(a.cos(), a.sin()) * r
-    }).collect();
-    p.add(Shape::closed_line(hex, Stroke::new(1.8_f32, AMB)));
-    for (i, dy) in [-0.22f32, 0.12].iter().enumerate() {
-        let y = c.y + dy * r;
-        let (w, h) = (0.5 * r, 0.3 * r);
-        let col = if i == 0 { AMB } else { FG };
-        p.add(Shape::line(vec![Pos2::new(c.x - w, y), Pos2::new(c.x, y + h), Pos2::new(c.x + w, y)], Stroke::new(2.4_f32, col)));
-    }
-}
 
 // ---------------------------------------------------------------------------------------------------------
 
@@ -232,6 +219,13 @@ struct App {
     tester: String,
     partner: String,
     own_id: Option<String>,
+    own_name: String,
+    friends: Vec<(String, String)>,
+    game_up: bool,
+    game_up_since: Option<std::time::SystemTime>,
+    game_polled: std::time::Instant,
+    display_warn: bool,
+    icon_tex: Option<egui::TextureHandle>,
     exe_sha: Option<String>,
     sha_rx: Option<mpsc::Receiver<String>>,
     log: Vec<(Color32, String)>,
@@ -261,6 +255,13 @@ impl App {
             tester: load_tester(),
             partner: load_partner(),
             own_id: own_steam_id(&steam_roots()),
+            own_name: own_account(&steam_roots()).map(|a| a.1).unwrap_or_default(),
+            friends: own_steam_id(&steam_roots()).map(|id| steam_friends(&steam_roots(), &id)).unwrap_or_default(),
+            game_up: false,
+            game_up_since: None,
+            game_polled: std::time::Instant::now(),
+            display_warn: false,
+            icon_tex: None,
             exe_sha: None,
             sha_rx: None,
             log: Vec::new(),
@@ -281,6 +282,13 @@ impl App {
         };
         sound::set_on(load_sound_on());
         cleanup_after_update();
+        if running_from_zip() {
+            a.say(BAD, "You are running the Workbench from inside the zip. Extract it (right-click > Extract All) or download the single JO_Workbench.exe, then run it from there: otherwise settings and updates are lost.");
+        }
+        #[cfg(not(windows))]
+        if !in_app_menu() {
+            a.say(DIM, "Tip: ADD TO APP MENU (below the Proton panel) puts the Workbench in your app menu with its icon.");
+        }
         a.say(DIM, format!("JO_Workbench v{} · Probe {PROBE} · loader {LOADER_VERSION}", env!("CARGO_PKG_VERSION")));
         if let Ok(from) = std::env::var("JO_UPDATED_FROM") {
             a.say(OK, format!("Updated from Probe {from} to Probe {PROBE}."));
@@ -328,6 +336,7 @@ impl App {
             self.manual = g.dir.display().to_string();
         }
         self.check_game_settings();
+        self.display_warn = self.game.as_ref().and_then(last_display_mode).is_some_and(|d| d.starts_with("exclusive"));
     }
 
     /// The game folder's settings must match the Workbench: missing ini restored, partner written (test run 10)
@@ -336,7 +345,7 @@ impl App {
             match ensure_game_settings(&g, &self.partner) {
                 Ok(Some(what)) => self.say(WARN, format!("Fixed the game folder: {what}.")),
                 Ok(None) => {}
-                Err(e) => self.say(BAD, format!("{e} The in-game link test (F9) will not know your partner.")),
+                Err(e) => self.say(BAD, format!("{} The in-game link test will not know your partner.", explain_io(&e))),
             }
         }
     }
@@ -353,14 +362,41 @@ impl App {
             }
             Err(e) => {
                 sound::play(Snd::Failed);
-                self.say(BAD, e)
+                self.say(BAD, explain_io(&e))
             }
         }
         self.refresh();
     }
 
     /// Reads JointOps\\link-status.txt twice a second, and notices when the connection test program has ended.
+    /// Watches the game starting and stopping: a session that left no new loader log ran without the loader.
+    fn poll_game(&mut self) {
+        if self.game_polled.elapsed().as_secs() < 2 {
+            return;
+        }
+        self.game_polled = std::time::Instant::now();
+        let up = game_running();
+        if up && !self.game_up {
+            self.game_up = true;
+            self.game_up_since = Some(std::time::SystemTime::now());
+        } else if !up && self.game_up {
+            self.game_up = false;
+            if let (Some(g), Some(since)) = (self.game.clone(), self.game_up_since) {
+                let fresh = log_written(&g).is_some_and(|t| t + std::time::Duration::from_secs(10) >= since);
+                if !fresh && matches!(self.status.as_ref().map(|s| &s.loader), Some(LoaderState::Current)) {
+                    sound::play(Snd::Failed);
+                    self.say(BAD, if cfg!(windows) { "MGSV ran, but the loader did not (no new log). Press INSTALL again, and check your antivirus." } else {
+                        "MGSV ran, but the loader did not (no new log). Set the Proton launch option: COPY it below and paste it into Steam > MGSV > Properties > Launch Options."
+                    });
+                }
+                self.display_warn = last_display_mode(&g).is_some_and(|d| d.starts_with("exclusive"));
+                self.refresh();
+            }
+        }
+    }
+
     fn poll_link(&mut self, ctx: &egui::Context) {
+        self.poll_game();
         if self.link_polled.elapsed().as_millis() >= 500 {
             self.link_polled = std::time::Instant::now();
             let prev = self.link.as_ref().map(|l| l.state.clone());
@@ -370,7 +406,7 @@ impl App {
                     self.link_child = None;
                     let ok = code.success();
                     self.say(if ok { OK } else { BAD }, if ok { "Connection test: CONNECTED. Start the game and press F9 together.".to_string() } else {
-                        format!("Connection test: no link. {}", self.link.as_ref().map(|l| l.reason.clone()).filter(|r| !r.is_empty()).unwrap_or_else(|| "See the light for details.".into()))
+                        format!("Connection test: no link. {}", self.link.as_ref().map(|l| l.reason.clone()).filter(|r| !r.is_empty()).unwrap_or_else(|| if cfg!(windows) { "See the light for details.".into() } else { "If the light never moved, Proton could not start the test: see JointOps/linktest-proton.log.".into() }))
                     });
                 }
             }
@@ -417,6 +453,7 @@ impl App {
             "relay" => (AMB, "PREPARING", true),
             "searching" => (AMB, "SEARCHING…", true),
             "failed" => (WARN, "NO LINK YET", true),
+            "connected" if l.quality_received > 0 => (OK, "LINK · TESTING", true),
             "connected" => (OK, "CONNECTED", false),
             "done-ok" => (OK, "LINK CONFIRMED", false),
             "done-fail" => (BAD, "FAILED", false),
@@ -425,15 +462,16 @@ impl App {
             _ => (GD, "NOT TESTED", false),
         };
         let detail = match st {
-            "connected" | "done-ok" => format!("{} ms round trip · {}", l.rtt.max(l.ping), if l.relayed { format!("relayed by Steam ({})", l.pop) } else { "direct".into() }),
+            "connected" | "done-ok" if l.quality_received > 0 => format!("ping {} ms · {:.1}% lost · jitter {:.0} ms · {}", l.ping, l.loss.max(0.0), l.jitter, if l.relayed { format!("relayed ({})", l.pop) } else { "direct".into() }),
+            "connected" | "done-ok" => format!("ping {} ms · {}", if l.ping > 0 { l.ping } else { l.rtt }, if l.relayed { format!("relayed by Steam ({})", l.pop) } else { "direct".into() }),
             "failed" | "done-fail" if !l.reason.is_empty() => l.reason.clone(),
             "relay" => "starting Steam's relays".into(),
             "searching" | "failed" => format!("partner {} · attempt {}", l.partner, l.attempt),
             "stale" => "the test stopped without a result (game closed?)".into(),
-            _ => "Test before you play: both press TEST CONNECTION. In game, F9 shows here too.".into(),
+            _ => "Test before you play: both press TEST CONNECTION. In the game the test starts by itself and shows here too.".into(),
         };
         let from = match l.source.as_str() {
-            "game" => "IN GAME · F9",
+            "game" => "IN GAME",
             "workbench" => "BEFORE THE GAME",
             _ => "LINK",
         };
@@ -497,7 +535,13 @@ impl App {
             }
             let p = ui.painter();
             p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, LINE));
-            emblem(p, Pos2::new(rect.left() + 26.0, rect.center().y), 13.0);
+            // the app icon (Probe 5-1A), the same picture as the taskbar's
+            let tex = self.icon_tex.get_or_insert_with(|| {
+                let img = image::load_from_memory(include_bytes!("../assets/icon-256.png")).map(|i| i.to_rgba8()).unwrap_or_default();
+                let ci = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
+                ctx.load_texture("app-icon", ci, egui::TextureOptions::LINEAR)
+            });
+            p.image(tex.id(), Rect::from_center_size(Pos2::new(rect.left() + 26.0, rect.center().y), Vec2::splat(32.0)), Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
             let g = ui.fonts(|f| f.layout_job(spaced("JO_WORKBENCH", mono_b(14.0), FG, 2.2)));
             let g2 = ui.fonts(|f| f.layout_job(spaced("MGSV: JOINT OPERATIONS · TEST KIT", mono(9.0), DIM, 1.6)));
             let title_w = g.size().x.max(g2.size().x);
@@ -652,7 +696,7 @@ impl eframe::App for App {
             if let Ok(r) = rx.try_recv() {
                 self.update_rx = None;
                 let done = r.and_then(|bytes| {
-                    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+                    let exe = program_file()?;
                     apply_update(&exe, &bytes)
                 });
                 match done {
@@ -754,7 +798,8 @@ impl eframe::App for App {
             ui.horizontal(|ui| {
                 ui.label(spaced("YOU", mono(10.0), DIM, 1.8));
                 let mine = self.own_id.clone().unwrap_or_else(|| "not found: is Steam installed?".into());
-                ui.add_sized([170.0, 30.0], egui::Label::new(egui::RichText::new(&mine).font(mono(12.5)).color(FG2)));
+                ui.add_sized([170.0, 30.0], egui::Label::new(egui::RichText::new(&mine).font(mono(12.5)).color(FG2)))
+                    .on_hover_text(if self.own_name.is_empty() { "The Steam account last signed in on this PC".to_string() } else { format!("Steam account: {} (the one last signed in on this PC)", self.own_name) });
                 if button(ui, "COPY", Kind::Secondary, self.own_id.is_some(), Vec2::new(70.0, 30.0)).clicked() {
                     ctx.copy_text(mine.clone());
                     sound::play(Snd::Copy);
@@ -772,17 +817,53 @@ impl eframe::App for App {
                         save_partner(id);
                         if let Some(g) = &self.game {
                             match set_partner(g, id) {
-                                Ok(()) => self.say(OK, format!("Partner set: {}. Both press F9 in game when you're both in.", mask_steam_id(id))),
-                                Err(e) => self.say(BAD, e),
+                                Ok(()) => self.say(OK, format!("Partner set: {}. The link test starts by itself in the game; they must set you too.", mask_steam_id(id))),
+                                Err(e) => self.say(BAD, explain_io(&e)),
                             }
                         }
                     }
                 }
+                // pick from your Steam friends (read from Steam's file on this PC; only the one you pick is kept)
+                let mut picked: Option<(String, String)> = None;
+                egui::ComboBox::from_id_salt("friends")
+                    .selected_text(egui::RichText::new("FRIENDS").font(mono_b(11.0)).color(if self.friends.is_empty() { GD } else { FG }))
+                    .width(96.0)
+                    .height(320.0)
+                    .show_ui(ui, |ui| {
+                        if self.friends.is_empty() {
+                            ui.label(egui::RichText::new("No Steam friends found on this PC").font(body(13.0)).color(DIM));
+                        }
+                        for (name, id) in &self.friends {
+                            if ui.selectable_label(clean_steam_id(&self.partner).as_deref() == Some(id.as_str()), format!("{name}  ·  {}", mask_steam_id(id))).clicked() {
+                                picked = Some((name.clone(), id.clone()));
+                            }
+                        }
+                    });
+                if let Some((name, id)) = picked {
+                    self.partner = id.clone();
+                    save_partner(&id);
+                    sound::play(Snd::Copy);
+                    if let Some(g) = &self.game {
+                        match set_partner(g, &id) {
+                            Ok(()) => self.say(OK, format!("Partner set: {name} ({}). The link test starts by itself in the game; they must pick you too.", mask_steam_id(&id))),
+                            Err(e) => self.say(BAD, explain_io(&e)),
+                        }
+                    }
+                }
+                let valid = clean_steam_id(&self.partner);
                 let (txt, c) = if self.partner.trim().is_empty() { ("optional", GD) } else if valid.is_some() { ("set", OK) } else { ("17 digits, 7656…", WARN) };
                 ui.label(egui::RichText::new(txt).font(mono(11.0)).color(c));
             });
             ui.add_space(8.0);
             self.link_panel(ui, ctx, full);
+            if self.display_warn {
+                ui.label(egui::RichText::new("⚠  Last time MGSV ran in exclusive fullscreen, where the link window may not show. Switch it to borderless (MGSV > Options > Graphics).").font(body(13.0)).color(WARN));
+            }
+            if let Some(l) = &self.link {
+                if !l.partner_version.is_empty() && l.partner_version != LOADER_VERSION {
+                    ui.label(egui::RichText::new(format!("⚠  Your partner runs loader {}, you run {LOADER_VERSION}: both press UPDATE NOW (or download the newest kit).", l.partner_version)).font(body(13.0)).color(WARN));
+                }
+            }
             ui.add_space(8.0);
 
             // ---- status ----
@@ -847,6 +928,16 @@ impl eframe::App for App {
                         ui.horizontal(|ui| {
                             ui.add(egui::Label::new(egui::RichText::new(LAUNCH_OPTION).font(mono(11.0)).color(FG2)).truncate());
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                #[cfg(not(windows))]
+                                if !in_app_menu() && button(ui, "ADD TO APP MENU", Kind::Secondary, true, Vec2::new(150.0, 26.0)).clicked() {
+                                    match add_to_app_menu() {
+                                        Ok(m) => {
+                                            sound::play(Snd::Done);
+                                            self.say(OK, m)
+                                        }
+                                        Err(e) => self.say(BAD, format!("Could not add to the app menu: {e}")),
+                                    }
+                                }
                                 if button(ui, "COPY", Kind::Secondary, true, Vec2::new(70.0, 26.0)).clicked() {
                                     ctx.copy_text(LAUNCH_OPTION.to_string());
                                     sound::play(Snd::Copy);
@@ -866,7 +957,7 @@ impl eframe::App for App {
             let sw = (full - 2.0 * 10.0) / 3.0;
             let steps: [(&str, &str, &str, bool, bool); 3] = [
                 ("01", "INSTALL", "Puts the logger in the game folder. Any dinput8.dll you had is backed up.", installed, have),
-                ("02", "LAUNCH", "Starts MGSV through Steam. Both press F9 for the link test; F10 marks anything odd. Quit fully.", self.launched, true),
+                ("02", "LAUNCH", "Starts MGSV through Steam. The link test starts by itself (F9 restarts it); F10 marks anything odd. Quit fully.", self.launched, true),
                 ("03", "REPORT", "Packs the logs into one zip on your Desktop, named with the probe and your name. Send it back.", self.last_report.is_some(), !clean_name(&self.tester).is_empty()),
             ];
             let mut clicked = None;

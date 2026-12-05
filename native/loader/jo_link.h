@@ -1,7 +1,11 @@
-// Joint Operations link test (Probe 5): two testers exchange small test messages through Steam.
-// Shared by the loader (in the game, F9) and jo-linktest.exe (the Workbench's connection test, before the game).
+// Joint Operations link test (Probe 5): two testers' games exchange test messages through Steam.
+// Shared by the loader (in the game: automatic, or F9) and jo-linktest.exe (the Workbench's connection test).
 // Steam IDs are written masked; IP addresses are never written (Steam's own failure text is scrubbed of them).
 // Declarations from Valve's open-source GameNetworkingSockets (BSD-3, third_party/gns). Written from scratch (HP-POL-003).
+//
+// Probe 5-1A (0.1.0): after the link is up, a quality test sends game-like traffic: small unreliable updates 25 times a
+// second for 2 minutes (channel 8), and measures loss, order, duplicates and jitter. Timing is in milliseconds and the
+// link is driven by pump(), called every few milliseconds from its own thread, so the 25 Hz is even.
 #pragma once
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -12,7 +16,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cctype>
-#include <ctime>
+#include <cmath>
 static_assert(sizeof(SteamNetworkingIdentity) == 136, "identity layout");
 
 typedef void (*JoLogFn)(const char *fmt, ...);
@@ -24,20 +28,19 @@ static const char *joLinkStateName(int s) {
 }
 static void joMaskId(uint64 id, char *out, size_t n) { if (id) snprintf(out, n, "7656...%04llu", (unsigned long long)(id % 10000)); else snprintf(out, n, "unknown"); }
 static double joNowUs() { static LARGE_INTEGER f = {}; if (!f.QuadPart) QueryPerformanceFrequency(&f); LARGE_INTEGER c; QueryPerformanceCounter(&c); return c.QuadPart * 1e6 / f.QuadPart; }
+static ULONGLONG joMs() { return GetTickCount64(); }
 static void joUtc(char *out, size_t n) { SYSTEMTIME t; GetSystemTime(&t); snprintf(out, n, "%04u-%02u-%02uT%02u:%02u:%02uZ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond); }
 
 // Steam's failure text can carry addresses: replace anything that looks like an IPv4 or IPv6 address
 static void joScrubAddr(char *s) {
     char out[256]; size_t o = 0;
     for (size_t i = 0; s[i] && o < sizeof out - 12;) {
-        // IPv4: d.d.d.d (optionally :port)
         size_t j = i; int dots = 0, digits = 0;
         while (s[j] && (isdigit((unsigned char)s[j]) || (s[j] == '.' && digits))) { if (s[j] == '.') { dots++; digits = 0; } else digits++; j++; }
         if (dots == 3 && digits && (i == 0 || !isalnum((unsigned char)s[i - 1]))) {
             if (s[j] == ':') { j++; while (isdigit((unsigned char)s[j])) j++; }
             memcpy(out + o, "<addr>", 6); o += 6; i = j; continue;
         }
-        // IPv6: hex groups with at least two colons
         j = i; int colons = 0;
         while (s[j] && (isxdigit((unsigned char)s[j]) || s[j] == ':')) { if (s[j] == ':') colons++; j++; }
         if (colons >= 2 && j - i >= 6) { memcpy(out + o, "<addr>", 6); o += 6; i = j; continue; }
@@ -54,7 +57,7 @@ static const char *joEndHint(int r) {
         case 3005: return "this account may not use Steam networking";
         case 4001: return "the partner did not answer (are they running the test, with your ID?)";
         case 4006: return "the partner runs a different version";
-        case 5003: return "timed out: no route between the two PCs";
+        case 5003: return "no answer yet: is the partner in the game with your ID set?";
         case 5005: return "Steam connection problem";
         case 5006: return "the partner's relay session was not available";
         case 5008: return "the two PCs could not meet through Steam (rendezvous failed)";
@@ -65,18 +68,26 @@ static const char *joEndHint(int r) {
     if (r >= 4000 && r < 5000) return "problem on the partner's side";
     return "unknown";
 }
+// "0.1.0" → 100, "0.0.12" → 12
+static int joVer(const char *v) { int a = 0, b = 0, c = 0; sscanf(v, "%d.%d.%d", &a, &b, &c); return a * 10000 + b * 100 + c; }
 
 struct JoLink {
     JoLogFn log = nullptr;
     ISteamNetworkingMessages *m = nullptr; ISteamNetworkingUtils *u = nullptr; ISteamNetworkingSockets *s = nullptr;
     SteamNetworkingIdentity peer; uint64 partner = 0, me = 0;
-    int state = JL_IDLE; DWORD start = 0, stateSince = 0, relayWait = 0, failedAt = 0, endAt = 0;
-    int seq = 0, sent = 0, sendFail = 0, hellosIn = 0, echoesIn = 0, ignored = 0, attempt = 0, lastAvail = 9999, ping = -1;
-    bool relayed = false, accepted = false, warnedStranger = false; char pop[8] = "-"; char reason[200] = ""; int endCode = 0;
+    const char *source = "game"; const char *version = "0";
+    bool quality = true;                 // run the 2-minute quality test once connected (the Workbench's quick test does not)
+    ULONGLONG searchFor = 60000;         // how long to keep looking for the partner (auto link: longer)
+    volatile int state = JL_IDLE; ULONGLONG start = 0, stateSince = 0, connectedAt = 0, failedAt = 0, endAt = 0, lastHello = 0, lastConn = 0, lastQ = 0, lastAsk = 0;
+    int seq = 0, sent = 0, sendFail = 0, hellosIn = 0, echoesIn = 0, ignored = 0, attempt = 0, lastAvail = 9999, ping = -1, pingSum = 0, pingN = 0;
+    bool relayed = false, warnedStranger = false, sessionSeen = false; char pop[8] = "-"; char reason[200] = ""; int endCode = 0;
+    char partnerVer[16] = ""; volatile bool partnerOld = false;
     double rttMin = 1e12, rttMax = 0, rttSum = 0;
-    const char *source = "game";
+    // quality test (channel 8)
+    static const int Q_HZ = 25, Q_BYTES = 128; static const ULONGLONG Q_MS = 120000;
+    int qSent = 0, qRecv = 0, qMaxSeq = -1, qOutOfOrder = 0, qDup = 0, qSendFail = 0; double qJitter = 0, qLastTransit = 0; bool qHaveTransit = false;
+    unsigned char qSeen[Q_HZ * 130 / 8 + 16] = {};
 
-    // Interfaces from Steam's client, through the steam_api64.dll that is already loaded (the game's own)
     bool bind(HMODULE steam) {
         typedef void *(*SC)(); typedef int (*GH)(); typedef void *(*GGI)(intptr_t, int, int, const char *);
         SC sc = steam ? (SC)GetProcAddress(steam, "SteamClient") : nullptr; GH gu = steam ? (GH)GetProcAddress(steam, "SteamAPI_GetHSteamUser") : nullptr;
@@ -89,8 +100,16 @@ struct JoLink {
         if (s && !me) { SteamNetworkingIdentity id; id.Clear(); if (s->GetIdentity(&id)) me = id.GetSteamID64(); }
         return m != nullptr;
     }
-    // Start Steam's relay access early: P2P through Steam needs it, and it takes a few seconds the first time
-    void warmRelays() { if (u) { u->InitRelayNetworkAccess(); relayStatus(true); } }
+    // Relay access early, and a 30 s first-connection window (Steam's default is 10 s: in test runs 10 and 11 both
+    // sides had to start within seconds of each other)
+    void warmRelays() {
+        if (!u) return;
+        u->InitRelayNetworkAccess();
+        int32 t = 30000;
+        if (u->SetConfigValue(k_ESteamNetworkingConfig_TimeoutInitial, k_ESteamNetworkingConfig_Global, 0, k_ESteamNetworkingConfig_Int32, &t) && log)
+            log("link: first-connection window set to 30 s");
+        relayStatus(true);
+    }
     int relayStatus(bool logAlways) {
         if (!u) return 0;
         SteamRelayNetworkStatus_t d; memset(&d, 0, sizeof d);
@@ -103,30 +122,35 @@ struct JoLink {
         }
         return a;
     }
-    void setState(int st, DWORD tick) { if (st != state) { state = st; stateSince = tick; } }
+    void setState(int st) { if (st != state) { state = st; stateSince = joMs(); } }
 
-    // Begin a 60 s test with this partner. Returns false (and logs why) when it cannot start.
-    bool begin(HMODULE steam, uint64 partnerId, DWORD tick) {
-        if (state == JL_RELAY || state == JL_SEARCHING || state == JL_CONNECTED || state == JL_FAILED) { if (log) log("link: already running"); return false; }
+    // Begin. searchMs: how long to look for the partner before giving up (F9 90 s; automatic link 5 minutes).
+    bool begin(HMODULE steam, uint64 partnerId, ULONGLONG searchMs) {
+        if (running()) { if (log) log("link: already running"); return false; }
         if (!partnerId) { if (log) log("link: no partner set (Workbench > Partner Steam ID). Nothing sent"); return false; }
         if (!bind(steam)) { if (log) log("link: Steam is not ready yet; try again in a moment"); return false; }
         partner = partnerId; peer.Clear(); peer.SetSteamID64(partner);
-        seq = sent = sendFail = hellosIn = echoesIn = ignored = attempt = 0; rttMin = 1e12; rttMax = rttSum = 0; ping = -1; relayed = false;
-        accepted = warnedStranger = false; reason[0] = 0; endCode = 0; strcpy(pop, "-"); failedAt = endAt = 0;
-        start = tick; relayWait = 0;
+        seq = sent = sendFail = hellosIn = echoesIn = ignored = attempt = 0; rttMin = 1e12; rttMax = rttSum = 0; ping = -1; pingSum = pingN = 0; relayed = false;
+        warnedStranger = sessionSeen = false; reason[0] = 0; endCode = 0; strcpy(pop, "-"); partnerVer[0] = 0; partnerOld = false;
+        qSent = qRecv = qOutOfOrder = qDup = qSendFail = 0; qMaxSeq = -1; qJitter = 0; qHaveTransit = false; memset(qSeen, 0, sizeof qSeen);
+        start = joMs(); connectedAt = failedAt = endAt = lastAsk = 0; searchFor = searchMs;
         char a[24], b[24], utc[32]; joMaskId(me, a, sizeof a); joMaskId(partner, b, sizeof b); joUtc(utc, sizeof utc);
-        if (log) log("link: started %s: you are %s, partner %s (channel 7, reliable, 60 s)", utc, a, b);
+        if (log) log("link: started %s: you are %s, partner %s (looking for up to %llu s%s)", utc, a, b, (unsigned long long)searchMs / 1000, quality ? ", then a 2-minute quality test" : "");
         if (me && me == partner && log) log("link: WARNING the partner ID is your own ID. Put the other tester's ID in Partner");
         warmRelays();
-        setState(JL_RELAY, tick);
+        setState(JL_RELAY);
         return true;
     }
-    void conn(const char *why, DWORD tick) {
+    void conn(const char *why) {
         SteamNetConnectionInfo_t info; SteamNetConnectionRealTimeStatus_t st; memset(&info, 0, sizeof info); memset(&st, 0, sizeof st);
         ESteamNetworkingConnectionState cs = m->GetSessionConnectionInfo(peer, &info, &st);
-        ping = st.m_nPing; relayed = (info.m_nFlags & k_nSteamNetworkConnectionInfoFlags_Relayed) != 0;
-        SteamNetworkingPOPID r = info.m_idPOPRelay;
-        if (r) { pop[0] = (char)(r >> 16); pop[1] = (char)(r >> 8); pop[2] = (char)r; pop[3] = (r >> 24) ? (char)(r >> 24) : 0; pop[4] = 0; } else strcpy(pop, "-");
+        bool up = cs == k_ESteamNetworkingConnectionState_Connected;
+        if (up) {                                        // remember the route seen while connected (the RESULT line used to read it after closing)
+            ping = st.m_nPing; relayed = (info.m_nFlags & k_nSteamNetworkConnectionInfoFlags_Relayed) != 0;
+            if (st.m_nPing > 0) { pingSum += st.m_nPing; pingN++; }
+            SteamNetworkingPOPID r = info.m_idPOPRelay;
+            if (r) { pop[0] = (char)(r >> 16); pop[1] = (char)(r >> 8); pop[2] = (char)r; pop[3] = (r >> 24) ? (char)(r >> 24) : 0; pop[4] = 0; }
+        }
         if ((cs == k_ESteamNetworkingConnectionState_ClosedByPeer || cs == k_ESteamNetworkingConnectionState_ProblemDetectedLocally) && info.m_eEndReason && info.m_eEndReason != endCode) {
             endCode = info.m_eEndReason;
             char dbg[200]; snprintf(dbg, sizeof dbg, "%s", info.m_szEndDebug); joScrubAddr(dbg);
@@ -134,85 +158,146 @@ struct JoLink {
             if (log) log("link: session ended by %s, reason %d: %s. Steam says: %s", cs == 4 ? "the partner" : "this PC", endCode, joEndHint(endCode), dbg[0] ? dbg : "-");
         }
         if (why && log) log("link (%s): state %d, ping %d ms, quality local %.2f remote %.2f, %s%s%s", why, (int)cs, st.m_nPing, st.m_flConnectionQualityLocal,
-                            st.m_flConnectionQualityRemote, cs != k_ESteamNetworkingConnectionState_Connected ? "not connected" : relayed ? "relayed via Steam (relay " : "direct",
-                            cs == k_ESteamNetworkingConnectionState_Connected && relayed ? pop : "", cs == k_ESteamNetworkingConnectionState_Connected && relayed ? ")" : "");
-        if ((cs == k_ESteamNetworkingConnectionState_ClosedByPeer || cs == k_ESteamNetworkingConnectionState_ProblemDetectedLocally) && state != JL_CONNECTED && state != JL_FAILED) {
-            setState(JL_FAILED, tick); failedAt = tick;
+                            st.m_flConnectionQualityRemote, !up ? "not connected" : relayed ? "relayed via Steam (relay " : "direct", up && relayed ? pop : "", up && relayed ? ")" : "");
+        if ((cs == k_ESteamNetworkingConnectionState_ClosedByPeer || cs == k_ESteamNetworkingConnectionState_ProblemDetectedLocally) && state == JL_SEARCHING) {
+            setState(JL_FAILED); failedAt = joMs();
         }
     }
+    EResult sendTo(const void *p, uint32 n, int flags, int ch) { return m->SendMessageToUser(peer, p, n, flags, ch); }
     void send(const char *text) {
-        EResult r = m->SendMessageToUser(peer, text, (uint32)strlen(text) + 1, k_nSteamNetworkingSend_Reliable, 7);
+        EResult r = sendTo(text, (uint32)strlen(text) + 1, k_nSteamNetworkingSend_Reliable, 7);
         if (r == k_EResultOK) sent++; else if (++sendFail <= 3 && log) log("link: send failed (result %d%s)", (int)r, r == 35 ? ", connect failed" : "");
     }
-    // Call every 100 ms
-    void tick(DWORD tick, const char *version) {
-        if (state == JL_IDLE || state == JL_DONE_OK || state == JL_DONE_FAIL) return;
-        DWORD age = tick - start;
-        if (state == JL_RELAY) {                               // wait up to 15 s for the relays, then go anyway
-            int a = (relayWait % 5 == 0) ? relayStatus(false) : lastAvail;   // ask Steam twice a second, not ten times
-            if (a == 100 || ++relayWait >= 150) {
+    void onHelloVersion(const char *v) {
+        if (partnerVer[0]) return;
+        snprintf(partnerVer, sizeof partnerVer, "%s", v);
+        if (joVer(v) != joVer(version)) {
+            if (log) log("link: the partner runs loader %s, this PC %s: both should press UPDATE NOW in the Workbench", v, version);
+            if (joVer(v) < 100) partnerOld = true;      // before 0.1.0 the other side has no quality test
+        }
+    }
+    void receive() {
+        SteamNetworkingMessage_t *in[32];
+        for (int ch = 7; ch <= 8; ch++) {
+            int got = m->ReceiveMessagesOnChannel(ch, in, 32);
+            for (int i = 0; i < got; i++) {
+                SteamNetworkingMessage_t *msg = in[i];
+                uint64 from = msg->m_identityPeer.GetSteamID64();
+                if (from != partner) {
+                    ignored++;
+                    if (!warnedStranger && log) { char f[24]; joMaskId(from, f, sizeof f); log("link: message from %s, who is not your partner: check the Partner ID on both PCs", f); warnedStranger = true; }
+                    msg->Release(); continue;
+                }
+                if (ch == 8) qualityIn(msg); else textIn(msg);
+                msg->Release();
+            }
+        }
+    }
+    void textIn(SteamNetworkingMessage_t *msg) {
+        char text[96] = {0}; memcpy(text, msg->m_pData, msg->m_cbSize < 95 ? msg->m_cbSize : 95);
+        int sq = 0; double ts = 0; char ver[16] = "";
+        if (sscanf(text, "JO5 HELLO %d %lf %15s", &sq, &ts, ver) >= 2) {
+            if (++hellosIn == 1 && log) log("link: first message from the partner: \"%.40s\"", text);
+            if (ver[0]) onHelloVersion(ver);
+            char buf[96]; snprintf(buf, sizeof buf, "JO5 ECHO %d %.0f", sq, ts); send(buf);
+        } else if (sscanf(text, "JO5 ECHO %d %lf", &sq, &ts) == 2) {
+            double rtt = (joNowUs() - ts) / 1000.0;
+            if (rtt >= 0 && rtt < 60000) { echoesIn++; rttSum += rtt; if (rtt < rttMin) rttMin = rtt; if (rtt > rttMax) rttMax = rtt; }
+            if (state == JL_SEARCHING || state == JL_FAILED) {
+                connectedAt = joMs(); reason[0] = 0; endCode = 0;
+                if (log) log("link: CONNECTED, first round trip %.1f ms (attempt %d)%s", rtt, attempt, quality ? "; quality test starts: 25 updates a second for 2 minutes" : "");
+                setState(JL_CONNECTED); lastQ = joMs();
+            }
+        }
+    }
+    // Quality update: "JO6Q", sequence (4 bytes), sender time in microseconds (8), padded to 128 bytes like a small
+    // player-state update
+    void qualityIn(SteamNetworkingMessage_t *msg) {
+        if (msg->m_cbSize < 16 || memcmp(msg->m_pData, "JO6Q", 4)) return;
+        uint32 sq; double ts; memcpy(&sq, (const char *)msg->m_pData + 4, 4); memcpy(&ts, (const char *)msg->m_pData + 8, 8);
+        if (sq >= sizeof qSeen * 8) return;
+        if (qSeen[sq >> 3] & (1 << (sq & 7))) { qDup++; return; }
+        qSeen[sq >> 3] |= (unsigned char)(1 << (sq & 7)); qRecv++;
+        if ((int)sq < qMaxSeq) qOutOfOrder++; else qMaxSeq = (int)sq;
+        // Jitter without synchronised clocks: the change in (arrival - send) from one update to the next, smoothed
+        double transit = joNowUs() / 1000.0 - ts / 1000.0;
+        if (qHaveTransit) { double d = fabs(transit - qLastTransit); qJitter += (d - qJitter) / 16.0; }
+        qLastTransit = transit; qHaveTransit = true;
+    }
+    // Drive the test; call every few milliseconds
+    void pump() {
+        if (!running()) return;
+        ULONGLONG now = joMs(), age = now - start;
+        if (state == JL_RELAY) {                               // wait up to 15 s for the relays, asking twice a second
+            if (now - lastAsk < 500) return;
+            lastAsk = now;
+            int a = relayStatus(false);
+            if (a == 100 || age >= 15000) {
                 if (a != 100 && log) log("link: relays still not ready after 15 s; trying anyway");
-                attempt = 1; setState(JL_SEARCHING, tick); if (log) log("link: attempt 1: saying hello every 2 s");
+                attempt = 1; setState(JL_SEARCHING); lastHello = 0; if (log) log("link: attempt 1: saying hello every 2 s");
             } else return;
         }
-        // True once Steam holds a session with the partner (ours or theirs); it does not prove the partner answered
-        if (!accepted && m->AcceptSessionWithUser(peer)) { accepted = true; if (log) log("link: Steam opened a session with the partner (not yet an answer)"); }
-        char buf[96];
-        bool sending = age < 600;
-        if (sending && (tick - stateSince) % 20 == 0 && state != JL_FAILED) { snprintf(buf, sizeof buf, "JO5 HELLO %d %.0f %s", ++seq, joNowUs(), version); send(buf); }
-        SteamNetworkingMessage_t *in[16];
-        int got = m->ReceiveMessagesOnChannel(7, in, 16);
-        for (int i = 0; i < got; i++) {
-            SteamNetworkingMessage_t *msg = in[i];
-            uint64 from = msg->m_identityPeer.GetSteamID64();
-            if (from != partner) {
-                ignored++;
-                if (!warnedStranger && log) { char f[24]; joMaskId(from, f, sizeof f); log("link: message from %s, who is not your partner: check the Partner ID on both PCs", f); warnedStranger = true; }
-                msg->Release(); continue;
-            }
-            char text[96] = {0}; memcpy(text, msg->m_pData, msg->m_cbSize < 95 ? msg->m_cbSize : 95);
-            int sq = 0; double ts = 0;
-            if (sscanf(text, "JO5 HELLO %d %lf", &sq, &ts) == 2) {
-                if (++hellosIn == 1 && log) log("link: first message from the partner: \"%.40s\"", text);
-                snprintf(buf, sizeof buf, "JO5 ECHO %d %.0f", sq, ts); send(buf);
-            } else if (sscanf(text, "JO5 ECHO %d %lf", &sq, &ts) == 2) {
-                double rtt = (joNowUs() - ts) / 1000.0;
-                if (rtt >= 0 && rtt < 60000) { echoesIn++; rttSum += rtt; if (rtt < rttMin) rttMin = rtt; if (rtt > rttMax) rttMax = rtt; }
-                if (echoesIn == 1) { if (log) log("link: CONNECTED, first round trip %.1f ms", rtt); setState(JL_CONNECTED, tick); }
-            }
-            msg->Release();
+        if (!sessionSeen && m->AcceptSessionWithUser(peer)) { sessionSeen = true; if (log) log("link: Steam opened a session with the partner (not yet an answer)"); }
+        if (state != JL_FAILED && now - lastHello >= 2000) {
+            lastHello = now; char buf[96]; snprintf(buf, sizeof buf, "JO5 HELLO %d %.0f %s", ++seq, joNowUs(), version); send(buf);
         }
-        if ((tick - start) % 10 == 0) conn(nullptr, tick);       // every second: ping, relay, failures
-        if (age % 50 == 0 && age) conn("5 s", tick);
-        // A failed session is closed and tried again after 5 s, up to 3 attempts
-        if (state == JL_FAILED && tick - failedAt >= 50 && attempt < 3 && age < 550) {
-            m->CloseSessionWithUser(peer); attempt++; accepted = false; endCode = 0;
+        receive();
+        if (state == JL_CONNECTED && quality && !partnerOld && now - connectedAt < Q_MS) {   // an even 25 Hz
+            while (now - lastQ >= 1000 / Q_HZ) {
+                lastQ += 1000 / Q_HZ;
+                unsigned char p[Q_BYTES]; memset(p, 0, sizeof p); memcpy(p, "JO6Q", 4);
+                uint32 sq = (uint32)qSent; double ts = joNowUs(); memcpy(p + 4, &sq, 4); memcpy(p + 8, &ts, 8);
+                for (int k = 16; k < Q_BYTES; k++) p[k] = (unsigned char)(k * 7 + sq);   // filler, like positions and flags
+                if (sendTo(p, sizeof p, k_nSteamNetworkingSend_UnreliableNoNagle, 8) == k_EResultOK) qSent++; else qSendFail++;
+            }
+        }
+        if (now - lastConn >= 1000) { lastConn = now; conn((now - start) / 1000 % 5 == 0 ? "5 s" : nullptr); }
+        // A failed attempt is closed and tried again after 3 s, for as long as we are looking
+        if (state == JL_FAILED && now - failedAt >= 3000 && age < searchFor) {
+            m->CloseSessionWithUser(peer); attempt++; sessionSeen = false; endCode = 0;
             if (log) log("link: attempt %d: new session", attempt);
-            setState(JL_SEARCHING, tick);
+            setState(JL_SEARCHING); lastHello = 0;
         }
-        if (age >= 650) finish(tick);
+        bool searching = state == JL_SEARCHING || state == JL_FAILED;
+        if (searching && age >= searchFor + 5000) finish();
+        if (state == JL_CONNECTED && now - connectedAt >= (quality && !partnerOld ? Q_MS + 3000 : 20000)) finish();
     }
-    void finish(DWORD tick) {
-        conn("end", tick);
+    double lossPct() const { int exp = qMaxSeq + 1; return exp > 0 ? 100.0 * (exp - qRecv) / exp : -1; }
+    void finish() {
+        conn("end");
         char utc[32]; joUtc(utc, sizeof utc);
-        if (echoesIn) { if (log) log("link: RESULT %s CONNECTED: sent %d, partner hellos %d, echoes %d, round trip min %.1f / avg %.1f / max %.1f ms, %s, attempts %d, ignored %d",
-                                     utc, sent, hellosIn, echoesIn, rttMin, rttSum / echoesIn, rttMax, relayed ? "relayed" : "direct", attempt, ignored); }
-        else if (log) log("link: RESULT %s NOT CONNECTED: sent %d, partner hellos %d, echoes 0, attempts %d, ignored %d, last reason: %s",
-                          utc, sent, hellosIn, attempt, ignored, reason[0] ? reason : "none given");
+        bool ok = echoesIn > 0;
+        if (ok && log) log("link: RESULT %s CONNECTED: sent %d, partner hellos %d, echoes %d, round trip min %.1f / avg %.1f / max %.1f ms, Steam ping avg %d ms, %s%s%s, attempts %d, ignored %d",
+                           utc, sent, hellosIn, echoesIn, rttMin, rttSum / echoesIn, rttMax, pingAvg(), relayed ? "relayed (" : "direct", relayed ? pop : "", relayed ? ")" : "", attempt, ignored);
+        if (ok && quality && log) {
+            if (partnerOld) log("link: QUALITY not measured: the partner's loader %s has no quality test", partnerVer);
+            else log("link: QUALITY %d s at %d Hz, %d bytes: sent %d, received %d of %d (%.1f%% lost), out of order %d, duplicates %d, jitter %.1f ms, send failures %d",
+                     (int)(Q_MS / 1000), Q_HZ, Q_BYTES, qSent, qRecv, qMaxSeq + 1, lossPct() < 0 ? 0 : lossPct(), qOutOfOrder, qDup, qJitter, qSendFail);
+        }
+        if (!ok && log) log("link: RESULT %s NOT CONNECTED: sent %d, partner hellos %d, echoes 0, attempts %d, ignored %d, last reason: %s",
+                            utc, sent, hellosIn, attempt, ignored, reason[0] ? reason : "none given");
         m->CloseSessionWithUser(peer);
-        setState(echoesIn ? JL_DONE_OK : JL_DONE_FAIL, tick); endAt = tick;
+        setState(ok ? JL_DONE_OK : JL_DONE_FAIL); endAt = joMs();
     }
-    void stop(DWORD tick) { if (state == JL_RELAY || state == JL_SEARCHING || state == JL_CONNECTED || state == JL_FAILED) finish(tick); }
+    void stop() { if (running()) finish(); }
     bool running() const { return state == JL_RELAY || state == JL_SEARCHING || state == JL_CONNECTED || state == JL_FAILED; }
     double avg() const { return echoesIn ? rttSum / echoesIn : -1; }
+    int pingAvg() const { return pingN ? pingSum / pingN : ping; }
+    float progress() const {                              // 0..1 for the window's hairline
+        ULONGLONG now = joMs();
+        if (state == JL_CONNECTED && quality && !partnerOld) return (float)(now - connectedAt) / (float)Q_MS;
+        return (float)(now - start) / (float)(searchFor + 5000);
+    }
 
     // A small status file that the Workbench reads to show its light: JointOps\link-status.txt
     void writeStatus(const wchar_t *path) {
         wchar_t tmp[MAX_PATH]; swprintf(tmp, MAX_PATH, L"%ls.tmp", path);
         FILE *f = _wfopen(tmp, L"w"); if (!f) return;
         char a[24], b[24], utc[32]; joMaskId(me, a, sizeof a); joMaskId(partner, b, sizeof b); joUtc(utc, sizeof utc);
-        fprintf(f, "source=%s\nstate=%s\nupdated=%s\nme=%s\npartner=%s\nping=%d\nrtt=%.0f\nrelayed=%d\npop=%s\nattempt=%d\nhellos=%d\nechoes=%d\nreason=%s\n",
-                source, joLinkStateName(state), utc, a, b, ping, avg(), relayed ? 1 : 0, pop, attempt, hellosIn, echoesIn, reason);
+        fprintf(f, "source=%s\nstate=%s\nupdated=%s\nme=%s\npartner=%s\nping=%d\nrtt=%.0f\nrelayed=%d\npop=%s\nattempt=%d\nhellos=%d\nechoes=%d\nreason=%s\n"
+                   "partner_version=%s\nquality_sent=%d\nquality_received=%d\nloss=%.1f\njitter=%.1f\nout_of_order=%d\n",
+                source, joLinkStateName(state), utc, a, b, pingAvg(), avg(), relayed ? 1 : 0, pop, attempt, hellosIn, echoesIn, (state == JL_DONE_OK || state == JL_CONNECTED) ? "" : reason,
+                partnerVer, qSent, qRecv, lossPct(), qJitter, qOutOfOrder);
         fclose(f); MoveFileExW(tmp, path, MOVEFILE_REPLACE_EXISTING);
     }
 };
