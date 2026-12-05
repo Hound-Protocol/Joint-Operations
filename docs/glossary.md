@@ -6,6 +6,7 @@
 | ADR | Architecture decision record, kept in `docs/decisions/` |
 | Detection status | The one session-wide state, Hidden, Searching or Detected, that spotted players join (ADR 0012) |
 | Client | A player other than the host, playing a Mother Base staff member |
+| Spotter | Joint Operations' cinematic tools: free camera, camera paths, time and weather, record and replay, director slot ([spotter.md](spotter.md), ADR 0024) |
 | Packline | The name of our networking layer: one host and up to 15 clients over Steam's networking, with three lanes (movement, events, bulk). ADR 0003 and 0018; spec in [packline.md](packline.md) |
 | Contract | A task on the contract board: a GitHub issue labeled `contract` |
 | Contractor grade | E, D, C, B, A, A+, A++, S, S+ or S++ in each field, from contract points, like the game's staff grades per unit. A contractor's overall grade is their best one |

@@ -62,6 +62,12 @@
       "path": "docs/packline.md"
     },
     {
+      "id": "spotter",
+      "title": "Spotter (Cinematic Tools)",
+      "group": "Technical",
+      "path": "docs/spotter.md"
+    },
+    {
       "id": "phase1",
       "title": "Phase 1 Research Plan",
       "group": "Technical",
@@ -210,6 +216,12 @@
       "title": "0023 Code Analysis with Ghidra",
       "group": "Decisions",
       "path": "docs/decisions/0023-code-analysis-with-ghidra.md"
+    },
+    {
+      "id": "adr-0024",
+      "title": "0024 Spotter, Cinematic Tools",
+      "group": "Decisions",
+      "path": "docs/decisions/0024-spotter-cinematic-tools.md"
     },
     {
       "id": "research",
