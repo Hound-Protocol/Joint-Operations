@@ -84,6 +84,7 @@ All in: `READY · F11 TO START`, then it folds away 6 s later (0.6.1; 2.6 s was 
 |---|---|
 | F11 (pad: Back+Start 2 s) | Run the guided routine |
 | F10 (or Ctrl+Alt+M) | Analysis marker: marks this moment in the log for us (beep and a line on screen) |
+| Ctrl+Alt+Z / X / D / B | Probe 6-2J marker checks: field of view from a pin at the left / right screen edge, distance check, test partner on or off (no link) |
 | F9 | Link test; while one runs or searches, F9 cancels it (0.6.1) |
 | F8 | Show the position live |
 | F7 | Hide or show the HUD |

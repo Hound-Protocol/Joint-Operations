@@ -36,6 +36,8 @@ static const PvStep kPv[] = {
     { K_STAND, 6, false, "STAND UP", "and stay" },
     { K_MENU, 8, false, "OPEN THE iDROID", "and wait" },
     { K_MENUBACK, 5, false, "CLOSE IT", "stand still" },
+    { K_MENU, 12, true, "OPEN THE iDROID AGAIN", "switch between its tabs: map, mission, system \xC2\xB7 F11 skips" },
+    { K_MENUBACK, 5, true, "CLOSE IT", "stand still \xC2\xB7 F11 skips" },
     { K_AIM, 8, true, "AIM", "hold the aim button, then let go \xC2\xB7 F11 skips" },
     { K_WEAPON, 8, true, "SWITCH WEAPON", "change it and change back \xC2\xB7 F11 skips" },
     { K_TELEPORT, 60, true, "FAST TRAVEL OR RELOAD", "checkpoint or heli \xC2\xB7 F11 skips" },

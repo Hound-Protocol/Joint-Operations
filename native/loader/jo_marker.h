@@ -12,6 +12,7 @@ struct MkState {
     bool testOn = false; float test[3] = {}; ULONGLONG logAt = 0, partnerLogAt = 0, pinLogAt = 0;
     // 6-2I: aiming (the marker inside a circle round the middle of the picture), the gold pulse, and the partner's ping
     ULONGLONG aimAt[3] = {}; bool aimHit[3] = {}; ULONGLONG goldUntil[3] = {}, forceLogUntil = 0; bool pingReq = false;
+    float aspect = 16.f / 9.f, tanL = 0, tanR = 0;   // 6-2J: the picture's shape, and the pin's tan(angle) at the left and right edge (field of view check)
 };
 static MkState g_mk;
 struct MkCam { float pos[3], fwd[3]; };
@@ -42,14 +43,36 @@ static bool mkProject(const MkCam &c, const float t[3], float aspect, float *sx,
     if (*behind) { *sx = x >= 0 ? 2.f : -1.f; }   // behind: to the side the target is on
     return true;
 }
+// 6-2J: where a point is in the camera's own axes: x to the right, y up, z ahead (same axes as mkProject)
+static bool mkRel(const MkCam &c, const float t[3], float *x, float *y, float *z) {
+    float d[3] = { t[0] - c.pos[0], t[1] - c.pos[1], t[2] - c.pos[2] }, up0[3] = { 0, 1, 0 };
+    float r[3] = { c.fwd[1] * up0[2] - c.fwd[2] * up0[1], c.fwd[2] * up0[0] - c.fwd[0] * up0[2], c.fwd[0] * up0[1] - c.fwd[1] * up0[0] };
+    float rl = sqrtf(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]); if (rl < 1e-4f) return false;
+    for (int k = 0; k < 3; k++) r[k] /= rl;
+    if (g_mk.flip) for (int k = 0; k < 3; k++) r[k] = -r[k];
+    float u[3] = { c.fwd[1] * r[2] - c.fwd[2] * r[1], c.fwd[2] * r[0] - c.fwd[0] * r[2], c.fwd[0] * r[1] - c.fwd[1] * r[0] };
+    float ul = sqrtf(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]); if (ul < 1e-4f) return false; for (int k = 0; k < 3; k++) u[k] /= ul;
+    if (u[1] < 0) for (int k = 0; k < 3; k++) u[k] = -u[k];
+    *x = d[0] * r[0] + d[1] * r[1] + d[2] * r[2]; *y = d[0] * u[0] + d[1] * u[1] + d[2] * u[2]; *z = d[0] * c.fwd[0] + d[1] * c.fwd[1] + d[2] * c.fwd[2];
+    return true;
+}
+// 6-2J: solo test partner: a bot that walks a circle round you and changes height (dot, arrow up, arrow down), only without a real link
+struct MkFake { bool on = false; ULONGLONG t0 = 0; };
+static MkFake g_mkFake;
+static void mkFakePos(const float own[3], float out[3]) {
+    double t = (GetTickCount64() - g_mkFake.t0) / 1000.0;
+    out[0] = own[0] + (float)(28.0 * cos(t * .22)); out[2] = own[2] + (float)(28.0 * sin(t * .22)); out[1] = own[1] + (float)(9.0 * sin(t * .13));
+}
+
 // keys, from the worker's loop while the game is in front. Y (6-2I): aiming at your own pin removes it; aiming at the
 // partner's pin highlights it in gold for 5 s on both screens; anywhere else it drops your pin, or moves it here.
 // Ctrl+Alt+P: "the partner is in front of me right now": makes the next marker lines carry that for the log.
 static void mkKeys(bool front, bool chatOpen) {
-    static bool yw = false, pu = false, pd = false, ff = false, pw = false;
+    static bool yw = false, pu = false, pd = false, ff = false, pw = false, zw = false, xw = false, dw = false, bw = false;
     bool ca = front && (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000);
     bool ky = front && !chatOpen && !ca && (GetAsyncKeyState('Y') & 0x8000), kpu = ca && (GetAsyncKeyState(VK_PRIOR) & 0x8000), kpd = ca && (GetAsyncKeyState(VK_NEXT) & 0x8000),
-         kf = ca && (GetAsyncKeyState('F') & 0x8000), kp = ca && (GetAsyncKeyState('P') & 0x8000);
+         kf = ca && (GetAsyncKeyState('F') & 0x8000), kp = ca && (GetAsyncKeyState('P') & 0x8000),
+         kz = ca && (GetAsyncKeyState('Z') & 0x8000), kx = ca && (GetAsyncKeyState('X') & 0x8000), kd = ca && (GetAsyncKeyState('D') & 0x8000), kb = ca && (GetAsyncKeyState('B') & 0x8000);
     ULONGLONG now = GetTickCount64();
     if (ky && !yw) {
         bool aimOwn = g_mk.testOn && g_mk.aimHit[1] && now - g_mk.aimAt[1] < 300, aimPin = g_mk.aimHit[2] && now - g_mk.aimAt[2] < 300;
@@ -61,6 +84,26 @@ static void mkKeys(bool front, bool chatOpen) {
     if (kpu && !pu) { g_mk.fov = fminf(120.f, g_mk.fov + 3.f); logf("marker: field of view %.0f", g_mk.fov); }
     if (kpd && !pd) { g_mk.fov = fmaxf(20.f, g_mk.fov - 3.f); logf("marker: field of view %.0f", g_mk.fov); }
     if (kf && !ff) { g_mk.flip = !g_mk.flip; logf("marker: left and right %s", g_mk.flip ? "flipped" : "as is"); }
+    // 6-2J: field of view from the pin at the edge of the picture: Ctrl+Alt+Z with the pin at the left edge, Ctrl+Alt+X at the right edge
+    for (int side = -1; side <= 1; side += 2) {
+        if (!((side < 0 ? kz && !zw : kx && !xw))) continue;
+        MkCam cam; float x, y, z, tp[3] = { g_mk.test[0], g_mk.test[1] + 1.8f, g_mk.test[2] };
+        if (!g_mk.testOn || !mkCamera(cam)) { logf("marker: field of view check: drop your pin (Y) first, with the game in front"); continue; }
+        if (!mkRel(cam, tp, &x, &y, &z) || z < .5f) { logf("marker: field of view check: the pin is not in front of the camera"); continue; }
+        if ((side < 0) != (x < 0)) { logf("marker: field of view check: the pin is on the %s of the picture, not at its %s edge", x < 0 ? "left" : "right", side < 0 ? "left" : "right"); continue; }
+        float t = fabsf(x) / z; (side < 0 ? g_mk.tanL : g_mk.tanR) = t;
+        float th = (g_mk.tanL > 0 && g_mk.tanR > 0) ? (g_mk.tanL + g_mk.tanR) / 2 : t, hf = 2 * atanf(th) * 57.29578f, vf = 2 * atanf(th / g_mk.aspect) * 57.29578f;
+        if (vf >= 20.f && vf <= 120.f) g_mk.fov = vf;
+        logf("marker: field of view check (%s edge): pin at tan %.3f of the angle; horizontal %.1f degrees, vertical %.1f (picture %.3f wide for 1 high; left %.3f right %.3f); %s", side < 0 ? "left" : "right", t, hf, vf, g_mk.aspect, g_mk.tanL, g_mk.tanR, (g_mk.tanL > 0 && g_mk.tanR > 0) ? "both edges: in use now" : "one edge so far: in use now, do the other edge too");
+    }
+    // 6-2J: units check: Ctrl+Alt+D: our distance to your pin, next to the game's own marker distance (note it in your report)
+    if (kd && !dw) { float o[3]; if (g_mk.testOn && plPosRead(o)) { float d0 = g_mk.test[0] - o[0], d1 = g_mk.test[1] - o[1], d2 = g_mk.test[2] - o[2]; logf("marker: UNITS CHECK: your pin is %.1f units away (body to body); write down the distance the game's own marker shows for the same spot", sqrtf(d0 * d0 + d1 * d1 + d2 * d2)); } else logf("marker: units check needs your pin (Y)"); }
+    // 6-2J: solo test partner: Ctrl+Alt+B (only without a link)
+    if (kb && !bw) {
+        if (g_link.state == JL_CONNECTED) logf("marker: test partner not started: the link is connected (a real partner)");
+        else { g_mkFake.on = !g_mkFake.on; g_mkFake.t0 = GetTickCount64(); logf("marker: test partner %s (a bot walking a circle round you, for the compass and marker; not a real player)", g_mkFake.on ? "on" : "off"); }
+    }
+    zw = kz; xw = kx; dw = kd; bw = kb;
     yw = ky; pu = kpu; pd = kpd; ff = kf; pw = kp;
 }
 // A label tab in the marker's colour
@@ -84,7 +127,7 @@ static void mkCorners(OvCanvas &c, float cx, float cy, float sz, float s, OvRGB 
 // One marker's picture and where it goes. kind 0: the partner (green), 1: your own pin, 2: the partner's pin (amber).
 // Returns false when nothing is to be drawn. The window stays whole inside the picture; at the right edge the label goes to the left.
 static bool mkDraw(OvCanvas &out, int *ox, int *oy, const float target[3], const char *label, int kind, float gw, float gh, float s, const OvFont &hf, const OvFont &mf) {
-    MkCam cam; ULONGLONG now = GetTickCount64();
+    MkCam cam; ULONGLONG now = GetTickCount64(); g_mk.aspect = gw / gh;
     if (!g_mk.on || !mkCamera(cam)) { g_mk.aimHit[kind] = false; return false; }
     float tp[3] = { target[0], target[1] + 1.8f, target[2] };   // above the head
     float sx, sy, cd; bool behind;
