@@ -86,6 +86,15 @@ struct JoLink {
     // heap object), 20 bytes. Older loaders read the first 16 and ignore the rest; from older loaders partnerFieldKnown
     // stays false. A distance only means something when both PCs read the same field (test run 16).
     uint32_t posField = 0, partnerField = 0; bool partnerFieldKnown = false;
+    // 0.8.0 (Probe 6-2C): chat on channel 10, reliable. "JO8C" + sequence (4) + text: a message; "JO8A" + sequence: it
+    // arrived; "JO8T": typing; "JO8N" + name: the sender's Steam name. Older loaders never read channel 10.
+    void (*chatIn)(char type, uint32 seq, const char *text) = nullptr; char myName[40] = "";
+    bool sendChat(char type, uint32 seq, const char *text) {
+        if (state != JL_CONNECTED || !m) return false;
+        unsigned char b[300]; memcpy(b, "JO8", 3); b[3] = (unsigned char)type; memcpy(b + 4, &seq, 4);
+        size_t n = text ? strlen(text) : 0; if (n > 280) n = 280; if (n) memcpy(b + 8, text, n); b[8 + n] = 0;
+        return sendTo(b, (uint32)(9 + n), k_nSteamNetworkingSend_Reliable, 10) == k_EResultOK;
+    }
     ULONGLONG searchFor = 60000;         // how long to keep looking for the partner (auto link: longer)
     volatile int state = JL_IDLE; ULONGLONG start = 0, stateSince = 0, connectedAt = 0, failedAt = 0, endAt = 0, lastHello = 0, lastConn = 0, lastQ = 0, lastAsk = 0;
     int seq = 0, sent = 0, sendFail = 0, hellosIn = 0, echoesIn = 0, ignored = 0, attempt = 0, lastAvail = 9999, ping = -1, pingSum = 0, pingN = 0;
@@ -95,7 +104,7 @@ struct JoLink {
     double rttMin = 1e12, rttMax = 0, rttSum = 0;
     // quality test (channel 8)
     static const int Q_HZ = 25, Q_BYTES = 128; static const ULONGLONG Q_MS = 120000;
-    int qSent = 0, qRecv = 0, qMaxSeq = -1, qOutOfOrder = 0, qDup = 0, qSendFail = 0; double qJitter = 0, qLastTransit = 0; bool qHaveTransit = false;
+    int qSent = 0, qRecv = 0, qMaxSeq = -1, qMinSeq = -1, qOutOfOrder = 0, qDup = 0, qSendFail = 0; double qJitter = 0, qLastTransit = 0; bool qHaveTransit = false;
     unsigned char qSeen[Q_HZ * 130 / 8 + 16] = {};
 
     bool bind(HMODULE steam) {
@@ -108,6 +117,15 @@ struct JoLink {
         if (!u) u = (ISteamNetworkingUtils *)gi(c, gu(), gp(), STEAMNETWORKINGUTILS_INTERFACE_VERSION);
         if (!s) s = (ISteamNetworkingSockets *)gi(c, gu(), gp(), STEAMNETWORKINGSOCKETS_INTERFACE_VERSION);
         if (s && !me) { SteamNetworkingIdentity id; id.Clear(); if (s->GetIdentity(&id)) me = id.GetSteamID64(); }
+        // the player's Steam name for chat (0.8.0): ISteamFriends' first method in every version is GetPersonaName
+        if (!myName[0]) {
+            static const char *kFriends[] = { "SteamFriends017", "SteamFriends016", "SteamFriends015", "SteamFriends014" };
+            for (const char *v : kFriends) {
+                void *f = gi(c, gu(), gp(), v); if (!f) continue;
+                typedef const char *(*GPN)(void *); GPN gpn = (GPN)(*(void ***)f)[0];
+                const char *nm = gpn(f); if (nm && nm[0]) { snprintf(myName, sizeof myName, "%s", nm); break; }
+            }
+        }
         return m != nullptr;
     }
     // Relay access early, and a 30 s first-connection window (Steam's default is 10 s: in test runs 10 and 11 both
@@ -142,7 +160,7 @@ struct JoLink {
         partner = partnerId; peer.Clear(); peer.SetSteamID64(partner);
         seq = sent = sendFail = hellosIn = echoesIn = ignored = attempt = 0; rttMin = 1e12; rttMax = rttSum = 0; ping = -1; pingSum = pingN = 0; relayed = false;
         warnedStranger = sessionSeen = false; downSince = 0; drops = 0; reason[0] = 0; endCode = 0; strcpy(pop, "-"); partnerVer[0] = 0; partnerOld = false;
-        qSent = qRecv = qOutOfOrder = qDup = qSendFail = 0; qMaxSeq = -1; qJitter = 0; qHaveTransit = false; memset(qSeen, 0, sizeof qSeen); partnerPosAt = 0;
+        qSent = qRecv = qOutOfOrder = qDup = qSendFail = 0; qMaxSeq = -1; qMinSeq = -1; qJitter = 0; qHaveTransit = false; memset(qSeen, 0, sizeof qSeen); partnerPosAt = 0;
         start = joMs(); connectedAt = failedAt = endAt = lastAsk = 0; searchFor = searchMs;
         char a[24], b[24], utc[32]; joMaskId(me, a, sizeof a); joMaskId(partner, b, sizeof b); joUtc(utc, sizeof utc);
         if (log) log("link: started %s: you are %s, partner %s (looking for up to %llu s%s)", utc, a, b, (unsigned long long)searchMs / 1000, quality ? ", then a 2-minute quality test" : "");
@@ -189,7 +207,7 @@ struct JoLink {
     }
     void receive() {
         SteamNetworkingMessage_t *in[32];
-        for (int ch = 7; ch <= 9; ch++) {
+        for (int ch = 7; ch <= (chatIn ? 10 : 9); ch++) {
             int got = m->ReceiveMessagesOnChannel(ch, in, 32);
             for (int i = 0; i < got; i++) {
                 SteamNetworkingMessage_t *msg = in[i];
@@ -200,6 +218,13 @@ struct JoLink {
                     msg->Release(); continue;
                 }
                 if (ch == 8) qualityIn(msg);
+                else if (ch == 10) {
+                    if (msg->m_cbSize >= 9 && !memcmp(msg->m_pData, "JO8", 3)) {
+                        const char *d = (const char *)msg->m_pData; char text[300] = ""; uint32 sq; memcpy(&sq, d + 4, 4);
+                        size_t n = msg->m_cbSize - 8; if (n > sizeof text - 1) n = sizeof text - 1; memcpy(text, d + 8, n); text[n] = 0;
+                        chatIn(d[3], sq, text);
+                    }
+                }
                 else if (ch == 9) { if (msg->m_cbSize >= 16 && !memcmp(msg->m_pData, "JO7P", 4)) { memcpy(partnerPos, (const char *)msg->m_pData + 4, 12); partnerPosAt = joMs();
                     partnerFieldKnown = msg->m_cbSize >= 20; if (partnerFieldKnown) memcpy(&partnerField, (const char *)msg->m_pData + 16, 4); } }
                 else textIn(msg);
@@ -233,6 +258,7 @@ struct JoLink {
         if (qSeen[sq >> 3] & (1 << (sq & 7))) { qDup++; return; }
         qSeen[sq >> 3] |= (unsigned char)(1 << (sq & 7)); qRecv++;
         if ((int)sq < qMaxSeq) qOutOfOrder++; else qMaxSeq = (int)sq;
+        if (qMinSeq < 0 || (int)sq < qMinSeq) qMinSeq = (int)sq;   // 0.8.0: count from the first update this test saw (test run 17)
         // Jitter without synchronised clocks: the change in (arrival - send) from one update to the next, smoothed
         double transit = joNowUs() / 1000.0 - ts / 1000.0;
         if (qHaveTransit) { double d = fabs(transit - qLastTransit); qJitter += (d - qJitter) / 16.0; }
@@ -289,11 +315,12 @@ struct JoLink {
         drops++;
         if (log) log("link: LOST after %llu s connected (%s); looking for the partner again", (unsigned long long)(now - connectedAt) / 1000, reason[0] ? reason : "no reason given");
         if (!reason[0]) snprintf(reason, sizeof reason, "link lost");
-        qSent = qRecv = qOutOfOrder = qDup = qSendFail = 0; qMaxSeq = -1; qJitter = 0; qHaveTransit = false; memset(qSeen, 0, sizeof qSeen);
+        qSent = qRecv = qOutOfOrder = qDup = qSendFail = 0; qMaxSeq = -1; qMinSeq = -1; qJitter = 0; qHaveTransit = false; memset(qSeen, 0, sizeof qSeen);
         start = now; connectedAt = 0; downSince = 0;
         setState(JL_FAILED); failedAt = now - 3000;      // close the dead session and try again straight away
     }
-    double lossPct() const { int exp = qMaxSeq + 1; return exp > 0 ? 100.0 * (exp - qRecv) / exp : -1; }
+    int qExpected() const { return qMinSeq < 0 ? 0 : qMaxSeq - qMinSeq + 1; }
+    double lossPct() const { int exp = qExpected(); return exp > 0 ? 100.0 * (exp - qRecv) / exp : -1; }
     void finish() {
         conn("end");
         char utc[32]; joUtc(utc, sizeof utc);
@@ -302,8 +329,13 @@ struct JoLink {
                            utc, sent, hellosIn, echoesIn, rttMin, rttSum / echoesIn, rttMax, pingAvg(), relayed ? "relayed (" : "direct", relayed ? pop : "", relayed ? ")" : "", attempt, ignored);
         if (ok && quality && log) {
             if (partnerOld) log("link: QUALITY not measured: the partner's loader %s has no quality test", partnerVer);
-            else log("link: QUALITY %d s at %d Hz, %d bytes: sent %d, received %d of %d (%.1f%% lost), out of order %d, duplicates %d, jitter %.1f ms, send failures %d",
-                     (int)(Q_MS / 1000), Q_HZ, Q_BYTES, qSent, qRecv, qMaxSeq + 1, lossPct() < 0 ? 0 : lossPct(), qOutOfOrder, qDup, qJitter, qSendFail);
+            else {
+                // 0.8.0: a test stopped or restarted before its 2 minutes says so (test run 17: cut-short tests read as 58-93% lost)
+                ULONGLONG ran = connectedAt ? joMs() - connectedAt : 0; bool cut = ran + 3000 < Q_MS;
+                char what[48]; if (cut) snprintf(what, sizeof what, "cut short after %d s", (int)(ran / 1000)); else snprintf(what, sizeof what, "%d s", (int)(Q_MS / 1000));
+                log("link: QUALITY %s at %d Hz, %d bytes: sent %d, received %d of %d (%.1f%% lost), out of order %d, duplicates %d, jitter %.1f ms, send failures %d",
+                    what, Q_HZ, Q_BYTES, qSent, qRecv, qExpected(), lossPct() < 0 ? 0 : lossPct(), qOutOfOrder, qDup, qJitter, qSendFail);
+            }
         }
         if (!ok && log) log("link: RESULT %s NOT CONNECTED: sent %d, partner hellos %d, echoes %d, attempts %d, ignored %d, links lost %d, last reason: %s",
                             utc, sent, hellosIn, echoesIn, attempt, ignored, drops, reason[0] ? reason : "none given");

@@ -78,16 +78,50 @@ static float hudText(OvCanvas *c, const OvFont &f, float size, float x, float y,
     return hudStr(nullptr, f, size, x, y, s, ovHex(0), 0, track);
 }
 static float hudWidth(const OvFont &f, float size, const char *s, float track) { return hudStr(nullptr, f, size * hudEm(f), 0, 0, s, ovHex(0), 0, track); }
-// Text kept inside a box of width maxW (0.6.2): drawn as is when it fits; a little too wide, it shrinks (to minScale of
-// its size at most, so it stays readable); still too wide, it is cut at a whole character and ends in an ellipsis.
-// Never runs past maxW. Returns the width drawn.
-static float hudTextFit(OvCanvas *c, const OvFont &f, float size, float x, float y, const char *s, int tone, float a, float track, float s1, float maxW, float minScale = .8f) {
+// Text kept inside a box of width maxW (0.8.0): drawn as is when it fits; a little too wide, it shrinks (to minScale of
+// its size at most, so it stays readable); still too wide, it rolls from right to left to show the rest (roll=true and
+// motion on) or is cut at a whole character with an ellipsis. Never runs past maxW. Returns the width drawn.
+// Rolling: the start shows 1.5 s, the text slides 40 px a second (at 1080p) until its end shows, holds 1.5 s, fades
+// back to the start. Both edges fade where letters are hidden. g_hudNow is the HUD clock in seconds; a draw that rolled
+// sets g_hudRolling, so the loader paints that panel again (30 times a second) while it moves.
+static double g_hudNow = 0; static bool g_hudMarquee = true; static int g_hudRolling = 0;
+static void hudOver(OvCanvas &dst, const OvCanvas &src, int ox, int oy, float fadeL, float fadeR, float a) {
+    for (int y = 0; y < src.h; y++) {
+        int dy = oy + y; if (dy < 0 || dy >= dst.h) continue;
+        for (int x = 0; x < src.w; x++) {
+            int dx = ox + x; if (dx < 0 || dx >= dst.w) continue;
+            uint32_t q = src.px[(size_t)y * src.w + x]; if (!q) continue;
+            float m = a;
+            if (fadeL > 0 && x < fadeL) m *= x / fadeL;
+            if (fadeR > 0 && src.w - 1 - x < fadeR) m *= (src.w - 1 - x) / fadeR;
+            if (m <= 0) continue;
+            float sa = (q >> 24) / 255.f * m, sr = ((q >> 16) & 255) / 255.f * m, sg = ((q >> 8) & 255) / 255.f * m, sb = (q & 255) / 255.f * m;
+            uint32_t &d = dst.px[(size_t)dy * dst.w + dx]; float k = 1 - sa;
+            float da = (d >> 24) / 255.f, dr = ((d >> 16) & 255) / 255.f, dg = ((d >> 8) & 255) / 255.f, db = (d & 255) / 255.f;
+            d = ((uint32_t)((sa + da * k) * 255 + .5f) << 24) | ((uint32_t)((sr + dr * k) * 255 + .5f) << 16) | ((uint32_t)((sg + dg * k) * 255 + .5f) << 8) | (uint32_t)((sb + db * k) * 255 + .5f);
+        }
+    }
+}
+static float hudTextFit(OvCanvas *c, const OvFont &f, float size, float x, float y, const char *s, int tone, float a, float track, float s1, float maxW, float minScale = .8f, bool roll = true) {
     if (maxW <= 0) return 0;
     float w = hudWidth(f, size, s, track);
     if (w <= maxW) return hudText(c, f, size, x, y, s, tone, a, track, s1);
     float sc = maxW / w;
     if (sc >= minScale) return hudText(c, f, size * sc, x, y, s, tone, a, track * sc, s1);
     float sz = size * minScale, tr = track * minScale;
+    if (roll && g_hudMarquee && c) {
+        float full = hudWidth(f, sz, s, tr), over = full - maxW, px1080 = s1 > 0 ? s1 : 1;
+        float hold = 1.5f, slide = over / (40 * px1080), fade = .3f, T = hold + slide + hold + fade;
+        float t = (float)fmod(g_hudNow, (double)T), off = t < hold ? 0 : t < hold + slide ? (t - hold) * 40 * px1080 : over;
+        float fa = t > hold + slide + hold ? 1 - (t - hold - slide - hold) / fade : 1;
+        float lineH = sz * 1.7f, base = sz * 1.25f;
+        OvCanvas tc; tc.reset((int)ceilf(maxW), (int)ceilf(lineH));
+        hudText(&tc, f, sz, -off, base, s, tone, 1, tr, s1);
+        float edge = 14 * px1080;
+        hudOver(*c, tc, (int)lroundf(x), (int)lroundf(y - base), off > .5f ? edge : 0, off < over - .5f ? edge : 0, a * fa);
+        g_hudRolling = 1;
+        return maxW;
+    }
     char buf[160]; size_t n = strlen(s); if (n > sizeof buf - 4) n = sizeof buf - 4;
     while (n > 0) {
         do n--; while (n > 0 && ((unsigned char)s[n] & 0xC0) == 0x80);   // back to the start of a whole character
@@ -252,7 +286,7 @@ static bool hudDrawPrompt(OvCanvas &out, const HudPrompt &p, const OvFont &hf, c
     if (p.timer[0]) hudText(&flat, mf, 26 * s, W - pad - tw, y, p.timer, HT_WHITE, ca, 0, s);
     float hp = st.motion ? fminf(p0, ovClamp(p.headAge / .38f)) : 1;
     hudScramble(tmp, sizeof tmp, p.head, hp, seed + 3);
-    hudTextFit(&flat, hf, 25 * s, pad, y, tmp, p.headTone, ca, 3 * s, s, W - 2 * pad - (tw > 0 ? tw + 14 * s : 0));
+    hudTextFit(&flat, hf, 25 * s, pad, y, tmp, p.headTone, ca, 3 * s, s, W - 2 * pad - (tw > 0 ? tw + 14 * s : 0), .8f, false);   // the headline never rolls: shrink, then cut
     y += 6 * s;
     if (p.sub[0]) { y += 20 * s; hudTextFit(&flat, hf, 16 * s, pad, y - 4 * s, p.sub, HT_DIM, ca * 1.4f > 1 ? 1 : ca * 1.4f, .5f * s, s, W - 2 * pad); }
     for (int i = 0; i < p.nbars && i < 2; i++) {
@@ -387,6 +421,156 @@ static uint32_t hudSigOf(const HudBanner &b, const HudStyle &st) {
 }
 
 // Where each panel goes on a game picture of w x h (s = h / 1080): top-left corners
+// ---- partner chat (0.8.0, Probe 6-2C): bottom left, above the subtitle line ----
+// Every player in a session has their own colour: the session's Steam IDs are sorted, and the n-th player takes the n-th
+// tone of a list ordered for contrast (eight hues far apart, then the same hues lighter or deeper). Every PC sorts the
+// same IDs, so a player has the same colour on every screen. Red and amber stay for warnings and "now".
+static OvRGB hudHsl(float h, float s, float l) {
+    auto f = [&](float n) { float k = fmodf(n + h / 30.f, 12.f), a = s * fminf(l, 1 - l); return l - a * fmaxf(-1.f, fminf(fminf(k - 3, 9 - k), 1.f)); };
+    return { f(0), f(8), f(4) };
+}
+static OvRGB hudPlayerTone(int slot) {
+    static const float hue[8] = { 140, 320, 195, 62, 268, 172, 225, 95 };   // green, pink, cyan, yellow, violet, teal, blue, lime
+    slot &= 15; float l = slot < 8 ? .74f : (slot % 2 ? .84f : .64f);
+    return hudHsl(hue[slot & 7], slot < 8 ? .60f : .50f, l);
+}
+static int hudPlayerSlot(const uint64_t *ids, int n, uint64_t id) { int k = 0; for (int i = 0; i < n; i++) if (ids[i] < id) k++; return k; }
+
+struct HudChatMsg { char who[24] = ""; char txt[300] = ""; int slot = 0; bool mine = false, system = false; int status = 0; float age = 0; };   // status: 0 sent/arrived, 1 sending, 2 not delivered
+struct HudChat {
+    HudAnim a; bool open = false; const HudChatMsg *msg = nullptr; int n = 0; int scroll = 0;   // scroll: rows up from the newest
+    char input[300] = ""; int caret = 0; bool caretOn = true; char typing[48] = ""; char status[40] = ""; int statusTone = HT_GREEN; char hint[40] = ""; int unread = 0;
+};
+struct HudChatRow { const HudChatMsg *m; char txt[300]; bool first, last; };
+// Word wrap: a message becomes rows that fit width w (long words are broken at a character)
+static int hudWrap(const OvFont &f, float size, const char *s, float w, char rows[][300], int maxRows) {
+    int n = 0; const char *p = s;
+    while (*p && n < maxRows) {
+        while (*p == ' ') p++;
+        if (!*p) break;
+        size_t best = 0, i = 0, lastSpace = 0; char tmp[300];
+        while (p[i]) {
+            size_t j = i + 1; while (p[j] && ((unsigned char)p[j] & 0xC0) == 0x80) j++;   // next whole character
+            memcpy(tmp, p, j); tmp[j] = 0;
+            if (hudWidth(f, size, tmp, 0) > w) break;
+            if (p[j] == ' ' || !p[j]) lastSpace = j;
+            best = j; i = j;
+        }
+        size_t cut = !p[best] ? best : lastSpace ? lastSpace : best ? best : 1;
+        memcpy(rows[n], p, cut); rows[n][cut] = 0; n++; p += cut;
+    }
+    return n;
+}
+static void hudChatName(OvCanvas &c, const OvFont &mf, float x, float y, const char *who, OvRGB col, float a, float s, float maxW) {
+    char nm[24]; snprintf(nm, sizeof nm, "%s", who); for (char *q = nm; *q; q++) if (*q >= 'a' && *q <= 'z') *q -= 32;
+    float sz = 15 * s * hudEm(mf);
+    while (strlen(nm) > 1 && hudStr(nullptr, mf, sz, 0, 0, nm, col, 0, 1 * s) > maxW) nm[strlen(nm) - 1] = 0;
+    hudStr(&c, mf, sz, x + s, y + s, nm, ovHex(0), .7f * a, 1 * s);
+    hudStr(&c, mf, sz, x, y, nm, col, a, 1 * s);
+}
+static bool hudDrawChat(OvCanvas &out, const HudChat &ch, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
+    float s = st.s, W = 460 * s, pad = 12 * s, lineH = 28 * s, nameW = 92 * s;
+    float tx0 = (ch.open ? pad : 2 * s) + 10 * s + nameW, textW = W - tx0 - pad;
+    // rows from the messages (newest last); closed, only messages younger than 11 s
+    static HudChatRow rows[64]; int nr = 0; char wrapped[4][300];
+    for (int i = 0; i < ch.n; i++) {
+        const HudChatMsg &m = ch.msg[i];
+        if (!ch.open && m.age > 11) continue;
+        int k = hudWrap(hf, 19 * s, m.txt, textW, wrapped, 4);
+        for (int r = 0; r < k; r++) {
+            if (nr == 64) { memmove(rows, rows + 1, sizeof rows[0] * 63); nr = 63; }
+            rows[nr].m = &m; snprintf(rows[nr].txt, sizeof rows[nr].txt, "%s", wrapped[r]); rows[nr].first = r == 0; rows[nr].last = r == k - 1; nr++;
+        }
+    }
+    int view = ch.open ? 8 : 5, scroll = ch.open ? ch.scroll : 0;
+    if (scroll > nr - view) scroll = nr - view;
+    if (scroll < 0) scroll = 0;
+    int end = nr - scroll, begin = end - view; if (begin < 0) begin = 0;
+    int shown = end - begin;
+    bool tag = !ch.open && !shown && ch.unread > 0;
+    if (!ch.open && !shown && !tag) { out.reset(0, 0); return false; }
+    float H;
+    if (ch.open) H = 9 * s + 23 * s + 8 * s + view * lineH + 6 * s + 22 * s + 34 * s + 12 * s;
+    else if (tag) H = 30 * s;
+    else H = shown * lineH;
+    OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H));
+    float y = 0;
+    if (tag) {   // closed, nothing to show, but messages came in: how many, and how to read them
+        char t[32]; snprintf(t, sizeof t, "CHAT \xC2\xB7 %d NEW \xC2\xB7 T", ch.unread);
+        hudTab(flat, hf, 2 * s, 3 * s, t, s, 1);
+        hudCompose(out, flat, 1, 1, 1, 1); return true;
+    }
+    if (ch.open) {
+        hudBacking(flat, W, H, st.backing); hudBrackets(flat, W, H, s);
+        hudTab(flat, hf, pad, 9 * s, "CHAT", s, 1);
+        float tabW = hudWidth(hf, 17 * s, "CHAT", 2 * s) + 14 * s, room = W - 2 * pad - tabW - 12 * s, rw = fminf(hudWidth(mf, 14 * s, ch.status, 0), room);
+        hudTextFit(&flat, mf, 14 * s, W - pad - rw, 9 * s + 17 * s, ch.status, ch.statusTone, .9f, 0, s, room);
+        y = 9 * s + 23 * s + 8 * s + (view - shown) * lineH;   // the newest row sits just above the input line
+    }
+    for (int i = begin; i < end; i++) {
+        const HudChatRow &r = rows[i]; const HudChatMsg &m = *r.m;
+        float a = ch.open ? 1 : 1 - ovClamp((m.age - 10) / 1.f);
+        float x = (ch.open ? pad : 2 * s);
+        if (m.system) {
+            hudTextFit(&flat, hf, 17 * s, x + 10 * s, y + 20 * s, r.txt, HT_DIM, a, .5f * s, s, W - x - 10 * s - pad);
+            y += lineH; continue;
+        }
+        OvRGB col = hudPlayerTone(m.slot);
+        ovBar(flat, x, y + 5 * s, 3 * s, 18 * s, col, .9f * a);
+        if (r.first) hudChatName(flat, mf, x + 10 * s, y + 20 * s, m.who, col, a, s, nameW - 8 * s);
+        float tw = hudText(&flat, hf, 19 * s, tx0, y + 20 * s, r.txt, HT_WHITE, a * (m.mine ? .8f : 1), 0, s);
+        if (r.last && m.mine && m.status) {
+            const char *st2 = m.status == 1 ? "\xE2\x80\xA6" : "NOT DELIVERED"; int tone = m.status == 1 ? HT_DIM : HT_RED;
+            float sw = hudWidth(mf, 12 * s, st2, 0);
+            if (tx0 + tw + 8 * s + sw <= W - pad) hudText(&flat, mf, 12 * s, tx0 + tw + 8 * s, y + 20 * s, st2, tone, a, 0, s);
+            else hudText(&flat, mf, 12 * s, W - pad - sw, y + 8 * s, st2, tone, a, 0, s);
+        }
+        y += lineH;
+    }
+    if (ch.open) {
+        if (scroll > 0) { char t[24]; snprintf(t, sizeof t, "\xE2\x86\x93 %d NEWER", scroll); float w2 = hudWidth(mf, 12 * s, t, 0); hudText(&flat, mf, 12 * s, W - pad - w2, y - 2 * s, t, HT_DIM, 1, 0, s); }
+        // who is typing, or a hint (wait, not linked)
+        y += 6 * s;
+        if (ch.hint[0]) hudTextFit(&flat, mf, 13 * s, pad + 2 * s, y + 14 * s, ch.hint, HT_AMBER, 1, 0, s, W - 2 * pad);
+        else if (ch.typing[0]) hudTextFit(&flat, mf, 13 * s, pad + 2 * s, y + 14 * s, ch.typing, HT_DIM, 1, 0, s, W - 2 * pad);
+        y += 22 * s;
+        // the input line: a dark field, the text around the caret, a blinking caret, how to send
+        ovBar(flat, pad, y, W - 2 * pad, 34 * s, ovHex(0x000000), .35f);
+        ovBar(flat, pad, y + 34 * s - 2 * s, W - 2 * pad, 2 * s, ovHex(HUD_INK), .6f);
+        const char *hint = "ENTER SEND \xC2\xB7 ESC CLOSE"; float hw = hudWidth(mf, 13 * s, hint, 0);
+        float px0 = pad + 10 * s; px0 += hudText(&flat, mf, 16 * s, px0, y + 23 * s, ">", HT_AMBER, 1, 0, s) + 8 * s;
+        float room = W - pad - 8 * s - (ch.input[0] ? 0 : hw + 12 * s) - px0 - 6 * s;
+        // show the part of the text that keeps the caret in view
+        const char *in = ch.input; int caret = ch.caret; char before[300]; size_t start = 0;
+        for (;;) {
+            size_t len = (size_t)caret - start; memcpy(before, in + start, len); before[len] = 0;
+            if (hudWidth(hf, 19 * s, before, 0) <= room || start >= (size_t)caret) break;
+            do start++; while (start < (size_t)caret && ((unsigned char)in[start] & 0xC0) == 0x80);
+        }
+        char vis[300]; size_t k = 0;
+        for (size_t i = start; in[i] && k < sizeof vis - 1; ) {
+            size_t j = i + 1; while (in[j] && ((unsigned char)in[j] & 0xC0) == 0x80) j++;
+            char t2[300]; memcpy(t2, vis, k); memcpy(t2 + k, in + i, j - i); t2[k + j - i] = 0;
+            if (hudWidth(hf, 19 * s, t2, 0) > room) break;
+            memcpy(vis + k, in + i, j - i); k += j - i; vis[k] = 0; i = j;
+        }
+        vis[k] = 0;
+        hudText(&flat, hf, 19 * s, px0, y + 23 * s, vis, HT_WHITE, 1, 0, s);
+        size_t cl = (size_t)caret - start; memcpy(before, in + start, cl); before[cl] = 0;
+        float cx = px0 + hudWidth(hf, 19 * s, before, 0);
+        if (ch.caretOn) ovBar(flat, cx + 2 * s, y + 7 * s, 2 * s, 20 * s, hudCol(HT_AMBER), .9f);
+        if (!ch.input[0]) hudText(&flat, mf, 13 * s, W - pad - 8 * s - hw, y + 22 * s, hint, HT_DIM, 1, 0, s);
+    }
+    hudCompose(out, flat, 1, 1, 1, 1);
+    return true;
+}
+static uint32_t hudSigOf(const HudChat &ch, const HudStyle &st) {
+    HudSig g; g.n(ch.open); g.n(ch.n); g.n(ch.scroll); g.s(ch.input); g.n(ch.caret); g.n(ch.caretOn); g.s(ch.typing); g.s(ch.status); g.n(ch.statusTone); g.s(ch.hint); g.n(ch.unread);
+    for (int i = 0; i < ch.n; i++) { const HudChatMsg &m = ch.msg[i]; g.s(m.who); g.s(m.txt); g.n(m.slot); g.n(m.status); g.n(m.system); if (!ch.open) g.n(m.age > 11 ? -1 : m.age < 10 ? 0 : (int)((m.age - 10) * 20)); }
+    g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100));
+    return g.h;
+}
+
 struct HudPlace { float bx, by, px, py, lx, ly, rx, ry; };
 static HudPlace hudPlace(float w, float h, const OvCanvas &banner, const OvCanvas &prompt, const OvCanvas &right) {
     float s = h / 1080.f; HudPlace p;

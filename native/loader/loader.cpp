@@ -30,8 +30,8 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.7.0"
-#define JO_PROBE "6-2B"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
+#define JO_VERSION "0.8.0"
+#define JO_PROBE "6-2C"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -495,6 +495,7 @@ static JoLink g_link;
 // 6-2B: the partner distance counts only when both PCs read the same field of the exe (a heap object never matches:
 // its address differs on every PC)
 static bool partnerSameField() { return g_link.partnerFieldKnown && g_pvLiveRva && g_link.partnerField == g_pvLiveRva; }
+#include "jo_player.h"
 static volatile LONG g_linkTick = 0;
 static volatile bool g_linkCancel = false;   // 0.6.1: F9 or F6 while a test runs; the link's own thread ends it
 static bool g_ovShow = true, g_ovSound = true, g_buildOk = true, g_autoLink = true;
@@ -697,15 +698,24 @@ static int hudTone(int ovState) {
 }
 // What the prompt panel says: the writer watch, a notice, the routine, the live position or the link test
 static bool hudPrompt(HudPrompt &p) {
-    if (g_ww.phase) {
-        ULONGLONG ms = GetTickCount64() - g_ww.phaseAt; float f = ovClamp(ms / (WW_SECS * 1000.f));
-        snprintf(p.tab, sizeof p.tab, "PROBE %s", g_p6Name); snprintf(p.right, sizeof p.right, "WATCH %d/2", g_ww.phase);
-        snprintf(p.head, sizeof p.head, "KEEP WALKING AROUND"); p.headTone = HT_AMBER; hudClock(p.timer, sizeof p.timer, WW_SECS - (long)(ms / 1000));
-        snprintf(p.sub, sizeof p.sub, "%s", g_ww.phase == 1 ? "who writes the position" : "who reads the position");
-        p.nbars = 2; snprintf(p.barLab[0], 8, "WRITE"); snprintf(p.barLab[1], 8, "READ");
-        p.bar[0] = g_ww.phase == 1 ? f : 1; p.bar[1] = g_ww.phase == 2 ? f : 0; p.barTone[0] = g_ww.phase == 1 ? HT_AMBER : HT_WHITE; p.barTone[1] = g_ww.phase == 2 ? HT_AMBER : HT_WHITE;
+    if (g_ww.phase && !g_ww.quiet) {
+        // 0.8.0: phases 1-3 (writer, reader, the game's position code) or the code alone (no position found)
+        ULONGLONG ms = GetTickCount64() - g_ww.phaseAt; float f = ovClamp(ms / (g_ww.secs * 1000.f));
+        int idx = g_ww.codeOnly ? 1 : g_ww.phase;
+        snprintf(p.tab, sizeof p.tab, "PROBE %s", g_p6Name); snprintf(p.right, sizeof p.right, "WATCH %d/%d", idx, g_ww.phases);
+        snprintf(p.head, sizeof p.head, "KEEP WALKING AROUND"); p.headTone = HT_AMBER; hudClock(p.timer, sizeof p.timer, g_ww.secs - (long)(ms / 1000));
+        snprintf(p.sub, sizeof p.sub, "%s", g_ww.phase == 1 ? "who writes the position" : g_ww.phase == 2 ? "who reads the position" : "the game's own position code");
+        p.nbars = 2; snprintf(p.barLab[0], 8, "PHASE"); snprintf(p.barLab[1], 8, "ALL");
+        p.bar[0] = f; p.bar[1] = ovClamp(((idx - 1) + f) / g_ww.phases); p.barTone[0] = HT_WHITE; p.barTone[1] = HT_AMBER;
         return true;
     }
+    { char h[48], d[96]; float pr; long left;
+      if (pfView(h, sizeof h, d, sizeof d, &pr, &left)) {   // 6-2C: the facing check
+          snprintf(p.tab, sizeof p.tab, "PROBE %s", g_p6Name); snprintf(p.right, sizeof p.right, "FACING");
+          snprintf(p.head, sizeof p.head, "%s", h); p.headTone = HT_GREEN; hudClock(p.timer, sizeof p.timer, left);
+          snprintf(p.sub, sizeof p.sub, "%s", d); p.nbars = 1; snprintf(p.barLab[0], 8, "TURN"); p.bar[0] = pr; p.barTone[0] = HT_AMBER;
+          return true;
+      } }
     bool notice = noticeOn() && !g_link.running();
     char h[64], d[128]; float pr; bool mv;
     if (!notice && pvView(h, sizeof h, d, sizeof d, &pr, &mv)) {
@@ -761,6 +771,8 @@ static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
     }
     return false;
 }
+#include "jo_chat.h"
+static const ULONGLONG Q_PANEL_MS = JoLink::Q_MS + 15000;
 static DWORD WINAPI overlayThread(LPVOID) {
     // Real pixels on scaled displays: this thread only, so the game's own windows are not affected (Windows 10 1607+)
     typedef HANDLE (WINAPI *STDAC)(HANDLE);
@@ -770,7 +782,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
     HudLogo logo; memcpy(&logo.w, jo_logo, 4); memcpy(&logo.h, jo_logo + 4, 4); logo.ga = jo_logo + 8;
     WNDCLASSW wc = {}; wc.lpfnWndProc = ovProc; wc.hInstance = g_self; wc.lpszClassName = L"JointOpsHud";
     RegisterClassW(&wc);
-    HudWin win[5];   // banner, prompt, verdicts, controls, splash
+    HudWin win[6];   // banner, prompt, verdicts, controls, splash, chat (0.8.0)
     for (auto &w : win) w.h = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName,
                                               L"Joint Operations HUD", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_self, nullptr);
     if (!win[0].h) logf("hud: windows could not be created (error %lu); sounds only", GetLastError());
@@ -783,7 +795,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
     HudLife lb, lp, ll, lr; char lastHead[48] = ""; ULONGLONG headAt = 0;
     int bannerStage = 0; ULONGLONG readyAt = 0; int bannerShown = 0; ULONGLONG rowAt[5] = {};
     int splashStage = 0; ULONGLONG splashAt = 0; HudLife ls; char lastKey[48] = "";
-    OvCanvas cb, cp, cl, cr, cs;
+    OvCanvas cb, cp, cl, cr, cs, cc; static HudChatMsg chatBuf[CHAT_HIST];
     HudBanner keepB; HudPrompt keepP; HudLeft keepL;   // a closing panel keeps its last words while it folds away
     for (;;) {
         MSG msg; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
@@ -807,7 +819,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
         if (!gameOk) { HMONITOR mon = MonitorFromWindow(GetDesktopWindow(), MONITOR_DEFAULTTOPRIMARY); MONITORINFO mi; mi.cbSize = sizeof mi; GetMonitorInfoW(mon, &mi); cr0 = mi.rcMonitor; org = { mi.rcMonitor.left, mi.rcMonitor.top }; cr0.right -= cr0.left; cr0.bottom -= cr0.top; }
         float gw = (float)cr0.right, gh = (float)cr0.bottom;
         HudStyle sty; sty.s = fmaxf(.5f, gh / 1080.f); sty.backing = g_hudBacking; sty.motion = g_hudMotion; sty.clock = (now - t0) / 1000.0;
-        bool hidden = g_hudHidden || !g_ovShow, probe = g_pv.on || g_ww.phase;
+        bool hidden = g_hudHidden || !g_ovShow, probe = g_pv.on || (g_ww.phase && !g_ww.quiet) || g_pf.on;
         // the splash (0.6.1): once, as soon as the game's window shows; 2.8 s, then the start-up banner
         HudSplash spl; snprintf(spl.version, sizeof spl.version, "%s", JO_VERSION);
         if (splashStage == 0 && gameSeen && g_ovShow) { splashStage = 1; splashAt = now; play(jo_snd_startup); }
@@ -846,7 +858,10 @@ static DWORD WINAPI overlayThread(LPVOID) {
         if (bannerWant) keepB = b; else { HudAnim a = b.a; b = keepB; b.a = a; }
         hudLife(lb, bannerWant, now, b.a);
         // the prompt panel and the controls
-        HudPrompt p; bool promptWant = !hidden && (g_link.running() || noticeOn() || probe || g_pvLiveShow || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
+        // 0.8.0: the link panel while searching, during the 2-minute test and while the partner distance counts; the link
+        // itself may stay open for hours for chat
+        bool linkPanel = g_link.running() && (st != JL_CONNECTED || (joMs() - g_link.connectedAt < Q_PANEL_MS) || (partnerSameField() && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && g_pvLiveN));
+        HudPrompt p; bool promptWant = !hidden && (linkPanel || noticeOn() || probe || g_pvLiveShow || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
         if (promptWant) { hudPrompt(p); keepP = p; } else p = keepP;
         // the headline decodes when its words change, not its numbers (PARTNER 12.3 AWAY counts down without scrambling)
         { char key[48]; size_t n = 0; for (const char *q = p.head; *q && n < sizeof key - 1; q++) if (!((*q >= '0' && *q <= '9') || *q == '.' || *q == '-')) key[n++] = *q; key[n] = 0;
@@ -867,19 +882,26 @@ static DWORD WINAPI overlayThread(LPVOID) {
         // draw and place
         LARGE_INTEGER q0; QueryPerformanceCounter(&q0);
         // a panel is painted again only when what it shows changed (hudSigOf)
-        static uint32_t sb = 0, sp = 0, sl = 0, sr = 0, ssp = 0; uint32_t k;
+        // 0.8.0: a panel whose text rolled last time is painted again each time while it rolls
+        static uint32_t sb = 0, sp = 0, sl = 0, sr = 0, ssp = 0; static int rb = 0, rp = 0, rl = 0, rr = 0; uint32_t k;
         bool fb = false, fp = false, fl = false, fr = false, fs = false;
+        g_hudNow = sty.clock; g_hudMarquee = g_hudMotion;
         if ((k = hudSigOf(spl, sty)) != ssp) { ssp = k; hudDrawSplash(cs, spl, head, mono, logo, sty); fs = true; }
-        if ((k = hudSigOf(b, sty)) != sb) { sb = k; hudDrawBanner(cb, b, head, mono, logo, sty); fb = true; }
-        if ((k = hudSigOf(p, sty)) != sp) { sp = k; hudDrawPrompt(cp, p, head, mono, logo, sty); fp = true; }
-        if ((k = hudSigOf(l, sty)) != sl) { sl = k; hudDrawLeft(cl, l, head, mono, sty); fl = true; }
-        if ((k = hudSigOf(r, sty)) != sr) { sr = k; hudDrawRight(cr, r, head, mono, sty); fr = true; }
+        if ((k = hudSigOf(b, sty)) != sb || rb) { sb = k; g_hudRolling = 0; hudDrawBanner(cb, b, head, mono, logo, sty); rb = g_hudRolling; fb = true; }
+        if ((k = hudSigOf(p, sty)) != sp || rp) { sp = k; g_hudRolling = 0; hudDrawPrompt(cp, p, head, mono, logo, sty); rp = g_hudRolling; fp = true; }
+        if ((k = hudSigOf(l, sty)) != sl || rl) { sl = k; g_hudRolling = 0; hudDrawLeft(cl, l, head, mono, sty); rl = g_hudRolling; fl = true; }
+        if ((k = hudSigOf(r, sty)) != sr || rr) { sr = k; g_hudRolling = 0; hudDrawRight(cr, r, head, mono, sty); rr = g_hudRolling; fr = true; }
         HudPlace pl = hudPlace(gw, gh, cb, cp, cr);
         hudPut(win[0], screen, mem, cb, org.x + (int)pl.bx, org.y + (int)pl.by, fb);
         hudPut(win[1], screen, mem, cp, org.x + (int)pl.px, org.y + (int)pl.py, fp);
         hudPut(win[2], screen, mem, cl, org.x + (int)pl.lx, org.y + (int)pl.ly, fl);
         hudPut(win[3], screen, mem, cr, org.x + (int)pl.rx, org.y + (int)pl.ry, fr);
         hudPut(win[4], screen, mem, cs, org.x + (int)(gw / 2 - cs.w / 2.f), org.y + (int)(gh / 2 - cs.h / 2.f), fs);
+        // the chat (0.8.0): bottom left, above the subtitle line; hidden with the rest of the HUD
+        HudChat chv; bool chatFade = false;
+        if (g_chat.on && !hidden) { chatView(chv, chatBuf, now); for (int i = 0; i < chv.n; i++) if (chatBuf[i].age > 9.9f && chatBuf[i].age < 11.2f) chatFade = true; }
+        { static uint32_t sc = 0; bool fc = false; if ((k = hudSigOf(chv, sty)) != sc) { sc = k; if (g_chat.on && !hidden) hudDrawChat(cc, chv, head, mono, sty); else cc.reset(0, 0); fc = true; }
+          hudPut(win[5], screen, mem, cc, org.x + (int)(48 * sty.s), org.y + (int)(gh - 120 * sty.s - cc.h), fc); }
         { LARGE_INTEGER q1; QueryPerformanceCounter(&q1); drawSec += (double)(q1.QuadPart - q0.QuadPart) / qf.QuadPart; frames++; }
         if (now - costAt >= 60000) { if (frames && (lb.on || lp.on || ll.on || lr.on)) logf("hud: %ld frames in the last minute, %.2f ms each", frames, drawSec * 1000 / frames); frames = 0; drawSec = 0; costAt = now; }
         // how often: fast while anything moves, slow otherwise
@@ -889,7 +911,9 @@ static DWORD WINAPI overlayThread(LPVOID) {
         bool gentle = false;   // only the wait pulse or a gauge moves: 10 looks a second are enough
         for (int i = 0; i < l.nrows; i++) { if (l.rows[i].flash >= 0) moving = true; if (l.rows[i].tone == HT_AMBER && ll.on) gentle = true; }
         if (lp.on && p.nbars) gentle = true;
-        Sleep(moving ? 16 : gentle && g_hudMotion ? 100 : 250);   // 0.6.1: 60 pictures a second while something moves
+        bool rolling = (rb && lb.on) || (rp && lp.on) || (rl && (ll.on || l.nlog)) || (rr && lr.on) || (chatFade && g_hudMotion);
+        if (g_chat.open) rolling = true;   // the caret blinks and the text changes as you type
+        Sleep(moving ? 16 : rolling ? 33 : gentle && g_hudMotion ? 100 : 250);   // 0.6.1: 60 pictures a second while something moves; 0.8.0: 30 while text rolls
     }
 }
 
@@ -996,6 +1020,7 @@ static DWORD WINAPI worker(LPVOID) {
         char utc[32]; joUtc(utc, sizeof utc); logf("clock: now %s; this log's times are UTC%+ld:%02ld", utc, bias / 60, labs(bias % 60)); }
     g_link.log = logf; g_link.source = "game"; g_link.version = JO_VERSION;
     { HANDLE lt = CreateThread(nullptr, 0, linkThread, nullptr, 0, nullptr); if (lt) CloseHandle(lt); }
+    { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); chatStart(ini); }   // 0.8.0
     bool linkPartner = partnerFromIni() != 0;
     static bool ovStarted = false;
     auto startOverlay = [&]() { if (ovStarted) return; ovStarted = true; hudStart(); };   // 0.6.0: the HUD is already up (unless show=0)
@@ -1043,7 +1068,8 @@ static DWORD WINAPI worker(LPVOID) {
         // F6 (0.6.1): reset the in-game tests: the routine, the watch, the verdicts, the live position and a running link test
         static bool f6Was = false; bool f6 = front && (GetAsyncKeyState(VK_F6) & 0x8000) != 0;
         if (f6 && !f6Was) {
-            wwStop(); pvReset(); if (g_link.running()) g_linkCancel = true;
+            wwStop(); pfStop(); pvReset(); if (g_pl.obj) { g_pvLiveRva = plField(); for (int k = 0; k < 3; k++) g_pvLive[0][k] = g_pl.obj + g_pl.off + 4 * k; g_pvLiveN = 1; }   // the player object stays known
+            if (g_link.running()) g_linkCancel = true;
             InterlockedExchange(&g_noticeUntil, 0);
             logf("reset (F6): routine, watch, verdicts, live position and link test cleared");
             hudEvent(HT_AMBER, "Tests reset \xC2\xB7 F11 starts again"); play(jo_snd_shutdown);
@@ -1080,7 +1106,7 @@ static DWORD WINAPI worker(LPVOID) {
         else if (pv == 3) hudEvent(HT_AMBER, "Routine complete \xC2\xB7 verdicts in");
         if (pv == 3 && g_pvLiveN) {
             // a position was found: share it with a linked partner and keep the next link open 10 minutes for the same-spot check
-            g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; g_link.keepMs = 600000; g_link.posField = g_pvLiveRva;
+            g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; if (g_link.keepMs < 600000) g_link.keepMs = 600000; g_link.posField = g_pvLiveRva;
             // 6-2A: watch who writes and reads the position's first float, then say it was found
             wwStart(g_pvLive[0][0]);
             if (!g_ww.phase) notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true);
@@ -1091,15 +1117,30 @@ static DWORD WINAPI worker(LPVOID) {
           busyWas = g_ww.busy;
           if (phaseWas == 1 && g_ww.phase != 1) hudEvent(HT_AMBER, "Writer phase done \xC2\xB7 %ld hits", (long)g_wwPhaseHits);
           if (phaseWas == 2 && g_ww.phase != 2) hudEvent(HT_AMBER, "Reader phase done \xC2\xB7 %ld hits", (long)g_wwPhaseHits);
-          if (wwWas && !wwOn) {
+          static bool quietWas = false; static int findsWas = 0;
+          if (wwWas && !wwOn && quietWas) {
+              // 6-2C: a quiet find of the player object (after the first load, or after a load moved it)
+              if (g_pl.finds != findsWas) hudEvent(HT_GREEN, "Player object %s", findsWas ? "found again" : "found");
+          } else if (wwWas && !wwOn) {
               if (g_ww.taken == 0) { hudEvent(HT_RED, "Processor watch was not taken"); play(jo_snd_failed); }
               else {
                   if (phaseWas == 3) hudEvent(g_wwPhaseHits ? HT_GREEN : HT_AMBER, "Code watch done \xC2\xB7 %ld runs", (long)g_wwPhaseHits);
-                  if (g_pvLiveN) { notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_connected, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
+                  if (g_pl.obj && g_pl.faceOff) { pfStart(); play(jo_snd_step); }   // 6-2C: then the facing check
+                  else if (g_pvLiveN) { notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_connected, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
                   else notice("NO POSITION FOUND", "the report still helps: send it", tick, true);
               }
           }
-          wwWas = wwOn; phaseWas = g_ww.phase; }
+          if (!wwWas && wwOn) findsWas = g_pl.finds;
+          wwWas = wwOn; phaseWas = g_ww.phase; quietWas = g_ww.quiet; }
+        // 6-2C: the facing check, and keeping the player object
+        { static bool pfWas = false; bool pfOn = pfTick();
+          if (pfWas && !pfOn && !g_pf.on && g_pl.obj) {
+              hudEvent(g_pvRes[PR_FACING] > 0 ? HT_GREEN : HT_AMBER, "Facing %s", g_pvRes[PR_FACING] > 0 ? "follows Snake" : "not confirmed");
+              notice("POSITION FOUND", "from the player object \xC2\xB7 F8 live \xC2\xB7 F9 partner", tick, true);
+              if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_connected, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+          }
+          pfWas = pfOn; }
+        plTick(g_loadEnds);
         // F8: the live position view, cycling through the candidates
         static bool f8Was = false; bool f8 = front && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
         if (f8 && !f8Was) {
@@ -1114,13 +1155,17 @@ static DWORD WINAPI worker(LPVOID) {
             // 6-2B: say once which fields the two PCs use; log both raw positions every 30 s either way, so the
             // reports can be compared later even when the fields differ
             uint32_t pf = g_link.partnerFieldKnown ? g_link.partnerField : 0xFFFFFFFEu;
-            if (pf != fieldLogged || (int)g_link.partnerFieldKnown != knownLogged) {
-                fieldLogged = pf; knownLogged = g_link.partnerFieldKnown;
-                char mine[24], theirs[24];
-                if (g_pvLiveRva) snprintf(mine, sizeof mine, "+0x%x", g_pvLiveRva); else snprintf(mine, sizeof mine, "a heap object");
-                if (!g_link.partnerFieldKnown) snprintf(theirs, sizeof theirs, "not sent (older loader)"); else if (g_link.partnerField) snprintf(theirs, sizeof theirs, "+0x%x", g_link.partnerField); else snprintf(theirs, sizeof theirs, "a heap object");
+            static uint32_t ownLogged = 0xFFFFFFFFu;
+            if (pf != fieldLogged || (int)g_link.partnerFieldKnown != knownLogged || g_pvLiveRva != ownLogged) {
+                fieldLogged = pf; knownLogged = g_link.partnerFieldKnown; ownLogged = g_pvLiveRva;
+                char mine[40], theirs[40];
+                auto name = [](char *o, size_t n, uint32_t f) {   // 6-2C: bit 30 = the player object, at this offset
+                    if (!f) snprintf(o, n, "a heap object"); else if (f & 0x40000000u) snprintf(o, n, "the player object +0x%x", f & 0xffffu); else snprintf(o, n, "+0x%x", f); };
+                name(mine, sizeof mine, g_pvLiveRva);
+                if (!g_link.partnerFieldKnown) snprintf(theirs, sizeof theirs, "not sent (older loader)"); else name(theirs, sizeof theirs, g_link.partnerField);
                 logf("probe6: partner field: yours %s, partner's %s: %s", mine, theirs, partnerSameField() ? "the same field, distance counts" : "different fields, no distance");
                 if (!partnerSameField()) hudEvent(HT_AMBER, "Partner found a different field");
+                else hudEvent(HT_GREEN, "Same field as your partner \xC2\xB7 distance on");
             }
             if (tick % 300 == 0 && pvLiveRead(0, me)) logf("probe6: positions: you (%.2f, %.2f, %.2f), partner (%.2f, %.2f, %.2f)", me[0], me[1], me[2], g_link.partnerPos[0], g_link.partnerPos[1], g_link.partnerPos[2]);
             if (partnerSameField() && pvLiveRead(0, me)) {
@@ -1196,7 +1241,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
             logf("link: the game closed during the test");
             g_link.state = JL_DONE_FAIL; snprintf(g_link.reason, sizeof g_link.reason, "the game closed during the test"); linkStatusFile();
         }
-        if (g_log) { logf("game closing (%ld faults seen, %ld debug lines)", g_faults, g_dbgLines); fclose(g_log); g_log = nullptr; }
+        if (g_log) { chatCounts(); logf("game closing (%ld faults seen, %ld debug lines)", g_faults, g_dbgLines); fclose(g_log); g_log = nullptr; }
         if (g_dbg) { fclose(g_dbg); g_dbg = nullptr; }
     }
     return TRUE;

@@ -139,11 +139,26 @@ In `JointOps\jointops.ini`, section `[overlay]`:
 `corner=` (the old link window's place) no longer does anything.
 
 ## 10. How it is drawn
-- Five windows of our own (splash, banner, prompt, verdict column, controls): layered, always on top, click-through, never focused, placed on the game window's client area.
+- Six windows of our own (splash, banner, prompt, verdict column, controls, chat): layered, always on top, click-through, never focused, placed on the game window's client area.
 - Each picture is painted in software (`jo_hud.h` on `ov_render.h`), then shown with `UpdateLayeredWindow` only when it changed (a checksum of the pixels).
 - Up to 60 frames a second while something moves (0.6.1), 10 for a pulse or a gauge, 4 when nothing does; a panel whose picture did not change is not painted again. The pictures are small (about 250 to 560 px wide).
 - The tilt and the open and close effects are one resampling pass per panel.
 - Known limits: exclusive fullscreen and Gamescope (SteamOS or Bazzite game mode) may hide extra windows; the banner says FULLSCREEN when it can tell.
+
+## 10a. Text that does not fit (0.8.0)
+- Every text with a box stays inside it: a little too wide, it shrinks to at most 80% of its size; still too wide, it rolls slowly from right to left (the start shows 1.5 s, it slides 40 px a second at 1080p, the end shows 1.5 s, it fades back), with both edges faded where letters are hidden.
+- The headline next to the timer never rolls: it shrinks, then ends in an ellipsis. With `hud_motion=0` nothing rolls: long text ends in an ellipsis.
+- A panel whose text rolls is painted 30 times a second while it rolls.
+
+## 10b. Partner chat (0.8.0, Probe 6-2C)
+- **Place:** bottom left, above the subtitle line, clear of the weapon box (bottom right) and the controls (top right). Hidden with the rest of the HUD (F7).
+- **Open (T):** a CHAT tab with the partner's name and ping (or LINKING…, NOT LINKED · F9), the last 8 rows of messages, a line for who is typing or a hint, and the input line with an amber caret and ENTER SEND · ESC CLOSE.
+- **Closed:** new messages show as lines for 10 s, then fade; when they have faded, a tag CHAT · n NEW · T says how many came in.
+- **Keys:** T opens, Enter sends and closes (on an empty line: closes), Esc closes and keeps the text (twice within half a second: clears it), Left/Right/Home/End/Backspace/Delete edit, Ctrl+Backspace deletes a word, Up recalls the last message, Ctrl+V pastes, Page Up/Down and the mouse wheel scroll back through the last 50. While open, key presses go to the chat, not the game (a low-level keyboard hook of our own); key releases always pass, and Alt+Tab, Alt+F4 and the Windows key work.
+- **Messages:** free text, at most 120 characters, one every 2 s; long messages wrap (up to 4 rows). Each player has their own colour: the session's Steam IDs are sorted, and the n-th player takes the n-th tone of a contrast-ordered list (16 tones, no red or amber). Your own lines say YOU; a message the partner's loader does not confirm within 5 s says NOT DELIVERED. Joined and left show as grey lines.
+- **Network:** channel 10 of the link, reliable; the link stays open up to 4 hours for chat. Older loaders never read channel 10.
+- **Privacy:** chat text is never written to the log or the report, only counts. `[chat] enabled=0` in `jointops.ini` switches it off.
+- **Preview without Windows:** `tools/overlay_preview/chat.sh`.
 
 ## 11. Open questions
 1. Lock-on sound for position found, so it stops sharing `connected.wav` with link connected.
