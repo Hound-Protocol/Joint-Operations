@@ -27,7 +27,7 @@ static bool mkProject(const MkCam &c, const float t[3], float aspect, float *sx,
     float d[3] = { t[0] - c.pos[0], t[1] - c.pos[1], t[2] - c.pos[2] };
     float z = d[0] * c.fwd[0] + d[1] * c.fwd[1] + d[2] * c.fwd[2];
     float up0[3] = { 0, 1, 0 };
-    float r[3] = { up0[1] * c.fwd[2] - up0[2] * c.fwd[1], up0[2] * c.fwd[0] - up0[0] * c.fwd[2], up0[0] * c.fwd[1] - up0[1] * c.fwd[0] };   // up x forward
+    float r[3] = { c.fwd[1] * up0[2] - c.fwd[2] * up0[1], c.fwd[2] * up0[0] - c.fwd[0] * up0[2], c.fwd[0] * up0[1] - c.fwd[1] * up0[0] };   // forward x up = the camera's right in a right-handed world (6-2I second build: up x forward mirrored left and right)
     float rl = sqrtf(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]); if (rl < 1e-4f) return false;
     for (int k = 0; k < 3; k++) r[k] /= rl;
     if (g_mk.flip) for (int k = 0; k < 3; k++) r[k] = -r[k];
@@ -135,7 +135,7 @@ static bool mkDraw(OvCanvas &out, int *ox, int *oy, const float target[3], const
 static bool mkCompass(OvCanvas &out, const float partner[3], float W, float s, float backing, const OvFont &mf) {
     MkCam cam; float own[3]; if (!g_mk.on || !mkCamera(cam) || !plPosRead(own)) return false;
     float fh = sqrtf(cam.fwd[0] * cam.fwd[0] + cam.fwd[2] * cam.fwd[2]); if (fh < .05f) return false;
-    float f0 = cam.fwd[0] / fh, f2 = cam.fwd[2] / fh, r0 = f2, r2 = -f0;   // right = up x forward
+    float f0 = cam.fwd[0] / fh, f2 = cam.fwd[2] / fh, r0 = -f2, r2 = f0;   // right = forward x up (right-handed world, 6-2I second build)
     if (g_mk.flip) { r0 = -r0; r2 = -r2; }
     float d0 = partner[0] - own[0], d1 = partner[1] - own[1], d2 = partner[2] - own[2], dist = sqrtf(d0 * d0 + d1 * d1 + d2 * d2);
     float rel = atan2f(d0 * r0 + d2 * r2, d0 * f0 + d2 * f2) * 57.29578f;   // 0 ahead, + right, +-180 behind
