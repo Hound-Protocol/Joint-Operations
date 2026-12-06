@@ -20,7 +20,8 @@ struct ChatState {
     volatile bool wantSend = false, wantPaste = false;
     long sent = 0, recv = 0, failed = 0, opened = 0;
 };
-static ChatState g_chat; static CRITICAL_SECTION g_chatLock;
+static ChatState g_chat; static CRITICAL_SECTION g_chatLock;   // created in DllMain (0.8.1: the HUD starts before the chat)
+static volatile LONG g_chatReady = 0;   // set once chatStart has run: until then the HUD shows no chat
 static BYTE g_chatKeys[256];   // the keyboard state as the hook sees it (Shift, Ctrl, AltGr), for turning keys into letters
 
 // UTF-8 helpers: whole characters only
@@ -211,14 +212,14 @@ static DWORD WINAPI chatThread(LPVOID) {
     }
 }
 static void chatStart(const wchar_t *ini) {
-    InitializeCriticalSection(&g_chatLock);
     g_chat.on = GetPrivateProfileIntW(L"chat", L"enabled", 1, ini) != 0;
     if (!g_chat.on) { logf("chat: off ([chat] enabled=0)"); return; }
     g_link.chatIn = chatIn;
     if (g_link.keepMs < 4ULL * 3600 * 1000) g_link.keepMs = 4ULL * 3600 * 1000;   // a link stays open for chat, up to 4 hours
     HANDLE t = CreateThread(nullptr, 0, chatThread, nullptr, 0, nullptr); if (t) CloseHandle(t);
+    InterlockedExchange(&g_chatReady, 1);
 }
-static void chatCounts() { if (g_chat.on) logf("chat: sent %ld, received %ld, not delivered %ld, opened %ld times (text is not logged)", g_chat.sent, g_chat.recv, g_chat.failed, g_chat.opened); }
+static void chatCounts() { if (g_chat.on && g_chatReady) logf("chat: sent %ld, received %ld, not delivered %ld, opened %ld times (text is not logged)", g_chat.sent, g_chat.recv, g_chat.failed, g_chat.opened); }
 
 // What the chat panel shows now (overlay thread)
 static void chatView(HudChat &ch, HudChatMsg *buf, ULONGLONG now) {
