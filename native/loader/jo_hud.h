@@ -78,6 +78,25 @@ static float hudText(OvCanvas *c, const OvFont &f, float size, float x, float y,
     return hudStr(nullptr, f, size, x, y, s, ovHex(0), 0, track);
 }
 static float hudWidth(const OvFont &f, float size, const char *s, float track) { return hudStr(nullptr, f, size * hudEm(f), 0, 0, s, ovHex(0), 0, track); }
+// Text kept inside a box of width maxW (0.6.2): drawn as is when it fits; a little too wide, it shrinks (to minScale of
+// its size at most, so it stays readable); still too wide, it is cut at a whole character and ends in an ellipsis.
+// Never runs past maxW. Returns the width drawn.
+static float hudTextFit(OvCanvas *c, const OvFont &f, float size, float x, float y, const char *s, int tone, float a, float track, float s1, float maxW, float minScale = .8f) {
+    if (maxW <= 0) return 0;
+    float w = hudWidth(f, size, s, track);
+    if (w <= maxW) return hudText(c, f, size, x, y, s, tone, a, track, s1);
+    float sc = maxW / w;
+    if (sc >= minScale) return hudText(c, f, size * sc, x, y, s, tone, a, track * sc, s1);
+    float sz = size * minScale, tr = track * minScale;
+    char buf[160]; size_t n = strlen(s); if (n > sizeof buf - 4) n = sizeof buf - 4;
+    while (n > 0) {
+        do n--; while (n > 0 && ((unsigned char)s[n] & 0xC0) == 0x80);   // back to the start of a whole character
+        size_t m = n; while (m > 0 && s[m - 1] == ' ') m--;
+        memcpy(buf, s, m); memcpy(buf + m, "\xE2\x80\xA6", 4);
+        if (hudWidth(f, sz, buf, tr) <= maxW) return hudText(c, f, sz, x, y, buf, tone, a, tr, s1);
+    }
+    return 0;
+}
 // The decode effect: characters not yet "landed" show as random symbols, left to right over p (0..1)
 static void hudScramble(char *out, size_t n, const char *in, float p, unsigned seed) {
     static const char G[] = "#/<>*+=01";
@@ -198,15 +217,17 @@ static bool hudDrawBanner(OvCanvas &out, const HudBanner &b, const OvFont &hf, c
     float ca = fx.content; unsigned seed = (unsigned)(st.clock * 30);
     char tmp[64];
     float p = st.motion ? ovClamp((b.a.t - .28f) / .42f) : 1;
-    hudScramble(tmp, sizeof tmp, "JOINT OPERATIONS", p, seed); hudTab(flat, hf, pad, 10 * s, tmp, s, ca);
+    hudScramble(tmp, sizeof tmp, "JOINT OPERATIONS", p, seed); float tabW = hudWidth(hf, 17 * s, tmp, 2 * s) + 14 * s; hudTab(flat, hf, pad, 10 * s, tmp, s, ca);
     hudScramble(tmp, sizeof tmp, b.status, p, seed + 7);
-    float sw = hudWidth(mf, 16 * s, tmp, 1 * s); hudText(&flat, mf, 16 * s, W - pad - sw, 10 * s + 17 * s, tmp, b.statusTone, ca, 1 * s, s);
+    { float room = W - 2 * pad - tabW - 12 * s, sw = fminf(hudWidth(mf, 16 * s, tmp, 1 * s), room);
+      hudTextFit(&flat, mf, 16 * s, W - pad - sw, 10 * s + 17 * s, tmp, b.statusTone, ca, 1 * s, s, room); }
     for (int i = 0; i < b.nrows && i < 5; i++) {
         float ra = st.motion ? ovClamp(b.rowAge[i] / .22f) : 1, y = 10 * s + 23 * s + 8 * s + (i + 1) * rowH - 7 * s, dx = -6 * s * (1 - ra);
-        hudText(&flat, mf, 16 * s, pad + dx, y, b.rows[i].k, HT_WHITE, ca * ra, 1 * s, s);
         hudScramble(tmp, sizeof tmp, b.rows[i].v, st.motion ? ovClamp(b.rowAge[i] / .26f) : 1, seed + 31 * i);
         char v[40]; snprintf(v, sizeof v, "%s%s", b.rows[i].tone == HT_DIM ? "\xE2\x96\xA1 " : "\xE2\x96\xA0 ", tmp);
-        float vw = hudWidth(mf, 16 * s, v, 1 * s); hudText(&flat, mf, 16 * s, W - pad - vw + dx, y, v, b.rows[i].tone, ca * ra, 1 * s, s);
+        float room = W - 2 * pad - 10 * s, kw = fminf(hudWidth(mf, 16 * s, b.rows[i].k, 1 * s), room * .5f), vw = fminf(hudWidth(mf, 16 * s, v, 1 * s), room - kw);
+        hudTextFit(&flat, mf, 16 * s, pad + dx, y, b.rows[i].k, HT_WHITE, ca * ra, 1 * s, s, W - 2 * pad - vw - 10 * s);
+        hudTextFit(&flat, mf, 16 * s, W - pad - vw + dx, y, v, b.rows[i].tone, ca * ra, 1 * s, s, vw);
     }
     hudTicks(flat, pad, H - 12 * s - 11 * s, W - 2 * pad, 11 * s, b.bar, HT_AMBER, s, ca);
     hudCompose(out, flat, 0, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
@@ -223,16 +244,17 @@ static bool hudDrawPrompt(OvCanvas &out, const HudPrompt &p, const OvFont &hf, c
     hudBrackets(flat, W, H, s);
     float ca = fx.content; unsigned seed = (unsigned)(st.clock * 30); char tmp[96];
     float p0 = st.motion ? ovClamp((p.a.t - .28f) / .42f) : 1;
-    hudScramble(tmp, sizeof tmp, p.tab, p0, seed); hudTab(flat, hf, pad, 9 * s, tmp, s, ca);
-    float rw = hudWidth(mf, 16 * s, p.right, 0); hudText(&flat, mf, 16 * s, W - pad - rw, 9 * s + 17 * s, p.right, HT_DIM, ca, 0, s);
+    hudScramble(tmp, sizeof tmp, p.tab, p0, seed); float tabW = hudWidth(hf, 17 * s, tmp, 2 * s) + 14 * s; hudTab(flat, hf, pad, 9 * s, tmp, s, ca);
+    { float room = W - 2 * pad - tabW - 12 * s, rw = fminf(hudWidth(mf, 16 * s, p.right, 0), room);
+      hudTextFit(&flat, mf, 16 * s, W - pad - rw, 9 * s + 17 * s, p.right, HT_DIM, ca, 0, s, room); }
     float y = 9 * s + 23 * s + 10 * s + 22 * s;
     float tw = p.timer[0] ? hudWidth(mf, 26 * s, p.timer, 0) : 0;
     if (p.timer[0]) hudText(&flat, mf, 26 * s, W - pad - tw, y, p.timer, HT_WHITE, ca, 0, s);
     float hp = st.motion ? fminf(p0, ovClamp(p.headAge / .38f)) : 1;
     hudScramble(tmp, sizeof tmp, p.head, hp, seed + 3);
-    hudText(&flat, hf, 25 * s, pad, y, tmp, p.headTone, ca, 3 * s, s);
+    hudTextFit(&flat, hf, 25 * s, pad, y, tmp, p.headTone, ca, 3 * s, s, W - 2 * pad - (tw > 0 ? tw + 14 * s : 0));
     y += 6 * s;
-    if (p.sub[0]) { y += 20 * s; hudText(&flat, hf, 16 * s, pad, y - 4 * s, p.sub, HT_DIM, ca * 1.4f > 1 ? 1 : ca * 1.4f, .5f * s, s); }
+    if (p.sub[0]) { y += 20 * s; hudTextFit(&flat, hf, 16 * s, pad, y - 4 * s, p.sub, HT_DIM, ca * 1.4f > 1 ? 1 : ca * 1.4f, .5f * s, s, W - 2 * pad); }
     for (int i = 0; i < p.nbars && i < 2; i++) {
         y += 21 * s;
         hudText(&flat, mf, 14 * s, pad, y, p.barLab[i], p.barTone[i] == HT_AMBER ? HT_AMBER : HT_DIM, ca, 0, s);
@@ -263,11 +285,12 @@ static bool hudDrawLeft(OvCanvas &out, const HudLeft &l, const OvFont &hf, const
             if (r.flash >= 0 && r.flash < .7f && st.motion) ovBar(pc, 4 * s, y - 19 * s, W - 8 * s, rowH, r.tone == HT_RED ? ovHex(HUD_RED) : ovHex(0xFFFFFF), .4f * (1 - r.flash / .7f));
             float pulse = 1;
             if (r.tone == HT_AMBER && st.motion) pulse = .65f + .35f * cosf((float)st.clock * 6.2831853f / 1.2f);
-            hudText(&pc, mf, 17 * s, pad + dx, y, r.k, r.tone == HT_DIM ? HT_DIM : r.tone == HT_WHITE ? HT_WHITE : r.tone, ca * ra, 0, s);
             const char *mark = r.tone == HT_DIM || r.tone == HT_AMBER ? "\xE2\x96\xA1 " : "\xE2\x96\xA0 ";
             char v[40]; hudScramble(tmp, sizeof tmp, r.v, r.flash >= 0 && st.motion ? ovClamp(r.flash / .25f) : 1, seed + 13 * i);
             snprintf(v, sizeof v, "%s%s", mark, tmp);
-            float vw = hudWidth(mf, 17 * s, v, 0); hudText(&pc, mf, 17 * s, W - pad - vw + dx, y, v, r.tone, ca * ra * pulse, 0, s);
+            float room = W - 2 * pad - 10 * s, kw = fminf(hudWidth(mf, 17 * s, r.k, 0), room * .5f), vw = fminf(hudWidth(mf, 17 * s, v, 0), room - kw);
+            hudTextFit(&pc, mf, 17 * s, pad + dx, y, r.k, r.tone == HT_DIM ? HT_DIM : r.tone == HT_WHITE ? HT_WHITE : r.tone, ca * ra, 0, s, W - 2 * pad - vw - 10 * s);
+            hudTextFit(&pc, mf, 17 * s, W - pad - vw + dx, y, v, r.tone, ca * ra * pulse, 0, s, vw);
         }
         OvCanvas pz; hudCompose(pz, pc, 0, fx.sx, fx.sy, fx.alpha); hudEdge(pz, fx, s);
         for (int y = 0; y < pz.h && y < flat.h; y++) memcpy(&flat.px[(size_t)y * flat.w], &pz.px[(size_t)y * pz.w], (size_t)pz.w * 4);
@@ -280,7 +303,7 @@ static bool hudDrawLeft(OvCanvas &out, const HudLeft &l, const OvFont &hf, const
         int tone = i == 0 ? ln.tone : HT_WHITE;
         hudScramble(tmp, sizeof tmp, ln.txt, st.motion ? ovClamp(ln.age / .35f) : 1, seed + 101 * i);
         ovBar(flat, 2 * s + dx, y + 6 * s, 3 * s, 18 * s, hudCol(tone), .85f * a);
-        hudText(&flat, hf, 19 * s, 12 * s + dx, y + 21 * s, tmp, tone, a, 1 * s, s);
+        hudTextFit(&flat, hf, 19 * s, 12 * s + dx, y + 21 * s, tmp, tone, a, 1 * s, s, W + 40 * s - 12 * s - 4 * s);
         y += 30 * s;
     }
     hudCompose(out, flat, 1, 1, 1, 1);
@@ -303,7 +326,7 @@ static bool hudDrawRight(OvCanvas &out, const HudRight &r, const OvFont &hf, con
         ovBar(flat, kx, ky, kw, 1 * s, ovHex(HUD_INK), .4f * ca); ovBar(flat, kx, ky + 23 * s, kw, 1 * s, ovHex(HUD_INK), .4f * ca);
         ovBar(flat, kx, ky, 1 * s, 24 * s, ovHex(HUD_INK), .4f * ca); ovBar(flat, kx + kw - 1 * s, ky, 1 * s, 24 * s, ovHex(HUD_INK), .4f * ca);
         float tw = hudWidth(mf, 16 * s, key, 0); hudText(&flat, mf, 16 * s, kx + (kw - tw) / 2, ky + 18 * s, key, HT_WHITE, ca, 0, s);
-        hudText(&flat, hf, 19 * s, pad, ky + 18 * s, what, HT_WHITE, ca, 0, s);
+        hudTextFit(&flat, hf, 19 * s, pad, ky + 18 * s, what, HT_WHITE, ca, 0, s, kx - pad - 8 * s);
         y += rowH;
     }
     hudCompose(out, flat, -1, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
