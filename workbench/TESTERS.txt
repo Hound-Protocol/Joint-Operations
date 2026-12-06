@@ -88,3 +88,7 @@ UNDER THE HOOD (Probe 6)
 Source code: https://github.com/Hound-Protocol/Joint-Operations (workbench/, native/loader/ and native/linktest/)
 License: GPL-3.0-or-later. Not affiliated with or endorsed by Konami.
 
+PROBE 7 KEYS (loader 0.16.0)
+  Ctrl+Alt+B test partner on/off (no link); Ctrl+Alt+N freezes it 20 units ahead; Ctrl+Alt+V real lens or
+  manual angle; Ctrl+Alt+K memory diff (press, change ONE thing in the game, wait 2 s, press again).
+  Reads only: the kit writes nothing into the game. The diff goes to jointops-diff.log in the report.

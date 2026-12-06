@@ -40,6 +40,9 @@ static const PvStep kPv[] = {
     { K_MENUBACK, 5, true, "CLOSE IT", "stand still \xC2\xB7 F11 skips" },
     { K_AIM, 8, true, "AIM", "hold the aim button, then let go \xC2\xB7 F11 skips" },
     { K_WEAPON, 8, true, "SWITCH WEAPON", "change it and change back \xC2\xB7 F11 skips" },
+    { K_WEAPON, 14, true, "LOOK THROUGH THE BINOCULARS", "zoom in and out, then lower them \xC2\xB7 F11 skips" },
+    { K_AIM, 8, true, "HIDE AGAINST A WALL", "stand against a wall and stay \xC2\xB7 F11 skips" },
+    { K_WEAPON, 14, true, "GET INTO A VEHICLE", "jeep, truck or helicopter, then get out \xC2\xB7 F11 skips" },
     { K_TELEPORT, 60, true, "FAST TRAVEL OR RELOAD", "checkpoint or heli \xC2\xB7 F11 skips" },
     { K_RIDE, 25, true, "RIDE A HORSE OR JEEP", "F11 skips" },
 };
