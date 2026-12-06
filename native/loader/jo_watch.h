@@ -13,7 +13,7 @@ static volatile LONG g_wwUsed = 0, g_wwTotal = 0, g_wwOverflow = 0, g_wwOwn = 0;
 static volatile LONG g_wwEver = 0;              // set once the watch was armed: from then on single steps are ours
 static uintptr_t g_selfLo = 0, g_selfHi = 0;    // this DLL, so its own reads (the live view) are not counted
 
-struct WwState { int phase = 0, phases = 2; bool codeOnly = false; uintptr_t addr = 0, code = 0; ULONGLONG phaseAt = 0, lastArm = 0, lastTotal = 0; int threads = 0, taken = 0; bool busy = false; };
+struct WwState { int phase = 0, phases = 2, secs = 10; bool codeOnly = false, quiet = false; uintptr_t addr = 0, code = 0; ULONGLONG phaseAt = 0, lastArm = 0, lastTotal = 0; int threads = 0, taken = 0; bool busy = false; };
 static WwState g_ww;
 static const int WW_SECS = 10;
 
@@ -22,6 +22,7 @@ struct WcSnap { DWORD64 r[16]; float x[16]; ULONGLONG at; DWORD tid; volatile LO
 static const int WC_SNAPS = 6;
 static WcSnap g_wcSnap[WC_SNAPS];
 static volatile LONG g_wcSnapN = 0;
+static void plFromSnaps(const WcSnap *sn, int n);   // jo_player.h (6-2C)
 
 static LONG CALLBACK wwHandler(EXCEPTION_POINTERS *ep) {
     if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_SINGLE_STEP) return EXCEPTION_CONTINUE_SEARCH;
@@ -107,14 +108,17 @@ static void wwInstall() {
 }
 // 6-2B phase 3: the game code that wrote the position on SHAK's PC (test run 16). Does it run on this PC, how often,
 // and do its registers point at the position this PC found?
-static void wwStartCode(bool only) {
+static void wwStartCode(bool only, bool quiet = false) {
     if (!g_p6Plan.codeRva) return;
     if (only) { g_ww = WwState(); wwInstall(); InterlockedExchange(&g_wwEver, 1); g_ww.codeOnly = true; g_ww.phases = 1; }
     wwReset();
+    g_ww.quiet = quiet; g_ww.secs = quiet ? 2 : WW_SECS;
     g_ww.code = (uintptr_t)p6Base() + g_p6Plan.codeRva; g_ww.phase = 3; g_ww.phaseAt = g_ww.lastArm = GetTickCount64();
     wwArm(&g_ww.threads, &g_ww.taken);
-    logf("probe6: watch: the game code at +0x%x, processor watch set in %d of %d threads", g_p6Plan.codeRva, g_ww.taken, g_ww.threads);
+    logf("probe6: watch: the game code at +0x%x%s, processor watch set in %d of %d threads", g_p6Plan.codeRva, quiet ? " (2 s, to find the player object)" : "", g_ww.taken, g_ww.threads);
 }
+// 6-2C: find (or find again) the player object without a prompt: 2 s on the position code
+static void wwStartQuiet() { wwStartCode(true, true); }
 static void wwStart(uintptr_t addr) {
     wwInstall();
     if (addr & 3) { logf("probe6: watch: position not on a 4-byte boundary, no watch"); return; }
@@ -149,14 +153,14 @@ static void wwReport(const char *what, ULONGLONG ms) {
 
 static void wcReport(ULONGLONG ms) {
     g_wwPhaseHits = g_wwTotal; g_wwPhasePlaces = g_wwTotal ? 1 : 0;
-    logf("probe6: verdict code watch (+0x%x): %ld runs in %.1f s (%.1f a second)%s, processor watch taken by %d of %d threads",
-         g_p6Plan.codeRva, g_wwTotal, ms / 1000.0, g_wwTotal * 1000.0 / (ms ? ms : 1), g_ww.busy ? ", stopped early: too busy" : "", g_ww.taken, g_ww.threads);
+    logf("probe6: verdict code watch%s (+0x%x): %ld runs in %.1f s (%.1f a second)%s, processor watch taken by %d of %d threads",
+         g_ww.quiet ? " quiet" : "", g_p6Plan.codeRva, g_wwTotal, ms / 1000.0, g_wwTotal * 1000.0 / (ms ? ms : 1), g_ww.busy ? ", stopped early: too busy" : "", g_ww.taken, g_ww.threads);
     if (!g_wwTotal) { logf("probe6: verdict code watch: %s", g_ww.taken ? "the code did not run while watched (walk around during the watch)" : "the processor watch was not taken (this system may not allow it)"); return; }
     static const char *nm[16] = { "rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15" };
     uintptr_t pos = g_pvLiveN ? g_pvLive[0][0] : 0, base = (uintptr_t)p6Base();
     int nearPos = 0, sameVal = 0;
     LONG n = g_wcSnapN < WC_SNAPS ? g_wcSnapN : WC_SNAPS;
-    for (LONG i = 0; i < n; i++) {
+    for (LONG i = 0; i < n && !g_ww.quiet; i++) {
         WcSnap &w = g_wcSnap[i]; if (!w.ok) continue;
         std::string regs, links;
         for (int k = 0; k < 16; k++) {
@@ -174,7 +178,8 @@ static void wcReport(ULONGLONG ms) {
             logf("probe6: verdict code watch hit %ld: the found position is %s", i + 1, links.empty() ? "not near any register (this code may write another object)" : (std::string("at") + links).c_str());
         }
     }
-    if (pos) logf("probe6: verdict code watch: %s", nearPos ? "this code works on the position this PC found" : "this code does not point at the position this PC found");
+    if (pos && !g_ww.quiet) logf("probe6: verdict code watch: %s", nearPos ? "this code works on the position this PC found" : "this code does not point at the position this PC found");
+    plFromSnaps((const WcSnap *)g_wcSnap, (int)n);   // 6-2C: the player object, from the registers
 }
 
 // F6 (0.6.1): stop the watch at once and take the processor's watch off every thread
@@ -191,7 +196,7 @@ static bool wwTick() {
     if (tot - (LONG)g_ww.lastTotal > 3000 || tot > 60000) g_ww.busy = true;   // 30,000 a second, or too many in all
     g_ww.lastTotal = tot;
     if (!g_ww.busy && now - g_ww.lastArm >= 2000) { int th, tk; wwArm(&th, &tk); g_ww.lastArm = now; if (tk > g_ww.taken) g_ww.taken = tk; if (th > g_ww.threads) g_ww.threads = th; }
-    if (!g_ww.busy && ms < (ULONGLONG)WW_SECS * 1000) return true;
+    if (!g_ww.busy && ms < (ULONGLONG)g_ww.secs * 1000) return true;
     wwClearAll();
     if (g_ww.phase == 3) wcReport(ms); else wwReport(g_ww.phase == 1 ? "writer" : "reader", ms);
     if (g_ww.phase == 1) {
@@ -206,8 +211,8 @@ static bool wwTick() {
 }
 
 static bool wwView(char *head, size_t hn, char *detail, size_t dn, float *progress) {
-    if (!g_ww.phase) return false;
-    long left = WW_SECS - (long)((GetTickCount64() - g_ww.phaseAt) / 1000); if (left < 0) left = 0;
+    if (!g_ww.phase || g_ww.quiet) return false;
+    long left = g_ww.secs - (long)((GetTickCount64() - g_ww.phaseAt) / 1000); if (left < 0) left = 0;
     snprintf(head, hn, "KEEP WALKING AROUND");
     int idx = g_ww.codeOnly ? 1 : g_ww.phase;
     snprintf(detail, dn, "%ld s \xC2\xB7 watch %d/%d \xC2\xB7 %s", left, idx, g_ww.phases, g_ww.phase == 1 ? "who writes the position" : g_ww.phase == 2 ? "who reads it" : "the game's position code");

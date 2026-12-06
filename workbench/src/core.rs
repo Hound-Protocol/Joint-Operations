@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "6-2B";
+pub const PROBE: &str = "6-2C";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.7.0";
+pub const LOADER_VERSION: &str = "0.8.0";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -51,6 +51,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "e5ef3cfd7d93f9bda3ef168f4481d851ad7b015393a5f8faae58ebd7288ec184", // 0.5.0, Probe 6-2A
     "162230c8bcdb5985e20b4e460243a62a856b418f3ad8083ae688a4319caf0e7a", // 0.6.0, Probe 6-2A
     "b28195e8f00e958a802201a5af4da1dc1562bbe7dc6f8aa7b23f75f52fab0092", // 0.6.1, Probe 6-2A
+    "ed3984dd338173079f70f68c628219ee9928851f10f38e20bfb6f5241ee71331", // 0.7.0, Probe 6-2B
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -1355,7 +1356,7 @@ pub fn set_guide_seen() {
     }
 }
 /// The probe's guide: the notes' "How to test" list, plain text, for the card before launch
-pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-2B", ".md"));
+pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-2C", ".md"));
 pub fn guide_steps() -> Vec<String> {
     let t = PROBE_NOTES;
     let Some(i) = t.find("**How to test**") else { return Vec::new() };
@@ -1663,6 +1664,23 @@ pub fn session_check(log: &str) -> Option<String> {
     if let Some(l) = t.lines().rev().find(|l| l.contains("probe6: partner field:")) {
         parts.push(if l.contains("the same field") { "same field as partner".into() } else { "different field from partner".into() });
     }
+    // 6-2C: the player object, the facing check, chat
+    if t.contains("probe6: verdict player object:") {
+        parts.push(if t.lines().any(|l| l.contains("probe6: verdict player object:") && l.contains(" points at it ")) { "player object found".into() } else { "player object not found".to_string() });
+    }
+    if let Some(l) = t.lines().rev().find(|l| l.contains("probe6: verdict facing (player object")) {
+        parts.push(if l.contains("it follows Snake") { "facing follows Snake".into() } else { "facing not confirmed".to_string() });
+    }
+    if t.lines().any(|l| l.contains("probe6: verdict pointer: ") && (l.contains(" holds the player object") || l.contains(" is the player object"))) {
+        parts.push("fixed pointer found".into());
+    }
+    if let Some(l) = t.lines().rev().find(|l| l.contains("chat: sent ")) {
+        let n = |k: &str| -> u64 { l.split(k).nth(1).and_then(|x| x.trim_start().split(|c: char| !c.is_ascii_digit()).next()).and_then(|x| x.parse().ok()).unwrap_or(0) };
+        parts.push(format!("chat {} sent, {} received", n("sent"), n("received")));
+    }
+    if t.lines().any(|l| l.contains("link: QUALITY cut short")) {
+        parts.push("a link test was cut short".into());
+    }
     if t.contains("probe6: verdict same spot:") {
         parts.push("same spot confirmed".into());
     }
@@ -1784,6 +1802,9 @@ mod tests {
         let cw = pv.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:02:00.000  probe6: verdict code watch (+0x9122a2): 598 runs in 10.0 s (59.8 a second), processor watch taken by 40 of 40 threads\n2026-12-05 20:02:10.000  probe6: partner field: yours +0x2bf3550, partner's +0x2bf3550: the same field, distance counts\n2026-12-05 20:02:40.000  game closing");
         let c = session_check(&cw).unwrap();
         assert!(c.contains("position code runs (598)") && c.contains("same field as partner"), "{c}");
+        let pl = cw.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:02:01.000  probe6: verdict player object: rax points at it on 6 of 6 hits; position at +0xf0 (1680.65, -9.60, 1539.98, 1.000)\n2026-12-05 20:02:15.000  probe6: verdict facing (player object +0x110): turned 410 degrees in 10 s over 100 looks: it follows Snake's turning\n2026-12-05 20:02:20.000  link: QUALITY cut short after 40 s at 25 Hz, 128 bytes: sent 1000, received 990 of 1000 (1.0% lost)\n2026-12-05 20:02:39.000  chat: sent 3, received 4, not delivered 0, opened 5 times (text is not logged)\n2026-12-05 20:02:40.000  game closing");
+        let c2 = session_check(&pl).unwrap();
+        assert!(c2.contains("player object found") && c2.contains("facing follows Snake") && c2.contains("chat 3 sent, 4 received") && c2.contains("cut short"), "{c2}");
         let g = guide_steps();
         assert_eq!(g.len(), 7, "{g:?}");
         assert!(g[0].contains("UPDATE NOW") && g[0].contains("Install") && !g[0].contains("**"));

@@ -1767,6 +1767,27 @@
     "Forge77"
    ],
    "completed": "2026-12-06"
+  },
+  {
+   "id": "F51",
+   "title": "Probe 6-2C: the player object and chat (loader 0.8.0, Workbench 0.15.0)",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Read the position from the game's player object on every PC; check facing; search for a fixed pointer; in-game partner chat; text that fits",
+   "deliverable": "Loader 0.8.0, Workbench 0.15.0, probe notes, chat preview",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-06"
   }
  ],
  "updated": "2026-12-06"

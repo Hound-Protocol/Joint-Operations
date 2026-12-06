@@ -1,0 +1,166 @@
+// Probe 6-2C "read it the way the game does": test run 17 showed that the game code at [watch] code= (+0x9122a2) runs
+// every frame on every PC, and that one of its registers then points at a game object holding Snake's position as
+// (x, y, z, 1.0) at a fixed offset (+0xf0). This file takes that object from the code watch's register copies, reads the
+// position from it (the same field on every PC, so the partner distance can count), looks for a direction of length 1
+// in the same object (facing?) and checks it with a short "turn around" step, and searches the exe for a fixed pointer
+// to the object. Read-only throughout: nothing is written into the game. Written from scratch (HP-POL-003).
+#pragma once
+
+struct PlState {
+    uintptr_t obj = 0; uint32_t off = 0, faceOff = 0; int reg = -1;   // the object, where the position and the direction sit in it
+    ULONGLONG foundAt = 0, lostAt = 0, lastCheck = 0, quietAt = 0; int finds = 0, losses = 0;
+};
+static PlState g_pl;
+static const char *kRegName[16] = { "rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15" };
+
+// Read len bytes at a only if Windows says the memory is there and readable
+static bool plRead(uintptr_t a, void *out, size_t len) {
+    MEMORY_BASIC_INFORMATION mi;
+    if (!VirtualQuery((void *)a, &mi, sizeof mi) || mi.State != MEM_COMMIT || !p6Readable(mi.Protect)) return false;
+    if (a + len > (uintptr_t)mi.BaseAddress + mi.RegionSize) return false;
+    memcpy(out, (void *)a, len); return true;
+}
+static bool plValid() {
+    if (!g_pl.obj) return false;
+    float v[4]; if (!plRead(g_pl.obj + g_pl.off, v, 16)) return false;
+    return v[3] == 1.0f && fabsf(v[0]) < 1e6f && fabsf(v[1]) < 1e6f && fabsf(v[2]) < 1e6f;
+}
+// The field's name sent to the partner: "the player object, position at +off" (bit 30 set: not a place in the exe)
+static uint32_t plField() { return g_pl.obj ? (0x40000000u | g_pl.off) : 0; }
+
+// Facing as an angle in degrees (0..360) from the direction's x and z, if the object has one
+static bool plFacing(float *deg, float v[3]) {
+    if (!g_pl.obj || !g_pl.faceOff) return false;
+    float f[3]; if (!plRead(g_pl.obj + g_pl.faceOff, f, 12)) return false;
+    float len = sqrtf(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]); if (len < .9f || len > 1.1f) return false;
+    if (v) memcpy(v, f, 12);
+    float a = atan2f(f[0], f[2]) * 57.2957795f; *deg = a < 0 ? a + 360 : a; return true;
+}
+
+// ---- the fixed pointer search: where in the exe is the player object's address kept? ----
+static void plPointers() {
+    if (!g_pl.obj) return;
+    ULONGLONG t0 = GetTickCount64(); int direct = 0, chained = 0; uintptr_t base = (uintptr_t)p6Base();
+    auto *nt = p6Nt(); if (!nt) return;
+    IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
+    // 1. the object's address stored as is in the exe's own data
+    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections && direct < 8; i++) {
+        if (!(sec[i].Characteristics & IMAGE_SCN_MEM_WRITE)) continue;
+        uintptr_t a = base + sec[i].VirtualAddress, end = a + (sec[i].Misc.VirtualSize ? sec[i].Misc.VirtualSize : sec[i].SizeOfRawData);
+        while (a < end && direct < 8) {
+            MEMORY_BASIC_INFORMATION mi; if (!VirtualQuery((void *)a, &mi, sizeof mi)) break;
+            uintptr_t rEnd = (uintptr_t)mi.BaseAddress + mi.RegionSize; if (rEnd > end) rEnd = end;
+            if (mi.State == MEM_COMMIT && p6Readable(mi.Protect))
+                for (uintptr_t q = (a + 7) & ~(uintptr_t)7; q + 8 <= rEnd && direct < 8; q += 8)
+                    if (*(uintptr_t *)q == g_pl.obj) { logf("probe6: verdict pointer: +0x%llx holds the player object", (unsigned long long)(q - base)); direct++; }
+            a = rEnd;
+        }
+    }
+    // 2. one step away from the exe place the position code keeps next to the object (r13 = +0x20a0ea8 on both PCs)
+    static const uint32_t kNear[] = { 0x20a0ea8 };
+    for (uint32_t rva : kNear) {
+        uintptr_t at = base + rva; uintptr_t slots[512];
+        if (!plRead(at, slots, sizeof slots)) { logf("probe6: verdict pointer: +0x%x not readable", rva); continue; }
+        for (int i = 0; i < 512 && chained < 8; i++) {
+            uintptr_t p = slots[i]; if (p < 0x10000 || (p & 7)) continue;
+            if (p == g_pl.obj) { logf("probe6: verdict pointer: [+0x%x + 0x%x] is the player object", rva, i * 8); chained++; continue; }
+            uintptr_t inner[256]; if (!plRead(p, inner, sizeof inner)) continue;
+            for (int k = 0; k < 256 && chained < 8; k++)
+                if (inner[k] == g_pl.obj) { logf("probe6: verdict pointer: [[+0x%x + 0x%x] + 0x%x] is the player object", rva, i * 8, k * 8); chained++; }
+        }
+    }
+    logf("probe6: verdict pointer: %d direct, %d one step away (%llu ms)%s", direct, chained, (unsigned long long)(GetTickCount64() - t0),
+         direct + chained ? "" : ": none found; the object is reached some other way");
+}
+
+// ---- from the code watch: which register points at the object, and where the position and the direction sit ----
+static void plFromSnaps(const WcSnap *sn, int n) {
+    int bestReg = -1; uint32_t bestOff = 0; uintptr_t bestObj = 0; int bestVotes = 0;
+    for (int r = 0; r < 16; r++) {
+        if (r == 7) continue;   // rsp: the stack
+        for (uint32_t off = 0; off < 0x400; off += 4) {
+            int votes = 0; uintptr_t obj = 0;
+            for (int i = 0; i < n; i++) {
+                if (!sn[i].ok) continue;
+                uintptr_t o = (uintptr_t)sn[i].r[r]; if (o < 0x10000) continue;
+                float v[4]; if (!plRead(o + off, v, 16)) continue;
+                // the position the code is writing (xmm1, ending in 1.0) and what the object holds now: within 2 units
+                if (sn[i].x[7] != 1.0f || v[3] != 1.0f) continue;
+                if (fabsf(v[0] - sn[i].x[4]) < 2 && fabsf(v[1] - sn[i].x[5]) < 2 && fabsf(v[2] - sn[i].x[6]) < 2) { votes++; obj = o; }
+            }
+            if (votes > bestVotes) { bestVotes = votes; bestReg = r; bestOff = off; bestObj = obj; }
+        }
+    }
+    if (bestVotes < 2) { logf("probe6: verdict player object: not found (no register pointed at the position the code wrote)"); return; }
+    bool fresh = bestObj != g_pl.obj;
+    g_pl.obj = bestObj; g_pl.off = bestOff; g_pl.reg = bestReg; g_pl.foundAt = GetTickCount64(); g_pl.lostAt = 0; g_pl.finds++;
+    // a direction of length 1 in the same object, matching xmm0
+    g_pl.faceOff = 0;
+    const WcSnap &s0 = sn[0];
+    float xl = sqrtf(s0.x[0] * s0.x[0] + s0.x[1] * s0.x[1] + s0.x[2] * s0.x[2]);
+    if (xl > .95f && xl < 1.05f)
+        for (uint32_t off = 0; off < 0x400; off += 4) {
+            float v[3]; if (!plRead(bestObj + off, v, 12)) continue;
+            if (fabsf(v[0] - s0.x[0]) < .05f && fabsf(v[1] - s0.x[1]) < .05f && fabsf(v[2] - s0.x[2]) < .05f) { g_pl.faceOff = off; break; }
+        }
+    float p[4] = {}; plRead(bestObj + bestOff, p, 16);
+    logf("probe6: verdict player object: %s points at it on %d of %d hits; position at +0x%x (%.2f, %.2f, %.2f, %.3f)%s",
+         kRegName[bestReg], bestVotes, n, bestOff, p[0], p[1], p[2], p[3], fresh ? "" : " (the same object as before)");
+    if (g_pl.faceOff) logf("probe6: verdict player object: a direction of length 1 at +0x%x (%.3f, %.3f, %.3f), the one the code held", g_pl.faceOff, s0.x[0], s0.x[1], s0.x[2]);
+    else logf("probe6: verdict player object: the direction the code held (%.3f, %.3f, %.3f) is not stored in the object's first 1 KB", s0.x[0], s0.x[1], s0.x[2]);
+    // the position from now on comes from the object: candidate 1 for F8, the partner and the distance
+    int keep = g_pvLiveN < 3 ? g_pvLiveN : 2;
+    for (int c = keep; c > 0; c--) memcpy(g_pvLive[c], g_pvLive[c - 1], sizeof g_pvLive[0]);
+    for (int k = 0; k < 3; k++) g_pvLive[0][k] = bestObj + bestOff + 4 * k;
+    g_pvLiveN = keep + 1; g_pvLiveRva = plField(); g_pvRes[PR_POSITION] = 1;
+    g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; g_link.posField = plField();
+    if (g_link.keepMs < 600000) g_link.keepMs = 600000;
+    if (fresh) plPointers();
+}
+
+// ---- the facing check: 10 s of turning on the spot, after the code watch ----
+struct PfState { bool on = false; ULONGLONG at = 0; float last = 0, turned = 0, lo = 1e9f, hi = -1e9f; int looks = 0; bool have = false; };
+static PfState g_pf;
+static const int PF_SECS = 10;
+static void pfStart() {
+    if (!g_pl.faceOff) { logf("probe6: facing check: skipped (no direction found in the player object)"); return; }
+    g_pf = PfState(); g_pf.on = true; g_pf.at = GetTickCount64();
+    logf("probe6: facing check: turn around on the spot for %d s", PF_SECS);
+}
+static void pfStop() { if (g_pf.on) { g_pf.on = false; logf("probe6: facing check: stopped (reset)"); } }
+// every 100 ms; true while it runs
+static bool pfTick() {
+    if (!g_pf.on) return false;
+    float d; if (plFacing(&d, nullptr)) {
+        if (g_pf.have) { float dd = d - g_pf.last; if (dd > 180) dd -= 360; if (dd < -180) dd += 360; g_pf.turned += fabsf(dd); }
+        g_pf.last = d; g_pf.have = true; g_pf.looks++; if (d < g_pf.lo) g_pf.lo = d; if (d > g_pf.hi) g_pf.hi = d;
+    }
+    if (GetTickCount64() - g_pf.at < (ULONGLONG)PF_SECS * 1000) return true;
+    g_pf.on = false;
+    bool follows = g_pf.turned >= 270;
+    logf("probe6: verdict facing (player object +0x%x): turned %.0f degrees in %d s over %d looks%s", g_pl.faceOff, g_pf.turned, PF_SECS, g_pf.looks,
+         follows ? ": it follows Snake's turning" : g_pf.looks ? ": too little turning (did Snake turn around?)" : ": no readings");
+    if (follows) g_pvRes[PR_FACING] = 1;
+    return false;
+}
+static bool pfView(char *head, size_t hn, char *detail, size_t dn, float *progress, long *left) {
+    if (!g_pf.on) return false;
+    ULONGLONG ms = GetTickCount64() - g_pf.at;
+    snprintf(head, hn, "TURN AROUND ON THE SPOT");
+    snprintf(detail, dn, "a full circle or two \xC2\xB7 %.0f\xC2\xB0 so far", g_pf.turned);
+    *progress = ovClamp(ms / (PF_SECS * 1000.f)); *left = PF_SECS - (long)(ms / 1000);
+    return true;
+}
+
+// ---- keeping the object: after a load or when it stops looking like a position, ask the code again (2 s, no prompt) ----
+static void wwStartQuiet();
+static void plTick(LONG loadEnds) {
+    ULONGLONG now = GetTickCount64();
+    static LONG loadsSeen = 0; static ULONGLONG loadAt = 0; static int tries = 0;   // at most 6 quiet tries per load (in a menu the code does not run)
+    if (loadEnds != loadsSeen) { loadsSeen = loadEnds; loadAt = now; tries = 0; }
+    if (now - g_pl.lastCheck < 1000) return;
+    g_pl.lastCheck = now;
+    if (g_pl.obj && !plValid()) { if (!g_pl.lostAt) { g_pl.lostAt = now; g_pl.losses++; logf("probe6: player object: no longer holds a position (a load?); asking the game's code again"); } }
+    bool want = !g_pl.obj ? loadsSeen > 0 && loadAt && now - loadAt > 15000 : g_pl.lostAt != 0;   // first find: 15 s after the first load ends
+    if (want && tries < 6 && !g_ww.phase && !g_pv.on && !g_pf.on && now - g_pl.quietAt > 30000) { g_pl.quietAt = now; tries++; wwStartQuiet(); }
+}

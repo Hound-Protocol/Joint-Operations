@@ -88,6 +88,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F48 | Loader 0.6.0: the probe HUD | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F49 | Loader 0.6.1 / Workbench 0.13.2: HUD feedback from the first tests | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F50 | Probe 6-2B: same field, same spot (loader 0.7.0, Workbench 0.14.0) | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F51 | Probe 6-2C: the player object and chat (loader 0.8.0, Workbench 0.15.0) | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1091,4 +1092,13 @@ Module: testing · Difficulty: 🟡 Medium · Skills:
 **Goal.** Every PC picks the same position field; partner distance only on the same field; watch the game's position code on every PC
 
 **Deliverable.** Loader 0.7.0, Workbench 0.14.0, probe notes and sitrep
+
+
+## F51
+**Probe 6-2C: the player object and chat (loader 0.8.0, Workbench 0.15.0)**  
+Module: testing · Difficulty: 🔴 Hard · Skills: 
+
+**Goal.** Read the position from the game's player object on every PC; check facing; search for a fixed pointer; in-game partner chat; text that fits
+
+**Deliverable.** Loader 0.8.0, Workbench 0.15.0, probe notes, chat preview
 
