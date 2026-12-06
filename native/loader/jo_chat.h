@@ -6,6 +6,8 @@
 // Messages travel over the link (jo_link.h, channel 10, reliable), at most 120 characters, one every 2 s. A message
 // the partner's loader does not confirm within 5 s shows NOT DELIVERED. Chat text is never written to the log, only
 // counts. [chat] enabled=0 in jointops.ini switches it off. Nothing in the game's memory is read or changed for this.
+// 6-2D: T is also polled every 30 ms (like F10) and the log says why it was ignored. Known: on Proton the hook cannot keep keys
+// from the game (it reads raw input), so Snake keeps moving while you type; not fixed yet (it needs a change to what the game receives).
 // Written from scratch (HP-POL-003).
 #pragma once
 #include <string>
@@ -18,10 +20,11 @@ struct ChatState {
     ULONGLONG lastSendAt = 0, escAt = 0, typingSentAt = 0, partnerTypingAt = 0, hintAt = 0, connectedAt = 0; char hint[40] = "";
     char partnerName[24] = ""; bool joinedShown = false, wasConnected = false; int lastDraftLen = -1;
     volatile bool wantSend = false, wantPaste = false;
-    long sent = 0, recv = 0, failed = 0, opened = 0;
+    long sent = 0, recv = 0, failed = 0, opened = 0, polled = 0;
 };
 static ChatState g_chat; static CRITICAL_SECTION g_chatLock;   // created in DllMain (0.8.1: the HUD starts before the chat)
 static volatile LONG g_chatReady = 0;   // set once chatStart has run: until then the HUD shows no chat
+static volatile LONG g_chatHookEvents = 0;   // 6-2D: key events the hook has seen (to tell a dead hook from a closed chat)
 static BYTE g_chatKeys[256];   // the keyboard state as the hook sees it (Shift, Ctrl, AltGr), for turning keys into letters
 
 // UTF-8 helpers: whole characters only
@@ -94,6 +97,7 @@ static bool chatAllowed() { return g_chat.on && g_ovShow && !g_hudHidden && chat
 static LRESULT CALLBACK chatKeyHook(int code, WPARAM w, LPARAM l) {
     if (code != HC_ACTION) return CallNextHookEx(nullptr, code, w, l);
     const KBDLLHOOKSTRUCT *k = (const KBDLLHOOKSTRUCT *)l; DWORD vk = k->vkCode;
+    InterlockedIncrement(&g_chatHookEvents);
     bool down = w == WM_KEYDOWN || w == WM_SYSKEYDOWN, injected = (k->flags & LLKHF_INJECTED) != 0;
     if (vk < 256) g_chatKeys[vk] = down ? 0x80 : 0;
     if (vk == VK_LSHIFT || vk == VK_RSHIFT) g_chatKeys[VK_SHIFT] = (g_chatKeys[VK_LSHIFT] | g_chatKeys[VK_RSHIFT]);
@@ -154,6 +158,26 @@ static LRESULT CALLBACK chatMouseHook(int code, WPARAM w, LPARAM l) {
     }
     return CallNextHookEx(nullptr, code, w, l);
 }
+// 6-2D: test run 18, SHAK: T did not open the chat in the game, only while the Steam overlay (Shift+Tab) was up, although the
+// game was in front and his F10 marker (which polls the key) worked. So the thread now also polls T every 30 ms, like F10,
+// and logs why when T is ignored (which condition failed, and the name of the program in front: no window titles).
+static void chatWhyNot(ULONGLONG now) {
+    static ULONGLONG lastLog = 0; if (now - lastLog < 10000) return; lastLog = now;
+    DWORD pid = 0; HWND fg = GetForegroundWindow(); if (fg) GetWindowThreadProcessId(fg, &pid);
+    wchar_t exe[MAX_PATH] = L"?"; DWORD n = MAX_PATH;
+    if (pid) { HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid); if (h) { if (!QueryFullProcessImageNameW(h, 0, exe, &n)) wcscpy(exe, L"?"); CloseHandle(h); } }
+    const wchar_t *b = wcsrchr(exe, L'\\'); b = b ? b + 1 : exe;
+    logf("chat: T pressed but the chat did not open: %s%s%s%s; in front: %ls (pid %lu, the game is %lu); key hook events so far %ld",
+         g_chat.on ? "" : "chat off; ", g_ovShow ? "" : "overlay off; ", g_hudHidden ? "HUD hidden; " : "", chatFront() ? "game in front" : "game NOT in front", b, pid, GetCurrentProcessId(), (long)g_chatHookEvents);
+}
+static void chatPollT(ULONGLONG now) {
+    static bool tWas = false; bool t = (GetAsyncKeyState('T') & 0x8000) != 0;
+    bool edge = t && !tWas; tWas = t; if (!edge || g_chat.open) return;
+    if ((GetAsyncKeyState(VK_CONTROL) & 0x8000) || (GetAsyncKeyState(VK_MENU) & 0x8000)) return;
+    if (!chatAllowed()) { chatWhyNot(now); return; }
+    EnterCriticalSection(&g_chatLock); g_chat.open = true; g_chat.scroll = 0; g_chat.unread = 0; g_chat.opened++; g_chat.polled++; LeaveCriticalSection(&g_chatLock);
+    static int shown = 0; if (shown++ < 3) logf("chat: opened by polling T (the key hook had not): key hook events so far %ld", (long)g_chatHookEvents);
+}
 static void chatHint(const char *h) { snprintf(g_chat.hint, sizeof g_chat.hint, "%s", h); g_chat.hintAt = GetTickCount64(); }
 
 // ---- the chat's own thread: the hooks live here (they need a thread that keeps reading its messages) ----
@@ -208,6 +232,7 @@ static DWORD WINAPI chatThread(LPVOID) {
         if (g_chat.hint[0] && now - g_chat.hintAt > 3000) g_chat.hint[0] = 0;
         LeaveCriticalSection(&g_chatLock);
         if (typing && conn && now - g_chat.typingSentAt > 1000) { g_chat.typingSentAt = now; g_link.sendChat('T', 0, nullptr); }
+        chatPollT(now);
         MsgWaitForMultipleObjects(0, nullptr, FALSE, 30, QS_ALLINPUT);
     }
 }
@@ -219,7 +244,7 @@ static void chatStart(const wchar_t *ini) {
     HANDLE t = CreateThread(nullptr, 0, chatThread, nullptr, 0, nullptr); if (t) CloseHandle(t);
     InterlockedExchange(&g_chatReady, 1);
 }
-static void chatCounts() { if (g_chat.on && g_chatReady) logf("chat: sent %ld, received %ld, not delivered %ld, opened %ld times (text is not logged)", g_chat.sent, g_chat.recv, g_chat.failed, g_chat.opened); }
+static void chatCounts() { if (g_chat.on && g_chatReady) logf("chat: sent %ld, received %ld, not delivered %ld, opened %ld times, %ld by polling, key hook events %ld (text is not logged)", g_chat.sent, g_chat.recv, g_chat.failed, g_chat.opened, g_chat.polled, (long)g_chatHookEvents); }
 
 // What the chat panel shows now (overlay thread)
 static void chatView(HudChat &ch, HudChatMsg *buf, ULONGLONG now) {

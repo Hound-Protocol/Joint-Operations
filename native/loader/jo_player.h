@@ -1,3 +1,7 @@
+// Probe 6-2D: test run 18 showed the game keeps the player object's address in two fixed places in the exe (+0x2ba04a8 and
+// +0x2ba15e0, the same on Proton and Windows), with the position at +0x60 and a direction of length 1 at +0x50. So the
+// object is now taken from that pointer every second (no code watch needed, a load moves it and the pointer follows), and
+// it always wins over the routine's own field as the position sent to the partner. The code watch stays as the fallback.
 // Probe 6-2C "read it the way the game does": test run 17 showed that the game code at [watch] code= (+0x9122a2) runs
 // every frame on every PC, and that one of its registers then points at a game object holding Snake's position as
 // (x, y, z, 1.0) at a fixed offset (+0xf0). This file takes that object from the code watch's register copies, reads the
@@ -8,7 +12,7 @@
 
 struct PlState {
     uintptr_t obj = 0; uint32_t off = 0, faceOff = 0; int reg = -1;   // the object, where the position and the direction sit in it
-    ULONGLONG foundAt = 0, lostAt = 0, lastCheck = 0, quietAt = 0; int finds = 0, losses = 0;
+    ULONGLONG foundAt = 0, lostAt = 0, lastCheck = 0, quietAt = 0; int finds = 0, losses = 0, ptrFinds = 0;
 };
 static PlState g_pl;
 static const char *kRegName[16] = { "rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15" };
@@ -27,6 +31,16 @@ static bool plValid() {
 }
 // The field's name sent to the partner: "the player object, position at +off" (bit 30 set: not a place in the exe)
 static uint32_t plField() { return g_pl.obj ? (0x40000000u | g_pl.off) : 0; }
+
+// 6-2D: the position from the player object, only while the object is known and still holds a position
+static bool plPosRead(float out[3]) {
+    if (!g_pl.obj || g_pl.lostAt) return false;
+    float v[4]; if (!plRead(g_pl.obj + g_pl.off, v, 16)) return false;
+    if (v[3] != 1.0f || fabsf(v[0]) > 1e6f || fabsf(v[1]) > 1e6f || fabsf(v[2]) > 1e6f) return false;
+    memcpy(out, v, 12); return true;
+}
+// 6-2D: the field id this PC sends and compares: the player object when known, else 0
+static uint32_t plOwnField() { return g_pl.obj && !g_pl.lostAt ? plField() : 0; }
 
 // Facing as an angle in degrees (0..360) from the direction's x and z, if the object has one
 static bool plFacing(float *deg, float v[3]) {
@@ -152,6 +166,37 @@ static bool pfView(char *head, size_t hn, char *detail, size_t dn, float *progre
     return true;
 }
 
+// ---- 6-2D: the object from the fixed pointer in the exe (read-only) ----
+static const uint32_t kPlPtrRva[] = { 0x2ba04a8, 0x2ba15e0 };
+static void plApply() {   // the object is the position for F8, the link and the partner distance; not while the routine measures
+    if (!g_pl.obj || g_pl.lostAt) { if (g_link.posFn) g_link.posField = g_pvLiveRva; return; }   // no object: the routine's own field, as before
+    g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; g_link.posField = plField();
+    if (g_link.keepMs < 600000) g_link.keepMs = 600000;
+    if (!g_pv.on) {
+        g_pvLiveRva = plField(); g_pvRes[PR_POSITION] = 1;
+        for (int k = 0; k < 3; k++) g_pvLive[0][k] = g_pl.obj + g_pl.off + 4 * k;
+        if (!g_pvLiveN) g_pvLiveN = 1;
+    }
+}
+static bool plTryPointer() {
+    uintptr_t base = (uintptr_t)p6Base(); if (!base) return false;
+    for (uint32_t rva : kPlPtrRva) {
+        uintptr_t p = 0; if (!plRead(base + rva, &p, sizeof p) || p < 0x10000 || (p & 7)) continue;
+        uint32_t off = g_pl.off ? g_pl.off : 0x60;
+        float v[4]; if (!plRead(p + off, v, 16) || v[3] != 1.0f) continue;
+        if (fabsf(v[0]) > 1e6f || fabsf(v[1]) > 1e6f || fabsf(v[2]) > 1e6f || (v[0] == 0 && v[1] == 0 && v[2] == 0)) continue;
+        bool fresh = p != g_pl.obj || g_pl.lostAt;
+        g_pl.obj = p; g_pl.off = off; g_pl.lostAt = 0;
+        if (!g_pl.faceOff) { float f[3]; if (plRead(p + 0x50, f, 12)) { float l = sqrtf(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]); if (l > .9f && l < 1.1f) g_pl.faceOff = 0x50; } }
+        if (fresh) {
+            g_pl.foundAt = GetTickCount64(); g_pl.finds++; g_pl.ptrFinds++;
+            logf("probe6: verdict player object: taken from the fixed pointer +0x%x: position at +0x%x (%.2f, %.2f, %.2f), direction %s", rva, off, v[0], v[1], v[2], g_pl.faceOff ? "at +0x50" : "not found");
+        }
+        plApply(); return true;
+    }
+    return false;
+}
+
 // ---- keeping the object: after a load or when it stops looking like a position, ask the code again (2 s, no prompt) ----
 static void wwStartQuiet();
 static void plTick(LONG loadEnds) {
@@ -160,6 +205,8 @@ static void plTick(LONG loadEnds) {
     if (loadEnds != loadsSeen) { loadsSeen = loadEnds; loadAt = now; tries = 0; }
     if (now - g_pl.lastCheck < 1000) return;
     g_pl.lastCheck = now;
+    if (plTryPointer()) { if (g_pl.obj && plValid()) return; }   // 6-2D: the pointer gave a valid object: no code watch needed
+    plApply();
     if (g_pl.obj && !plValid()) { if (!g_pl.lostAt) { g_pl.lostAt = now; g_pl.losses++; logf("probe6: player object: no longer holds a position (a load?); asking the game's code again"); } }
     bool want = !g_pl.obj ? loadsSeen > 0 && loadAt && now - loadAt > 15000 : g_pl.lostAt != 0;   // first find: 15 s after the first load ends
     if (want && tries < 6 && !g_ww.phase && !g_pv.on && !g_pf.on && now - g_pl.quietAt > 30000) { g_pl.quietAt = now; tries++; wwStartQuiet(); }

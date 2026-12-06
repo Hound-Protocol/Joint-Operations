@@ -30,8 +30,8 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.8.1"
-#define JO_PROBE "6-2C"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
+#define JO_VERSION "0.9.0"
+#define JO_PROBE "6-2D"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -494,7 +494,10 @@ static void autoMarkers(DWORD tick) {
 static JoLink g_link;
 // 6-2B: the partner distance counts only when both PCs read the same field of the exe (a heap object never matches:
 // its address differs on every PC)
-static bool partnerSameField() { return g_link.partnerFieldKnown && g_pvLiveRva && g_link.partnerField == g_pvLiveRva; }
+static uint32_t plOwnField();   // jo_player.h
+// 6-2D: this PC's field id: the player object when known (the same field on every PC), else the routine's pick
+static uint32_t ownFieldId() { uint32_t f = plOwnField(); return f ? f : g_pvLiveRva; }
+static bool partnerSameField() { uint32_t f = ownFieldId(); return g_link.partnerFieldKnown && f && g_link.partnerField == f; }
 #include "jo_player.h"
 static volatile LONG g_linkTick = 0;
 static volatile bool g_linkCancel = false;   // 0.6.1: F9 or F6 while a test runs; the link's own thread ends it
@@ -1107,7 +1110,7 @@ static DWORD WINAPI worker(LPVOID) {
         else if (pv == 3) hudEvent(HT_AMBER, "Routine complete \xC2\xB7 verdicts in");
         if (pv == 3 && g_pvLiveN) {
             // a position was found: share it with a linked partner and keep the next link open 10 minutes for the same-spot check
-            g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; if (g_link.keepMs < 600000) g_link.keepMs = 600000; g_link.posField = g_pvLiveRva;
+            g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; if (g_link.keepMs < 600000) g_link.keepMs = 600000; g_link.posField = ownFieldId(); plApply();   // 6-2D: the player object wins over the routine's field
             // 6-2A: watch who writes and reads the position's first float, then say it was found
             wwStart(g_pvLive[0][0]);
             if (!g_ww.phase) notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true);
@@ -1157,12 +1160,12 @@ static DWORD WINAPI worker(LPVOID) {
             // reports can be compared later even when the fields differ
             uint32_t pf = g_link.partnerFieldKnown ? g_link.partnerField : 0xFFFFFFFEu;
             static uint32_t ownLogged = 0xFFFFFFFFu;
-            if (pf != fieldLogged || (int)g_link.partnerFieldKnown != knownLogged || g_pvLiveRva != ownLogged) {
-                fieldLogged = pf; knownLogged = g_link.partnerFieldKnown; ownLogged = g_pvLiveRva;
+            if (pf != fieldLogged || (int)g_link.partnerFieldKnown != knownLogged || ownFieldId() != ownLogged) {
+                fieldLogged = pf; knownLogged = g_link.partnerFieldKnown; ownLogged = ownFieldId();
                 char mine[40], theirs[40];
                 auto name = [](char *o, size_t n, uint32_t f) {   // 6-2C: bit 30 = the player object, at this offset
                     if (!f) snprintf(o, n, "a heap object"); else if (f & 0x40000000u) snprintf(o, n, "the player object +0x%x", f & 0xffffu); else snprintf(o, n, "+0x%x", f); };
-                name(mine, sizeof mine, g_pvLiveRva);
+                name(mine, sizeof mine, ownFieldId());
                 if (!g_link.partnerFieldKnown) snprintf(theirs, sizeof theirs, "not sent (older loader)"); else name(theirs, sizeof theirs, g_link.partnerField);
                 logf("probe6: partner field: yours %s, partner's %s: %s", mine, theirs, partnerSameField() ? "the same field, distance counts" : "different fields, no distance");
                 if (!partnerSameField()) hudEvent(HT_AMBER, "Partner found a different field");

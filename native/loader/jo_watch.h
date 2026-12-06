@@ -173,7 +173,7 @@ static void wcReport(ULONGLONG ms) {
         char x[200]; snprintf(x, sizeof x, " xmm0 (%.3f %.3f %.3f %.3f) xmm1 (%.3f %.3f %.3f %.3f)", w.x[0], w.x[1], w.x[2], w.x[3], w.x[4], w.x[5], w.x[6], w.x[7]);
         logf("probe6: verdict code watch hit %ld (thread %lu):%s%s", i + 1, w.tid, regs.c_str(), x);
         if (pos) {
-            float p[3]; bool rd = pvLiveRead(0, p);
+            float p[3]; bool rd = pvLiveReadRaw(0, p);
             for (int l = 0; l < 16 && rd; l++) for (int k = 0; k < 3; k++) if (w.x[l] != 0 && fabsf(w.x[l] - p[k]) < 0.5f) sameVal++;
             logf("probe6: verdict code watch hit %ld: the found position is %s", i + 1, links.empty() ? "not near any register (this code may write another object)" : (std::string("at") + links).c_str());
         }
