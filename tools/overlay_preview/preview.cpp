@@ -32,7 +32,7 @@ int main(int argc, char **argv) {
         if (!strcmp(x.name, "lost")) snprintf(v.head, sizeof v.head, "LINK LOST \xC2\xB7 SEARCHING");
         if (!strcmp(x.name, "running")) snprintf(v.head, sizeof v.head, "TEST RUNNING");
         if (!strcmp(x.name, "step")) snprintf(v.head, sizeof v.head, "BACK TO THE START");
-        if (!strcmp(x.name, "again")) snprintf(v.head, sizeof v.head, "DO IT AGAIN");
+        if (!strcmp(x.name, "again")) snprintf(v.head, sizeof v.head, "REPEAT THE STEP");
         if (!strcmp(x.name, "live")) snprintf(v.head, sizeof v.head, "POSITION 1 \xC2\xB7 LIVE");
         if (!strcmp(x.name, "partner")) snprintf(v.head, sizeof v.head, "PARTNER 12.3 AWAY");
         if (!strcmp(x.name, "still")) snprintf(v.head, sizeof v.head, "STAND STILL \xC2\xB7 14 S");

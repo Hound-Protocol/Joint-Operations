@@ -86,6 +86,12 @@ struct JoLink {
     // heap object), 20 bytes. Older loaders read the first 16 and ignore the rest; from older loaders partnerFieldKnown
     // stays false. A distance only means something when both PCs read the same field (test run 16).
     uint32_t posField = 0, partnerField = 0; bool partnerFieldKnown = false;
+    // 6-2I: a shared pin ("JO7K", channel 9, 24 bytes: tag, on (4), position (12), field (4)). Y drops a pin at your own
+    // spot; it goes to the partner once a second while linked and shows there as a marker. pinFn fills our pin and says
+    // whether it is set. Older loaders ignore it (their channel 9 reader checks the tag).
+    bool (*pinFn)(float out[3]) = nullptr; ULONGLONG lastPin = 0, partnerPinAt = 0; float partnerPin[3] = {}; bool partnerPinOn = false; uint32_t partnerPinField = 0;
+    // 6-2I: "JO7Q" (channel 9, 8 bytes, reliable): the partner pressed Y on our pin: it goes gold for 5 s on both screens
+    volatile bool pingOut = false; volatile ULONGLONG pingInAt = 0;
     // 0.8.0 (Probe 6-2C): chat on channel 10, reliable. "JO8C" + sequence (4) + text: a message; "JO8A" + sequence: it
     // arrived; "JO8T": typing; "JO8N" + name: the sender's Steam name. Older loaders never read channel 10.
     void (*chatIn)(char type, uint32 seq, const char *text) = nullptr; char myName[40] = "";
@@ -160,7 +166,7 @@ struct JoLink {
         partner = partnerId; peer.Clear(); peer.SetSteamID64(partner);
         seq = sent = sendFail = hellosIn = echoesIn = ignored = attempt = 0; rttMin = 1e12; rttMax = rttSum = 0; ping = -1; pingSum = pingN = 0; relayed = false;
         warnedStranger = sessionSeen = false; downSince = 0; drops = 0; reason[0] = 0; endCode = 0; strcpy(pop, "-"); partnerVer[0] = 0; partnerOld = false;
-        qSent = qRecv = qOutOfOrder = qDup = qSendFail = 0; qMaxSeq = -1; qMinSeq = -1; qJitter = 0; qHaveTransit = false; memset(qSeen, 0, sizeof qSeen); partnerPosAt = 0;
+        qSent = qRecv = qOutOfOrder = qDup = qSendFail = 0; qMaxSeq = -1; qMinSeq = -1; qJitter = 0; qHaveTransit = false; memset(qSeen, 0, sizeof qSeen); partnerPosAt = 0; partnerPinAt = 0; partnerPinOn = false;
         start = joMs(); connectedAt = failedAt = endAt = lastAsk = 0; searchFor = searchMs;
         char a[24], b[24], utc[32]; joMaskId(me, a, sizeof a); joMaskId(partner, b, sizeof b); joUtc(utc, sizeof utc);
         if (log) log("link: started %s: you are %s, partner %s (looking for up to %llu s%s)", utc, a, b, (unsigned long long)searchMs / 1000, quality ? ", then a 2-minute quality test" : "");
@@ -225,6 +231,9 @@ struct JoLink {
                         chatIn(d[3], sq, text);
                     }
                 }
+                else if (ch == 9 && msg->m_cbSize >= 8 && !memcmp(msg->m_pData, "JO7Q", 4)) pingInAt = joMs();
+                else if (ch == 9 && msg->m_cbSize >= 24 && !memcmp(msg->m_pData, "JO7K", 4)) {
+                    const char *d = (const char *)msg->m_pData; uint32_t on; memcpy(&on, d + 4, 4); partnerPinOn = on != 0; memcpy(partnerPin, d + 8, 12); memcpy(&partnerPinField, d + 20, 4); partnerPinAt = joMs(); }
                 else if (ch == 9) { if (msg->m_cbSize >= 16 && !memcmp(msg->m_pData, "JO7P", 4)) { memcpy(partnerPos, (const char *)msg->m_pData + 4, 12); partnerPosAt = joMs();
                     partnerFieldKnown = msg->m_cbSize >= 20; if (partnerFieldKnown) memcpy(&partnerField, (const char *)msg->m_pData + 16, 4); } }
                 else textIn(msg);
@@ -304,6 +313,11 @@ struct JoLink {
         if (state == JL_CONNECTED && posFn && now - lastPos >= 200) {
             lastPos = now; float p[3];
             if (posFn(p)) { unsigned char b[20]; memcpy(b, "JO7P", 4); memcpy(b + 4, p, 12); memcpy(b + 16, &posField, 4); sendTo(b, sizeof b, k_nSteamNetworkingSend_UnreliableNoNagle, 9); }
+        }
+        if (state == JL_CONNECTED && pingOut) { pingOut = false; unsigned char b[8] = {}; memcpy(b, "JO7Q", 4); sendTo(b, sizeof b, k_nSteamNetworkingSend_Reliable, 9); }
+        if (state == JL_CONNECTED && pinFn && now - lastPin >= 1000) {
+            lastPin = now; float q[3] = {}; uint32_t on = pinFn(q) ? 1 : 0; unsigned char b[24]; memcpy(b, "JO7K", 4); memcpy(b + 4, &on, 4); memcpy(b + 8, q, 12); memcpy(b + 20, &posField, 4);
+            sendTo(b, sizeof b, k_nSteamNetworkingSend_UnreliableNoNagle, 9);
         }
         ULONGLONG hold = quality && !partnerOld ? Q_MS + 3000 : 20000;
         if (keepMs > hold) hold = keepMs;

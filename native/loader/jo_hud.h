@@ -344,18 +344,18 @@ static bool hudDrawLeft(OvCanvas &out, const HudLeft &l, const OvFont &hf, const
     return true;
 }
 
-static const struct { const char *what, *key; } kHudKeys[] = { { "Run routine", "F11" }, { "Drop marker", "F10" }, { "Link test · stop", "F9" }, { "Show position", "F8" }, { "Reset tests", "F6" } };
+static const struct { const char *what, *key; } kHudKeys[] = { { "Run routine", "F11" }, { "Analysis marker", "F10" }, { "Link test · stop", "F9" }, { "Show position", "F8" }, { "Test marker", "Y" }, { "Reset tests", "F6" } };
 static bool hudDrawRight(OvCanvas &out, const HudRight &r, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
     HudFx fx; if (!hudFx(r.a, st, fx)) { out.reset(0, 0); return false; }
     float s = st.s, W = 250 * s, pad = 12 * s, rowH = 31 * s;
-    int n = r.compact ? 1 : 6;
+    int n = r.compact ? 1 : 7;
     float H = r.compact ? 38 * s : 9 * s + 23 * s + 7 * s + n * rowH + 6 * s;
     OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H));
     hudBacking(flat, W, H, st.backing * .75f); hudBrackets(flat, W, H, s);
     float ca = fx.content * .85f, y = r.compact ? 7 * s : 9 * s + 23 * s + 7 * s;
     if (!r.compact) { char tmp[24]; hudScramble(tmp, sizeof tmp, "CONTROLS", st.motion ? ovClamp((r.a.t - .28f) / .42f) : 1, (unsigned)(st.clock * 30)); hudTab(flat, hf, pad, 9 * s, tmp, s, ca); }
     for (int i = 0; i < n; i++) {
-        const char *what = r.compact ? "Show HUD" : i == 5 ? "Hide HUD" : kHudKeys[i].what, *key = r.compact || i == 5 ? r.hideKey : kHudKeys[i].key;
+        const char *what = r.compact ? "Show HUD" : i == 6 ? "Hide HUD" : kHudKeys[i].what, *key = r.compact || i == 6 ? r.hideKey : kHudKeys[i].key;
         float ky = y + 3 * s, kw = fmaxf(40 * s, hudWidth(mf, 16 * s, key, 0) + 10 * s), kx = W - pad - kw;
         ovBar(flat, kx, ky, kw, 1 * s, ovHex(HUD_INK), .4f * ca); ovBar(flat, kx, ky + 23 * s, kw, 1 * s, ovHex(HUD_INK), .4f * ca);
         ovBar(flat, kx, ky, 1 * s, 24 * s, ovHex(HUD_INK), .4f * ca); ovBar(flat, kx + kw - 1 * s, ky, 1 * s, 24 * s, ovHex(HUD_INK), .4f * ca);
