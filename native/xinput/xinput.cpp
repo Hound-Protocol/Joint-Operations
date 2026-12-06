@@ -11,7 +11,8 @@
 static HMODULE g_real = nullptr; static volatile LONG g_tried = 0;
 static bool g_count = false;
 static JoRhythm g_r;
-static volatile LONG g_pad[4];                   // 0.4.0: the buttons of each slot, for the routine's controller start (Back + Start)
+static volatile LONG g_pad[4];
+static volatile LONG g_padBlock = 0;             // 0.5.0: the loader sets it while its chat is open: the game then reads a pad at rest                   // 0.4.0: the buttons of each slot, for the routine's controller start (Back + Start)
 
 static HMODULE realDll() {
     if (g_real || InterlockedExchange(&g_tried, 1)) return g_real;
@@ -29,7 +30,8 @@ DWORD WINAPI JX_GetState(DWORD i, void *s) {
     if (g_count) g_r.hit();
     typedef DWORD (WINAPI *F)(DWORD, void *); static F f = (F)fn("XInputGetState");
     DWORD r = f ? f(i, s) : ERROR_DEVICE_NOT_CONNECTED;
-    if (g_count && i < 4) { WORD b = 0; if (r == ERROR_SUCCESS && s) memcpy(&b, (const char *)s + 4, 2); InterlockedExchange(&g_pad[i], b); }   // read what Windows returned, change nothing
+    if (g_count && i < 4) { WORD b = 0; if (r == ERROR_SUCCESS && s) memcpy(&b, (const char *)s + 4, 2); InterlockedExchange(&g_pad[i], b); }   // read what Windows returned
+    if (g_padBlock && r == ERROR_SUCCESS && s) memset((char *)s + 4, 0, 12);   // 0.5.0: chat open: buttons, triggers and sticks at rest (the packet number stays)
     return r;
 }
 DWORD WINAPI JX_SetState(DWORD i, void *v) { typedef DWORD (WINAPI *F)(DWORD, void *); static F f = (F)fn("XInputSetState"); return f ? f(i, v) : ERROR_DEVICE_NOT_CONNECTED; }
@@ -42,14 +44,17 @@ DWORD WINAPI JX_GetKeystroke(DWORD i, DWORD r, void *k) { typedef DWORD (WINAPI 
 DWORD WINAPI JX_GetStateEx(DWORD i, void *s) {
     if (g_count) g_r.hit();
     typedef DWORD (WINAPI *F)(DWORD, void *); static F f = (F)fn(MAKEINTRESOURCEA(100));
-    return f ? f(i, s) : ERROR_DEVICE_NOT_CONNECTED;
+    DWORD r = f ? f(i, s) : ERROR_DEVICE_NOT_CONNECTED;
+    if (g_padBlock && r == ERROR_SUCCESS && s) memset((char *)s + 4, 0, 12);   // the Ex state has the same layout (the guide button is a bit in wButtons)
+    return r;
 }
 DWORD WINAPI JX_WaitGuide(DWORD i, DWORD fl, void *o) { typedef DWORD (WINAPI *F)(DWORD, DWORD, void *); static F f = (F)fn(MAKEINTRESOURCEA(101)); return f ? f(i, fl, o) : ERROR_DEVICE_NOT_CONNECTED; }
 DWORD WINAPI JX_CancelGuide(DWORD i) { typedef DWORD (WINAPI *F)(DWORD); static F f = (F)fn(MAKEINTRESOURCEA(102)); return f ? f(i) : ERROR_DEVICE_NOT_CONNECTED; }
 DWORD WINAPI JX_PowerOff(DWORD i) { typedef DWORD (WINAPI *F)(DWORD); static F f = (F)fn(MAKEINTRESOURCEA(103)); return f ? f(i) : ERROR_DEVICE_NOT_CONNECTED; }
 // For the loader: the counters, and this stand-in's version
 JoRhythm *WINAPI JX_Rhythm() { return g_count ? &g_r : nullptr; }
-const char *WINAPI JX_Version() { return "0.4.0"; }
+const char *WINAPI JX_Version() { return "0.5.0"; }
+void WINAPI JX_PadBlock(int on) { InterlockedExchange(&g_padBlock, on ? 1 : 0); }
 WORD WINAPI JX_Pad() { return (WORD)(g_pad[0] | g_pad[1] | g_pad[2] | g_pad[3]); }
 }
 

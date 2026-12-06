@@ -25,6 +25,9 @@ struct ChatState {
 static ChatState g_chat; static CRITICAL_SECTION g_chatLock;   // created in DllMain (0.8.1: the HUD starts before the chat)
 static volatile LONG g_chatReady = 0;   // set once chatStart has run: until then the HUD shows no chat
 static volatile LONG g_chatHookEvents = 0;   // 6-2D: key events the hook has seen (to tell a dead hook from a closed chat)
+static volatile LONG g_chatHookLagMax = 0, g_chatHookLate = 0;   // 6-2E: how late the hook was called (ms), and how often 200 ms or more
+static volatile LONG g_chatBlocked = 0, g_chatPollTyped = 0;       // 6-2E: raw inputs blanked while the chat was open; keys typed by polling (hook silent)
+static bool g_chatBlockOn = true, g_chatFocusOn = false;           // [chat] block_input, [chat] focus (default: on Proton)
 static BYTE g_chatKeys[256];   // the keyboard state as the hook sees it (Shift, Ctrl, AltGr), for turning keys into letters
 
 // UTF-8 helpers: whole characters only
@@ -94,32 +97,9 @@ static void chatInsert(const std::string &u) {
 }
 static bool chatFront() { DWORD pid = 0; GetWindowThreadProcessId(GetForegroundWindow(), &pid); return pid == GetCurrentProcessId(); }
 static bool chatAllowed() { return g_chat.on && g_ovShow && !g_hudHidden && chatFront(); }
-static LRESULT CALLBACK chatKeyHook(int code, WPARAM w, LPARAM l) {
-    if (code != HC_ACTION) return CallNextHookEx(nullptr, code, w, l);
-    const KBDLLHOOKSTRUCT *k = (const KBDLLHOOKSTRUCT *)l; DWORD vk = k->vkCode;
-    InterlockedIncrement(&g_chatHookEvents);
-    bool down = w == WM_KEYDOWN || w == WM_SYSKEYDOWN, injected = (k->flags & LLKHF_INJECTED) != 0;
-    if (vk < 256) g_chatKeys[vk] = down ? 0x80 : 0;
-    if (vk == VK_LSHIFT || vk == VK_RSHIFT) g_chatKeys[VK_SHIFT] = (g_chatKeys[VK_LSHIFT] | g_chatKeys[VK_RSHIFT]);
-    if (vk == VK_LCONTROL || vk == VK_RCONTROL) g_chatKeys[VK_CONTROL] = (g_chatKeys[VK_LCONTROL] | g_chatKeys[VK_RCONTROL]);
-    if (vk == VK_LMENU || vk == VK_RMENU) g_chatKeys[VK_MENU] = (g_chatKeys[VK_LMENU] | g_chatKeys[VK_RMENU]);
-    if (!down || injected) return CallNextHookEx(nullptr, code, w, l);   // releases always reach the game
-    ULONGLONG now = GetTickCount64();
-    bool ctrl = g_chatKeys[VK_CONTROL] != 0, lalt = g_chatKeys[VK_LMENU] != 0;
-    if (!g_chat.open) {
-        if (!chatAllowed()) return CallNextHookEx(nullptr, code, w, l);
-        if (vk == 'T' && !ctrl && !lalt && !g_chatKeys[VK_RMENU]) {
-            EnterCriticalSection(&g_chatLock); g_chat.open = true; g_chat.scroll = 0; g_chat.unread = 0; g_chat.opened++; LeaveCriticalSection(&g_chatLock);
-            return 1;
-        }
-        if (vk == VK_ESCAPE && g_chat.escAt && now - g_chat.escAt < 500) {   // Esc twice: the text you were writing goes
-            EnterCriticalSection(&g_chatLock); g_chat.draft.clear(); g_chat.caret = 0; g_chat.escAt = 0; LeaveCriticalSection(&g_chatLock);
-            return 1;
-        }
-        return CallNextHookEx(nullptr, code, w, l);
-    }
-    // open: Windows' own combinations still work
-    if (vk == VK_LWIN || vk == VK_RWIN || (lalt && (vk == VK_TAB || vk == VK_F4)) || (ctrl && lalt && vk == VK_DELETE)) return CallNextHookEx(nullptr, code, w, l);
+// A key pressed while the chat is open (from the hook, or from the polling fallback when the hook stays silent)
+static void chatKeyOpen(DWORD vk, DWORD scan, ULONGLONG now) {
+    bool ctrl = g_chatKeys[VK_CONTROL] != 0;
     EnterCriticalSection(&g_chatLock);
     std::string &d = g_chat.draft; size_t &c = g_chat.caret;
     switch (vk) {
@@ -143,11 +123,40 @@ static LRESULT CALLBACK chatKeyHook(int code, WPARAM w, LPARAM l) {
             if (GetKeyState(VK_CAPITAL) & 1) ks[VK_CAPITAL] = 1;
             if (g_chatKeys[VK_RMENU]) { ks[VK_CONTROL] = 0x80; ks[VK_MENU] = 0x80; }   // AltGr
             HKL hkl = GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), nullptr));
-            wchar_t wb[8]; int r = ToUnicodeEx(vk, k->scanCode, ks, wb, 8, 4, hkl);
+            wchar_t wb[8]; int r = ToUnicodeEx(vk, scan, ks, wb, 8, 4, hkl);
             if (r > 0) { char u[32]; int un = WideCharToMultiByte(CP_UTF8, 0, wb, r, u, sizeof u - 1, nullptr, nullptr); if (un > 0) { u[un] = 0; chatInsert(u); } }
         }
     }
     LeaveCriticalSection(&g_chatLock);
+}
+static LRESULT CALLBACK chatKeyHook(int code, WPARAM w, LPARAM l) {
+    if (code != HC_ACTION) return CallNextHookEx(nullptr, code, w, l);
+    const KBDLLHOOKSTRUCT *k = (const KBDLLHOOKSTRUCT *)l; DWORD vk = k->vkCode;
+    InterlockedIncrement(&g_chatHookEvents);
+    { LONG lag = (LONG)(GetTickCount() - k->time); if (lag < 0) lag = 0; if (lag > g_chatHookLagMax) g_chatHookLagMax = lag; if (lag >= 200) InterlockedIncrement(&g_chatHookLate); }
+    bool down = w == WM_KEYDOWN || w == WM_SYSKEYDOWN, injected = (k->flags & LLKHF_INJECTED) != 0;
+    if (vk < 256) g_chatKeys[vk] = down ? 0x80 : 0;
+    if (vk == VK_LSHIFT || vk == VK_RSHIFT) g_chatKeys[VK_SHIFT] = (g_chatKeys[VK_LSHIFT] | g_chatKeys[VK_RSHIFT]);
+    if (vk == VK_LCONTROL || vk == VK_RCONTROL) g_chatKeys[VK_CONTROL] = (g_chatKeys[VK_LCONTROL] | g_chatKeys[VK_RCONTROL]);
+    if (vk == VK_LMENU || vk == VK_RMENU) g_chatKeys[VK_MENU] = (g_chatKeys[VK_LMENU] | g_chatKeys[VK_RMENU]);
+    if (!down || injected) return CallNextHookEx(nullptr, code, w, l);   // releases always reach the game
+    ULONGLONG now = GetTickCount64();
+    bool ctrl = g_chatKeys[VK_CONTROL] != 0, lalt = g_chatKeys[VK_LMENU] != 0;
+    if (!g_chat.open) {
+        if (!chatAllowed()) return CallNextHookEx(nullptr, code, w, l);
+        if (vk == 'T' && !ctrl && !lalt && !g_chatKeys[VK_RMENU]) {
+            EnterCriticalSection(&g_chatLock); g_chat.open = true; g_chat.scroll = 0; g_chat.unread = 0; g_chat.opened++; LeaveCriticalSection(&g_chatLock);
+            return 1;
+        }
+        if (vk == VK_ESCAPE && g_chat.escAt && now - g_chat.escAt < 500) {   // Esc twice: the text you were writing goes
+            EnterCriticalSection(&g_chatLock); g_chat.draft.clear(); g_chat.caret = 0; g_chat.escAt = 0; LeaveCriticalSection(&g_chatLock);
+            return 1;
+        }
+        return CallNextHookEx(nullptr, code, w, l);
+    }
+    // open: Windows' own combinations still work
+    if (vk == VK_LWIN || vk == VK_RWIN || (lalt && (vk == VK_TAB || vk == VK_F4)) || (ctrl && lalt && vk == VK_DELETE)) return CallNextHookEx(nullptr, code, w, l);
+    chatKeyOpen(vk, k->scanCode, now);
     return 1;   // the game does not see keys typed into the chat
 }
 static LRESULT CALLBACK chatMouseHook(int code, WPARAM w, LPARAM l) {
@@ -178,10 +187,103 @@ static void chatPollT(ULONGLONG now) {
     EnterCriticalSection(&g_chatLock); g_chat.open = true; g_chat.scroll = 0; g_chat.unread = 0; g_chat.opened++; g_chat.polled++; LeaveCriticalSection(&g_chatLock);
     static int shown = 0; if (shown++ < 3) logf("chat: opened by polling T (the key hook had not): key hook events so far %ld", (long)g_chatHookEvents);
 }
+// ---- 6-2E: keeping the game from hearing the keys, the mouse and the pad while the chat is open ----
+// Test run 19: on Proton Snake kept moving while the lead typed: Windows lets the keyboard hook swallow a key before the game
+// reads it, but the game reads keyboard and mouse through Raw Input (GetRawInputData), and Wine delivers that apart from the
+// hook. The lead approved crossing the loader's "observation only" line for this one thing: while the chat is open, and
+// only then, the game's own GetRawInputData call returns key presses as releases and mouse moves as zero (button releases
+// still pass, so nothing sticks). The kit's own xinput1_3.dll stand-in blanks the pad the same way. Local input only,
+// nothing online. [chat] block_input=0 switches it off. On Proton the chat also takes window focus away from the game
+// while it is open ([chat] focus=1, the default on Proton), and gives it back on close.
+static UINT (WINAPI *g_realGetRawInputData)(HRAWINPUT, UINT, LPVOID, PUINT, UINT) = nullptr;
+static UINT WINAPI chatGetRawInputData(HRAWINPUT h, UINT cmd, LPVOID data, PUINT size, UINT hdr) {
+    UINT r = g_realGetRawInputData(h, cmd, data, size, hdr);
+    if (g_chat.open && cmd == RID_INPUT && data && r != (UINT)-1 && r >= sizeof(RAWINPUTHEADER) + 8) {
+        RAWINPUT *ri = (RAWINPUT *)data;
+        if (ri->header.dwType == RIM_TYPEKEYBOARD) { ri->data.keyboard.Flags |= RI_KEY_BREAK; ri->data.keyboard.Message = WM_KEYUP; InterlockedIncrement(&g_chatBlocked); }
+        else if (ri->header.dwType == RIM_TYPEMOUSE) {
+            ri->data.mouse.lLastX = 0; ri->data.mouse.lLastY = 0; ri->data.mouse.usButtonData = 0;
+            ri->data.mouse.usButtonFlags &= (RI_MOUSE_LEFT_BUTTON_UP | RI_MOUSE_RIGHT_BUTTON_UP | RI_MOUSE_MIDDLE_BUTTON_UP | RI_MOUSE_BUTTON_4_UP | RI_MOUSE_BUTTON_5_UP);
+            InterlockedIncrement(&g_chatBlocked);
+        }
+    }
+    return r;
+}
+// Point the game's own import of USER32!GetRawInputData at ours (the old address is kept and called). Returns false if not found.
+static bool chatWrapRawInput() {
+    BYTE *base = p6Base(); auto *nt = p6Nt(); if (!base || !nt) return false;
+    const IMAGE_DATA_DIRECTORY &dd = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT]; if (!dd.VirtualAddress) return false;
+    for (IMAGE_IMPORT_DESCRIPTOR *d = (IMAGE_IMPORT_DESCRIPTOR *)(base + dd.VirtualAddress); d->Name; d++) {
+        if (_stricmp((const char *)(base + d->Name), "USER32.dll")) continue;
+        IMAGE_THUNK_DATA64 *o = (IMAGE_THUNK_DATA64 *)(base + (d->OriginalFirstThunk ? d->OriginalFirstThunk : d->FirstThunk)), *f = (IMAGE_THUNK_DATA64 *)(base + d->FirstThunk);
+        for (; o->u1.AddressOfData; o++, f++) {
+            if (IMAGE_SNAP_BY_ORDINAL64(o->u1.Ordinal)) continue;
+            if (strcmp(((IMAGE_IMPORT_BY_NAME *)(base + o->u1.AddressOfData))->Name, "GetRawInputData")) continue;
+            DWORD old; if (!VirtualProtect(&f->u1.Function, sizeof f->u1.Function, PAGE_READWRITE, &old)) return false;
+            g_realGetRawInputData = (decltype(g_realGetRawInputData))f->u1.Function;
+            f->u1.Function = (ULONGLONG)(uintptr_t)chatGetRawInputData;
+            VirtualProtect(&f->u1.Function, sizeof f->u1.Function, old, &old);
+            return g_realGetRawInputData != nullptr;
+        }
+    }
+    return false;
+}
+// The pad: the kit's xinput1_3.dll stand-in (0.5.0 or newer) exports JO_PadBlock
+static void chatPadBlock(bool on) {
+    typedef void (WINAPI *PB)(int); static PB pb = nullptr; static int state = 0;
+    if (!pb && state != 2) {
+        wchar_t p[MAX_PATH]; GetModuleFileNameW(nullptr, p, MAX_PATH); wchar_t *sl = wcsrchr(p, L'\\'); if (sl) wcscpy(sl + 1, L"xinput1_3.dll");
+        HMODULE h = GetModuleHandleW(p); pb = h ? (PB)GetProcAddress(h, "JO_PadBlock") : nullptr;
+        if (!pb) { state = 2; logf("chat: the controller stand-in cannot blank the pad (xinput1_3.dll missing or older than 0.5.0): the pad still moves Snake while you type"); }
+    }
+    if (pb) pb(on ? 1 : 0);
+}
+// Focus: our own tiny window takes the foreground while the chat is open (Proton), the game gets it back on close
+static HWND g_chatFocusWnd = nullptr, g_chatGameWnd = nullptr;
+static void chatFocus(bool open) {
+    static int logged = 0;
+    if (open) {
+        HWND fg = GetForegroundWindow(); DWORD pid = 0; if (fg) GetWindowThreadProcessId(fg, &pid);
+        if (fg && pid == GetCurrentProcessId() && fg != g_chatFocusWnd) g_chatGameWnd = fg;
+        if (!g_chatFocusWnd) {
+            WNDCLASSW wc = {}; wc.lpfnWndProc = DefWindowProcW; wc.hInstance = g_self; wc.lpszClassName = L"JO_ChatFocus"; RegisterClassW(&wc);
+            g_chatFocusWnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED, L"JO_ChatFocus", L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, g_self, nullptr);
+            if (g_chatFocusWnd) SetLayeredWindowAttributes(g_chatFocusWnd, 0, 1, LWA_ALPHA);
+        }
+        if (!g_chatFocusWnd) { if (logged++ < 3) logf("chat: focus window could not be created"); return; }
+        ShowWindow(g_chatFocusWnd, SW_SHOWNOACTIVATE); SetForegroundWindow(g_chatFocusWnd); SetFocus(g_chatFocusWnd);
+        if (logged++ < 3) logf("chat: focus taken from the game: foreground is now %s", GetForegroundWindow() == g_chatFocusWnd ? "the chat's own window" : "another window (it did not work)");
+    } else if (g_chatFocusWnd) {
+        ShowWindow(g_chatFocusWnd, SW_HIDE);
+        if (g_chatGameWnd && IsWindow(g_chatGameWnd)) SetForegroundWindow(g_chatGameWnd);
+        if (logged++ < 6) logf("chat: focus given back: foreground is %s", GetForegroundWindow() == g_chatGameWnd ? "the game again" : "not the game (!)");
+    }
+}
+// The polling fallback: if keys are pressed while the chat is open and the hook has seen nothing for 200 ms, type from the
+// keyboard state instead (the game then hears those keys unless the raw input block catches them)
+static void chatPollTyping(ULONGLONG now) {
+    static BYTE was[256]; static LONG evSeen = 0; static ULONGLONG evAt = 0;
+    LONG ev = g_chatHookEvents; if (ev != evSeen) { evSeen = ev; evAt = now; }
+    bool silent = now - evAt > 200;
+    BYTE cur[256]; for (int v = 8; v < 256; v++) cur[v] = (GetAsyncKeyState(v) & 0x8000) ? 0x80 : 0;
+    for (int v = 8; v < 256; v++) {
+        bool edge = cur[v] && !was[v];
+        if (edge && silent && v != VK_LBUTTON && v != VK_RBUTTON && v != VK_MBUTTON && v != VK_SHIFT && v != VK_CONTROL && v != VK_MENU && v != VK_LSHIFT && v != VK_RSHIFT && v != VK_LCONTROL && v != VK_RCONTROL && v != VK_LMENU && v != VK_RMENU && v != VK_LWIN && v != VK_RWIN && v != VK_CAPITAL) {
+            for (int m : { VK_LSHIFT, VK_RSHIFT, VK_LCONTROL, VK_RCONTROL, VK_LMENU, VK_RMENU }) g_chatKeys[m] = cur[m];
+            g_chatKeys[VK_SHIFT] = cur[VK_LSHIFT] | cur[VK_RSHIFT]; g_chatKeys[VK_CONTROL] = cur[VK_LCONTROL] | cur[VK_RCONTROL]; g_chatKeys[VK_MENU] = cur[VK_LMENU] | cur[VK_RMENU];
+            InterlockedIncrement(&g_chatPollTyped);
+            static int said = 0; if (said++ < 2) logf("chat: typing by polling (the key hook saw no keys for 200 ms): key hook events so far %ld", (long)g_chatHookEvents);
+            chatKeyOpen(v, MapVirtualKeyW(v, MAPVK_VK_TO_VSC), now);
+            if (!g_chat.open) break;
+        }
+    }
+    memcpy(was, cur, sizeof was);
+}
 static void chatHint(const char *h) { snprintf(g_chat.hint, sizeof g_chat.hint, "%s", h); g_chat.hintAt = GetTickCount64(); }
 
 // ---- the chat's own thread: the hooks live here (they need a thread that keeps reading its messages) ----
 static DWORD WINAPI chatThread(LPVOID) {
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);   // 6-2E: Windows skips a keyboard hook that answers too late
     HHOOK kh = SetWindowsHookExW(WH_KEYBOARD_LL, chatKeyHook, g_self, 0), mh = SetWindowsHookExW(WH_MOUSE_LL, chatMouseHook, g_self, 0);
     logf("chat: %s (T opens it, Esc closes it)%s", kh ? "on" : "keyboard hook refused: chat cannot take keys", g_link.myName[0] ? "" : "; your Steam name is not known yet");
     if (!mh) logf("chat: mouse hook refused: no wheel scrolling");
@@ -233,18 +335,29 @@ static DWORD WINAPI chatThread(LPVOID) {
         LeaveCriticalSection(&g_chatLock);
         if (typing && conn && now - g_chat.typingSentAt > 1000) { g_chat.typingSentAt = now; g_link.sendChat('T', 0, nullptr); }
         chatPollT(now);
-        MsgWaitForMultipleObjects(0, nullptr, FALSE, 30, QS_ALLINPUT);
+        { // 6-2E: when the chat opens or closes: the pad, and on Proton the window focus; and typing if the hook is silent
+            static bool wasOpen = false; bool isOpen = g_chat.open;
+            if (isOpen != wasOpen) { wasOpen = isOpen; if (g_chatBlockOn) chatPadBlock(isOpen); if (g_chatFocusOn) chatFocus(isOpen); }
+            if (isOpen) chatPollTyping(now);
+        }
+        MsgWaitForMultipleObjects(0, nullptr, FALSE, g_chat.open ? 10 : 30, QS_ALLINPUT);
     }
 }
 static void chatStart(const wchar_t *ini) {
     g_chat.on = GetPrivateProfileIntW(L"chat", L"enabled", 1, ini) != 0;
     if (!g_chat.on) { logf("chat: off ([chat] enabled=0)"); return; }
+    g_chatBlockOn = GetPrivateProfileIntW(L"chat", L"block_input", 1, ini) != 0;
+    { bool wine = GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version") != nullptr;
+      g_chatFocusOn = GetPrivateProfileIntW(L"chat", L"focus", wine ? 1 : 0, ini) != 0;
+      if (g_chatBlockOn) logf("chat: input block while open: %s", chatWrapRawInput() ? "the game's GetRawInputData now returns blank keys and mouse while the chat is open" : "NOT installed (GetRawInputData not found in the game's imports)");
+      else logf("chat: input block off ([chat] block_input=0)");
+      logf("chat: window focus taken while open: %s", g_chatFocusOn ? "on" : "off"); }
     g_link.chatIn = chatIn;
     if (g_link.keepMs < 4ULL * 3600 * 1000) g_link.keepMs = 4ULL * 3600 * 1000;   // a link stays open for chat, up to 4 hours
     HANDLE t = CreateThread(nullptr, 0, chatThread, nullptr, 0, nullptr); if (t) CloseHandle(t);
     InterlockedExchange(&g_chatReady, 1);
 }
-static void chatCounts() { if (g_chat.on && g_chatReady) logf("chat: sent %ld, received %ld, not delivered %ld, opened %ld times, %ld by polling, key hook events %ld (text is not logged)", g_chat.sent, g_chat.recv, g_chat.failed, g_chat.opened, g_chat.polled, (long)g_chatHookEvents); }
+static void chatCounts() { if (g_chat.on && g_chatReady) logf("chat: sent %ld, received %ld, not delivered %ld, opened %ld times, %ld by polling, key hook events %ld, hook delay up to %ld ms (%ld over 200 ms), %ld keys typed by polling, %ld raw inputs blanked (text is not logged)", g_chat.sent, g_chat.recv, g_chat.failed, g_chat.opened, g_chat.polled, (long)g_chatHookEvents, (long)g_chatHookLagMax, (long)g_chatHookLate, (long)g_chatPollTyped, (long)g_chatBlocked); }
 
 // What the chat panel shows now (overlay thread)
 static void chatView(HudChat &ch, HudChatMsg *buf, ULONGLONG now) {

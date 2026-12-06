@@ -36,7 +36,7 @@ static const PvStep kPv[] = {
     { K_STAND, 6, false, "STAND UP", "and stay" },
     { K_MENU, 8, false, "OPEN THE iDROID", "and wait" },
     { K_MENUBACK, 5, false, "CLOSE IT", "stand still" },
-    { K_TELEPORT, 120, true, "FAST TRAVEL OR RELOAD", "checkpoint or heli \xC2\xB7 F11 skips" },
+    { K_TELEPORT, 60, true, "FAST TRAVEL OR RELOAD", "checkpoint or heli \xC2\xB7 F11 skips" },
     { K_RIDE, 25, true, "RIDE A HORSE OR JEEP", "F11 skips" },
 };
 static const int PV_N = sizeof kPv / sizeof kPv[0];
@@ -156,7 +156,8 @@ static bool pvStepOk(int i) {
     if (g_pv.walkCand.empty()) return true;
     int moved = 0; for (int f : g_pv.walkCand) if (pvS(i, f).changes > 2) moved++;
     if (k == K_STILL && i > 3) return moved * 4 < (int)g_pv.walkCand.size();     // most walk fields must stay still
-    if (k == K_SPRINT || k == K_BACK || k == K_SLOW) return moved * 2 >= (int)g_pv.walkCand.size();
+    if (k == K_SLOW) return moved * 5 >= (int)g_pv.walkCand.size();                 // 6-2E: half stick moves fewer fields than a jog: a fifth is enough
+    if (k == K_SPRINT || k == K_BACK) return moved * 2 >= (int)g_pv.walkCand.size();
     return true;
 }
 static void pvStartStep(int i) {
@@ -418,9 +419,10 @@ static int pvTick(bool front) {
     bool settled = g_pv.stepActiveMs >= 1000;
     if (k == K_DSTILL || k == K_DWALK) { if (settled && now - g_pv.lastLook >= 1000) { g_pv.lastLook = now; pvDiscoverLook(k == K_DWALK); } }
     else if (settled && now - g_pv.lastLook >= (ULONGLONG)g_p6Plan.sampleMs) { g_pv.lastLook = now; pvLook(i); }
-    // the teleport step ends 8 s after the game finished a load
-    bool end = g_pv.stepActiveMs >= (ULONGLONG)pvSecs(i) * 1000;
-    if (k == K_TELEPORT && g_loadEnds != g_pv.loadsAtStep) { if (!g_pv.loadSeenAt) { g_pv.loadSeenAt = now; logf("probe6: prove: load seen, 8 s more"); } if (now - g_pv.loadSeenAt >= 8000) end = true; }
+    // the teleport step ends 3 s after the game finished a load (6-2E: was 8 s, and 60 s without a load instead of 120)
+    bool end = g_pv.stepActiveMs >= (ULONGLONG)pvSecs(i) * 1000; bool byLoad = false;
+    if (k == K_TELEPORT && g_loadEnds != g_pv.loadsAtStep) { if (!g_pv.loadSeenAt) { g_pv.loadSeenAt = now; logf("probe6: prove: load seen after %.0f s, 3 s more", g_pv.stepActiveMs / 1000.0); } if (now - g_pv.loadSeenAt >= 3000) { end = true; byLoad = true; } }
+    if (end && k == K_TELEPORT) logf("probe6: prove: fast travel step ended %s after %.0f s", byLoad ? "by the load" : "by the time limit, no load seen", g_pv.stepActiveMs / 1000.0);
     if (!end) return 0;
     g_pv.done[i] = true;
     bool ok = g_pv.skipped[i] || pvStepOk(i);
@@ -444,7 +446,7 @@ static bool pvView(char *head, size_t hn, char *detail, size_t dn, float *progre
     if (GetTickCount64() < g_pv.flashUntil) { snprintf(head, hn, "%s", g_pvFlash); snprintf(detail, dn, "didn't catch that \xC2\xB7 %d/%d %s", i + 1, PV_N, kPv[i].head); *progress = -1; *moveStep = false; return true; }
     if (g_pv.paused) { snprintf(head, hn, "PAUSED"); snprintf(detail, dn, "back to the game to go on \xC2\xB7 %d/%d", i + 1, PV_N); *progress = -1; *moveStep = false; return true; }
     snprintf(head, hn, "%s", kPv[i].head);
-    snprintf(detail, dn, "%ld s \xC2\xB7 %d/%d \xC2\xB7 %s", left, i + 1, PV_N, kPv[i].detail);
+    snprintf(detail, dn, "%ld s \xC2\xB7 %d/%d \xC2\xB7 %s", left, i + 1, PV_N, (kPv[i].kind == K_TELEPORT && g_pv.loadSeenAt) ? "load seen \xC2\xB7 done in a moment" : kPv[i].detail);
     *progress = (float)i / PV_N + (pvSecs(i) ? (float)g_pv.stepActiveMs / (pvSecs(i) * 1000.f) / PV_N : 0);
     int k = kPv[i].kind; *moveStep = k != K_STILL && k != K_DSTILL && k != K_MENUBACK && k != K_CROUCH && k != K_PRONE && k != K_STAND && k != K_MENU;
     return true;

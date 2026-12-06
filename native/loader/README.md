@@ -48,6 +48,8 @@ Also written:
 
 The watcher only observes. It returns control to the game's own handlers, so the game behaves (and crashes) exactly as without it.
 
+One exception since 0.10.0 (Probe 6-2E): while the partner chat is open, the game's `GetRawInputData` import is wrapped (keys come back as releases, mouse moves as zero) and the `xinput1_3.dll` stand-in blanks the pad, so Snake stops while you type. On Proton the chat also takes window focus and gives it back on close. `[chat] block_input=0` and `[chat] focus=0` in `jointops.ini` switch these off.
+
 ## Build
 ```
 ./build.sh        # needs g++-mingw-w64-x86-64; writes out/dinput8.dll and prints its exports
