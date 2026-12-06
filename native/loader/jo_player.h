@@ -401,8 +401,10 @@ static void plTraceSample(const wchar_t *dir) {
     for (int k = 0; k < g_chN && g_chBytes < 12ull * 1024 * 1024; k++) {
         uint32_t cur[CH_W]; if (!plRead(g_chPtr[k], cur, sizeof cur)) { g_chFull[k] = true; continue; }
         char cl[CH_W * 14 + 120]; int m = 0; bool any = false;
-        m += snprintf(cl, sizeof cl, "C%c %02u:%02u:%02u.%03u s%d%s %llx @%x", g_chFull[k] ? 'F' : 'D', t.wHour, t.wMinute, t.wSecond, t.wMilliseconds, step, g_pv.paused ? "p" : "", (unsigned long long)g_chPtr[k], g_chWord[k]);
-        for (int w = 0; w < CH_W; w++) if (g_chFull[k] || cur[w] != g_chPrev[k][w]) { m += snprintf(cl + m, sizeof cl - m, " %x=%x", w, cur[w]); any = true; }
+        m = snprintf(cl, sizeof cl, "C%c %02u:%02u:%02u.%03u s%d%s %llx @%x", g_chFull[k] ? 'F' : 'D', t.wHour, t.wMinute, t.wSecond, t.wMilliseconds, step, g_pv.paused ? "p" : "", (unsigned long long)g_chPtr[k], g_chWord[k]);
+        for (int w = 0; w < CH_W; w++) if (g_chFull[k] || cur[w] != g_chPrev[k][w]) {
+            if (m > (int)sizeof cl - 40) break;                       // never past the buffer: a line is at most ~1.7 KB
+            int n = snprintf(cl + m, sizeof cl - m, " %x=%x", w, cur[w]); if (n > 0) m += n; any = true; }
         if (any) { cl[m++] = '\n'; fwrite(cl, 1, m, g_trF); g_chBytes += m; }
         memcpy(g_chPrev[k], cur, sizeof cur); g_chFull[k] = false;
     }
