@@ -11,7 +11,7 @@
 #pragma once
 
 struct PlState {
-    uintptr_t obj = 0; uint32_t off = 0, faceOff = 0; int reg = -1;   // the object, where the position and the direction sit in it
+    uintptr_t obj = 0; uint32_t off = 0, faceOff = 0, bodyOff = 0; int reg = -1;   // the object, where the position and the direction sit in it
     ULONGLONG foundAt = 0, lostAt = 0, lastCheck = 0, quietAt = 0; int finds = 0, losses = 0, ptrFinds = 0;
 };
 static PlState g_pl;
@@ -199,10 +199,10 @@ static bool plTryPointer() {
 
 // ---- 6-2E: the object scan: what in the player object moves with Snake, and what only with the camera ----
 // Test run 19: turning the camera changes the coordinates read at +0x60, so that vector may be the camera's. While the F11
-// routine runs, the first 2 KB of the object are read ten times a second, per step. At the end the log says how far the
+// routine runs, the first 4 KB of the object are read ten times a second, per step. At the end the log says how far the
 // object's position moved in each step, which other vectors of three numbers move with walking but not with the camera
 // (Snake's body?) or with the camera, and which whole numbers are steady in each pace (movement state) or each stance.
-static const int SC_WORDS = 512;
+static const int SC_WORDS = 1024;   // 6-2F: 4 KB (was 2 KB)
 struct ScStat { uint32_t first, last; float lo, hi; uint16_t changes, n; };
 static ScStat g_sc[PV_N][SC_WORDS];
 static int g_scStep = -1; static ULONGLONG g_scMs = 0, g_scLook = 0; static uintptr_t g_scObj = 0; static bool g_scAny = false;
@@ -258,7 +258,40 @@ static void plScanVerdict() {
             logf("probe6: scan: camera candidate +0x%x: moved %.1f jogging, %.1f camera only", w * 4, rj, rc); cam++;
         }
     }
-    if (!body) logf("probe6: scan: no other vector of three numbers in the object's first 2 KB moves with walking and stays put with the camera");
+    if (!body) logf("probe6: scan: no other vector of three numbers in the object's first 4 KB moves with walking and stays put with the camera");
+    // 2b. 6-2F: every number that moved, one line each (up to 70), so the body's place can be read off by eye
+    {
+        int lines = 0; float jr = -1;
+        for (int w = 0; w < SC_WORDS && lines < 70; w++) {
+            float rj = scRange(J, w), rc = scRange(C, w), rr = scRange(R, w); jr = rj;
+            if (!(rj >= 0.5f || rc >= 0.5f || rr >= 0.5f)) continue;
+            float lastStand = 0; if (S1 >= 0 && g_sc[S1][w].n) scFloat(g_sc[S1][w].last, &lastStand);
+            logf("probe6: scan: number +0x%x moved %.1f jogging, %.1f slowly, %.1f sprinting, %.1f standing, %.1f turning, %.1f camera only; standing value %.3f",
+                 w * 4, rj, scRange(SL, w), rr, scRange(S1, w), scRange(T, w), rc, lastStand); lines++;
+        }
+        (void)jr;
+    }
+    // 2c. 6-2F: a vector of three numbers followed by 1.0 that moves with walking and sprinting and not with standing, turning or the camera: Snake's body
+    if (!g_pl.bodyOff) {
+        for (int w = 0; w + 3 < SC_WORDS; w++) {
+            if ((uint32_t)w == po) continue;
+            bool ok = true; float mj = 0, mr = 0;
+            for (int k = 0; k < 3 && ok; k++) {
+                float rj = scRange(J, w + k), rr = scRange(R, w + k), rst = scRange(S1, w + k), rt = scRange(T, w + k), rc = scRange(C, w + k);
+                if (rj < 0 || rr < 0 || rst < 0 || rt < 0 || rc < 0 || rst > 0.3f || rt > 0.3f || rc > 0.3f) { ok = false; break; }
+                if (rj > mj) mj = rj;
+                if (rr > mr) mr = rr;
+                float lv; if (!scFloat(g_sc[J][w + k].last, &lv) || fabsf(lv) > 1e5f) ok = false;
+            }
+            uint32_t one = 0;
+            if (!ok || mj < 3 || mr < 3 || !scSteady(J, w + 3, &one) || one != 0x3f800000u) continue;
+            g_pl.bodyOff = w * 4; g_pl.off = w * 4;
+            logf("probe6: scan: verdict: Snake's body position taken: +0x%x (three numbers then 1.0; moved %.1f jogging, %.1f sprinting, none standing, turning or with the camera); the link now sends this one, not the camera's", w * 4, mj, mr);
+            plApply();
+            break;
+        }
+        if (!g_pl.bodyOff) logf("probe6: scan: no body position with 1.0 after it found; the link keeps the object's position at +0x%x (the camera's)", g_pl.off);
+    }
     // 3. whole numbers steady within each pace and different between them: the movement state
     int mv = 0;
     for (int w = 0; w < SC_WORDS && mv < 6; w++) {

@@ -422,7 +422,7 @@ static int pvTick(bool front) {
     // the teleport step ends 3 s after the game finished a load (6-2E: was 8 s, and 60 s without a load instead of 120)
     bool end = g_pv.stepActiveMs >= (ULONGLONG)pvSecs(i) * 1000; bool byLoad = false;
     if (k == K_TELEPORT && g_loadEnds != g_pv.loadsAtStep) { if (!g_pv.loadSeenAt) { g_pv.loadSeenAt = now; logf("probe6: prove: load seen after %.0f s, 3 s more", g_pv.stepActiveMs / 1000.0); } if (now - g_pv.loadSeenAt >= 3000) { end = true; byLoad = true; } }
-    if (end && k == K_TELEPORT) logf("probe6: prove: fast travel step ended %s after %.0f s", byLoad ? "by the load" : "by the time limit, no load seen", g_pv.stepActiveMs / 1000.0);
+    if (end && k == K_TELEPORT && !g_pv.skipped[i]) logf("probe6: prove: fast travel step ended %s after %.0f s", byLoad ? "by the load" : "by the time limit, no load seen", g_pv.stepActiveMs / 1000.0);
     if (!end) return 0;
     g_pv.done[i] = true;
     bool ok = g_pv.skipped[i] || pvStepOk(i);

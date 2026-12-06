@@ -194,7 +194,7 @@ static void chatPollT(ULONGLONG now) {
 // only then, the game's own GetRawInputData call returns key presses as releases and mouse moves as zero (button releases
 // still pass, so nothing sticks). The kit's own xinput1_3.dll stand-in blanks the pad the same way. Local input only,
 // nothing online. [chat] block_input=0 switches it off. On Proton the chat also takes window focus away from the game
-// while it is open ([chat] focus=1, the default on Proton), and gives it back on close.
+// while it is open ([chat] focus=1; off by default since 6-2F: on Proton it minimised the game), and gives it back on close.
 static UINT (WINAPI *g_realGetRawInputData)(HRAWINPUT, UINT, LPVOID, PUINT, UINT) = nullptr;
 static UINT WINAPI chatGetRawInputData(HRAWINPUT h, UINT cmd, LPVOID data, PUINT size, UINT hdr) {
     UINT r = g_realGetRawInputData(h, cmd, data, size, hdr);
@@ -347,8 +347,7 @@ static void chatStart(const wchar_t *ini) {
     g_chat.on = GetPrivateProfileIntW(L"chat", L"enabled", 1, ini) != 0;
     if (!g_chat.on) { logf("chat: off ([chat] enabled=0)"); return; }
     g_chatBlockOn = GetPrivateProfileIntW(L"chat", L"block_input", 1, ini) != 0;
-    { bool wine = GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version") != nullptr;
-      g_chatFocusOn = GetPrivateProfileIntW(L"chat", L"focus", wine ? 1 : 0, ini) != 0;
+    { g_chatFocusOn = GetPrivateProfileIntW(L"chat", L"focus", 0, ini) != 0;
       if (g_chatBlockOn) logf("chat: input block while open: %s", chatWrapRawInput() ? "the game's GetRawInputData now returns blank keys and mouse while the chat is open" : "NOT installed (GetRawInputData not found in the game's imports)");
       else logf("chat: input block off ([chat] block_input=0)");
       logf("chat: window focus taken while open: %s", g_chatFocusOn ? "on" : "off"); }
