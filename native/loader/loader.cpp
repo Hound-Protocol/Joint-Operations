@@ -30,7 +30,7 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.10.0"
+#define JO_VERSION "0.10.1"
 #define JO_PROBE "6-2E"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
@@ -559,7 +559,7 @@ static DWORD WINAPI linkThread(LPVOID) {
 // picture comes from ov_render.h (smooth edges, our fonts, real transparency through UpdateLayeredWindow), scaled
 // for the monitor's display scaling. [overlay] in jointops.ini: show=0 hides it, sound=0 mutes it,
 // corner=top-right|top-left|bottom-right|bottom-left places it.
-extern "C" const unsigned char jo_font_head[], jo_font_mono[], jo_snd_connected[], jo_snd_failed[], jo_snd_marker[], jo_snd_step[], jo_snd_redo[],
+extern "C" const unsigned char jo_font_head[], jo_font_mono[], jo_snd_connected[], jo_snd_failed[], jo_snd_marker[], jo_snd_step[], jo_snd_chat[], jo_snd_redo[],
     jo_snd_boot[], jo_snd_search[], jo_snd_shutdown[], jo_snd_warning[], jo_snd_complete[], jo_snd_done[], jo_snd_startup[], jo_logo[];
 static void play(const unsigned char *w) { if (g_ovSound) PlaySoundW((LPCWSTR)w, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
 static void sound(int kind) {

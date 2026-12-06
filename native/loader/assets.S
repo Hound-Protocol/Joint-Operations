@@ -21,6 +21,9 @@ jo_snd_failed:     .incbin "assets/failed.wav"
     .globl jo_snd_marker
 jo_snd_marker:     .incbin "assets/marker.wav"
     .balign 16
+    .globl jo_snd_chat
+jo_snd_chat:       .incbin "assets/chat.wav"
+    .balign 16
     .globl jo_snd_step
 jo_snd_step:       .incbin "assets/step.wav"
     .balign 16

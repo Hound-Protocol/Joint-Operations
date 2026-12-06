@@ -18,6 +18,7 @@ Built into `dinput8.dll` by `../assets.S`, and some into the Workbench (`workben
 | `marker.wav` | *UI Sound 132*, juniorsoundays | F10 marker | Pixabay Content License |
 | `click.wav` | *UI Sound 123*, juniorsoundays | Workbench buttons | Pixabay Content License |
 | `done.wav` | *UI Sound 138*, juniorsoundays | Workbench: install, remove, report done; HUD: start-up checks ready | Pixabay Content License |
+| `chat.wav` | *UI Sound 123* (5404402), juniorsoundays; trimmed, levelled to the routine sounds | HUD: a chat message from your partner arrives | Pixabay Content License |
 | `step.wav` | *UI Sound 06*, juniorsoundays | 6-1A routine: next step | Pixabay Content License |
 | `redo.wav` | *UI error pop*, soundshelfstudio | 6-1A routine: do it again | Pixabay Content License |
 | `copy.wav` | *UI Sound 28*, juniorsoundays | Workbench: copied | Pixabay Content License |
