@@ -30,8 +30,8 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.11.0"
-#define JO_PROBE "6-2F"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
+#define JO_VERSION "0.12.0"
+#define JO_PROBE "6-2G"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -1156,6 +1156,7 @@ static DWORD WINAPI worker(LPVOID) {
           pfWas = pfOn; }
         plTick(g_loadEnds);
         plScanSample();   // 6-2E
+        plTraceSample(g_dir);   // 6-2G
         // F8: the live position view, cycling through the candidates
         static bool f8Was = false; bool f8 = front && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
         if (f8 && !f8Was) {
