@@ -344,7 +344,7 @@ static bool hudDrawLeft(OvCanvas &out, const HudLeft &l, const OvFont &hf, const
     return true;
 }
 
-static const struct { const char *what, *key; } kHudKeys[] = { { "Run routine", "F11" }, { "Analysis marker", "F10" }, { "Link test · stop", "F9" }, { "Show position", "F8" }, { "Test marker", "Y" }, { "Reset tests", "F6" } };
+static const struct { const char *what, *key; } kHudKeys[] = { { "Run routine", "F11" }, { "Analysis marker", "F10" }, { "Link test · stop", "F9" }, { "Show position", "F8" }, { "Pin", "Y" }, { "Reset tests", "F6" } };
 static bool hudDrawRight(OvCanvas &out, const HudRight &r, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
     HudFx fx; if (!hudFx(r.a, st, fx)) { out.reset(0, 0); return false; }
     float s = st.s, W = 250 * s, pad = 12 * s, rowH = 31 * s;

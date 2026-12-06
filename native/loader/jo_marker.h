@@ -91,6 +91,9 @@ static bool mkDraw(OvCanvas &out, int *ox, int *oy, const float target[3], const
     if (!mkProject(cam, tp, gw / gh, &sx, &sy, &behind, &cd)) { g_mk.aimHit[kind] = false; return false; }
     float own[3], dist = cd; bool bodyDist = plPosRead(own);
     if (bodyDist) { float d0 = target[0] - own[0], d1 = target[1] - own[1], d2 = target[2] - own[2]; dist = sqrtf(d0 * d0 + d1 * d1 + d2 * d2); }   // body to body: the camera turning cannot change it
+    // 6-2I second build: a pin fades out over the last tenth towards the edge (full at 90% of the way from the middle to the edge, gone at the edge); the compass shows where the partner is
+    float fade = 1.f;
+    if (kind != 0) { float e = behind ? 2.f : fmaxf(fabsf(sx - .5f), fabsf(sy - .5f)) * 2.f; fade = fmaxf(0.f, fminf(1.f, (1.f - e) / .1f)); if (fade < .02f) { g_mk.aimHit[kind] = false; return false; } }
     bool off = behind || sx < .03f || sx > .97f || sy < .04f || sy > .94f;
     float adx = (sx - .5f) * gw, ady = (sy - .5f) * gh; bool aim = !off && sqrtf(adx * adx + ady * ady) <= 90 * s;   // the invisible circle round the middle
     g_mk.aimHit[kind] = aim; g_mk.aimAt[kind] = now;
@@ -128,6 +131,7 @@ static bool mkDraw(OvCanvas &out, int *ox, int *oy, const float target[3], const
     float ox0 = flip ? pxx - (W - rc) : pxx - rc; ox0 = fmaxf(0.f, fminf(gw - W, ox0));
     float oy0 = fmaxf(0.f, fminf(gh - H, pyy - cy));
     *ox = (int)ox0; *oy = (int)oy0;
+    if (fade < 1.f) for (uint32_t &q : out.px) { uint32_t A = (uint32_t)(((q >> 24) & 255) * fade + .5f), R = (uint32_t)(((q >> 16) & 255) * fade + .5f), G = (uint32_t)(((q >> 8) & 255) * fade + .5f), B = (uint32_t)((q & 255) * fade + .5f); q = (A << 24) | (R << 16) | (G << 8) | B; }
     return true;
 }
 // 6-2I: the compass strip: where the partner is across the width (straight ahead in the middle, 90 degrees either way
