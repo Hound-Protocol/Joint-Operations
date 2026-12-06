@@ -72,7 +72,7 @@ All in: `READY · F11 TO START`, then it folds away 6 s later (0.6.1; 2.6 s was 
 
 ## 5. Behaviour
 - **Probe running** (routine or watch): the prompt, the verdict column and the controls show.
-- **Prompt sources, in order:** the writer watch (KEEP WALKING AROUND, WRITE and READ gauges), a notice (NO PARTNER SET, POSITION FOUND…), the routine (step, timer, STEP and ALL gauges; amber to stand, green to move, red for DO IT AGAIN), the live position (F8), the link test (state, partner, time, TEST gauge).
+- **Prompt sources, in order:** the writer watch (KEEP WALKING AROUND, WRITE and READ gauges), a notice (NO PARTNER SET, POSITION FOUND…), the routine (step, timer, STEP and ALL gauges; amber to stand, green to move, red for REPEAT THE STEP), the live position (F8), the link test (state, partner, time, TEST gauge).
 - **Verdicts** stay 45 s after the routine ends (and while the watch runs); they land one by one.
 - **Event log:** a line slides in, older ones dim; each fades after 6 s.
 - **Controls:** always up while the HUD is shown (0.6.1). Hidden with F7, everything goes except one line at the same place, `Show HUD F7`, so there is always a way back.
@@ -83,7 +83,7 @@ All in: `READY · F11 TO START`, then it folds away 6 s later (0.6.1; 2.6 s was 
 | Key | Action |
 |---|---|
 | F11 (pad: Back+Start 2 s) | Run the guided routine |
-| F10 (or Ctrl+Alt+M) | Drop a marker |
+| F10 (or Ctrl+Alt+M) | Analysis marker: marks this moment in the log for us (beep and a line on screen) |
 | F9 | Link test; while one runs or searches, F9 cancels it (0.6.1) |
 | F8 | Show the position live |
 | F7 | Hide or show the HUD |
@@ -115,7 +115,7 @@ Played with Windows `PlaySound` from memory, asynchronous. It plays one sound at
 | Checks ready | `done.wav` |
 | Banner folds, F7 hides, F6 reset, F9 cancel | `shutdown.wav` |
 | Routine start, next step | `step.wav` |
-| Do it again | `redo.wav` |
+| Repeat the step | `redo.wav` |
 | Routine complete | `complete.wav` |
 | Position found, link connected | `connected.wav` |
 | Watch stopped early (busy guard) | `warning.wav` |

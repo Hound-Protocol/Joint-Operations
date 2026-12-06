@@ -432,7 +432,7 @@ static int pvTick(bool front) {
     if (!ok && g_pv.redos < 2) {
         g_pv.redos++; g_pv.redoTotal++;
         int back = (k == K_DWALK) ? 0 : (k == K_WALK || k == K_SPRINT || k == K_SLOW) ? i - 1 : i;
-        snprintf(g_pvFlash, sizeof g_pvFlash, "DO IT AGAIN"); g_pv.flashUntil = now + 2500;
+        snprintf(g_pvFlash, sizeof g_pvFlash, "REPEAT THE STEP"); g_pv.flashUntil = now + 2500;
         logf("probe6: prove: step %d did not show what it should; again from step %d", i + 1, back + 1);
         pvStartStep(back); return 2;
     }

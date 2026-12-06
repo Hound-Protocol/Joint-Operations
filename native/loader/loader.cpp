@@ -30,8 +30,8 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.13.0"
-#define JO_PROBE "6-2H"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
+#define JO_VERSION "0.14.0"
+#define JO_PROBE "6-2I"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -508,9 +508,13 @@ static bool g_ovShow = true, g_ovSound = true, g_buildOk = true, g_autoLink = tr
 // hud_opacity= the panels' backing in percent (38), hud_hide_key= the key that hides and shows it (F7).
 static bool g_hudMotion = true; static float g_hudBacking = .38f; static int g_hudHideVk = VK_F7; static char g_hudHideName[8] = "F7";
 static volatile bool g_hudHidden = false;
+static bool g_wmOn = true; static char g_wmCode[16] = "-";   // 6-2I: the faint line along the bottom, and the first 8 characters of the loader hash from workbench.txt
 static void hudSettings(const wchar_t *ini) {
     g_ovShow = GetPrivateProfileIntW(L"overlay", L"show", 1, ini) != 0;
     g_ovSound = GetPrivateProfileIntW(L"overlay", L"sound", 1, ini) != 0;
+    g_wmOn = GetPrivateProfileIntW(L"overlay", L"watermark", 1, ini) != 0;
+    { wchar_t wp[MAX_PATH]; wcsncpy(wp, ini, MAX_PATH - 1); wp[MAX_PATH - 1] = 0; wchar_t *sl = wcsrchr(wp, L'\\'); if (sl) { *sl = 0; wcscat(wp, L"\\workbench.txt");
+        FILE *f = _wfopen(wp, L"rb"); if (f) { char ln[200]; while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "loader_sha256=", 14)) { snprintf(g_wmCode, sizeof g_wmCode, "%.8s", ln + 14); break; } fclose(f); } } }
     g_hudMotion = GetPrivateProfileIntW(L"overlay", L"hud_motion", 1, ini) != 0;
     int op = (int)GetPrivateProfileIntW(L"overlay", L"hud_opacity", 38, ini); g_hudBacking = (op < 0 ? 0 : op > 90 ? 90 : op) / 100.f;
     wchar_t k[8] = L""; GetPrivateProfileStringW(L"overlay", L"hud_hide_key", L"F7", k, 8, ini);
@@ -615,7 +619,7 @@ static void linkView(OvView &v, double t) {
     // The 6-1A routine (F11) takes the window while it runs: amber to stand, green to move, red for "again"
     { char h[64], d[128]; float pr; bool mv;
       if (pvView(h, sizeof h, d, sizeof d, &pr, &mv)) {
-          v.state = !strcmp(h, "DO IT AGAIN") ? OV_FAILED : !strcmp(h, "PAUSED") ? OV_RETRY : mv ? OV_CONNECTED : OV_SEARCHING; v.progress = pr;
+          v.state = !strcmp(h, "REPEAT THE STEP") ? OV_FAILED : !strcmp(h, "PAUSED") ? OV_RETRY : mv ? OV_CONNECTED : OV_SEARCHING; v.progress = pr;
           snprintf(v.head, sizeof v.head, "%.39s", h); snprintf(v.detail, sizeof v.detail, "%s", d); return;
       } }
     // F8: the live position view
@@ -735,9 +739,9 @@ static bool hudPrompt(HudPrompt &p) {
         int i = g_pv.step; long left = (long)pvSecs(i) - (long)(g_pv.stepActiveMs / 1000);
         snprintf(p.tab, sizeof p.tab, "PROBE %s", g_p6Name); snprintf(p.right, sizeof p.right, "STEP %d/%d", i + 1, PV_N);
         snprintf(p.head, sizeof p.head, "%.47s", h);
-        p.headTone = !strcmp(h, "DO IT AGAIN") ? HT_RED : !strcmp(h, "PAUSED") ? HT_AMBER : mv ? HT_GREEN : HT_AMBER;
+        p.headTone = !strcmp(h, "REPEAT THE STEP") ? HT_RED : !strcmp(h, "PAUSED") ? HT_AMBER : mv ? HT_GREEN : HT_AMBER;
         if (!strcmp(h, "PAUSED")) snprintf(p.sub, sizeof p.sub, "back to the game to go on");
-        else if (!strcmp(h, "DO IT AGAIN")) snprintf(p.sub, sizeof p.sub, "didn't catch that: %s", kPv[i].head);
+        else if (!strcmp(h, "REPEAT THE STEP")) snprintf(p.sub, sizeof p.sub, "didn't catch that: %s", kPv[i].head);
         else snprintf(p.sub, sizeof p.sub, "%s", kPv[i].detail);
         hudClock(p.timer, sizeof p.timer, left);
         p.nbars = 2; snprintf(p.barLab[0], 8, "STEP"); snprintf(p.barLab[1], 8, "ALL");
@@ -795,7 +799,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
     HudLogo logo; memcpy(&logo.w, jo_logo, 4); memcpy(&logo.h, jo_logo + 4, 4); logo.ga = jo_logo + 8;
     WNDCLASSW wc = {}; wc.lpfnWndProc = ovProc; wc.hInstance = g_self; wc.lpszClassName = L"JointOpsHud";
     RegisterClassW(&wc);
-    HudWin win[8];   // banner, prompt, verdicts, controls, splash, chat (0.8.0), partner marker and test marker (0.12.1)
+    HudWin win[11];   // banner, prompt, verdicts, controls, splash, chat (0.8.0), partner marker and test marker (0.12.1), partner's pin (6-2I)
     for (auto &w : win) w.h = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName,
                                               L"Joint Operations HUD", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_self, nullptr);
     if (!win[0].h) logf("hud: windows could not be created (error %lu); sounds only", GetLastError());
@@ -808,7 +812,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
     HudLife lb, lp, ll, lr; char lastHead[48] = ""; ULONGLONG headAt = 0;
     int bannerStage = 0; ULONGLONG readyAt = 0; int bannerShown = 0; ULONGLONG rowAt[5] = {};
     int splashStage = 0; ULONGLONG splashAt = 0; HudLife ls; char lastKey[48] = "";
-    OvCanvas cb, cp, cl, cr, cs, cc, cm1, cm2; static HudChatMsg chatBuf[CHAT_HIST];
+    OvCanvas cb, cp, cl, cr, cs, cc, cm1, cm2, cm3, cc2, cw; static HudChatMsg chatBuf[CHAT_HIST];
     HudBanner keepB; HudPrompt keepP; HudLeft keepL;   // a closing panel keeps its last words while it folds away
     for (;;) {
         MSG msg; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
@@ -916,13 +920,35 @@ static DWORD WINAPI overlayThread(LPVOID) {
         if (chatUp && !hidden) { chatView(chv, chatBuf, now); for (int i = 0; i < chv.n; i++) if (chatBuf[i].age > 9.9f && chatBuf[i].age < 11.2f) chatFade = true; }
         { static uint32_t sc = 0; bool fc = false; if ((k = hudSigOf(chv, sty)) != sc) { sc = k; if (chatUp && !hidden) hudDrawChat(cc, chv, head, mono, sty); else cc.reset(0, 0); fc = true; }
           hudPut(win[5], screen, mem, cc, org.x + (int)(48 * sty.s), org.y + (int)(gh - 120 * sty.s - cc.h), fc); }
-        // 6-2H: the partner marker (their body position from the link) and the test marker (F6)
+        // 6-2H: the partner marker (their body position from the link) and the test marker (Y)
         { int mx = 0, my = 0; bool up = !hidden && gameOk && g_link.running() && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && partnerSameField();
-          if (up && mkDraw(cm1, &mx, &my, g_link.partnerPos, "PARTNER", false, gw, gh, sty.s, head, mono)) hudPut(win[6], screen, mem, cm1, org.x + mx, org.y + my, true);
+          if (up && mkDraw(cm1, &mx, &my, g_link.partnerPos, chatPartner(), 0, gw, gh, sty.s, head, mono)) hudPut(win[6], screen, mem, cm1, org.x + mx, org.y + my, true);
           else { cm1.reset(0, 0); hudPut(win[6], screen, mem, cm1, 0, 0, true); }
           bool ut = !hidden && gameOk && g_mk.testOn;
-          if (ut && mkDraw(cm2, &mx, &my, g_mk.test, "TEST", true, gw, gh, sty.s, head, mono)) hudPut(win[7], screen, mem, cm2, org.x + mx, org.y + my, true);
-          else { cm2.reset(0, 0); hudPut(win[7], screen, mem, cm2, 0, 0, true); } }
+          if (ut && mkDraw(cm2, &mx, &my, g_mk.test, "YOUR PIN", 1, gw, gh, sty.s, head, mono)) hudPut(win[7], screen, mem, cm2, org.x + mx, org.y + my, true);
+          else { cm2.reset(0, 0); hudPut(win[7], screen, mem, cm2, 0, 0, true); }
+          char pinLabel[40]; snprintf(pinLabel, sizeof pinLabel, "%.12s PIN", chatPartner());
+          bool upin = !hidden && gameOk && g_link.running() && g_link.partnerPinOn && g_link.partnerPinAt && joMs() - g_link.partnerPinAt < 3000 && g_link.partnerPinField && g_link.partnerPinField == ownFieldId();
+          if (upin && mkDraw(cm3, &mx, &my, g_link.partnerPin, pinLabel, 2, gw, gh, sty.s, head, mono)) hudPut(win[8], screen, mem, cm3, org.x + mx, org.y + my, true);
+          else { cm3.reset(0, 0); hudPut(win[8], screen, mem, cm3, 0, 0, true); }
+          // 6-2I: Y on the partner's pin goes to the partner, and theirs comes to us: gold for 5 s on both screens
+          if (g_mk.pingReq) { g_mk.pingReq = false; g_link.pingOut = true; }
+          { static ULONGLONG seen = 0; ULONGLONG pa = g_link.pingInAt; if (pa && pa != seen) { seen = pa; g_mk.goldUntil[1] = now + 5000; logf("marker: the partner highlighted your pin (gold for 5 s)"); } }
+          // the compass strip across the top: always shown while the partner's position is fresh and on the same field
+          { static bool wasUp = false; bool uc = !hidden && gameOk && g_link.running() && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && partnerSameField() && splashStage != 1 && bannerStage != 1;
+            int cx0 = (int)(gw * .25f), cwid = (int)(gw * .5f);
+            if (uc && mkCompass(cc2, g_link.partnerPos, (float)cwid, sty.s, g_hudBacking, mono)) { hudPut(win[9], screen, mem, cc2, org.x + cx0, org.y + (int)(6 * sty.s), true); if (!wasUp) logf("compass: on"); wasUp = true; }
+            else { cc2.reset(0, 0); hudPut(win[9], screen, mem, cc2, 0, 0, true); if (wasUp) logf("compass: off"); wasUp = false; } }
+          // the faint line along the very bottom: which build, who, when, link, step
+          { static ULONGLONG wat = 0; static bool wasW = false; bool uw = g_wmOn && !g_hudHidden && gameOk && g_ovShow;
+            if (uw && (now - wat > 1000 || !wasW)) { wat = now; SYSTEMTIME st; GetSystemTime(&st); char lk[40];
+                if (g_link.state == JL_CONNECTED) snprintf(lk, sizeof lk, "link %dms", g_link.pingAvg()); else snprintf(lk, sizeof lk, "link %s", g_link.running() ? "waiting" : "off");
+                char tx[260]; snprintf(tx, sizeof tx, "JO %s \xC2\xB7 loader %s \xC2\xB7 build %s \xC2\xB7 %.20s \xC2\xB7 %04u-%02u-%02u %02u:%02u:%02uZ \xC2\xB7 %s%s",
+                    JO_PROBE, JO_VERSION, g_wmCode, g_link.myName[0] ? g_link.myName : "-", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, lk, "");
+                if (g_pv.on && g_pv.step >= 0) { size_t L = strlen(tx); snprintf(tx + L, sizeof tx - L, " \xC2\xB7 step %d", g_pv.step + 1); }
+                mkWatermark(cw, tx, sty.s, mono); wasW = true;
+                hudPut(win[10], screen, mem, cw, org.x + (int)(gw / 2 - cw.w / 2.f), org.y + (int)(gh - cw.h - 2 * sty.s), true); }
+            else if (!uw) { cw.reset(0, 0); hudPut(win[10], screen, mem, cw, 0, 0, true); wasW = false; } } }
         { LARGE_INTEGER q1; QueryPerformanceCounter(&q1); drawSec += (double)(q1.QuadPart - q0.QuadPart) / qf.QuadPart; frames++; }
         if (now - costAt >= 60000) { if (frames && (lb.on || lp.on || ll.on || lr.on)) logf("hud: %ld frames in the last minute, %.2f ms each", frames, drawSec * 1000 / frames); frames = 0; drawSec = 0; costAt = now; }
         // how often: fast while anything moves, slow otherwise
@@ -934,7 +960,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
         if (lp.on && p.nbars) gentle = true;
         bool rolling = (rb && lb.on) || (rp && lp.on) || (rl && (ll.on || l.nlog)) || (rr && lr.on) || (chatFade && g_hudMotion);
         if (chatUp && g_chat.open) rolling = true;   // the caret blinks and the text changes as you type
-        if (cm1.w || cm2.w) moving = true;   // 6-2H: a marker follows the camera: 60 pictures a second
+        if (cm1.w || cm2.w || cm3.w || cc2.w) moving = true;   // 6-2H: a marker follows the camera: 60 pictures a second
         Sleep(moving ? 16 : rolling ? 33 : gentle && g_hudMotion ? 100 : 250);   // 0.6.1: 60 pictures a second while something moves; 0.8.0: 30 while text rolls
     }
 }
@@ -1062,7 +1088,7 @@ static DWORD WINAPI worker(LPVOID) {
         if (down && !keyWasDown) {
             logf("MARK %d (tester)", ++marks);
             if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_marker, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);   // audible confirmation
-            hudEvent(HT_WHITE, "Marker %d dropped", marks);
+            hudEvent(HT_WHITE, "Analysis marker %d dropped", marks);
             threadCensus("mark"); nameSweep("mark"); moduleDiff("mark"); netShape("mark"); memoryLine("mark");
             p6Fingerprint("mark"); p6Layout("mark"); p6RuntimeCode("mark"); p6Busy("mark");
         }
@@ -1129,7 +1155,7 @@ static DWORD WINAPI worker(LPVOID) {
         else if (pv == 3) hudEvent(HT_AMBER, "Routine complete \xC2\xB7 verdicts in");
         if (pv == 3 && g_pvLiveN) {
             // a position was found: share it with a linked partner and keep the next link open 10 minutes for the same-spot check
-            g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; if (g_link.keepMs < 600000) g_link.keepMs = 600000; g_link.posField = ownFieldId(); plApply();   // 6-2D: the player object wins over the routine's field
+            g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; g_link.pinFn = [](float o[3]) { if (!g_mk.testOn) return false; memcpy(o, g_mk.test, 12); return true; }; if (g_link.keepMs < 600000) g_link.keepMs = 600000; g_link.posField = ownFieldId(); plApply();   // 6-2D: the player object wins over the routine's field
             // 6-2A: watch who writes and reads the position's first float, then say it was found
             wwStart(g_pvLive[0][0]);
             if (!g_ww.phase) notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true);
@@ -1166,7 +1192,7 @@ static DWORD WINAPI worker(LPVOID) {
         plTick(g_loadEnds);
         plScanSample();   // 6-2E
         plTraceSample(g_dir);   // 6-2G
-        mkKeys(front);   // 6-2H
+        mkKeys(front, g_chatReady && g_chat.on && g_chat.open);   // 6-2H
         // F8: the live position view, cycling through the candidates
         static bool f8Was = false; bool f8 = front && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
         if (f8 && !f8Was) {

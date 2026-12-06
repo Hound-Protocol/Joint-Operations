@@ -232,7 +232,7 @@ static void plScanSample() {
     ULONGLONG now = GetTickCount64(); if (now - g_scLook < 90) return; g_scLook = now;
     int i = g_pv.step;
     if (g_scObj != g_pl.obj) { if (g_scObj) logf("probe6: scan: the player object moved to another address; the scan starts over"); for (int k = 0; k < PV_N; k++) scClear(k); g_scObj = g_pl.obj; g_scStep = -1; }
-    if (i != g_scStep || g_pv.stepActiveMs < g_scMs) scClear(i);   // a new step, or the same step again after "do it again"
+    if (i != g_scStep || g_pv.stepActiveMs < g_scMs) scClear(i);   // a new step, or the same step again after "repeat the step"
     g_scStep = i; g_scMs = g_pv.stepActiveMs;
     uint32_t buf[SC_WORDS];
     if (!plRead(g_pl.obj, buf, sizeof buf)) return;

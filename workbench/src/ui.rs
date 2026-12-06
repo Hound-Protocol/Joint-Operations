@@ -1247,7 +1247,7 @@ impl eframe::App for App {
             let sw = (full - 2.0 * 10.0) / 3.0;
             let steps: [(&str, &str, &str, bool, bool); 3] = [
                 ("01", "INSTALL", "Puts the logger in the game folder. Any dinput8.dll you had is backed up.", installed, have),
-                ("02", "LAUNCH", "Starts MGSV through Steam. The link test starts by itself (F9 restarts it); F10 marks anything odd. Quit fully.", self.launched, true),
+                ("02", "LAUNCH", "Starts MGSV through Steam. The link test starts by itself (F9 restarts it); F10 drops an analysis marker where something looks odd. Quit fully.", self.launched, true),
                 ("03", "REPORT", "Packs the logs into one zip on your Desktop, named with the probe and your name. Send it back.", self.last_report.is_some(), !clean_name(&self.tester).is_empty()),
             ];
             let mut clicked = None;
@@ -1370,7 +1370,7 @@ impl eframe::App for App {
                     ui.add_space(2.0);
                 }
                 ui.add_space(4.0);
-                ui.label(egui::RichText::new("Keys in the game: F11 routine (or Back + Start) · F8 live position · F9 link · F10 mark").font(mono(11.0)).color(DIM));
+                ui.label(egui::RichText::new("Keys in the game: F11 routine (or Back + Start) · F8 live position · F9 link · F10 analysis marker").font(mono(11.0)).color(DIM));
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
                     if button(ui, "GOT IT · LAUNCH", Kind::Primary, true, Vec2::new(180.0, 30.0)).clicked() {

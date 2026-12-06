@@ -1258,7 +1258,7 @@ dependencies = [
 
 [[package]]
 name = "jo-workbench"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "arboard",
  "dirs",

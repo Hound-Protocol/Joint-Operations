@@ -2,13 +2,16 @@
 // Read-only: it reads the player object (the camera's position and direction, Snake's body) and the partner's position
 // from the link, and draws a small marker of its own. Nothing is written into the game.
 // The picture is worked out from the camera's position and direction and a guessed field of view; Ctrl+Alt+PgUp/PgDn
-// changes the field of view, Ctrl+Alt+F flips left and right. F6 drops a TEST marker at your own spot so one player can
-// check the picture alone: walk away, turn the camera, the marker should stay on that spot.
+// changes the field of view, Ctrl+Alt+F flips left and right. Y drops a TEST marker at your own spot so one player can
+// check the picture alone: walk away, turn the camera, the marker should stay on that spot. 6-2I: the pin is shared; the partner
+// sees it as a PIN marker where you dropped it, so both screens can be compared against the same spot.
 #pragma once
 
 struct MkState {
     bool on = true; float fov = 60.f; bool flip = false;   // vertical field of view in degrees; flip: mirror left and right
-    bool testOn = false; float test[3] = {}; ULONGLONG logAt = 0, partnerLogAt = 0;
+    bool testOn = false; float test[3] = {}; ULONGLONG logAt = 0, partnerLogAt = 0, pinLogAt = 0;
+    // 6-2I: aiming (the marker inside a circle round the middle of the picture), the gold pulse, and the partner's ping
+    ULONGLONG aimAt[3] = {}; bool aimHit[3] = {}; ULONGLONG goldUntil[3] = {}, forceLogUntil = 0; bool pingReq = false;
 };
 static MkState g_mk;
 struct MkCam { float pos[3], fwd[3]; };
@@ -39,37 +42,121 @@ static bool mkProject(const MkCam &c, const float t[3], float aspect, float *sx,
     if (*behind) { *sx = x >= 0 ? 2.f : -1.f; }   // behind: to the side the target is on
     return true;
 }
-// keys, from the worker's loop while the game is in front
-static void mkKeys(bool front) {
-    static bool f6 = false, pu = false, pd = false, ff = false;
+// keys, from the worker's loop while the game is in front. Y (6-2I): aiming at your own pin removes it; aiming at the
+// partner's pin highlights it in gold for 5 s on both screens; anywhere else it drops your pin, or moves it here.
+// Ctrl+Alt+P: "the partner is in front of me right now": makes the next marker lines carry that for the log.
+static void mkKeys(bool front, bool chatOpen) {
+    static bool yw = false, pu = false, pd = false, ff = false, pw = false;
     bool ca = front && (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000);
-    bool k6 = front && (GetAsyncKeyState(VK_F6) & 0x8000), kpu = ca && (GetAsyncKeyState(VK_PRIOR) & 0x8000), kpd = ca && (GetAsyncKeyState(VK_NEXT) & 0x8000), kf = ca && (GetAsyncKeyState('F') & 0x8000);
-    if (k6 && !f6) {
-        if (g_mk.testOn) { g_mk.testOn = false; logf("marker: test marker cleared"); }
-        else { float b[3]; if (plPosRead(b)) { memcpy(g_mk.test, b, 12); g_mk.testOn = true; logf("marker: test marker dropped at (%.2f, %.2f, %.2f); walk away and turn the camera: it should stay on that spot (field of view %.0f, %s)", b[0], b[1], b[2], g_mk.fov, g_mk.flip ? "flipped" : "not flipped"); } else logf("marker: test marker not dropped (no body position yet)"); }
+    bool ky = front && !chatOpen && !ca && (GetAsyncKeyState('Y') & 0x8000), kpu = ca && (GetAsyncKeyState(VK_PRIOR) & 0x8000), kpd = ca && (GetAsyncKeyState(VK_NEXT) & 0x8000),
+         kf = ca && (GetAsyncKeyState('F') & 0x8000), kp = ca && (GetAsyncKeyState('P') & 0x8000);
+    ULONGLONG now = GetTickCount64();
+    if (ky && !yw) {
+        bool aimOwn = g_mk.testOn && g_mk.aimHit[1] && now - g_mk.aimAt[1] < 300, aimPin = g_mk.aimHit[2] && now - g_mk.aimAt[2] < 300;
+        if (aimOwn) { g_mk.testOn = false; logf("marker: your pin removed (aimed at it)"); }
+        else if (aimPin) { g_mk.pingReq = true; g_mk.goldUntil[2] = now + 5000; logf("marker: highlighted the partner's pin (gold for 5 s)"); }
+        else { float b[3]; if (plPosRead(b)) { bool moved = g_mk.testOn; memcpy(g_mk.test, b, 12); g_mk.testOn = true; logf("marker: pin %s at (%.2f, %.2f, %.2f); walk away and turn the camera: it should stay on that spot (field of view %.0f, %s)", moved ? "moved" : "dropped", b[0], b[1], b[2], g_mk.fov, g_mk.flip ? "flipped" : "not flipped"); } else logf("marker: pin not dropped (no body position yet)"); }
     }
+    if (kp && !pw) { g_mk.forceLogUntil = now + 400; logf("marker: MARK (tester: the partner is in front of me now)"); }
     if (kpu && !pu) { g_mk.fov = fminf(120.f, g_mk.fov + 3.f); logf("marker: field of view %.0f", g_mk.fov); }
     if (kpd && !pd) { g_mk.fov = fmaxf(20.f, g_mk.fov - 3.f); logf("marker: field of view %.0f", g_mk.fov); }
     if (kf && !ff) { g_mk.flip = !g_mk.flip; logf("marker: left and right %s", g_mk.flip ? "flipped" : "as is"); }
-    f6 = k6; pu = kpu; pd = kpd; ff = kf;
+    yw = ky; pu = kpu; pd = kpd; ff = kf; pw = kp;
 }
-// One marker's picture and where it goes. Returns false when nothing is to be drawn.
-static bool mkDraw(OvCanvas &out, int *ox, int *oy, const float target[3], const char *label, bool test, float gw, float gh, float s, const OvFont &hf, const OvFont &mf) {
-    (void)mf; MkCam cam; if (!g_mk.on || !mkCamera(cam)) return false;
+// A label tab in the marker's colour
+static float mkTab(OvCanvas &c, const OvFont &f, float x, float y, const char *t, float s, OvRGB col, float a) {
+    float size = 15 * s, tw = hudWidth(f, size, t, 2 * s), w = tw + 12 * s, h = 21 * s;
+    ovBar(c, x, y, w, h, col, .92f * a); hudStr(&c, f, size * hudEm(f), x + 6 * s, y + 15 * s, t, ovHex(0x0A0F0D), a, 2 * s);
+    return w;
+}
+static void mkCorners(OvCanvas &c, float cx, float cy, float sz, float s, OvRGB col, float a) {
+    float h = sz / 2, arm = fmaxf(8 * s, sz * .34f), t = 2.4f * s;
+    for (int pass = 0; pass < 2; pass++) {
+        OvRGB k = pass ? col : ovHex(HUD_BACK); float al = pass ? a : .55f * a, o = pass ? 0.f : 1.2f * s;
+        for (int sx = -1; sx <= 1; sx += 2) for (int sy = -1; sy <= 1; sy += 2) {
+            float x = cx + sx * h + o, y = cy + sy * h + o;
+            ovBar(c, sx > 0 ? x - arm : x, sy > 0 ? y - t : y, arm, t, k, al);
+            ovBar(c, sx > 0 ? x - t : x, sy > 0 ? y - arm : y, t, arm, k, al);
+        }
+    }
+    ovBar(c, cx - 2.5f * s, cy - 2.5f * s, 5 * s, 5 * s, col, a);
+}
+// One marker's picture and where it goes. kind 0: the partner (green), 1: your own pin, 2: the partner's pin (amber).
+// Returns false when nothing is to be drawn. The window stays whole inside the picture; at the right edge the label goes to the left.
+static bool mkDraw(OvCanvas &out, int *ox, int *oy, const float target[3], const char *label, int kind, float gw, float gh, float s, const OvFont &hf, const OvFont &mf) {
+    MkCam cam; ULONGLONG now = GetTickCount64();
+    if (!g_mk.on || !mkCamera(cam)) { g_mk.aimHit[kind] = false; return false; }
     float tp[3] = { target[0], target[1] + 1.8f, target[2] };   // above the head
-    float sx, sy, dist; bool behind;
-    if (!mkProject(cam, tp, gw / gh, &sx, &sy, &behind, &dist)) return false;
+    float sx, sy, cd; bool behind;
+    if (!mkProject(cam, tp, gw / gh, &sx, &sy, &behind, &cd)) { g_mk.aimHit[kind] = false; return false; }
+    float own[3], dist = cd; bool bodyDist = plPosRead(own);
+    if (bodyDist) { float d0 = target[0] - own[0], d1 = target[1] - own[1], d2 = target[2] - own[2]; dist = sqrtf(d0 * d0 + d1 * d1 + d2 * d2); }   // body to body: the camera turning cannot change it
     bool off = behind || sx < .03f || sx > .97f || sy < .04f || sy > .94f;
-    float px = sx < .03f ? .03f : sx > .97f ? .97f : sx, py = sy < .04f ? .04f : sy > .94f ? .94f : sy;
-    ULONGLONG now = GetTickCount64(); ULONGLONG &lg = test ? g_mk.logAt : g_mk.partnerLogAt;
-    if (now - lg > (test ? 5000 : 10000)) { lg = now; logf("marker: %s at %.2f, %.2f of the picture%s, %.1f away (camera %.2f %.2f %.2f, looking %.2f %.2f %.2f; field of view %.0f)", test ? "test" : "partner", sx, sy, off ? " (off the picture)" : "", dist,
-                                              cam.pos[0], cam.pos[1], cam.pos[2], cam.fwd[0], cam.fwd[1], cam.fwd[2], g_mk.fov); }
-    char txt[64]; snprintf(txt, sizeof txt, "%s%s %.0f%s", behind || sx < .03f ? "< " : "", label, dist, sx > .97f && !behind ? " >" : "");
-    float W = 230 * s, H = 44 * s; out.reset((int)W, (int)H);
-    OvRGB col = ovHex(test ? HUD_AMB : HUD_GRN);
-    ovRoundRect(out, 4 * s, 10 * s, 18 * s, 18 * s, 3 * s, col, off ? .45f : .9f);
-    ovRoundRectLine(out, 2 * s, 8 * s, 22 * s, 22 * s, 4 * s, 2 * s, ovHex(0x060A09), .8f);
-    ovText(&out, hf, 20 * s, 32 * s, 9 * s, txt, ovHex(HUD_INK), off ? .6f : .95f);
-    *ox = (int)(px * gw - 13 * s); *oy = (int)(py * gh - 19 * s);
+    float adx = (sx - .5f) * gw, ady = (sy - .5f) * gh; bool aim = !off && sqrtf(adx * adx + ady * ady) <= 90 * s;   // the invisible circle round the middle
+    g_mk.aimHit[kind] = aim; g_mk.aimAt[kind] = now;
+    bool forced = kind != 1 && now < g_mk.forceLogUntil; ULONGLONG &lg = kind == 1 ? g_mk.logAt : kind == 2 ? g_mk.pinLogAt : g_mk.partnerLogAt;
+    if (forced || now - lg > (kind == 0 ? 10000 : 5000)) { lg = forced ? now - (kind == 0 ? 9000 : 4000) : now;
+        logf("marker%s: %s at %.2f, %.2f of the picture%s, %.1f away (%s; you %.2f %.2f %.2f, target %.2f %.2f %.2f; camera %.2f %.2f %.2f, looking %.2f %.2f %.2f; field of view %.0f)", forced ? " (MARK)" : "", kind == 1 ? "your pin" : kind == 2 ? "partner pin" : "partner",
+             sx, sy, off ? " (off the picture)" : "", dist, bodyDist ? "body to body" : "from the camera", bodyDist ? own[0] : 0.f, bodyDist ? own[1] : 0.f, bodyDist ? own[2] : 0.f, target[0], target[1], target[2],
+             cam.pos[0], cam.pos[1], cam.pos[2], cam.fwd[0], cam.fwd[1], cam.fwd[2], g_mk.fov); }
+    bool gold = now < g_mk.goldUntil[kind]; float pulse = gold ? .5f + .5f * sinf((float)now * .0125f) : 0.f;
+    bool red = aim && kind == 1 && !gold;
+    OvRGB col = ovHex(red ? HUD_RED : gold ? 0xFFD34E : kind == 0 ? HUD_GRN : HUD_AMB);
+    float nearF = fmaxf(0.f, fminf(1.f, 1.f - (dist - 10.f) / 150.f)), sz = (22 + nearF * 20) * s * (1.f + .35f * pulse);
+    float al = off ? .7f : (.6f + nearF * .4f); if (gold) al = .65f + .35f * pulse; if (aim) al = 1.f;
+    float W = 250 * s, H = 92 * s, rc = 32 * s, cy = 34 * s, mgx = 70 * s, mgy = 70 * s;
+    float pxx = fmaxf(mgx, fminf(gw - mgx, sx * gw)), pyy = fmaxf(mgy, fminf(gh - mgy, sy * gh));
+    if (behind) pxx = sx >= 0 ? gw - mgx : mgx;
+    bool flip = pxx - rc + W > gw - 4 * s;
+    float rx = flip ? W - rc : rc;
+    out.reset((int)W, (int)H);
+    if (aim || gold) ovRoundRect(out, rx - sz * .85f, cy - sz * .85f, sz * 1.7f, sz * 1.7f, sz * .3f, col, .22f);
+    mkCorners(out, rx, cy, sz, s, col, al);
+    if (off) {   // pinned to an edge: which way to turn
+        const char *ch = behind ? (sx >= 0 ? ">" : "<") : sx < .03f ? "<" : sx > .97f ? ">" : sy < .04f ? "^" : "v";
+        float cw = hudWidth(mf, 22 * s, ch, 0); hudStr(&out, mf, 22 * s * hudEm(mf), rx - cw / 2, cy + 7 * s, ch, col, al, 0);
+    }
+    char nm[40]; snprintf(nm, sizeof nm, "%.18s", label);
+    float tw = hudWidth(hf, 15 * s, nm, 2 * s) + 12 * s, lx = flip ? W - 66 * s - tw : 66 * s;
+    mkTab(out, hf, lx, 8 * s, nm, s, col, gold ? .9f + .1f * pulse : .95f);
+    char num[16]; snprintf(num, sizeof num, "%.0f", dist); float nw = hudWidth(mf, 17 * s, num, 0), uw = hudWidth(mf, 15 * s, " units", 0), dx = flip ? W - 66 * s - nw - uw : 66 * s;
+    hudStr(&out, mf, 17 * s * hudEm(mf), dx, 50 * s, num, ovHex(HUD_INK), .95f, 0); hudStr(&out, mf, 15 * s * hudEm(mf), dx + nw, 50 * s, " units", ovHex(HUD_INK), .5f, 0);
+    if (aim && kind != 0) {
+        const char *h = kind == 1 ? "Tap Y to remove marker" : "Tap Y to highlight"; float hw = hudWidth(hf, 14 * s, h, 0);
+        hudStr(&out, hf, 14 * s * hudEm(hf), flip ? W - 66 * s - hw : 66 * s, 72 * s, h, col, .98f, 0);
+    }
+    float ox0 = flip ? pxx - (W - rc) : pxx - rc; ox0 = fmaxf(0.f, fminf(gw - W, ox0));
+    float oy0 = fmaxf(0.f, fminf(gh - H, pyy - cy));
+    *ox = (int)ox0; *oy = (int)oy0;
+    return true;
+}
+// 6-2I: the compass strip: where the partner is across the width (straight ahead in the middle, 90 degrees either way
+// at the ends, pinned to an end when behind you) and a dot, up arrow or down arrow for their height against yours (5 units).
+static bool mkCompass(OvCanvas &out, const float partner[3], float W, float s, float backing, const OvFont &mf) {
+    MkCam cam; float own[3]; if (!g_mk.on || !mkCamera(cam) || !plPosRead(own)) return false;
+    float fh = sqrtf(cam.fwd[0] * cam.fwd[0] + cam.fwd[2] * cam.fwd[2]); if (fh < .05f) return false;
+    float f0 = cam.fwd[0] / fh, f2 = cam.fwd[2] / fh, r0 = f2, r2 = -f0;   // right = up x forward
+    if (g_mk.flip) { r0 = -r0; r2 = -r2; }
+    float d0 = partner[0] - own[0], d1 = partner[1] - own[1], d2 = partner[2] - own[2], dist = sqrtf(d0 * d0 + d1 * d1 + d2 * d2);
+    float rel = atan2f(d0 * r0 + d2 * r2, d0 * f0 + d2 * f2) * 57.29578f;   // 0 ahead, + right, +-180 behind
+    static int k = 0; if (k == 0) { if (d1 >= 5.f) k = 1; else if (d1 <= -5.f) k = -1; } else if (k == 1) { if (d1 < 4.f) k = 0; } else { if (d1 > -4.f) k = 0; }   // a unit of play, so it does not flicker
+    float H = 36 * s; out.reset((int)W, (int)H); hudBacking(out, W, H, backing * .75f); hudBrackets(out, W, H, s);
+    float half = W / 2 - 34 * s;
+    for (int a = -90; a <= 90; a += 15) { float x = W / 2 + a / 90.f * half; ovBar(out, x - s, a % 45 == 0 ? H - 14 * s : H - 10 * s, 2 * s, a % 45 == 0 ? 9 * s : 5 * s, ovHex(HUD_INK), .35f); }
+    ovBar(out, W / 2 - 1.5f * s, H - 16 * s, 3 * s, 10 * s, ovHex(HUD_INK), .85f);
+    bool behind = fabsf(rel) > 90.f; float a2 = fmaxf(-90.f, fminf(90.f, rel)), x = W / 2 + a2 / 90.f * half; OvRGB col = ovHex(HUD_GRN); float al = behind ? .6f : 1.f;
+    if (k == 0) ovRoundRect(out, x - 6 * s, 5 * s, 12 * s, 12 * s, 6 * s, col, al);
+    else for (int r = 0; r < 10; r++) { float w = (r + 1) * 1.7f * s, yy = k > 0 ? 3 * s + r * 1.5f * s : 3 * s + (9 - r) * 1.5f * s + 7 * s; ovBar(out, x - w / 2, yy, w, 1.5f * s, col, al); }
+    if (k != 0) ovBar(out, x - 2.5f * s, k > 0 ? 18 * s : 3 * s, 5 * s, 4 * s, col, al);
+    if (behind) { const char *ch = rel < 0 ? "<" : ">"; hudStr(&out, mf, 20 * s * hudEm(mf), rel < 0 ? x - 18 * s : x + 10 * s, 18 * s, ch, col, al, 0); }
+    char num[16]; snprintf(num, sizeof num, "%.0f", dist); float nw = hudWidth(mf, 15 * s, num, 0);
+    hudStr(&out, mf, 15 * s * hudEm(mf), x + nw > W - 36 * s ? x - 12 * s - nw : x + 12 * s, 16 * s, num, ovHex(HUD_INK), .92f, 0);
+    return true;
+}
+// 6-2I: the very faint line along the bottom: what build this is, who, when, how the link stands, so a video can be told apart
+static bool mkWatermark(OvCanvas &out, const char *text, float s, const OvFont &mf) {
+    float size = 13 * s, tw = hudWidth(mf, size, text, 1 * s); out.reset((int)(tw + 20 * s), (int)(20 * s));
+    hudStr(&out, mf, size * hudEm(mf), 10 * s + 1.f, 15 * s + 1.f, text, ovHex(HUD_BACK), .28f, 1 * s);
+    hudStr(&out, mf, size * hudEm(mf), 10 * s, 15 * s, text, ovHex(HUD_INK), .30f, 1 * s);
     return true;
 }
