@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "6-2I";
+pub const PROBE: &str = "6-2J";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.14.0";
+pub const LOADER_VERSION: &str = "0.15.0";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -28,6 +28,8 @@ pub const PROBE_PLAN: &str = include_str!("../probes/plan.ini");
 pub const PINNED_GAME_SHA: &str = "085c2f82d1c963c40b3d2d55786661dfee2b18cbbf388a710c00fa76c5e9bb45";
 /// Earlier Joint Operations loader builds, so they are updated rather than backed up as someone else's DLL.
 const KNOWN_JO_LOADERS: &[&str] = &[
+    "49bb60e04b0b905db8a571409f2a1e98a57c3003581a1bd2572b69fa80c62566", // 0.14.1, Probe 6-2I second build
+    "9e37c5d1a693ff735be293435b106f5e5d9846611e62e45b46bd501b662a126c", // 0.14.0, Probe 6-2I
     "5269bd35e0e158da96914772ce01ba4dc8fea84588e91b51e483517850552c14", // 0.13.0, Probe 6-2H
     "b53ae32a2e6579774087ae35318c6302d77a48d472fa9f96f1f2cfeae6fac9eb", // 0.0.2, first hand-sent build
     "0cd31bccf78a4d3c4481045c40fcc6cedaae9f3270b461f264801f1055d7034f", // 0.0.2, Probes 1-2
@@ -1364,7 +1366,7 @@ pub fn set_guide_seen() {
     }
 }
 /// The probe's guide: the notes' "How to test" list, plain text, for the card before launch
-pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-2I", ".md"));
+pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-2J", ".md"));
 pub fn guide_steps() -> Vec<String> {
     let t = PROBE_NOTES;
     let Some(i) = t.find("**How to test**") else { return Vec::new() };

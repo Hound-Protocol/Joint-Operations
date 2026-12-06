@@ -30,15 +30,18 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.14.0"
-#define JO_PROBE "6-2I"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
+#define JO_VERSION "0.15.0"
+#define JO_PROBE "6-2J"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
 static CRITICAL_SECTION g_logLock;
 static FILE *g_log = nullptr;
+static FILE *g_logJ = nullptr;                      // 6-2J: jointops-joint.log, appended across sessions: only the link, marker, compass and state lines
+static long long g_logJBytes = 0;
 
 static volatile LONG g_logCapped = 0;
+static volatile int g_gameFront = 1;            // 6-2J: 1 while the game window is the one in front (set by the activity monitor)
 static long long g_logBytes = 0;
 static const long long LOG_CAP = 50LL << 20;   // 50 MB: a normal hour is about 60 KB
 static void logf(const char *fmt, ...) {
@@ -48,8 +51,12 @@ static void logf(const char *fmt, ...) {
     g_logBytes += 160;                              // about one line; exact size does not matter for a cap
     SYSTEMTIME t; GetLocalTime(&t);
     fprintf(g_log, "%04u-%02u-%02u %02u:%02u:%02u.%03u  ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
-    va_list a; va_start(a, fmt); vfprintf(g_log, fmt, a); va_end(a);
-    fputc('\n', g_log); fflush(g_log);
+    char lb[1024]; va_list a; va_start(a, fmt); vsnprintf(lb, sizeof lb, fmt, a); va_end(a);
+    fprintf(g_log, "%s\n", lb); fflush(g_log);
+    if (g_logJ && g_logJBytes < (1500LL << 10) && (!strncmp(lb, "link:", 5) || !strncmp(lb, "marker", 6) || !strncmp(lb, "compass:", 8) || !strncmp(lb, "state:", 6) || !strncmp(lb, "focus:", 6))) {
+        g_logJBytes += (long long)strlen(lb) + 24;
+        fprintf(g_logJ, "%04u-%02u-%02u %02u:%02u:%02u.%03u  %s\n", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds, lb); fflush(g_logJ);
+    }
     LeaveCriticalSection(&g_logLock);
 }
 
@@ -484,6 +491,7 @@ static void autoMarkers(DWORD tick) {
     }
     DWORD pid = 0; HWND fg = GetForegroundWindow(); if (fg) GetWindowThreadProcessId(fg, &pid);
     int f = pid == GetCurrentProcessId();
+    g_gameFront = f;
     if (f != focus) { if (focus != -1) logf("focus: game %s (auto)", f ? "in front" : "in the background"); focus = f; }
 }
 
@@ -763,7 +771,7 @@ static bool hudPrompt(HudPrompt &p) {
     return true;
 }
 // The verdict column: the routine's step groups while it runs, its verdicts after
-static const struct { const char *name; int from, to; } kHudGroups[] = { { "MOVE", 0, 8 }, { "TURN", 9, 9 }, { "CAMERA", 10, 10 }, { "STANCE", 11, 13 }, { "iDROID", 14, 15 }, { "TRAVEL", 16, 17 } };
+static const struct { const char *name; int from, to; } kHudGroups[] = { { "MOVE", 0, 10 }, { "TURN", 11, 11 }, { "CAMERA", 12, 12 }, { "STANCE", 13, 15 }, { "iDROID", 16, 19 }, { "EXTRA", 20, 23 } };   // 6-2J: the groups match the steps now (6-2I showed STANCE at the camera step)
 static const char *kHudVerdicts[PR_N] = { "POSITION", "FACING", "CAMERA", "STANCE", "MOVEMENT", "FRAMES", "CLOCK", "PAUSE", "AREA" };
 static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
     if (g_pv.on && g_pv.step >= 0) {
@@ -921,21 +929,25 @@ static DWORD WINAPI overlayThread(LPVOID) {
         { static uint32_t sc = 0; bool fc = false; if ((k = hudSigOf(chv, sty)) != sc) { sc = k; if (chatUp && !hidden) hudDrawChat(cc, chv, head, mono, sty); else cc.reset(0, 0); fc = true; }
           hudPut(win[5], screen, mem, cc, org.x + (int)(48 * sty.s), org.y + (int)(gh - 120 * sty.s - cc.h), fc); }
         // 6-2H: the partner marker (their body position from the link) and the test marker (Y)
-        { int mx = 0, my = 0; bool up = !hidden && gameOk && g_link.running() && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && partnerSameField();
-          if (up && mkDraw(cm1, &mx, &my, g_link.partnerPos, chatPartner(), 0, gw, gh, sty.s, head, mono)) hudPut(win[6], screen, mem, cm1, org.x + mx, org.y + my, true);
+        bool mkOk = gameOk && g_gameFront;
+        bool fakeLive = g_mkFake.on && g_link.state != JL_CONNECTED;
+        if (fakeLive) { float me3[3], fp[3]; if (pvLiveRead(0, me3) && ownFieldId()) { mkFakePos(me3, fp); memcpy(g_link.partnerPos, fp, sizeof fp); g_link.partnerField = ownFieldId(); g_link.partnerFieldKnown = true; g_link.partnerPosAt = joMs(); } }
+        { static bool wasFront = true; if (gameOk && (bool)g_gameFront != wasFront) { wasFront = g_gameFront; logf("marker: %s", wasFront ? "game in front, markers shown" : "game not in front, markers hidden"); } }
+        { int mx = 0, my = 0; bool up = !hidden && mkOk && (g_link.running() || fakeLive) && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && partnerSameField();
+          if (up && mkDraw(cm1, &mx, &my, g_link.partnerPos, fakeLive ? "TEST BOT" : chatPartner(), 0, gw, gh, sty.s, head, mono)) hudPut(win[6], screen, mem, cm1, org.x + mx, org.y + my, true);
           else { cm1.reset(0, 0); hudPut(win[6], screen, mem, cm1, 0, 0, true); }
-          bool ut = !hidden && gameOk && g_mk.testOn;
+          bool ut = !hidden && mkOk && g_mk.testOn;
           if (ut && mkDraw(cm2, &mx, &my, g_mk.test, "YOUR PIN", 1, gw, gh, sty.s, head, mono)) hudPut(win[7], screen, mem, cm2, org.x + mx, org.y + my, true);
           else { cm2.reset(0, 0); hudPut(win[7], screen, mem, cm2, 0, 0, true); }
           char pinLabel[40]; snprintf(pinLabel, sizeof pinLabel, "%.12s PIN", chatPartner());
-          bool upin = !hidden && gameOk && g_link.running() && g_link.partnerPinOn && g_link.partnerPinAt && joMs() - g_link.partnerPinAt < 3000 && g_link.partnerPinField && g_link.partnerPinField == ownFieldId();
+          bool upin = !hidden && mkOk && g_link.running() && g_link.partnerPinOn && g_link.partnerPinAt && joMs() - g_link.partnerPinAt < 3000 && g_link.partnerPinField && g_link.partnerPinField == ownFieldId();
           if (upin && mkDraw(cm3, &mx, &my, g_link.partnerPin, pinLabel, 2, gw, gh, sty.s, head, mono)) hudPut(win[8], screen, mem, cm3, org.x + mx, org.y + my, true);
           else { cm3.reset(0, 0); hudPut(win[8], screen, mem, cm3, 0, 0, true); }
           // 6-2I: Y on the partner's pin goes to the partner, and theirs comes to us: gold for 5 s on both screens
           if (g_mk.pingReq) { g_mk.pingReq = false; g_link.pingOut = true; }
           { static ULONGLONG seen = 0; ULONGLONG pa = g_link.pingInAt; if (pa && pa != seen) { seen = pa; g_mk.goldUntil[1] = now + 5000; logf("marker: the partner highlighted your pin (gold for 5 s)"); } }
           // the compass strip across the top: always shown while the partner's position is fresh and on the same field
-          { static bool wasUp = false; bool uc = !hidden && gameOk && g_link.running() && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && partnerSameField() && splashStage != 1 && bannerStage != 1;
+          { static bool wasUp = false; bool uc = !hidden && mkOk && (g_link.running() || fakeLive) && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && partnerSameField() && splashStage != 1 && bannerStage != 1;
             int cx0 = (int)(gw * .25f), cwid = (int)(gw * .5f);
             if (uc && mkCompass(cc2, g_link.partnerPos, (float)cwid, sty.s, g_hudBacking, mono)) { hudPut(win[9], screen, mem, cc2, org.x + cx0, org.y + (int)(6 * sty.s), true); if (!wasUp) logf("compass: on"); wasUp = true; }
             else { cc2.reset(0, 0); hudPut(win[9], screen, mem, cc2, 0, 0, true); if (wasUp) logf("compass: off"); wasUp = false; } }
@@ -1276,6 +1288,10 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         swprintf(lp, MAX_PATH, L"%ls\\jointops.log", g_dir); swprintf(pp, MAX_PATH, L"%ls\\jointops.previous.log", g_dir);
         MoveFileExW(lp, pp, MOVEFILE_REPLACE_EXISTING);
         g_log = _wfopen(lp, L"w");
+        { wchar_t jp[MAX_PATH]; swprintf(jp, MAX_PATH, L"%ls\\jointops-joint.log", g_dir);
+          WIN32_FILE_ATTRIBUTE_DATA fa; if (GetFileAttributesExW(jp, GetFileExInfoStandard, &fa) && fa.nFileSizeLow > (1200u << 10)) DeleteFileW(jp);   // keeps itself small
+          g_logJ = _wfopen(jp, L"a"); if (g_logJ && GetFileAttributesExW(jp, GetFileExInfoStandard, &fa)) g_logJBytes = fa.nFileSizeLow;
+          if (g_logJ) { fprintf(g_logJ, "---- session start, loader %s\n", JO_VERSION); fflush(g_logJ); } }
         logf("Joint Operations loader %s started (pid %lu)", JO_VERSION, GetCurrentProcessId());
         // Wine/Proton sets this export in ntdll; log it so Proton runs are easy to tell apart
         typedef const char *(*WV)(); WV wv = (WV)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version");

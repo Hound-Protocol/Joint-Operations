@@ -81,7 +81,9 @@ struct JoLink {
     // 0.4.0 (Probe 6-1A): partners share their found position 5 times a second while linked ("JO7P", channel 9), so the
     // window can show the distance and both logs can compare the same spot. posFn fills our position; keepMs keeps the
     // link open longer than the quality test (10 minutes) when there is a position to share.
-    bool (*posFn)(float out[3]) = nullptr; ULONGLONG keepMs = 0, lastPos = 0, partnerPosAt = 0; float partnerPos[3] = {};
+    bool (*posFn)(float out[3]) = nullptr; ULONGLONG keepMs = 0, lastPos = 0, partnerPosAt = 0;
+    int gapN = 0, gapSlow = 0; ULONGLONG gapMax = 0, gapSum = 0, gapLogAt = 0;   // 6-2J: how steadily the partner's position arrives (gap between updates)
+    float partnerPos[3] = {};
     // 0.7.0 (Probe 6-2B): the message also carries which field the position came from (its place in the exe, 0 for a
     // heap object), 20 bytes. Older loaders read the first 16 and ignore the rest; from older loaders partnerFieldKnown
     // stays false. A distance only means something when both PCs read the same field (test run 16).
@@ -234,7 +236,8 @@ struct JoLink {
                 else if (ch == 9 && msg->m_cbSize >= 8 && !memcmp(msg->m_pData, "JO7Q", 4)) pingInAt = joMs();
                 else if (ch == 9 && msg->m_cbSize >= 24 && !memcmp(msg->m_pData, "JO7K", 4)) {
                     const char *d = (const char *)msg->m_pData; uint32_t on; memcpy(&on, d + 4, 4); partnerPinOn = on != 0; memcpy(partnerPin, d + 8, 12); memcpy(&partnerPinField, d + 20, 4); partnerPinAt = joMs(); }
-                else if (ch == 9) { if (msg->m_cbSize >= 16 && !memcmp(msg->m_pData, "JO7P", 4)) { memcpy(partnerPos, (const char *)msg->m_pData + 4, 12); partnerPosAt = joMs();
+                else if (ch == 9) { if (msg->m_cbSize >= 16 && !memcmp(msg->m_pData, "JO7P", 4)) { memcpy(partnerPos, (const char *)msg->m_pData + 4, 12);
+                    { ULONGLONG nw = joMs(); if (partnerPosAt && nw > partnerPosAt && nw - partnerPosAt < 60000) { ULONGLONG g = nw - partnerPosAt; gapN++; gapSum += g; if (g > gapMax) gapMax = g; if (g > 600) gapSlow++; } partnerPosAt = nw; }
                     partnerFieldKnown = msg->m_cbSize >= 20; if (partnerFieldKnown) memcpy(&partnerField, (const char *)msg->m_pData + 16, 4); } }
                 else textIn(msg);
                 msg->Release();
@@ -310,6 +313,10 @@ struct JoLink {
         }
         bool searching = state == JL_SEARCHING || state == JL_FAILED;
         if (searching && age >= searchFor + 5000) finish();
+        if (state == JL_CONNECTED && now - gapLogAt >= 60000) {
+            if (gapLogAt && log) log("link: position updates (60 s): %d received, average gap %llu ms, longest %llu ms, %d gaps over 600 ms", gapN, gapN ? gapSum / gapN : 0ULL, gapMax, gapSlow);
+            gapLogAt = now; gapN = gapSlow = 0; gapMax = gapSum = 0;
+        }
         if (state == JL_CONNECTED && posFn && now - lastPos >= 200) {
             lastPos = now; float p[3];
             if (posFn(p)) { unsigned char b[20]; memcpy(b, "JO7P", 4); memcpy(b + 4, p, 12); memcpy(b + 16, &posField, 4); sendTo(b, sizeof b, k_nSteamNetworkingSend_UnreliableNoNagle, 9); }

@@ -351,10 +351,39 @@ static void plScanVerdict() {
 // jointops-trace.log (text, part of the report): "F ..." a full snapshot (every minute, and when the object changes), "D ..." only the numbers that changed
 // since the last line, as index=hex pairs (index in 4-byte words from the object's start). The step is the routine's step number (1-based), 0 when it is not running.
 static FILE *g_trF = nullptr; static ULONGLONG g_trAt = 0, g_trFull = 0; static uint32_t g_trPrev[SC_WORDS]; static uintptr_t g_trObj = 0; static ULONGLONG g_trBytes = 0; static bool g_trDead = false;
+// 6-2J: what the player object points to (read-only). 6-2I's trace found no stance or aim in the object's own 4 KB, so the
+// state may sit in other heap objects it points to: up to 16 of them (private memory, not code), 128 words each, traced the
+// same way (full lines, then only the numbers that changed). Every pointer is checked with VirtualQuery before it is read.
+enum { CH_N = 16, CH_W = 128 };
+static uintptr_t g_chPtr[CH_N]; static int g_chWord[CH_N], g_chN = 0; static uint32_t g_chPrev[CH_N][CH_W]; static bool g_chFull[CH_N];
+static ULONGLONG g_chScanAt = 0, g_chBytes = 0; static uintptr_t g_chObj = 0;
+static void plChildScan(const uint32_t *buf) {
+    g_chN = 0; g_chScanAt = GetTickCount64(); g_chObj = g_pl.obj;
+    for (int w = 0; w + 1 < SC_WORDS && g_chN < CH_N; w += 2) {
+        uint64_t p = (uint64_t)buf[w] | ((uint64_t)buf[w + 1] << 32);
+        if (p < 0x10000ull || p > 0x7fffffffffffull || (p & 7)) continue;
+        if (p + 0x1000 >= g_pl.obj && p < g_pl.obj + SC_WORDS * 4 + 0x1000) continue;
+        MEMORY_BASIC_INFORMATION mi;
+        if (!VirtualQuery((void *)(uintptr_t)p, &mi, sizeof mi) || mi.State != MEM_COMMIT || mi.Type != MEM_PRIVATE || !p6Readable(mi.Protect)) continue;
+        if ((uintptr_t)p + CH_W * 4 > (uintptr_t)mi.BaseAddress + mi.RegionSize) continue;
+        bool dup = false; for (int k = 0; k < g_chN; k++) if (g_chPtr[k] == (uintptr_t)p) dup = true;
+        if (dup) continue;
+        g_chPtr[g_chN] = (uintptr_t)p; g_chWord[g_chN] = w; g_chFull[g_chN] = true; g_chN++;
+    }
+    logf("probe6: trace: the player object points to %d heap objects that are traced too (first at word 0x%x)", g_chN, g_chN ? g_chWord[0] : 0);
+}
+// 6-2J: two numbers that changed with the iDroid and with travel in 6-2I's run (+0xc60 and +0xc90): every change is logged with the step
+static void plStateLog(const uint32_t *buf) {
+    static uint32_t a = 0xffffffffu, b = 0xffffffffu; static int lines = 0;
+    uint32_t na = buf[0xc60 / 4], nb = buf[0xc90 / 4];
+    if (a != 0xffffffffu && (na != a || nb != b) && lines < 400) { lines++; logf("state: +0xc90 %u -> %u, +0xc60 %u -> %u, step %d%s", b, nb, a, na, g_pv.on && g_pv.step >= 0 ? g_pv.step + 1 : 0, g_pv.paused ? " (game not in front)" : ""); }
+    a = na; b = nb;
+}
 static void plTraceSample(const wchar_t *dir) {
     if (g_trDead || !g_pl.obj || g_pl.lostAt) return;
     ULONGLONG now = GetTickCount64(); if (now - g_trAt < 480) return; g_trAt = now;
     uint32_t buf[SC_WORDS]; if (!plRead(g_pl.obj, buf, sizeof buf)) return;
+    plStateLog(buf);
     if (!g_trF) {
         wchar_t path[MAX_PATH]; swprintf(path, MAX_PATH, L"%ls\\jointops-trace.log", dir);
         g_trF = _wfopen(path, L"wb"); if (!g_trF) { g_trDead = true; return; }
@@ -368,6 +397,17 @@ static void plTraceSample(const wchar_t *dir) {
     for (int w = 0; w < SC_WORDS; w++) if (full || buf[w] != g_trPrev[w]) n += snprintf(line + n, sizeof line - n, " %x=%x", w, buf[w]);
     line[n++] = '\n'; fwrite(line, 1, n, g_trF); g_trBytes += n;
     memcpy(g_trPrev, buf, sizeof buf);
+    if (g_chObj != g_pl.obj || now - g_chScanAt > 60000) plChildScan(buf);
+    for (int k = 0; k < g_chN && g_chBytes < 12ull * 1024 * 1024; k++) {
+        uint32_t cur[CH_W]; if (!plRead(g_chPtr[k], cur, sizeof cur)) { g_chFull[k] = true; continue; }
+        char cl[CH_W * 14 + 120]; int m = 0; bool any = false;
+        m = snprintf(cl, sizeof cl, "C%c %02u:%02u:%02u.%03u s%d%s %llx @%x", g_chFull[k] ? 'F' : 'D', t.wHour, t.wMinute, t.wSecond, t.wMilliseconds, step, g_pv.paused ? "p" : "", (unsigned long long)g_chPtr[k], g_chWord[k]);
+        for (int w = 0; w < CH_W; w++) if (g_chFull[k] || cur[w] != g_chPrev[k][w]) {
+            if (m > (int)sizeof cl - 40) break;                       // never past the buffer: a line is at most ~1.7 KB
+            int n = snprintf(cl + m, sizeof cl - m, " %x=%x", w, cur[w]); if (n > 0) m += n; any = true; }
+        if (any) { cl[m++] = '\n'; fwrite(cl, 1, m, g_trF); g_chBytes += m; }
+        memcpy(g_chPrev[k], cur, sizeof cur); g_chFull[k] = false;
+    }
     static int flushes = 0; if (++flushes % 10 == 0) fflush(g_trF);
 }
 
