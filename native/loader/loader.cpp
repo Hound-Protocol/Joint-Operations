@@ -30,8 +30,8 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.9.0"
-#define JO_PROBE "6-2D"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
+#define JO_VERSION "0.10.0"
+#define JO_PROBE "6-2E"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -641,7 +641,16 @@ static void linkView(OvView &v, double t) {
     else snprintf(v.detail, sizeof v.detail, "waiting for %s \xC2\xB7 attempt %d \xC2\xB7 %ld s", pm, g_link.attempt, age);
     v.progress = g_link.running() ? g_link.progress() : -1.f;
     if (st == JL_CONNECTED && q) snprintf(v.head, sizeof v.head, "LINK \xC2\xB7 TESTING");
-    if (st == JL_CONNECTED && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && g_pvLiveN && !partnerSameField()) {
+    // 6-2E: on a load screen the object reads (0.04, 1198.34, -1.04) (test run 19): say so instead of a distance
+    auto atLoad = [](const float p[3]) { return fabsf(p[0]) < 1.5f && fabsf(p[1] - 1198.f) < 3.f && fabsf(p[2] + 1.f) < 3.f; };
+    float meL[3];
+    if (st == JL_CONNECTED && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && atLoad(g_link.partnerPos)) {
+        snprintf(v.head, sizeof v.head, "PARTNER LOADING"); snprintf(v.detail, sizeof v.detail, "waiting for their load screen to end");
+    }
+    else if (st == JL_CONNECTED && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && pvLiveRead(0, meL) && atLoad(meL)) {
+        snprintf(v.head, sizeof v.head, "YOU ARE LOADING"); snprintf(v.detail, sizeof v.detail, "no distance until the game is back");
+    }
+    else if (st == JL_CONNECTED && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && g_pvLiveN && !partnerSameField()) {
         snprintf(v.head, sizeof v.head, "PARTNER ON ANOTHER FIELD");
         snprintf(v.detail, sizeof v.detail, "%s", !g_link.partnerFieldKnown ? "partner must update the loader" : "no distance: the PCs found different fields");
     }
@@ -1104,6 +1113,7 @@ static DWORD WINAPI worker(LPVOID) {
         }
         f11Was = f11;
         int pv = pvTick(front);
+        if (pv == 3) plScanVerdict();   // 6-2E: the object scan's verdict, with the routine's
         if (pv && g_ovSound) PlaySoundW((LPCWSTR)(pv == 2 ? jo_snd_redo : pv == 3 ? jo_snd_complete : jo_snd_step), nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
         if (pv == 1 && g_pv.step >= 0) hudEvent(HT_AMBER, "Step %d: %s", g_pv.step + 1, kPv[g_pv.step].detail);
         else if (pv == 2) hudEvent(HT_RED, "Again from step %d", g_pv.step + 1);
@@ -1145,6 +1155,7 @@ static DWORD WINAPI worker(LPVOID) {
           }
           pfWas = pfOn; }
         plTick(g_loadEnds);
+        plScanSample();   // 6-2E
         // F8: the live position view, cycling through the candidates
         static bool f8Was = false; bool f8 = front && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
         if (f8 && !f8Was) {
@@ -1181,7 +1192,7 @@ static DWORD WINAPI worker(LPVOID) {
                     logf("probe6: verdict same spot: partner %.2f away; you (%.2f, %.2f, %.2f), partner (%.2f, %.2f, %.2f)", d, me[0], me[1], me[2], g_link.partnerPos[0], g_link.partnerPos[1], g_link.partnerPos[2]);
                     if (g_ovSound) sound(2);
                 }
-                if (tick % 300 == 0) logf("probe6: partner distance now %.1f, closest %.1f", d, closest);
+                if (tick % 100 == 0) logf("probe6: partner distance now %.1f, closest %.1f", d, closest);
             }
         }
         if (tick % 300 == 0) nameSweep("30 s");

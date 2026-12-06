@@ -197,6 +197,93 @@ static bool plTryPointer() {
     return false;
 }
 
+// ---- 6-2E: the object scan: what in the player object moves with Snake, and what only with the camera ----
+// Test run 19: turning the camera changes the coordinates read at +0x60, so that vector may be the camera's. While the F11
+// routine runs, the first 2 KB of the object are read ten times a second, per step. At the end the log says how far the
+// object's position moved in each step, which other vectors of three numbers move with walking but not with the camera
+// (Snake's body?) or with the camera, and which whole numbers are steady in each pace (movement state) or each stance.
+static const int SC_WORDS = 512;
+struct ScStat { uint32_t first, last; float lo, hi; uint16_t changes, n; };
+static ScStat g_sc[PV_N][SC_WORDS];
+static int g_scStep = -1; static ULONGLONG g_scMs = 0, g_scLook = 0; static uintptr_t g_scObj = 0; static bool g_scAny = false;
+static bool scFloat(uint32_t u, float *f) { float x; memcpy(&x, &u, 4); if (!std::isfinite(x) || fabsf(x) > 1e7f) return false; *f = x; return true; }
+static void scClear(int step) { for (int w = 0; w < SC_WORDS; w++) g_sc[step][w] = ScStat{ 0, 0, 1e30f, -1e30f, 0, 0 }; }
+// every 100 ms from the routine's loop
+static void plScanSample() {
+    if (!g_pv.on || g_pv.paused || g_pv.step < 0 || g_pv.step >= PV_N || g_pv.stepActiveMs < 1000) return;
+    if (!g_pl.obj || g_pl.lostAt) return;
+    ULONGLONG now = GetTickCount64(); if (now - g_scLook < 90) return; g_scLook = now;
+    int i = g_pv.step;
+    if (g_scObj != g_pl.obj) { if (g_scObj) logf("probe6: scan: the player object moved to another address; the scan starts over"); for (int k = 0; k < PV_N; k++) scClear(k); g_scObj = g_pl.obj; g_scStep = -1; }
+    if (i != g_scStep || g_pv.stepActiveMs < g_scMs) scClear(i);   // a new step, or the same step again after "do it again"
+    g_scStep = i; g_scMs = g_pv.stepActiveMs;
+    uint32_t buf[SC_WORDS];
+    if (!plRead(g_pl.obj, buf, sizeof buf)) return;
+    g_scAny = true;
+    for (int w = 0; w < SC_WORDS; w++) {
+        ScStat &s = g_sc[i][w]; uint32_t u = buf[w]; float f;
+        if (!s.n) s.first = u; else if (u != s.last) s.changes++;
+        s.last = u; if (s.n < 65535) s.n++;
+        if (scFloat(u, &f)) { if (f < s.lo) s.lo = f; if (f > s.hi) s.hi = f; }
+    }
+}
+static float scRange(int step, int w) { if (step < 0) return -1; const ScStat &s = g_sc[step][w]; if (s.n < 15) return -1; return s.hi >= s.lo ? s.hi - s.lo : 0; }
+static float scVec(int step, int w) {   // the largest of the three axes' ranges, or -1 when not measured or not three numbers
+    float m = 0; for (int k = 0; k < 3; k++) { float r = scRange(step, w + k); if (r < 0) return -1; if (r > m) m = r; } return m;
+}
+static bool scSteady(int step, int w, uint32_t *v) { if (step < 0) return false; const ScStat &s = g_sc[step][w]; if (s.n < 15 || s.changes > 3) return false; *v = s.last; return true; }
+static void plScanVerdict() {
+    if (!g_scAny || !g_pl.obj) { logf("probe6: scan: nothing scanned (no player object during the routine)"); return; }
+    int J = pvStepOf(K_WALK), SL = pvStepOf(K_SLOW), R = pvStepOf(K_SPRINT), T = pvStepOf(K_TURN), C = pvStepOf(K_CAMERA);
+    int S1 = J >= 0 ? J + 1 : -1, CR = pvStepOf(K_CROUCH), PR = pvStepOf(K_PRONE), ST = pvStepOf(K_STAND);
+    uint32_t po = g_pl.off / 4;
+    // 1. the object's own position field
+    {
+        float rj = scVec(J, po), rs = scVec(SL, po), rr = scVec(R, po), rst = scVec(S1, po), rt = scVec(T, po), rc = scVec(C, po);
+        logf("probe6: scan: the object's position (+0x%x) moved %.1f jogging, %.1f walking slowly, %.1f sprinting, %.1f standing, %.1f turning on the spot, %.1f while only the camera moved",
+             g_pl.off, rj, rs, rr, rst, rt, rc);
+        if (rj >= 3 && rc >= 0) logf("probe6: scan: verdict: the position at +0x%x follows %s", g_pl.off,
+                                    rc >= 0.5f ? "the CAMERA (it moved with Snake standing still)" : "Snake's body (it stayed put while only the camera moved)");
+        else logf("probe6: scan: verdict: the position at +0x%x could not be judged (jog %.1f, camera step %.1f; -1 = not measured)", g_pl.off, rj, rc);
+    }
+    // 2. vectors of three numbers that move with walking and not with the camera: Snake's body?
+    int body = 0, cam = 0;
+    for (int w = 0; w + 2 < SC_WORDS; w++) {
+        if ((uint32_t)w == po) continue;
+        float rj = scVec(J, w), rr = scVec(R, w), rst = scVec(S1, w), rt = scVec(T, w), rc = scVec(C, w), rs = scVec(SL, w);
+        if (rj < 3 || rr < 3) continue;
+        if (rc >= 0 && rc <= 0.3f && rst <= 0.3f && rt <= 0.3f && rst >= 0 && body < 6) {
+            logf("probe6: scan: Snake's body candidate +0x%x: moved %.1f jogging, %.1f slowly, %.1f sprinting, %.1f standing, %.1f turning, %.1f camera only", w * 4, rj, rs, rr, rst, rt, rc); body++;
+        } else if (rc >= 0.5f && cam < 4) {
+            logf("probe6: scan: camera candidate +0x%x: moved %.1f jogging, %.1f camera only", w * 4, rj, rc); cam++;
+        }
+    }
+    if (!body) logf("probe6: scan: no other vector of three numbers in the object's first 2 KB moves with walking and stays put with the camera");
+    // 3. whole numbers steady within each pace and different between them: the movement state
+    int mv = 0;
+    for (int w = 0; w < SC_WORDS && mv < 6; w++) {
+        uint32_t a, sl, j, r;
+        if (!scSteady(S1, w, &a) || !scSteady(J, w, &j) || !scSteady(R, w, &r) || a > 0xFFFF || j > 0xFFFF || r > 0xFFFF) continue;
+        bool haveSl = scSteady(SL, w, &sl) && sl <= 0xFFFF;
+        if (a == j || j == r || a == r) continue;
+        if (haveSl && (sl == a || sl == j || sl == r)) { logf("probe6: scan: pace candidate +0x%x = %u still, %u slow walk, %u jog, %u sprint (slow walk not apart)", w * 4, a, sl, j, r); mv++; continue; }
+        logf("probe6: scan: movement-state candidate +0x%x = %u still, %s%u jogging, %u sprinting", w * 4, a, haveSl ? "" : "(slow walk not measured) ", j, r); mv++;
+        if (haveSl) { logf("probe6: scan: movement-state candidate +0x%x tells all four apart: %u still, %u slow walk, %u jog, %u sprint", w * 4, a, sl, j, r); }
+    }
+    if (!mv) logf("probe6: scan: no whole number in the object told still, jog and sprint apart");
+    // 4. stance: steady and different standing, crouching and lying down
+    int st = 0;
+    for (int w = 0; w < SC_WORDS && st < 6; w++) {
+        uint32_t a, c, p, u;
+        if (!scSteady(S1, w, &a) || !scSteady(CR, w, &c) || !scSteady(PR, w, &p) || !scSteady(ST, w, &u)) continue;
+        if (a > 0xFFFF || c > 0xFFFF || p > 0xFFFF || u > 0xFFFF) continue;
+        if (a != u || c == a || p == a || c == p) continue;
+        logf("probe6: scan: stance candidate +0x%x = %u standing, %u crouching, %u lying down", w * 4, a, c, p); st++;
+    }
+    if (!st) logf("probe6: scan: no whole number in the object told standing, crouching and lying down apart");
+    g_scAny = false;
+}
+
 // ---- keeping the object: after a load or when it stops looking like a position, ask the code again (2 s, no prompt) ----
 static void wwStartQuiet();
 static void plTick(LONG loadEnds) {

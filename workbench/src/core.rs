@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "6-2D";
+pub const PROBE: &str = "6-2E";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.9.0";
+pub const LOADER_VERSION: &str = "0.10.0";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -54,6 +54,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "ed3984dd338173079f70f68c628219ee9928851f10f38e20bfb6f5241ee71331", // 0.7.0, Probe 6-2B
     "7767a7084bf3028ac5a373a29af827af3406c3c88329188ec6aed77fa1327b04", // 0.8.0, Probe 6-2C
     "0ca5feacdb6990b5a3b53770867273664f5d5e983e9d5ff6138cecd803d85125", // 0.8.1, Probe 6-2C fixed build 0.15.1
+    "afb7131659685aa5cf2f69efc5d14134e833ae9b933062c566583c053232d373", // 0.9.0, Probe 6-2D
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -1358,7 +1359,7 @@ pub fn set_guide_seen() {
     }
 }
 /// The probe's guide: the notes' "How to test" list, plain text, for the card before launch
-pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-2D", ".md"));
+pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-2E", ".md"));
 pub fn guide_steps() -> Vec<String> {
     let t = PROBE_NOTES;
     let Some(i) = t.find("**How to test**") else { return Vec::new() };
@@ -1668,13 +1669,20 @@ pub fn session_check(log: &str) -> Option<String> {
     }
     // 6-2C: the player object, the facing check, chat
     if t.contains("probe6: verdict player object:") {
-        parts.push(if t.lines().any(|l| l.contains("probe6: verdict player object:") && l.contains(" points at it ")) { "player object found".into() } else { "player object not found".to_string() });
+        parts.push(if t.lines().any(|l| l.contains("probe6: verdict player object:") && (l.contains(" points at it ") || l.contains("taken from the fixed pointer"))) { "player object found".into() } else { "player object not found".to_string() });
     }
     if let Some(l) = t.lines().rev().find(|l| l.contains("probe6: verdict facing (player object")) {
         parts.push(if l.contains("it follows Snake") { "facing follows Snake".into() } else { "facing not confirmed".to_string() });
     }
     if t.lines().any(|l| l.contains("probe6: verdict pointer: ") && (l.contains(" holds the player object") || l.contains(" is the player object"))) {
         parts.push("fixed pointer found".into());
+    }
+    // 6-2E: the object scan: camera or Snake?
+    if let Some(l) = t.lines().rev().find(|l| l.contains("probe6: scan: verdict: the position at")) {
+        parts.push(if l.contains("follows the CAMERA") { "position follows the camera".into() } else if l.contains("follows Snake") { "position follows Snake's body".into() } else { "position not judged".to_string() });
+    }
+    if t.lines().any(|l| l.contains("probe6: scan: Snake's body candidate")) {
+        parts.push("body position candidates found".into());
     }
     // 6-2D: the object taken from the fixed pointer, the three paces, how the chat opened
     if t.contains("probe6: verdict player object: taken from the fixed pointer") {
@@ -1685,6 +1693,10 @@ pub fn session_check(log: &str) -> Option<String> {
     }
     if let Some(l) = t.lines().rev().find(|l| l.contains("chat: sent ")) {
         let n = |k: &str| -> u64 { l.split(k).nth(1).and_then(|x| x.trim_start().split(|c: char| !c.is_ascii_digit()).next()).and_then(|x| x.parse().ok()).unwrap_or(0) };
+        let before = |k: &str| -> u64 { l.split(k).next().and_then(|x| x.trim_end().rsplit(' ').next()).and_then(|x| x.parse().ok()).unwrap_or(0) };
+        let (blanked, typed) = (before(" raw inputs blanked"), before(" keys typed by polling"));
+        if blanked > 0 { parts.push(format!("input blocked {blanked} times")); }
+        if typed > 0 { parts.push(format!("{typed} keys typed by polling")); }
         let polled = n("times,");
         parts.push(if polled > 0 { format!("chat {} sent, {} received ({} opened by polling)", n("sent"), n("received"), polled) } else { format!("chat {} sent, {} received", n("sent"), n("received")) });
     }
@@ -1818,6 +1830,9 @@ mod tests {
         let p3 = pl.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:02:05.000  probe6: verdict player object: taken from the fixed pointer +0x2ba04a8: position at +0x60 (1.00, 2.00, 3.00), direction at +0x50\n2026-12-05 20:02:06.000  probe6: verdict movement state (three paces): +0x2b98020 = 0 still, 1 walking slowly, 2 jogging, 3 sprinting\n2026-12-05 20:02:39.500  chat: sent 3, received 4, not delivered 0, opened 5 times, 2 by polling, key hook events 90 (text is not logged)\n2026-12-05 20:02:40.000  game closing");
         let c3 = session_check(&p3).unwrap();
         assert!(c3.contains("player object from the fixed pointer") && c3.contains("three paces told apart") && c3.contains("2 opened by polling"), "{c3}");
+        let p4 = p3.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:02:10.000  probe6: scan: verdict: the position at +0x60 follows the CAMERA (it moved with Snake standing still)\n2026-12-05 20:02:10.001  probe6: scan: Snake's body candidate +0x1c0: moved 20.0 jogging\n2026-12-05 20:02:39.600  chat: sent 3, received 4, not delivered 0, opened 5 times, 0 by polling, key hook events 90, hook delay up to 12 ms (0 over 200 ms), 7 keys typed by polling, 41 raw inputs blanked (text is not logged)\n2026-12-05 20:02:40.000  game closing");
+        let c4 = session_check(&p4).unwrap();
+        assert!(c4.contains("position follows the camera") && c4.contains("body position candidates found") && c4.contains("input blocked 41 times") && c4.contains("7 keys typed by polling"), "{c4}");
         let g = guide_steps();
         assert_eq!(g.len(), 7, "{g:?}");
         assert!(g[0].contains("UPDATE NOW") && g[0].contains("Install") && !g[0].contains("**"));

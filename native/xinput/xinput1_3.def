@@ -14,3 +14,4 @@ EXPORTS
     JO_Rhythm                       = JX_Rhythm           @200
     JO_Version                      = JX_Version          @201
     JO_Pad                          = JX_Pad              @202
+    JO_PadBlock                     = JX_PadBlock         @203
