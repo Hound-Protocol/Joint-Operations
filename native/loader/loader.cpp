@@ -30,8 +30,8 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.15.0"
-#define JO_PROBE "6-2J"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
+#define JO_VERSION "0.16.0"
+#define JO_PROBE "7-0A"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -796,6 +796,7 @@ static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
     }
     return false;
 }
+#include "jo_probe7.h"   // 7: read-only observation for the player track (address check, diff mark, matrix scan, screen, modules)
 #include "jo_chat.h"
 static const ULONGLONG Q_PANEL_MS = JoLink::Q_MS + 15000;
 static DWORD WINAPI overlayThread(LPVOID) {
@@ -1201,10 +1202,13 @@ static DWORD WINAPI worker(LPVOID) {
               if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_connected, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
           }
           pfWas = pfOn; }
+        LARGE_INTEGER p7q0; QueryPerformanceCounter(&p7q0);   // 7: the cost of our own work in this loop
         plTick(g_loadEnds);
         plScanSample();   // 6-2E
         plTraceSample(g_dir);   // 6-2G
         mkKeys(front, g_chatReady && g_chat.on && g_chat.open);   // 6-2H
+        p7Tick(front, g_dir);   // 7
+        { LARGE_INTEGER q1, fq; QueryPerformanceCounter(&q1); QueryPerformanceFrequency(&fq); p7OverheadNote((double)(q1.QuadPart - p7q0.QuadPart) * 1e6 / (double)fq.QuadPart); }
         // F8: the live position view, cycling through the candidates
         static bool f8Was = false; bool f8 = front && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
         if (f8 && !f8Was) {

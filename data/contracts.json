@@ -1788,6 +1788,29 @@
     "Forge77"
    ],
    "completed": "2026-12-06"
+  },
+  {
+   "id": "F52",
+   "title": "Probe 7: camera maths, read-only look-around, memory diff",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Marker on the game's real focal length; read-only address check and data diff",
+   "deliverable": "Probe 7-0A pre-release",
+   "acceptance": [
+    "Tests pass, loader build reproducible, pre-release published"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-06"
   }
  ],
  "updated": "2026-12-06"

@@ -35,3 +35,4 @@ native/linktest/out/
 
 # Discord audit reports hold server details (invite codes, webhooks): keep them local
 discord-audit*.md
+native/loader/test/out/
