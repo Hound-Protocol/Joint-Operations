@@ -11,7 +11,7 @@
 #pragma once
 
 struct PlState {
-    uintptr_t obj = 0; uint32_t off = 0, faceOff = 0, bodyOff = 0; int reg = -1;   // the object, where the position and the direction sit in it
+    uintptr_t obj = 0; uint32_t off = 0, faceOff = 0, bodyOff = 0; bool bodyGuess = false; int reg = -1;   // the object, where the position and the direction sit in it
     ULONGLONG foundAt = 0, lostAt = 0, lastCheck = 0, quietAt = 0; int finds = 0, losses = 0, ptrFinds = 0;
 };
 static PlState g_pl;
@@ -30,11 +30,16 @@ static bool plValid() {
     return v[3] == 1.0f && fabsf(v[0]) < 1e6f && fabsf(v[1]) < 1e6f && fabsf(v[2]) < 1e6f;
 }
 // The field's name sent to the partner: "the player object, position at +off" (bit 30 set: not a place in the exe)
-static uint32_t plField() { return g_pl.obj ? (0x40000000u | g_pl.off) : 0; }
+static uint32_t plField() { return g_pl.obj ? (0x40000000u | (g_pl.bodyOff ? g_pl.bodyOff : g_pl.off)) : 0; }   // 6-2G: Snake's body when known, else the camera's position
 
 // 6-2D: the position from the player object, only while the object is known and still holds a position
 static bool plPosRead(float out[3]) {
     if (!g_pl.obj || g_pl.lostAt) return false;
+    if (g_pl.bodyOff) {   // 6-2G: Snake's body: three floats, no 1.0 after them
+        float b[3]; if (!plRead(g_pl.obj + g_pl.bodyOff, b, 12)) return false;
+        if (!std::isfinite(b[0]) || !std::isfinite(b[1]) || !std::isfinite(b[2]) || fabsf(b[0]) > 1e6f || fabsf(b[1]) > 1e6f || fabsf(b[2]) > 1e6f || (b[0] == 0 && b[1] == 0 && b[2] == 0)) return false;
+        memcpy(out, b, 12); return true;
+    }
     float v[4]; if (!plRead(g_pl.obj + g_pl.off, v, 16)) return false;
     if (v[3] != 1.0f || fabsf(v[0]) > 1e6f || fabsf(v[1]) > 1e6f || fabsf(v[2]) > 1e6f) return false;
     memcpy(out, v, 12); return true;
@@ -174,7 +179,7 @@ static void plApply() {   // the object is the position for F8, the link and the
     if (g_link.keepMs < 600000) g_link.keepMs = 600000;
     if (!g_pv.on) {
         g_pvLiveRva = plField(); g_pvRes[PR_POSITION] = 1;
-        for (int k = 0; k < 3; k++) g_pvLive[0][k] = g_pl.obj + g_pl.off + 4 * k;
+        for (int k = 0; k < 3; k++) g_pvLive[0][k] = g_pl.obj + (g_pl.bodyOff ? g_pl.bodyOff : g_pl.off) + 4 * k;
         if (!g_pvLiveN) g_pvLiveN = 1;
     }
 }
@@ -188,6 +193,14 @@ static bool plTryPointer() {
         bool fresh = p != g_pl.obj || g_pl.lostAt;
         g_pl.obj = p; g_pl.off = off; g_pl.lostAt = 0;
         if (!g_pl.faceOff) { float f[3]; if (plRead(p + 0x50, f, 12)) { float l = sqrtf(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]); if (l > .9f && l < 1.1f) g_pl.faceOff = 0x50; } }
+        if (!g_pl.bodyOff) {   // 6-2G: test run 21 (both PCs): Snake's body sits at +0xf0, about 5 units from the camera at +0x60; the routine's scan confirms or replaces it
+            float b[3]; if (plRead(p + 0xf0, b, 12) && std::isfinite(b[0]) && std::isfinite(b[1]) && std::isfinite(b[2]) && !(b[0] == 0 && b[1] == 0 && b[2] == 0)
+                && fabsf(b[0] - v[0]) < 30 && fabsf(b[1] - v[1]) < 30 && fabsf(b[2] - v[2]) < 30) {
+                g_pl.bodyOff = 0xf0; g_pl.bodyGuess = true;
+                logf("probe6: verdict player object: Snake's body position taken at +0xf0 (%.2f, %.2f, %.2f), %.1f from the camera's at +0x%x; the routine's scan checks it", b[0], b[1], b[2],
+                     sqrtf((b[0]-v[0])*(b[0]-v[0]) + (b[1]-v[1])*(b[1]-v[1]) + (b[2]-v[2])*(b[2]-v[2])), off);
+            }
+        }
         if (fresh) {
             g_pl.foundAt = GetTickCount64(); g_pl.finds++; g_pl.ptrFinds++;
             logf("probe6: verdict player object: taken from the fixed pointer +0x%x: position at +0x%x (%.2f, %.2f, %.2f), direction %s", rva, off, v[0], v[1], v[2], g_pl.faceOff ? "at +0x50" : "not found");
@@ -271,26 +284,23 @@ static void plScanVerdict() {
         }
         (void)jr;
     }
-    // 2c. 6-2F: a vector of three numbers followed by 1.0 that moves with walking and sprinting and not with standing, turning or the camera: Snake's body
-    if (!g_pl.bodyOff) {
-        for (int w = 0; w + 3 < SC_WORDS; w++) {
+    // 2c. 6-2G: Snake's body: three numbers in a row that move with walking and sprinting (first and last axis at least 1 unit) and not with standing, turning or the camera
+    {
+        int found = -1;
+        for (int w = 0; w + 2 < SC_WORDS && found < 0; w++) {
             if ((uint32_t)w == po) continue;
-            bool ok = true; float mj = 0, mr = 0;
+            bool ok = true;
             for (int k = 0; k < 3 && ok; k++) {
                 float rj = scRange(J, w + k), rr = scRange(R, w + k), rst = scRange(S1, w + k), rt = scRange(T, w + k), rc = scRange(C, w + k);
-                if (rj < 0 || rr < 0 || rst < 0 || rt < 0 || rc < 0 || rst > 0.3f || rt > 0.3f || rc > 0.3f) { ok = false; break; }
-                if (rj > mj) mj = rj;
-                if (rr > mr) mr = rr;
+                if (rj < 0 || rr < 0 || rst < 0 || rt < 0 || rc < 0 || rst > 0.3f || rt > 1.6f || rc > 0.3f) { ok = false; break; }
+                if ((k == 0 || k == 2) && (rj < 1 || rr < 1)) ok = false;
                 float lv; if (!scFloat(g_sc[J][w + k].last, &lv) || fabsf(lv) > 1e5f) ok = false;
             }
-            uint32_t one = 0;
-            if (!ok || mj < 3 || mr < 3 || !scSteady(J, w + 3, &one) || one != 0x3f800000u) continue;
-            g_pl.bodyOff = w * 4; g_pl.off = w * 4;
-            logf("probe6: scan: verdict: Snake's body position taken: +0x%x (three numbers then 1.0; moved %.1f jogging, %.1f sprinting, none standing, turning or with the camera); the link now sends this one, not the camera's", w * 4, mj, mr);
-            plApply();
-            break;
+            if (ok) found = w;
         }
-        if (!g_pl.bodyOff) logf("probe6: scan: no body position with 1.0 after it found; the link keeps the object's position at +0x%x (the camera's)", g_pl.off);
+        if (found < 0) logf("probe6: scan: no body position found by the scan; the link keeps %s", g_pl.bodyOff ? "the one taken at +0xf0" : "the camera's position");
+        else if ((uint32_t)found * 4 == g_pl.bodyOff) { g_pl.bodyGuess = false; logf("probe6: scan: verdict: Snake's body position at +0x%x confirmed (moves with walking and sprinting, not with the camera)", found * 4); }
+        else { g_pl.bodyOff = found * 4; g_pl.bodyGuess = false; logf("probe6: scan: verdict: Snake's body position taken at +0x%x, replacing the guess (moves with walking and sprinting, not with standing, turning or the camera)", found * 4); plApply(); }
     }
     // 3. whole numbers steady within each pace and different between them: the movement state
     int mv = 0;
@@ -315,6 +325,31 @@ static void plScanVerdict() {
     }
     if (!st) logf("probe6: scan: no whole number in the object told standing, crouching and lying down apart");
     g_scAny = false;
+}
+
+
+// ---- 6-2G: the recorder: the player object's first 4 KB, twice a second, only what changed, with the routine's step number ----
+// jointops-trace.log (text, part of the report): "F ..." a full snapshot (every minute, and when the object changes), "D ..." only the numbers that changed
+// since the last line, as index=hex pairs (index in 4-byte words from the object's start). The step is the routine's step number (1-based), 0 when it is not running.
+static FILE *g_trF = nullptr; static ULONGLONG g_trAt = 0, g_trFull = 0; static uint32_t g_trPrev[SC_WORDS]; static uintptr_t g_trObj = 0; static ULONGLONG g_trBytes = 0; static bool g_trDead = false;
+static void plTraceSample(const wchar_t *dir) {
+    if (g_trDead || !g_pl.obj || g_pl.lostAt) return;
+    ULONGLONG now = GetTickCount64(); if (now - g_trAt < 480) return; g_trAt = now;
+    uint32_t buf[SC_WORDS]; if (!plRead(g_pl.obj, buf, sizeof buf)) return;
+    if (!g_trF) {
+        wchar_t path[MAX_PATH]; swprintf(path, MAX_PATH, L"%ls\\jointops-trace.log", dir);
+        g_trF = _wfopen(path, L"wb"); if (!g_trF) { g_trDead = true; return; }
+        fprintf(g_trF, "# trace of the player object: local time, step (0 = routine not running), then F (full: index=hex) or D (changed numbers only); 4-byte words from the object's start; %d words\n", SC_WORDS);
+    }
+    if (g_trBytes > 40ull * 1024 * 1024) { if (!g_trDead) { fprintf(g_trF, "# 40 MB reached, nothing more is written\n"); fflush(g_trF); } g_trDead = true; return; }
+    SYSTEMTIME t; GetLocalTime(&t);
+    bool full = g_trObj != g_pl.obj || now - g_trFull > 60000; if (full) { g_trFull = now; g_trObj = g_pl.obj; }
+    int step = g_pv.on && g_pv.step >= 0 ? g_pv.step + 1 : 0;
+    char line[SC_WORDS * 14 + 80]; int n = snprintf(line, sizeof line, "%c %02u:%02u:%02u.%03u s%d%s obj=%llx", full ? 'F' : 'D', t.wHour, t.wMinute, t.wSecond, t.wMilliseconds, step, g_pv.paused ? "p" : "", (unsigned long long)g_pl.obj);
+    for (int w = 0; w < SC_WORDS; w++) if (full || buf[w] != g_trPrev[w]) n += snprintf(line + n, sizeof line - n, " %x=%x", w, buf[w]);
+    line[n++] = '\n'; fwrite(line, 1, n, g_trF); g_trBytes += n;
+    memcpy(g_trPrev, buf, sizeof buf);
+    static int flushes = 0; if (++flushes % 10 == 0) fflush(g_trF);
 }
 
 // ---- keeping the object: after a load or when it stops looking like a position, ask the code again (2 s, no prompt) ----

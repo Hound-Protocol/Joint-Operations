@@ -15,7 +15,7 @@
 
 static volatile LONG g_loadEnds = 0;        // raised by the loader's automatic LOAD markers (for the teleport step)
 
-enum { K_DSTILL, K_DWALK, K_STILL, K_WALK, K_SPRINT, K_BACK, K_TURN, K_CAMERA, K_CROUCH, K_PRONE, K_STAND, K_MENU, K_MENUBACK, K_TELEPORT, K_RIDE, K_SLOW };
+enum { K_DSTILL, K_DWALK, K_STILL, K_WALK, K_SPRINT, K_BACK, K_TURN, K_CAMERA, K_CROUCH, K_PRONE, K_STAND, K_MENU, K_MENUBACK, K_TELEPORT, K_RIDE, K_SLOW, K_AIM, K_WEAPON };
 struct PvStep { int kind, secs; bool optional; const char *head, *detail; };
 static const PvStep kPv[] = {
     { K_DSTILL, 8, false, "STAND STILL", "finding what moves" },
@@ -36,6 +36,8 @@ static const PvStep kPv[] = {
     { K_STAND, 6, false, "STAND UP", "and stay" },
     { K_MENU, 8, false, "OPEN THE iDROID", "and wait" },
     { K_MENUBACK, 5, false, "CLOSE IT", "stand still" },
+    { K_AIM, 8, true, "AIM", "hold the aim button, then let go \xC2\xB7 F11 skips" },
+    { K_WEAPON, 8, true, "SWITCH WEAPON", "change it and change back \xC2\xB7 F11 skips" },
     { K_TELEPORT, 60, true, "FAST TRAVEL OR RELOAD", "checkpoint or heli \xC2\xB7 F11 skips" },
     { K_RIDE, 25, true, "RIDE A HORSE OR JEEP", "F11 skips" },
 };
@@ -155,7 +157,7 @@ static bool pvStepOk(int i) {
     }
     if (g_pv.walkCand.empty()) return true;
     int moved = 0; for (int f : g_pv.walkCand) if (pvS(i, f).changes > 2) moved++;
-    if (k == K_STILL && i > 3) return moved * 4 < (int)g_pv.walkCand.size();     // most walk fields must stay still
+    if (k == K_STILL) return true;     // 6-2G: the player object is known; no redo of a STAND STILL (they failed twice on one PC)
     if (k == K_SLOW) return moved * 5 >= (int)g_pv.walkCand.size();                 // 6-2E: half stick moves fewer fields than a jog: a fifth is enough
     if (k == K_SPRINT || k == K_BACK) return moved * 2 >= (int)g_pv.walkCand.size();
     return true;
