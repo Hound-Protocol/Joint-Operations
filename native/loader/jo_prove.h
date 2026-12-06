@@ -15,13 +15,15 @@
 
 static volatile LONG g_loadEnds = 0;        // raised by the loader's automatic LOAD markers (for the teleport step)
 
-enum { K_DSTILL, K_DWALK, K_STILL, K_WALK, K_SPRINT, K_BACK, K_TURN, K_CAMERA, K_CROUCH, K_PRONE, K_STAND, K_MENU, K_MENUBACK, K_TELEPORT, K_RIDE };
+enum { K_DSTILL, K_DWALK, K_STILL, K_WALK, K_SPRINT, K_BACK, K_TURN, K_CAMERA, K_CROUCH, K_PRONE, K_STAND, K_MENU, K_MENUBACK, K_TELEPORT, K_RIDE, K_SLOW };
 struct PvStep { int kind, secs; bool optional; const char *head, *detail; };
 static const PvStep kPv[] = {
     { K_DSTILL, 8, false, "STAND STILL", "finding what moves" },
-    { K_DWALK, 8, false, "WALK FORWARD", "walk, don't sprint" },
+    { K_DWALK, 8, false, "JOG FORWARD", "normal pace, don't sprint" },
     { K_STILL, 6, false, "STAND STILL", "hands off" },
-    { K_WALK, 8, false, "WALK FORWARD", "straight, no sprint" },
+    { K_WALK, 8, false, "JOG FORWARD", "normal pace, straight" },
+    { K_STILL, 5, false, "STAND STILL", "hands off" },
+    { K_SLOW, 8, false, "WALK SLOWLY", "half stick or the walk key" },
     { K_STILL, 5, false, "STAND STILL", "hands off" },
     { K_SPRINT, 8, false, "SPRINT FORWARD", "the same way" },
     { K_STILL, 5, false, "STAND STILL", "hands off" },
@@ -154,7 +156,7 @@ static bool pvStepOk(int i) {
     if (g_pv.walkCand.empty()) return true;
     int moved = 0; for (int f : g_pv.walkCand) if (pvS(i, f).changes > 2) moved++;
     if (k == K_STILL && i > 3) return moved * 4 < (int)g_pv.walkCand.size();     // most walk fields must stay still
-    if (k == K_SPRINT || k == K_BACK) return moved * 2 >= (int)g_pv.walkCand.size();
+    if (k == K_SPRINT || k == K_BACK || k == K_SLOW) return moved * 2 >= (int)g_pv.walkCand.size();
     return true;
 }
 static void pvStartStep(int i) {
@@ -190,7 +192,7 @@ static void pvVerdicts() {
     for (int r = 0; r < PR_N; r++) g_pvRes[r] = -1;
     g_pvResAt = GetTickCount64();
     size_t n = g_pv.fields(); if (!n) { for (int r = 0; r < PR_N; r++) g_pvRes[r] = 0; logf("probe6: verdict: nothing watched (the walk found no moving pages)"); return; }
-    int W = pvStepOf(K_WALK), R = pvStepOf(K_SPRINT), B = pvStepOf(K_BACK), T = pvStepOf(K_TURN), C = pvStepOf(K_CAMERA), TP = pvStepOf(K_TELEPORT);
+    int W = pvStepOf(K_WALK), SL = pvStepOf(K_SLOW), R = pvStepOf(K_SPRINT), B = pvStepOf(K_BACK), T = pvStepOf(K_TURN), C = pvStepOf(K_CAMERA), TP = pvStepOf(K_TELEPORT);
     int CR = pvStepOf(K_CROUCH), PR = pvStepOf(K_PRONE), ST = pvStepOf(K_STAND), M = pvStepOf(K_MENU), MB = pvStepOf(K_MENUBACK);
     std::vector<int> still; for (int i = 2; i < PV_N; i++) if (pvStillStep(i) && pvChecked(i)) still.push_back(i);
     auto stillAbs = [&](size_t f) { float a = 0; for (int s : still) a += pvS(s, f).sumAbs; return a; };
@@ -314,6 +316,19 @@ static void pvVerdicts() {
             if (pvS(S0, f).changes > 1 || pvS(W, f).changes > 4 || pvS(R, f).changes > 4) continue;
             char at[48]; pvAt(at, sizeof at, f); logf("probe6: verdict movement state: %s = %d still, %d walking, %d sprinting", at, a, w, r); shown++;
         }
+        // 6-2D: the same with the slow walk: still, slow walk, jog and sprint all different (the game has three paces)
+        int shown4 = 0;
+        if (pvChecked(SL))
+            for (size_t f = 0; f < n && shown4 < 3 && S0 >= 0; f++) {
+                int32_t a = (int32_t)pvS(S0, f).last, sl = (int32_t)pvS(SL, f).last, w = (int32_t)pvS(W, f).last, r = (int32_t)pvS(R, f).last;
+                if (a < 0 || sl < 0 || w < 0 || r < 0 || a > 255 || sl > 255 || w > 255 || r > 255) continue;
+                if (a == sl || a == w || a == r || sl == w || sl == r || w == r) continue;
+                if (pvS(S0, f).changes > 1 || pvS(SL, f).changes > 4 || pvS(W, f).changes > 4 || pvS(R, f).changes > 4) continue;
+                char at[48]; pvAt(at, sizeof at, f); logf("probe6: verdict movement state (three paces): %s = %d still, %d walking slowly, %d jogging, %d sprinting", at, a, sl, w, r); shown4++;
+            }
+        else logf("probe6: verdict movement state (three paces): the slow walk was not measured");
+        if (pvChecked(SL) && !shown4) logf("probe6: verdict movement state (three paces): no small number told still, slow walk, jog and sprint apart");
+        shown += shown4;
         if (!shown) logf("probe6: verdict movement state: no small number told still, walk and sprint apart");
         g_pvRes[PR_MOVEMENT] = shown ? 1 : 0;
     }
@@ -412,7 +427,7 @@ static int pvTick(bool front) {
     if (!ok && g_pv.redoStep != i) { g_pv.redoStep = i; g_pv.redos = 0; }
     if (!ok && g_pv.redos < 2) {
         g_pv.redos++; g_pv.redoTotal++;
-        int back = (k == K_DWALK) ? 0 : (k == K_WALK || k == K_SPRINT) ? i - 1 : i;
+        int back = (k == K_DWALK) ? 0 : (k == K_WALK || k == K_SPRINT || k == K_SLOW) ? i - 1 : i;
         snprintf(g_pvFlash, sizeof g_pvFlash, "DO IT AGAIN"); g_pv.flashUntil = now + 2500;
         logf("probe6: prove: step %d did not show what it should; again from step %d", i + 1, back + 1);
         pvStartStep(back); return 2;
@@ -435,7 +450,8 @@ static bool pvView(char *head, size_t hn, char *detail, size_t dn, float *progre
     return true;
 }
 // F8 live view: the chosen position candidate's three values, read now (read-only, only if still readable)
-static bool pvLiveRead(int c, float out[3]) {
+static bool plPosRead(float out[3]);   // 6-2D: jo_player.h; the player object's position, if the object is known and valid
+static bool pvLiveReadRaw(int c, float out[3]) {
     if (c < 0 || c >= g_pvLiveN) return false;
     for (int k = 0; k < 3; k++) {
         MEMORY_BASIC_INFORMATION mi; if (!VirtualQuery((void *)g_pvLive[c][k], &mi, sizeof mi) || mi.State != MEM_COMMIT || !p6Readable(mi.Protect)) return false;
@@ -443,3 +459,6 @@ static bool pvLiveRead(int c, float out[3]) {
     }
     return true;
 }
+// 6-2D: candidate 0 is the player object whenever one is known (test run 18: SHAK's PC sent the routine's field, z 0.00,
+// while the lead's sent the object, so the two never matched); otherwise the routine's pick, as before
+static bool pvLiveRead(int c, float out[3]) { if (c == 0 && plPosRead(out)) return true; return pvLiveReadRaw(c, out); }

@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "6-2C";
+pub const PROBE: &str = "6-2D";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.8.1";
+pub const LOADER_VERSION: &str = "0.9.0";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -53,6 +53,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "b28195e8f00e958a802201a5af4da1dc1562bbe7dc6f8aa7b23f75f52fab0092", // 0.6.1, Probe 6-2A
     "ed3984dd338173079f70f68c628219ee9928851f10f38e20bfb6f5241ee71331", // 0.7.0, Probe 6-2B
     "7767a7084bf3028ac5a373a29af827af3406c3c88329188ec6aed77fa1327b04", // 0.8.0, Probe 6-2C
+    "0ca5feacdb6990b5a3b53770867273664f5d5e983e9d5ff6138cecd803d85125", // 0.8.1, Probe 6-2C fixed build 0.15.1
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
@@ -1357,7 +1358,7 @@ pub fn set_guide_seen() {
     }
 }
 /// The probe's guide: the notes' "How to test" list, plain text, for the card before launch
-pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-2C", ".md"));
+pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-2D", ".md"));
 pub fn guide_steps() -> Vec<String> {
     let t = PROBE_NOTES;
     let Some(i) = t.find("**How to test**") else { return Vec::new() };
@@ -1675,9 +1676,17 @@ pub fn session_check(log: &str) -> Option<String> {
     if t.lines().any(|l| l.contains("probe6: verdict pointer: ") && (l.contains(" holds the player object") || l.contains(" is the player object"))) {
         parts.push("fixed pointer found".into());
     }
+    // 6-2D: the object taken from the fixed pointer, the three paces, how the chat opened
+    if t.contains("probe6: verdict player object: taken from the fixed pointer") {
+        parts.push("player object from the fixed pointer".into());
+    }
+    if t.contains("probe6: verdict movement state (three paces): ") && t.lines().any(|l| l.contains("(three paces):") && l.contains(" jogging, ")) {
+        parts.push("three paces told apart".into());
+    }
     if let Some(l) = t.lines().rev().find(|l| l.contains("chat: sent ")) {
         let n = |k: &str| -> u64 { l.split(k).nth(1).and_then(|x| x.trim_start().split(|c: char| !c.is_ascii_digit()).next()).and_then(|x| x.parse().ok()).unwrap_or(0) };
-        parts.push(format!("chat {} sent, {} received", n("sent"), n("received")));
+        let polled = n("times,");
+        parts.push(if polled > 0 { format!("chat {} sent, {} received ({} opened by polling)", n("sent"), n("received"), polled) } else { format!("chat {} sent, {} received", n("sent"), n("received")) });
     }
     if t.lines().any(|l| l.contains("link: QUALITY cut short")) {
         parts.push("a link test was cut short".into());
@@ -1806,6 +1815,9 @@ mod tests {
         let pl = cw.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:02:01.000  probe6: verdict player object: rax points at it on 6 of 6 hits; position at +0xf0 (1680.65, -9.60, 1539.98, 1.000)\n2026-12-05 20:02:15.000  probe6: verdict facing (player object +0x110): turned 410 degrees in 10 s over 100 looks: it follows Snake's turning\n2026-12-05 20:02:20.000  link: QUALITY cut short after 40 s at 25 Hz, 128 bytes: sent 1000, received 990 of 1000 (1.0% lost)\n2026-12-05 20:02:39.000  chat: sent 3, received 4, not delivered 0, opened 5 times (text is not logged)\n2026-12-05 20:02:40.000  game closing");
         let c2 = session_check(&pl).unwrap();
         assert!(c2.contains("player object found") && c2.contains("facing follows Snake") && c2.contains("chat 3 sent, 4 received") && c2.contains("cut short"), "{c2}");
+        let p3 = pl.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:02:05.000  probe6: verdict player object: taken from the fixed pointer +0x2ba04a8: position at +0x60 (1.00, 2.00, 3.00), direction at +0x50\n2026-12-05 20:02:06.000  probe6: verdict movement state (three paces): +0x2b98020 = 0 still, 1 walking slowly, 2 jogging, 3 sprinting\n2026-12-05 20:02:39.500  chat: sent 3, received 4, not delivered 0, opened 5 times, 2 by polling, key hook events 90 (text is not logged)\n2026-12-05 20:02:40.000  game closing");
+        let c3 = session_check(&p3).unwrap();
+        assert!(c3.contains("player object from the fixed pointer") && c3.contains("three paces told apart") && c3.contains("2 opened by polling"), "{c3}");
         let g = guide_steps();
         assert_eq!(g.len(), 7, "{g:?}");
         assert!(g[0].contains("UPDATE NOW") && g[0].contains("Install") && !g[0].contains("**"));
