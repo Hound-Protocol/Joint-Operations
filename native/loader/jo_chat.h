@@ -74,7 +74,7 @@ static void chatIn(char type, uint32 sq, const char *text) {
         if (!g_chat.open) g_chat.unread++;
         LeaveCriticalSection(&g_chatLock);
         g_link.sendChat('A', sq, nullptr);
-        if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_step, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+        if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_chat, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
     } else if (type == 'A') {
         EnterCriticalSection(&g_chatLock);
         for (int i = g_chat.n - 1; i >= 0; i--) if (g_chat.hist[i].mine && g_chat.seq[i] == sq) { g_chat.hist[i].status = 0; break; }

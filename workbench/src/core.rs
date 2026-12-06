@@ -14,7 +14,7 @@ pub const PROBE: &str = "6-2E";
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.10.0";
+pub const LOADER_VERSION: &str = "0.10.1";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -55,6 +55,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "7767a7084bf3028ac5a373a29af827af3406c3c88329188ec6aed77fa1327b04", // 0.8.0, Probe 6-2C
     "0ca5feacdb6990b5a3b53770867273664f5d5e983e9d5ff6138cecd803d85125", // 0.8.1, Probe 6-2C fixed build 0.15.1
     "afb7131659685aa5cf2f69efc5d14134e833ae9b933062c566583c053232d373", // 0.9.0, Probe 6-2D
+    "6213c84d0e7e08e8df95590b0920e85587370b2a9654c4e47b300c75948b629b", // 0.10.0, Probe 6-2E
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
 pub const RELEASES_PAGE: &str = "https://hound-protocol.github.io/joint-operations-web/#/download";
