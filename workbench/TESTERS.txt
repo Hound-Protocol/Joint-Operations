@@ -33,14 +33,16 @@ TWO-PLAYER LINK TEST (Probe 5)
      green (CONNECTED) or red with the reason. For that minute Steam shows you as playing MGSV.
   3. In the game the link test starts by itself about a minute in and looks for your partner for
      5 minutes, then measures the link for 2 minutes. F9 restarts it. The panel at the top of the screen shows the link
-     (LINK TEST); sounds: sonar ping = searching, rising tone = connected, low tone = failed.
+     (LINK TEST); sounds: sonar ping = searching, rising tone = connected, low tone = failed. F9 cancels a search.
+     PASTE next to the partner field takes a Steam ID from the clipboard (handy on Steam Deck).
   Only small test messages, only to the partner you chose. No IP address is recorded.
 
 THE IN-GAME HUD (loader 0.6.0)
-  When the game opens, a banner at the top checks the loader, the game build, Steam, the probe plan and the
-  display mode, then folds away (READY · F11 TO START). If the game build is wrong it stays red.
-  While a probe runs: what to do at the top, steps and verdicts on the left, the keys on the right, and the
-  last few events under the verdicts. F7 hides or shows it. It never takes clicks or focus.
+  When the game opens: a short splash, then a banner at the top checks the loader, the game build, Steam,
+  the probe plan and the display mode, then folds away (READY · F11 TO START). A wrong game build stays red.
+  The keys are always on the right. While a probe runs: what to do at the top, steps and verdicts on the left,
+  and the last few events under the verdicts. F7 hides it (one line stays: Show HUD F7). F6 resets the
+  in-game tests; F9 during a link search cancels it. It never takes clicks or focus.
   Use borderless or windowed display mode if you don't see it (exclusive fullscreen can hide it).
   In JointOps\jointops.ini, [overlay]: show=0 switches it off, sound=0 mutes it, hud_motion=0 stops the
   animation, hud_opacity=38 sets the panels' backing (percent), hud_hide_key=F7 picks another key.

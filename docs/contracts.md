@@ -86,6 +86,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F46 | Site 2.4.4: retire Probe 5-1A from the Download page | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F47 | Probe overlay: in-game HUD design | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F48 | Loader 0.6.0: the probe HUD | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
+| F49 | Loader 0.6.1 / Workbench 0.13.2: HUD feedback from the first tests | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1070,3 +1071,14 @@ Module: testing · Difficulty: 🔴 Hard · Skills:
 
 **Acceptance criteria**
 - Builds reproducibly; preview matches the design; published as loader-v0.6.0
+
+## F49
+**Loader 0.6.1 / Workbench 0.13.2: HUD feedback from the first tests**  
+Module: testing · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Splash, steady controls with a way back, F6 reset, F9 cancel, steady partner distance, 60 fps, PASTE for Steam IDs
+
+**Deliverable.** loader 0.6.1, Workbench 0.13.2
+
+**Acceptance criteria**
+- Builds reproducibly, tests pass, previews checked

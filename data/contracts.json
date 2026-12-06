@@ -1723,7 +1723,30 @@
     "Forge77"
    ],
    "completed": "2026-12-05"
+  },
+  {
+   "id": "F49",
+   "title": "Loader 0.6.1 / Workbench 0.13.2: HUD feedback from the first tests",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Splash, steady controls with a way back, F6 reset, F9 cancel, steady partner distance, 60 fps, PASTE for Steam IDs",
+   "deliverable": "loader 0.6.1, Workbench 0.13.2",
+   "acceptance": [
+    "Builds reproducibly, tests pass, previews checked"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-06"
   }
  ],
- "updated": "2026-12-05"
+ "updated": "2026-12-06"
 }

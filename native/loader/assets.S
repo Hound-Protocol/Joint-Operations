@@ -47,3 +47,6 @@ jo_snd_done:       .incbin "assets/done.wav"
     .balign 16
     .globl jo_logo
 jo_logo:           .incbin "assets/jo-mark.bin"
+    .balign 16
+    .globl jo_snd_startup
+jo_snd_startup:    .incbin "assets/startup.wav"

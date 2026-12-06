@@ -105,6 +105,12 @@ static void wwReport(const char *what, ULONGLONG ms) {
     else if (!g_wwTotal) logf("probe6: verdict %s: the watch was set but nothing touched the field", what);
 }
 
+// F6 (0.6.1): stop the watch at once and take the processor's watch off every thread
+static void wwStop() {
+    if (!g_ww.phase) return;
+    int th, tk; wwSetAll(0, 0, &th, &tk);
+    g_ww.phase = 0; g_ww.busy = false; logf("probe6: watch: stopped (reset)");
+}
 // Every 100 ms from the worker. Returns true while the watch runs.
 static bool wwTick() {
     if (!g_ww.phase) return false;

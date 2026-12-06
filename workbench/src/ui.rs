@@ -1066,7 +1066,7 @@ impl eframe::App for App {
                 ui.add_space(14.0);
                 ui.label(spaced("PARTNER", mono(10.0), DIM, 1.8));
                 // what is left of the row after the other parts (YOU, ID, COPY, PARTNER, FRIENDS, state), 140 to 190 px
-                let pw = (full - (30.0 + 170.0 + 70.0 + 14.0 + 62.0 + 104.0 + 64.0 + 7.0 * 8.0)).clamp(140.0, 190.0);
+                let pw = (full - (30.0 + 170.0 + 70.0 + 14.0 + 62.0 + 104.0 + 64.0 + 7.0 * 8.0)).clamp(140.0, 190.0);   // 64: PASTE
                 let r = ui.add_sized(
                     [pw, 30.0],
                     egui::TextEdit::singleline(&mut self.partner).font(mono(12.5)).text_color(AMB).hint_text("Partner's Steam ID").char_limit(20).margin(Margin::symmetric(8, 7)),
@@ -1111,8 +1111,31 @@ impl eframe::App for App {
                     }
                 }
                 let valid = clean_steam_id(&self.partner);
-                let (txt, c) = if self.partner.trim().is_empty() { ("optional", GD) } else if valid.is_some() { ("set", OK) } else { ("check", WARN) };
-                ui.label(egui::RichText::new(txt).font(mono(11.0)).color(c)).on_hover_text("A Steam ID has 17 digits and starts with 7656");
+                // PASTE (0.13.2): for Steam Deck and other pads, where Ctrl+V is out of reach; keeps only the digits
+                let hint = if self.partner.trim().is_empty() { "Paste your partner's Steam ID from the clipboard (optional)" } else if valid.is_some() { "Partner set" } else { "A Steam ID has 17 digits and starts with 7656" };
+                if button(ui, "PASTE", if valid.is_some() { Kind::Secondary } else { Kind::Primary }, true, Vec2::new(64.0, 30.0)).on_hover_text(hint).clicked() {
+                    match arboard::Clipboard::new().and_then(|mut c| c.get_text()) {
+                        Ok(t) => {
+                            let digits: String = t.chars().filter(|c| c.is_ascii_digit()).collect();
+                            match clean_steam_id(&digits) {
+                                Some(id) => {
+                                    self.partner = id.clone();
+                                    save_partner(&id);
+                                    sound::play(Snd::Copy);
+                                    match &self.game {
+                                        Some(g) => match set_partner(g, &id) {
+                                            Ok(()) => self.say(OK, format!("Partner set from the clipboard: {}. They must set you too.", mask_steam_id(&id))),
+                                            Err(e) => self.say(BAD, explain_io(&e)),
+                                        },
+                                        None => self.say(OK, format!("Partner set from the clipboard: {}.", mask_steam_id(&id))),
+                                    }
+                                }
+                                None => self.say(WARN, "The clipboard has no Steam ID (17 digits, starting with 7656). Copy your partner's ID first."),
+                            }
+                        }
+                        Err(_) => self.say(WARN, "The clipboard is empty or could not be read. Copy your partner's ID first."),
+                    }
+                }
             });
             ui.add_space(8.0);
             self.link_panel(ui, ctx, full);

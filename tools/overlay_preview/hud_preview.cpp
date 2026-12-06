@@ -18,11 +18,14 @@ int main(int argc, char **argv) {
     HudLogo logo; if (lg.size() > 8) { memcpy(&logo.w, lg.data(), 4); memcpy(&logo.h, lg.data() + 4, 4); logo.ga = lg.data() + 8; }
     float W = (float)atof(argv[2]), Hh = (float)atof(argv[3]);
     HudStyle st; st.s = Hh / 1080.f; st.clock = 3.0;
-    const char *scenes[] = { "banner", "banner-fail", "banner-opening", "routine", "watch", "verdicts", "link", "notice" };
+    const char *scenes[] = { "splash", "banner", "banner-fail", "banner-opening", "routine", "watch", "verdicts", "link", "notice", "hidden" };
     for (const char *sc : scenes) {
         std::string n = sc;
-        HudBanner b; HudPrompt p; HudLeft l; HudRight r;
-        b.a.close = p.a.close = l.a.close = r.a.close = 0.5f;          // closed unless the scene opens it
+        HudBanner b; HudPrompt p; HudLeft l; HudRight r; HudSplash spl; snprintf(spl.version, sizeof spl.version, "0.6.1");
+        b.a.close = p.a.close = l.a.close = r.a.close = spl.a.close = 0.5f;          // closed unless the scene opens it
+        if (n == "splash") { spl.a = HudAnim(); spl.a.t = 2; spl.progress = .7f; }
+        if (n.rfind("banner", 0) == 0 || n == "hidden") r.a = HudAnim();   // the controls stay up (0.6.1)
+        if (n == "hidden") r.compact = true;
         if (n.rfind("banner", 0) == 0) {
             b.a = HudAnim(); b.a.t = n == "banner-opening" ? .9f : 9;
             const char *k[] = { "LOADER", "GAME BUILD", "STEAM", "PROBE PLAN", "DISPLAY" }, *v[] = { "0.6.0", "1.0.15.4", "READY", "6-2A", "BORDERLESS" };
@@ -64,13 +67,13 @@ int main(int argc, char **argv) {
             snprintf(p.sub, sizeof p.sub, "set it in the Workbench, then F9 again"); r.compact = true;
             l.nlog = 1; l.panel = false; snprintf(l.log[0].txt, 80, "Link test: no partner set"); l.log[0].tone = HT_RED; l.log[0].age = 1;
         }
-        OvCanvas cb, cp, cl, cr;
+        OvCanvas cb, cp, cl, cr, cs; hudDrawSplash(cs, spl, H, M, logo, st);
         hudDrawBanner(cb, b, H, M, logo, st); hudDrawPrompt(cp, p, H, M, logo, st); hudDrawLeft(cl, l, H, M, st); hudDrawRight(cr, r, H, M, st);
         HudPlace pl = hudPlace(W, Hh, cb, cp, cr);
         std::string d = std::string(argv[1]) + "/" + n;
-        save(d + ".banner.rgba", cb); save(d + ".prompt.rgba", cp); save(d + ".left.rgba", cl); save(d + ".right.rgba", cr);
+        save(d + ".splash.rgba", cs); save(d + ".banner.rgba", cb); save(d + ".prompt.rgba", cp); save(d + ".left.rgba", cl); save(d + ".right.rgba", cr);
         FILE *f = fopen((d + ".place").c_str(), "w");
-        fprintf(f, "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", pl.bx, pl.by, pl.px, pl.py, pl.lx, pl.ly, pl.rx, pl.ry); fclose(f);
+        fprintf(f, "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", pl.bx, pl.by, pl.px, pl.py, pl.lx, pl.ly, pl.rx, pl.ry, W / 2 - cs.w / 2.f, Hh / 2 - cs.h / 2.f); fclose(f);
     }
     return 0;
 }

@@ -30,7 +30,7 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.6.0"
+#define JO_VERSION "0.6.1"
 #define JO_PROBE "6-2A"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
@@ -493,6 +493,7 @@ static void autoMarkers(DWORD tick) {
 // never takes focus. JointOps\jointops.ini [overlay] show=0 / sound=0 switch the window and the sounds off.
 static JoLink g_link;
 static volatile LONG g_linkTick = 0;
+static volatile bool g_linkCancel = false;   // 0.6.1: F9 or F6 while a test runs; the link's own thread ends it
 static bool g_ovShow = true, g_ovSound = true, g_buildOk = true, g_autoLink = true;
 // ---- the probe HUD's settings and shared state (0.6.0, docs/probe-overlay.md) ----
 // [overlay] in jointops.ini: show=0 hides the HUD, sound=0 mutes it, hud_motion=0 stops its animation,
@@ -533,6 +534,10 @@ static void linkStatusFile() { wchar_t p[MAX_PATH]; swprintf(p, MAX_PATH, L"%ls\
 static DWORD WINAPI linkThread(LPVOID) {
     ULONGLONG lastFile = 0; bool was = false;
     for (;;) {
+        if (g_linkCancel) {
+            g_linkCancel = false;
+            if (g_link.running()) { snprintf(g_link.reason, sizeof g_link.reason, "cancelled by the tester"); g_link.stop(); }
+        }
         bool on = g_link.running();
         if (on) g_link.pump();
         ULONGLONG now = joMs();
@@ -548,7 +553,7 @@ static DWORD WINAPI linkThread(LPVOID) {
 // for the monitor's display scaling. [overlay] in jointops.ini: show=0 hides it, sound=0 mutes it,
 // corner=top-right|top-left|bottom-right|bottom-left places it.
 extern "C" const unsigned char jo_font_head[], jo_font_mono[], jo_snd_connected[], jo_snd_failed[], jo_snd_marker[], jo_snd_step[], jo_snd_redo[],
-    jo_snd_boot[], jo_snd_search[], jo_snd_shutdown[], jo_snd_warning[], jo_snd_complete[], jo_snd_done[], jo_logo[];
+    jo_snd_boot[], jo_snd_search[], jo_snd_shutdown[], jo_snd_warning[], jo_snd_complete[], jo_snd_done[], jo_snd_startup[], jo_logo[];
 static void play(const unsigned char *w) { if (g_ovSound) PlaySoundW((LPCWSTR)w, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
 static void sound(int kind) {
     if (!g_ovSound) return;
@@ -758,7 +763,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
     HudLogo logo; memcpy(&logo.w, jo_logo, 4); memcpy(&logo.h, jo_logo + 4, 4); logo.ga = jo_logo + 8;
     WNDCLASSW wc = {}; wc.lpfnWndProc = ovProc; wc.hInstance = g_self; wc.lpszClassName = L"JointOpsHud";
     RegisterClassW(&wc);
-    HudWin win[4];
+    HudWin win[5];   // banner, prompt, verdicts, controls, splash
     for (auto &w : win) w.h = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName,
                                               L"Joint Operations HUD", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_self, nullptr);
     if (!win[0].h) logf("hud: windows could not be created (error %lu); sounds only", GetLastError());
@@ -770,7 +775,8 @@ static DWORD WINAPI overlayThread(LPVOID) {
     LARGE_INTEGER qf; QueryPerformanceFrequency(&qf); double drawSec = 0; long frames = 0; ULONGLONG costAt = GetTickCount64();   // what drawing costs, logged each minute
     HudLife lb, lp, ll, lr; char lastHead[48] = ""; ULONGLONG headAt = 0;
     int bannerStage = 0; ULONGLONG readyAt = 0; int bannerShown = 0; ULONGLONG rowAt[5] = {};
-    OvCanvas cb, cp, cl, cr;
+    int splashStage = 0; ULONGLONG splashAt = 0; HudLife ls; char lastKey[48] = "";
+    OvCanvas cb, cp, cl, cr, cs;
     HudBanner keepB; HudPrompt keepP; HudLeft keepL;   // a closing panel keeps its last words while it folds away
     for (;;) {
         MSG msg; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
@@ -795,9 +801,16 @@ static DWORD WINAPI overlayThread(LPVOID) {
         float gw = (float)cr0.right, gh = (float)cr0.bottom;
         HudStyle sty; sty.s = fmaxf(.5f, gh / 1080.f); sty.backing = g_hudBacking; sty.motion = g_hudMotion; sty.clock = (now - t0) / 1000.0;
         bool hidden = g_hudHidden || !g_ovShow, probe = g_pv.on || g_ww.phase;
-        // the start-up banner: once, when the game's window has been up 1.5 s; each check lands when it is known
+        // the splash (0.6.1): once, as soon as the game's window shows; 2.8 s, then the start-up banner
+        HudSplash spl; snprintf(spl.version, sizeof spl.version, "%s", JO_VERSION);
+        if (splashStage == 0 && gameSeen && g_ovShow) { splashStage = 1; splashAt = now; play(jo_snd_startup); }
+        if (splashStage == 1 && (now - splashAt >= 2800 || probe)) splashStage = 2;
+        if (!g_ovShow && splashStage == 0 && gameSeen) splashStage = 2;
+        spl.progress = splashAt ? ovClamp((now - splashAt) / 2400.f) : 0;
+        hudLife(ls, splashStage == 1 && !g_hudHidden, now, spl.a);
+        // the start-up banner: once, right after the splash; each check lands when it is known
         HudBanner b; bool bannerWant = false;
-        if (bannerStage == 0 && gameSeen && now - gameSeen >= 1500 && !hidden) { bannerStage = 1; play(jo_snd_boot); }
+        if (bannerStage == 0 && splashStage == 2 && !hidden) bannerStage = 1;
         if (bannerStage == 1 || bannerStage == 2) {
             const char *k[5] = { "LOADER", "GAME BUILD", "STEAM", "PROBE PLAN", "DISPLAY" };
             char v[5][24]; int tone[5]; bool known[5];
@@ -819,7 +832,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
             } else { snprintf(b.status, sizeof b.status, "INITIALIZING"); b.statusTone = HT_AMBER; }
             bool late = bannerStage == 1 && lb.openAt && now - lb.openAt > 20000;   // a check that never comes (Steam slow): fold anyway
             if (late) logf("hud: start-up banner folded after 20 s with %d of 5 checks in", bannerShown);
-            bannerWant = !hidden && !probe && !late && !(bannerStage == 2 && now - readyAt >= (stopped ? 20000u : 2600u));
+            bannerWant = !hidden && !probe && !late && !(bannerStage == 2 && now - readyAt >= (stopped ? 20000u : 6000u));   // 0.6.1: 6 s to read it
             if (!bannerWant && bannerStage == 2) { bannerStage = 3; play(jo_snd_shutdown); }
             if (!bannerWant && bannerStage == 1) bannerStage = 3;
         }
@@ -828,11 +841,15 @@ static DWORD WINAPI overlayThread(LPVOID) {
         // the prompt panel and the controls
         HudPrompt p; bool promptWant = !hidden && (g_link.running() || noticeOn() || probe || g_pvLiveShow || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
         if (promptWant) { hudPrompt(p); keepP = p; } else p = keepP;
-        if (strcmp(p.head, lastHead)) { snprintf(lastHead, sizeof lastHead, "%s", p.head); headAt = now; }
+        // the headline decodes when its words change, not its numbers (PARTNER 12.3 AWAY counts down without scrambling)
+        { char key[48]; size_t n = 0; for (const char *q = p.head; *q && n < sizeof key - 1; q++) if (!((*q >= '0' && *q <= '9') || *q == '.' || *q == '-')) key[n++] = *q; key[n] = 0;
+          if (strcmp(key, lastKey)) { snprintf(lastKey, sizeof lastKey, "%s", key); headAt = now; }
+          snprintf(lastHead, sizeof lastHead, "%s", p.head); }
         p.headAge = (now - headAt) / 1000.f;
         hudLife(lp, promptWant, now, p.a);
         HudRight r; snprintf(r.hideKey, sizeof r.hideKey, "%s", g_hudHideName);
-        hudLife(lr, promptWant, now, r.a); r.compact = lr.on && now - lr.openAt > 8000;
+        // the controls stay up whenever the HUD is (0.6.1); hidden, one line says how to bring it back
+        hudLife(lr, g_ovShow && splashStage == 2, now, r.a); r.compact = g_hudHidden;
         // the verdict column and the event log
         HudLeft l; bool rows = !hidden && hudLeftRows(l, now);
         if (rows) keepL = l; else { l = keepL; l.nlog = 0; }
@@ -843,8 +860,9 @@ static DWORD WINAPI overlayThread(LPVOID) {
         // draw and place
         LARGE_INTEGER q0; QueryPerformanceCounter(&q0);
         // a panel is painted again only when what it shows changed (hudSigOf)
-        static uint32_t sb = 0, sp = 0, sl = 0, sr = 0; uint32_t k;
-        bool fb = false, fp = false, fl = false, fr = false;
+        static uint32_t sb = 0, sp = 0, sl = 0, sr = 0, ssp = 0; uint32_t k;
+        bool fb = false, fp = false, fl = false, fr = false, fs = false;
+        if ((k = hudSigOf(spl, sty)) != ssp) { ssp = k; hudDrawSplash(cs, spl, head, mono, logo, sty); fs = true; }
         if ((k = hudSigOf(b, sty)) != sb) { sb = k; hudDrawBanner(cb, b, head, mono, logo, sty); fb = true; }
         if ((k = hudSigOf(p, sty)) != sp) { sp = k; hudDrawPrompt(cp, p, head, mono, logo, sty); fp = true; }
         if ((k = hudSigOf(l, sty)) != sl) { sl = k; hudDrawLeft(cl, l, head, mono, sty); fl = true; }
@@ -854,16 +872,17 @@ static DWORD WINAPI overlayThread(LPVOID) {
         hudPut(win[1], screen, mem, cp, org.x + (int)pl.px, org.y + (int)pl.py, fp);
         hudPut(win[2], screen, mem, cl, org.x + (int)pl.lx, org.y + (int)pl.ly, fl);
         hudPut(win[3], screen, mem, cr, org.x + (int)pl.rx, org.y + (int)pl.ry, fr);
+        hudPut(win[4], screen, mem, cs, org.x + (int)(gw / 2 - cs.w / 2.f), org.y + (int)(gh / 2 - cs.h / 2.f), fs);
         { LARGE_INTEGER q1; QueryPerformanceCounter(&q1); drawSec += (double)(q1.QuadPart - q0.QuadPart) / qf.QuadPart; frames++; }
         if (now - costAt >= 60000) { if (frames && (lb.on || lp.on || ll.on || lr.on)) logf("hud: %ld frames in the last minute, %.2f ms each", frames, drawSec * 1000 / frames); frames = 0; drawSec = 0; costAt = now; }
         // how often: fast while anything moves, slow otherwise
         auto busy = [](const HudAnim &a) { return a.t < 1.2f || (a.close >= 0 && a.close < .4f); };
-        bool moving = g_hudMotion && (bannerStage == 1 || busy(b.a) || busy(p.a) || p.headAge < .5f || busy(l.a) || busy(r.a));
+        bool moving = g_hudMotion && (splashStage == 1 || busy(spl.a) || bannerStage == 1 || busy(b.a) || busy(p.a) || p.headAge < .5f || busy(l.a) || busy(r.a));
         for (int i = 0; i < l.nlog; i++) if (l.log[i].age < .5f || (l.log[i].age > 4.9f && l.log[i].age < 6.1f)) moving = true;
         bool gentle = false;   // only the wait pulse or a gauge moves: 10 looks a second are enough
         for (int i = 0; i < l.nrows; i++) { if (l.rows[i].flash >= 0) moving = true; if (l.rows[i].tone == HT_AMBER && ll.on) gentle = true; }
         if (lp.on && p.nbars) gentle = true;
-        Sleep(moving ? 33 : gentle && g_hudMotion ? 100 : 250);
+        Sleep(moving ? 16 : gentle && g_hudMotion ? 100 : 250);   // 0.6.1: 60 pictures a second while something moves
     }
 }
 
@@ -1000,7 +1019,7 @@ static DWORD WINAPI worker(LPVOID) {
             startOverlay();
             if (!g_buildOk) { logf("link: F9 ignored: this is not the pinned game build"); notice("WRONG GAME BUILD", "the link test only runs on MGSV 1.0.15.4", tick); sound(3); }
             else if (!partner) { g_link.log("link: no partner set (Workbench > Partner Steam ID). Nothing sent"); notice("NO PARTNER SET", "set it in the Workbench, then F9 again", tick); sound(3); }
-            else if (g_link.running()) { logf("link: F9: a test is already running"); notice("TEST RUNNING", "already linking: wait for the result", tick); }
+            else if (g_link.running()) { logf("link: F9: cancelled by the tester"); g_linkCancel = true; notice("LINK CANCELLED", "F9 starts it again", tick); play(jo_snd_shutdown); }   // 0.6.1
             else if (g_link.begin(steam, partner, 90000)) linkStatusFile();
             else { notice("NOT READY", "Steam is still starting: try F9 again in a moment", tick); sound(3); }
         }
@@ -1014,6 +1033,15 @@ static DWORD WINAPI worker(LPVOID) {
         static bool f7Was = false; bool f7 = front && (GetAsyncKeyState(g_hudHideVk) & 0x8000) != 0;
         if (f7 && !f7Was) { g_hudHidden = !g_hudHidden; logf("hud: %s (%s)", g_hudHidden ? "hidden" : "shown", g_hudHideName); play(g_hudHidden ? jo_snd_shutdown : jo_snd_boot); }
         f7Was = f7;
+        // F6 (0.6.1): reset the in-game tests: the routine, the watch, the verdicts, the live position and a running link test
+        static bool f6Was = false; bool f6 = front && (GetAsyncKeyState(VK_F6) & 0x8000) != 0;
+        if (f6 && !f6Was) {
+            wwStop(); pvReset(); if (g_link.running()) g_linkCancel = true;
+            InterlockedExchange(&g_noticeUntil, 0);
+            logf("reset (F6): routine, watch, verdicts, live position and link test cleared");
+            hudEvent(HT_AMBER, "Tests reset \xC2\xB7 F11 starts again"); play(jo_snd_shutdown);
+        }
+        f6Was = f6;
         // Probe 6, on the plan's timers (probe-plan.ini): the controller rhythm, busy threads, runtime code, the code
         // fingerprint at set moments and then regularly, and after every save; memory entropy once after a minute
         DWORD sec = tick / 10;

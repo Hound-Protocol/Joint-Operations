@@ -360,6 +360,12 @@ static void pvVerdicts() {
     logf("probe6: prove: done, %d of %d steps measured, %d redone, %zu fields watched", okSteps, PV_N, g_pv.redoTotal, n);
 }
 
+// F6 (0.6.1): forget the routine, its verdicts and the found positions
+static void pvReset() {
+    bool was = g_pv.on; g_pv.on = false; g_pv.step = -1;
+    g_pv = PvState(); g_pvLiveN = 0; g_pvLiveShow = 0; g_pvResAt = 0;
+    if (was) logf("probe6: prove: routine stopped (reset)");
+}
 // Called every 100 ms by the worker. Returns 1 on a step change, 2 on a redo, 3 when done (for the sounds).
 static int pvTick(bool front) {
     if (!g_pv.on) return 0;

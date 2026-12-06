@@ -1,6 +1,6 @@
 # Probe overlay: in-game HUD design
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Status: **Built in loader 0.6.0** (code: `native/loader/jo_hud.h`, drawing; `loader.cpp`, windows and state)
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Status: **Built in loader 0.6.0; tester feedback in 0.6.1** (code: `native/loader/jo_hud.h`, drawing; `loader.cpp`, windows and state)
 
 The probe overlay is what testers see on the game screen: a start-up banner when the game opens, then, while a probe runs, the current step, the verdicts, an event log and the controls. It replaced the link window in loader 0.6.0. It sits with MGSV's own HUD instead of on top of it. Our own shapes, colours, fonts and sounds; no game art, icons, fonts or logos.
 
@@ -29,10 +29,11 @@ Our elements:
 
 | Element | Position | Size | Content |
 |---|---|---|---|
+| Splash (0.6.1) | Centre of the screen | 520 × 300 | Our mark, JOINT OPERATIONS, the loader's version, a tick gauge; 2.8 s |
 | Start-up banner | Top centre, y 20 | 560 wide | Five checks, a status, a tick gauge |
 | Prompt panel | Top centre, y 56 | 430 wide | Title tab, step or source, what to do, timer, one line of detail, one or two gauges |
 | Verdict column | Left, x 48, y 240, tilted | 250 wide | Steps while the routine runs (6 rows), verdicts after it (9 rows); the event log under it (up to 3 lines) |
-| Controls | Right, 48 from the edge, y 240, tilted | 250 wide | Key list; after 8 s one line, `F7 Hide overlay` |
+| Controls | Right, 48 from the edge, y 240, tilted | 250 wide | Key list, always up (0.6.1); with the HUD hidden, one line: `Show HUD F7` |
 
 The banner and the prompt are both centred on x 960; the two side panels mirror each other. The side panels lean inward toward the player, like the game's weapon box (outer edge nearer, inner edge about 8% smaller).
 
@@ -56,8 +57,8 @@ Still to check: the game's notification log (Fulton, task complete) may sit on t
 
 State is shown by shape as well as colour: ■ done or found, □ waiting or none.
 
-## 4. Start-up banner
-Shown once, 1.5 s after the game window appears. The checks land one by one (0.38 s apart, each waiting until the loader knows it):
+## 4. Splash and start-up banner
+The splash shows once, as soon as the game window appears: our mark, the name and the loader's version, with the start-up sound, for 2.8 s. Then the banner, once. The checks land one by one (0.38 s apart, each waiting until the loader knows it):
 
 | Check | Shows |
 |---|---|
@@ -67,15 +68,15 @@ Shown once, 1.5 s after the game window appears. The checks land one by one (0.3
 | Probe plan | The probe's name (`[plan] probe=` in `probe-plan.ini`), `BUILT-IN` when the file is missing |
 | Display | `WINDOWED`, `BORDERLESS`, or `FULLSCREEN` in amber (exclusive fullscreen can hide our windows) |
 
-All in: `READY · F11 TO START`, then it folds away 2.6 s later. A wrong game build: `STOPPED` in red, and it stays 20 s. F11 or F7 folds it at once.
+All in: `READY · F11 TO START`, then it folds away 6 s later (0.6.1; 2.6 s was too short to read). A wrong game build: `STOPPED` in red, and it stays 20 s. F11 or F7 folds it at once.
 
 ## 5. Behaviour
 - **Probe running** (routine or watch): the prompt, the verdict column and the controls show.
 - **Prompt sources, in order:** the writer watch (KEEP WALKING AROUND, WRITE and READ gauges), a notice (NO PARTNER SET, POSITION FOUND…), the routine (step, timer, STEP and ALL gauges; amber to stand, green to move, red for DO IT AGAIN), the live position (F8), the link test (state, partner, time, TEST gauge).
 - **Verdicts** stay 45 s after the routine ends (and while the watch runs); they land one by one.
 - **Event log:** a line slides in, older ones dim; each fades after 6 s.
-- **Controls:** full for 8 s whenever the prompt opens, then one line.
-- **F7:** hides and shows everything.
+- **Controls:** always up while the HUD is shown (0.6.1). Hidden with F7, everything goes except one line at the same place, `Show HUD F7`, so there is always a way back.
+- **Headlines** decode when their words change, not their numbers: `PARTNER 12.3 AWAY` counts without scrambling (0.6.1).
 - **Loading screens and alerts:** not detected yet (needs probe data). Until then F7 is the answer; probes do not run during loading.
 
 ## 6. Controls
@@ -83,9 +84,10 @@ All in: `READY · F11 TO START`, then it folds away 2.6 s later. A wrong game bu
 |---|---|
 | F11 (pad: Back+Start 2 s) | Run the guided routine |
 | F10 (or Ctrl+Alt+M) | Drop a marker |
-| F9 | Link test |
+| F9 | Link test; while one runs or searches, F9 cancels it (0.6.1) |
 | F8 | Show the position live |
-| F7 | Hide or show the HUD (new) |
+| F7 | Hide or show the HUD |
+| F6 | Reset the in-game tests: routine, watch, verdicts, live position and a running link test (0.6.1) |
 
 F7 is not bound in MGSV's default PC controls, and the loader reads keys only while the game window is in front. A player who bound F7 in the game picks another key with `hud_hide_key`. A pad combination for hiding is an open question.
 
@@ -108,9 +110,10 @@ Played with Windows `PlaySound` from memory, asynchronous. It plays one sound at
 
 | Event | File |
 |---|---|
-| Banner appears, F7 shows | `boot.wav` |
+| Splash | `startup.wav` (0.6.1) |
+| F7 shows | `boot.wav` |
 | Checks ready | `done.wav` |
-| Banner folds, F7 hides | `shutdown.wav` |
+| Banner folds, F7 hides, F6 reset, F9 cancel | `shutdown.wav` |
 | Routine start, next step | `step.wav` |
 | Do it again | `redo.wav` |
 | Routine complete | `complete.wav` |
@@ -136,9 +139,9 @@ In `JointOps\jointops.ini`, section `[overlay]`:
 `corner=` (the old link window's place) no longer does anything.
 
 ## 10. How it is drawn
-- Four windows of our own (banner, prompt, verdict column, controls): layered, always on top, click-through, never focused, placed on the game window's client area.
+- Five windows of our own (splash, banner, prompt, verdict column, controls): layered, always on top, click-through, never focused, placed on the game window's client area.
 - Each picture is painted in software (`jo_hud.h` on `ov_render.h`), then shown with `UpdateLayeredWindow` only when it changed (a checksum of the pixels).
-- Up to 30 frames a second while something moves, 4 when nothing does. The pictures are small (about 250 to 560 px wide).
+- Up to 60 frames a second while something moves (0.6.1), 10 for a pulse or a gauge, 4 when nothing does; a panel whose picture did not change is not painted again. The pictures are small (about 250 to 560 px wide).
 - The tilt and the open and close effects are one resampling pass per panel.
 - Known limits: exclusive fullscreen and Gamescope (SteamOS or Bazzite game mode) may hide extra windows; the banner says FULLSCREEN when it can tell.
 
