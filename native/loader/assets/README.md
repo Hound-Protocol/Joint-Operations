@@ -11,6 +11,7 @@ Built into `dinput8.dll` by `../assets.S`, and some into the Workbench (`workben
 | `boot.wav` | *UI movement menu, window open small* (230486), rescopicsound | HUD: start-up banner appears, F7 shows the HUD | Pixabay Content License |
 | `shutdown.wav` | *UI alert menu, pop-up small* (230480), rescopicsound | HUD: banner folds away, F7 hides the HUD | Pixabay Content License |
 | `warning.wav` | *UI Sound 85* (527871), juniorsoundays | HUD: the watch stopped early (busy guard) | Pixabay Content License |
+| `startup.wav` | *Startup* (87026), freesound_community; bass removed (high-pass 320 Hz), cut to 3.2 s with a fade | HUD: the splash (0.6.1) | Pixabay Content License |
 | `complete.wav` | *UI Sound 133* (540442), juniorsoundays | HUD: the routine is complete | Pixabay Content License |
 | `connected.wav` | *UI Sound 47*, juniorsoundays | Link connected, position found | Pixabay Content License |
 | `failed.wav` | *UI Sound 32*, juniorsoundays | No link, errors, wrong game build, processor watch not taken | Pixabay Content License |

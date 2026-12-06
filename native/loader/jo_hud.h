@@ -19,7 +19,8 @@ struct HudPrompt {
     int nbars = 0; char barLab[2][8] = {}; float bar[2] = {}; int barTone[2] = {};
 };
 struct HudLeft { HudAnim a; char tab[16] = ""; HudRow rows[9]; int nrows = 0; HudLine log[3]; int nlog = 0; bool panel = true; };
-struct HudRight { HudAnim a; bool compact = false; char hideKey[8] = "F7"; };
+struct HudRight { HudAnim a; bool compact = false; char hideKey[8] = "F7"; };   // compact: the HUD is hidden, one line says how to bring it back
+struct HudSplash { HudAnim a; float progress = 0; char version[24] = ""; };
 struct HudStyle { float s = 1; float backing = .38f; bool motion = true; double clock = 0; };
 struct HudLogo { int w = 0, h = 0; const unsigned char *ga = nullptr; };   // grey and alpha pairs
 
@@ -286,18 +287,18 @@ static bool hudDrawLeft(OvCanvas &out, const HudLeft &l, const OvFont &hf, const
     return true;
 }
 
-static const struct { const char *what, *key; } kHudKeys[] = { { "Run routine", "F11" }, { "Drop marker", "F10" }, { "Link test", "F9" }, { "Show position", "F8" } };
+static const struct { const char *what, *key; } kHudKeys[] = { { "Run routine", "F11" }, { "Drop marker", "F10" }, { "Link test · stop", "F9" }, { "Show position", "F8" }, { "Reset tests", "F6" } };
 static bool hudDrawRight(OvCanvas &out, const HudRight &r, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
     HudFx fx; if (!hudFx(r.a, st, fx)) { out.reset(0, 0); return false; }
     float s = st.s, W = 250 * s, pad = 12 * s, rowH = 31 * s;
-    int n = r.compact ? 1 : 5;
+    int n = r.compact ? 1 : 6;
     float H = r.compact ? 38 * s : 9 * s + 23 * s + 7 * s + n * rowH + 6 * s;
     OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H));
     hudBacking(flat, W, H, st.backing * .75f); hudBrackets(flat, W, H, s);
     float ca = fx.content * .85f, y = r.compact ? 7 * s : 9 * s + 23 * s + 7 * s;
     if (!r.compact) { char tmp[24]; hudScramble(tmp, sizeof tmp, "CONTROLS", st.motion ? ovClamp((r.a.t - .28f) / .42f) : 1, (unsigned)(st.clock * 30)); hudTab(flat, hf, pad, 9 * s, tmp, s, ca); }
     for (int i = 0; i < n; i++) {
-        const char *what = r.compact || i == 4 ? "Hide overlay" : kHudKeys[i].what, *key = r.compact || i == 4 ? r.hideKey : kHudKeys[i].key;
+        const char *what = r.compact ? "Show HUD" : i == 5 ? "Hide HUD" : kHudKeys[i].what, *key = r.compact || i == 5 ? r.hideKey : kHudKeys[i].key;
         float ky = y + 3 * s, kw = fmaxf(40 * s, hudWidth(mf, 16 * s, key, 0) + 10 * s), kx = W - pad - kw;
         ovBar(flat, kx, ky, kw, 1 * s, ovHex(HUD_INK), .4f * ca); ovBar(flat, kx, ky + 23 * s, kw, 1 * s, ovHex(HUD_INK), .4f * ca);
         ovBar(flat, kx, ky, 1 * s, 24 * s, ovHex(HUD_INK), .4f * ca); ovBar(flat, kx + kw - 1 * s, ky, 1 * s, 24 * s, ovHex(HUD_INK), .4f * ca);
@@ -309,34 +310,56 @@ static bool hudDrawRight(OvCanvas &out, const HudRight &r, const OvFont &hf, con
     return true;
 }
 
+// The splash (0.6.1): our mark, the name and the loader's version, once, when the game's window first shows
+static bool hudDrawSplash(OvCanvas &out, const HudSplash &sp, const OvFont &hf, const OvFont &mf, const HudLogo &logo, const HudStyle &st) {
+    HudFx fx; if (!hudFx(sp.a, st, fx)) { out.reset(0, 0); return false; }
+    float s = st.s, W = 520 * s, H = 300 * s;
+    OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H));
+    hudBacking(flat, W, H, fminf(.75f, st.backing * 1.6f)); hudBrackets(flat, W, H, s);
+    float ca = fx.content, p0 = st.motion ? ovClamp((sp.a.t - .28f) / .6f) : 1; unsigned seed = (unsigned)(st.clock * 30); char tmp[48];
+    hudLogoDraw(flat, logo, W / 2, 24 * s + 70 * s, 140 * s, .85f * ca);
+    hudScramble(tmp, sizeof tmp, "JOINT OPERATIONS", p0, seed);
+    float tw = hudWidth(hf, 34 * s, tmp, 6 * s); hudText(&flat, hf, 34 * s, (W - tw) / 2, 210 * s, tmp, HT_WHITE, ca, 6 * s, s);
+    char sub[64]; snprintf(sub, sizeof sub, "HOUND PROTOCOL \xC2\xB7 LOADER %s", sp.version); hudScramble(tmp, sizeof tmp, sub, p0, seed + 5);
+    tw = hudWidth(mf, 15 * s, tmp, 2 * s); hudText(&flat, mf, 15 * s, (W - tw) / 2, 238 * s, tmp, HT_DIM, ca, 2 * s, s);
+    hudTicks(flat, 40 * s, H - 30 * s, W - 80 * s, 11 * s, sp.progress, HT_AMBER, s, ca);
+    hudCompose(out, flat, 0, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
+    return true;
+}
+
 // What a panel would look like, as one number: when it is the same as last time, the old picture is still right.
 // Times only count while they change the picture (opening, decoding, flashes, fades, the wait pulse).
 struct HudSig { uint32_t h = 2166136261u; void n(int v) { h = (h ^ (uint32_t)v) * 16777619u; } void s(const char *z) { while (*z) n(*z++); n(0); } };
-static inline int hudQt(float t, float upto) { return t >= 0 && t < upto ? (int)(t * 30) : t < 0 ? -1 : 9999; }
+static inline int hudQt(float t, float upto) { return t >= 0 && t < upto ? (int)(t * 60) : t < 0 ? -1 : 9999; }
 static void hudSigAnim(HudSig &g, const HudAnim &a) { g.n(hudQt(a.t, 1.3f)); g.n(a.close < 0 ? -1 : hudQt(a.close, .4f)); }
 static uint32_t hudSigOf(const HudPrompt &p, const HudStyle &st) {
     HudSig g; hudSigAnim(g, p.a); g.s(p.tab); g.s(p.right); g.s(p.head); g.s(p.timer); g.s(p.sub); g.n(p.headTone); g.n(hudQt(p.headAge, .5f));
     g.n(p.nbars); for (int i = 0; i < p.nbars; i++) { g.s(p.barLab[i]); g.n((int)(p.bar[i] * 58)); g.n(p.barTone[i]); }
-    g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion); if (st.motion && (p.a.t < 1.3f || p.headAge < .5f)) g.n((int)(st.clock * 30));
+    g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion); if (st.motion && (p.a.t < 1.3f || p.headAge < .5f)) g.n((int)(st.clock * 60));
     return g.h;
 }
 static uint32_t hudSigOf(const HudLeft &l, const HudStyle &st) {
     HudSig g; hudSigAnim(g, l.a); g.s(l.tab); g.n(l.panel); g.n(l.nrows); bool pulse = false, busy = l.a.t < 1.3f;
     for (int i = 0; i < l.nrows; i++) { g.s(l.rows[i].k); g.s(l.rows[i].v); g.n(l.rows[i].tone); g.n(hudQt(l.rows[i].flash, .8f)); if (l.rows[i].tone == HT_AMBER) pulse = true; if (l.rows[i].flash >= 0) busy = true; }
-    g.n(l.nlog); for (int i = 0; i < l.nlog; i++) { g.s(l.log[i].txt); g.n(l.log[i].tone); float a = l.log[i].age; g.n(a < .5f || (a > 4.9f && a < 6.1f) ? (int)(a * 30) : 0); if (a < .5f) busy = true; }
+    g.n(l.nlog); for (int i = 0; i < l.nlog; i++) { g.s(l.log[i].txt); g.n(l.log[i].tone); float a = l.log[i].age; g.n(a < .5f || (a > 4.9f && a < 6.1f) ? (int)(a * 60) : 0); if (a < .5f) busy = true; }
     g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion);
-    if (st.motion && busy) g.n((int)(st.clock * 30)); else if (st.motion && pulse) g.n((int)(st.clock * 5));   // the pulse is smooth enough at 5 pictures a second
+    if (st.motion && busy) g.n((int)(st.clock * 60)); else if (st.motion && pulse) g.n((int)(st.clock * 5));   // the pulse is smooth enough at 5 pictures a second
     return g.h;
 }
 static uint32_t hudSigOf(const HudRight &r, const HudStyle &st) {
     HudSig g; hudSigAnim(g, r.a); g.n(r.compact); g.s(r.hideKey); g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion);
-    if (st.motion && r.a.t < 1.3f) g.n((int)(st.clock * 30));
+    if (st.motion && r.a.t < 1.3f) g.n((int)(st.clock * 60));
+    return g.h;
+}
+static uint32_t hudSigOf(const HudSplash &sp, const HudStyle &st) {
+    HudSig g; hudSigAnim(g, sp.a); g.s(sp.version); g.n((int)(sp.progress * 80)); g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion);
+    if (st.motion && sp.a.t < 1.3f) g.n((int)(st.clock * 60));
     return g.h;
 }
 static uint32_t hudSigOf(const HudBanner &b, const HudStyle &st) {
     HudSig g; hudSigAnim(g, b.a); g.s(b.status); g.n(b.statusTone); g.n(b.nrows); g.n((int)(b.bar * 58)); bool busy = b.a.t < 1.3f;
     for (int i = 0; i < b.nrows; i++) { g.s(b.rows[i].k); g.s(b.rows[i].v); g.n(b.rows[i].tone); g.n(hudQt(b.rowAge[i], .4f)); if (b.rowAge[i] < .4f) busy = true; }
-    g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion); if (st.motion && busy) g.n((int)(st.clock * 30));
+    g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion); if (st.motion && busy) g.n((int)(st.clock * 60));
     return g.h;
 }
 
