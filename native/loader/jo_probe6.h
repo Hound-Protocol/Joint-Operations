@@ -374,7 +374,7 @@ static void p6StartSaveWatch() {
 
 // 9. The probe plan: timings that can change without a new loader (JointOps\probe-plan.ini, written by the Workbench)
 // The routine (jo_prove.h): step lengths in percent of the built-in ones, and how often it looks at the watched pages
-struct P6Plan { int scale = 100, sampleMs = 100; };
+struct P6Plan { int scale = 100, sampleMs = 100; uint32_t codeRva = 0x9122a2; };   // 6-2B: [watch] code=, the game code to watch (0 off)
 static P6Plan g_p6Plan;
 static char g_p6Name[16] = JO_PROBE; static int g_p6PlanFile = 0;   // HUD (0.6.0): [plan] probe=, and whether the file was there
 struct P6Times { std::vector<int> fpAt{ 10, 30, 60, 300 }; int fpEvery = 900, busy = 30, runtime = 60, rhythm = 10; };
@@ -390,6 +390,9 @@ static void p6ReadPlan(const wchar_t *dir) {
     g_p6Plan.scale = num(L"routine_scale", 100, 50, 300); g_p6Plan.sampleMs = num(L"routine_look_ms", 100, 50, 1000);
     wchar_t at[200] = L""; GetPrivateProfileStringW(L"plan", L"fingerprint_at", L"", at, 200, ini);
     if (at[0]) { g_p6T.fpAt.clear(); for (wchar_t *c = at; *c;) { int v = (int)wcstol(c, &c, 10); if (v > 0 && v < 3600) g_p6T.fpAt.push_back(v); while (*c && (*c < L'0' || *c > L'9')) c++; } }
+    { wchar_t cw[24] = L""; GetPrivateProfileStringW(L"watch", L"code", L"", cw, 24, ini);
+      if (cw[0]) { unsigned long v = wcstoul(cw, nullptr, 0); g_p6Plan.codeRva = v < 0x10000000ul ? (uint32_t)v : 0; } }
+    if (g_p6Plan.codeRva) logf("probe6: plan: after the routine, watch the game code at +0x%x", g_p6Plan.codeRva); else logf("probe6: plan: no code watch");
     std::string at8; for (int v : g_p6T.fpAt) { if (!at8.empty()) at8 += ","; at8 += std::to_string(v); }
     logf("probe6: plan: fingerprint at %s s and every %d s, busy threads every %d s, runtime code every %d s, rhythm every %d s, routine steps at %d%%, a look every %d ms",
          at8.c_str(), g_p6T.fpEvery, g_p6T.busy, g_p6T.runtime, g_p6T.rhythm, g_p6Plan.scale, g_p6Plan.sampleMs);
