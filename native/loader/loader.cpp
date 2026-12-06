@@ -30,8 +30,8 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.12.0"
-#define JO_PROBE "6-2G"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
+#define JO_VERSION "0.13.0"
+#define JO_PROBE "6-2H"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -499,6 +499,7 @@ static uint32_t plOwnField();   // jo_player.h
 static uint32_t ownFieldId() { uint32_t f = plOwnField(); return f ? f : g_pvLiveRva; }
 static bool partnerSameField() { uint32_t f = ownFieldId(); return g_link.partnerFieldKnown && f && g_link.partnerField == f; }
 #include "jo_player.h"
+#include "jo_marker.h"
 static volatile LONG g_linkTick = 0;
 static volatile bool g_linkCancel = false;   // 0.6.1: F9 or F6 while a test runs; the link's own thread ends it
 static bool g_ovShow = true, g_ovSound = true, g_buildOk = true, g_autoLink = true;
@@ -794,7 +795,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
     HudLogo logo; memcpy(&logo.w, jo_logo, 4); memcpy(&logo.h, jo_logo + 4, 4); logo.ga = jo_logo + 8;
     WNDCLASSW wc = {}; wc.lpfnWndProc = ovProc; wc.hInstance = g_self; wc.lpszClassName = L"JointOpsHud";
     RegisterClassW(&wc);
-    HudWin win[6];   // banner, prompt, verdicts, controls, splash, chat (0.8.0)
+    HudWin win[8];   // banner, prompt, verdicts, controls, splash, chat (0.8.0), partner marker and test marker (0.12.1)
     for (auto &w : win) w.h = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName,
                                               L"Joint Operations HUD", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_self, nullptr);
     if (!win[0].h) logf("hud: windows could not be created (error %lu); sounds only", GetLastError());
@@ -807,7 +808,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
     HudLife lb, lp, ll, lr; char lastHead[48] = ""; ULONGLONG headAt = 0;
     int bannerStage = 0; ULONGLONG readyAt = 0; int bannerShown = 0; ULONGLONG rowAt[5] = {};
     int splashStage = 0; ULONGLONG splashAt = 0; HudLife ls; char lastKey[48] = "";
-    OvCanvas cb, cp, cl, cr, cs, cc; static HudChatMsg chatBuf[CHAT_HIST];
+    OvCanvas cb, cp, cl, cr, cs, cc, cm1, cm2; static HudChatMsg chatBuf[CHAT_HIST];
     HudBanner keepB; HudPrompt keepP; HudLeft keepL;   // a closing panel keeps its last words while it folds away
     for (;;) {
         MSG msg; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
@@ -915,6 +916,13 @@ static DWORD WINAPI overlayThread(LPVOID) {
         if (chatUp && !hidden) { chatView(chv, chatBuf, now); for (int i = 0; i < chv.n; i++) if (chatBuf[i].age > 9.9f && chatBuf[i].age < 11.2f) chatFade = true; }
         { static uint32_t sc = 0; bool fc = false; if ((k = hudSigOf(chv, sty)) != sc) { sc = k; if (chatUp && !hidden) hudDrawChat(cc, chv, head, mono, sty); else cc.reset(0, 0); fc = true; }
           hudPut(win[5], screen, mem, cc, org.x + (int)(48 * sty.s), org.y + (int)(gh - 120 * sty.s - cc.h), fc); }
+        // 6-2H: the partner marker (their body position from the link) and the test marker (F6)
+        { int mx = 0, my = 0; bool up = !hidden && gameOk && g_link.running() && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && partnerSameField();
+          if (up && mkDraw(cm1, &mx, &my, g_link.partnerPos, "PARTNER", false, gw, gh, sty.s, head, mono)) hudPut(win[6], screen, mem, cm1, org.x + mx, org.y + my, true);
+          else { cm1.reset(0, 0); hudPut(win[6], screen, mem, cm1, 0, 0, true); }
+          bool ut = !hidden && gameOk && g_mk.testOn;
+          if (ut && mkDraw(cm2, &mx, &my, g_mk.test, "TEST", true, gw, gh, sty.s, head, mono)) hudPut(win[7], screen, mem, cm2, org.x + mx, org.y + my, true);
+          else { cm2.reset(0, 0); hudPut(win[7], screen, mem, cm2, 0, 0, true); } }
         { LARGE_INTEGER q1; QueryPerformanceCounter(&q1); drawSec += (double)(q1.QuadPart - q0.QuadPart) / qf.QuadPart; frames++; }
         if (now - costAt >= 60000) { if (frames && (lb.on || lp.on || ll.on || lr.on)) logf("hud: %ld frames in the last minute, %.2f ms each", frames, drawSec * 1000 / frames); frames = 0; drawSec = 0; costAt = now; }
         // how often: fast while anything moves, slow otherwise
@@ -926,6 +934,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
         if (lp.on && p.nbars) gentle = true;
         bool rolling = (rb && lb.on) || (rp && lp.on) || (rl && (ll.on || l.nlog)) || (rr && lr.on) || (chatFade && g_hudMotion);
         if (chatUp && g_chat.open) rolling = true;   // the caret blinks and the text changes as you type
+        if (cm1.w || cm2.w) moving = true;   // 6-2H: a marker follows the camera: 60 pictures a second
         Sleep(moving ? 16 : rolling ? 33 : gentle && g_hudMotion ? 100 : 250);   // 0.6.1: 60 pictures a second while something moves; 0.8.0: 30 while text rolls
     }
 }
@@ -1157,6 +1166,7 @@ static DWORD WINAPI worker(LPVOID) {
         plTick(g_loadEnds);
         plScanSample();   // 6-2E
         plTraceSample(g_dir);   // 6-2G
+        mkKeys(front);   // 6-2H
         // F8: the live position view, cycling through the candidates
         static bool f8Was = false; bool f8 = front && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
         if (f8 && !f8Was) {

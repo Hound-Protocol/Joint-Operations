@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "6-2G";
+pub const PROBE: &str = "6-2H";
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.12.0";
+pub const LOADER_VERSION: &str = "0.13.0";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -57,6 +57,7 @@ const KNOWN_JO_LOADERS: &[&str] = &[
     "afb7131659685aa5cf2f69efc5d14134e833ae9b933062c566583c053232d373", // 0.9.0, Probe 6-2D
     "54d250f22efed7423eb4374bf7caa6bf3197a1edaeeff498330bd2a3cb74e641", // 0.10.1, Probe 6-2E
     "5b64b42c2efc0d4aa3ad4ff09ab9d6bf394f36e5984d56602d53998057dec3a3", // 0.11.0, Probe 6-2F
+    "21616da85d7be4b87e80d44f07c10f0e6e1f489dea6d74b46a78326006138b03", // 0.12.0, Probe 6-2G
     "6213c84d0e7e08e8df95590b0920e85587370b2a9654c4e47b300c75948b629b", // 0.10.0, Probe 6-2E
 ];
 pub const RELEASES_API: &str = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=20";
@@ -1362,7 +1363,7 @@ pub fn set_guide_seen() {
     }
 }
 /// The probe's guide: the notes' "How to test" list, plain text, for the card before launch
-pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-2G", ".md"));
+pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "6-2H", ".md"));
 pub fn guide_steps() -> Vec<String> {
     let t = PROBE_NOTES;
     let Some(i) = t.find("**How to test**") else { return Vec::new() };
@@ -1683,6 +1684,15 @@ pub fn session_check(log: &str) -> Option<String> {
     // 6-2E: the object scan: camera or Snake?
     if let Some(l) = t.lines().rev().find(|l| l.contains("probe6: scan: verdict: the position at")) {
         parts.push(if l.contains("follows the CAMERA") { "position follows the camera".into() } else if l.contains("follows Snake") { "position follows Snake's body".into() } else { "position not judged".to_string() });
+    }
+    if t.lines().any(|l| l.contains("probe6: scan: camera check:") && !l.contains("too few")) {
+        parts.push("camera check done".into());
+    }
+    if t.lines().any(|l| l.contains("marker: test marker dropped")) {
+        parts.push("test marker used".into());
+    }
+    if t.lines().any(|l| l.contains("marker: partner at")) {
+        parts.push("partner marker shown".into());
     }
     if t.lines().any(|l| l.contains("probe6: scan: verdict: Snake's body position at") && l.contains("confirmed")) {
         parts.push("body position confirmed".into());

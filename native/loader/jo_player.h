@@ -218,6 +218,10 @@ static bool plTryPointer() {
 static const int SC_WORDS = 1024;   // 6-2F: 4 KB (was 2 KB)
 struct ScStat { uint32_t first, last; float lo, hi; uint16_t changes, n; };
 static ScStat g_sc[PV_N][SC_WORDS];
+// 6-2H checks: does the direction at +0x50 point from the camera at Snake's body (a third-person camera should), how far is the camera, how fast does the body move in each step
+static struct { long n = 0; double sumDot = 0; float minDot = 2, maxDot = -2, minD = 1e9f, maxD = 0; } g_ck;
+static struct SpdS { double dist = 0, ms = 0; float top = 0; } g_spd[PV_N];
+static float g_spPrev[3]; static ULONGLONG g_spAt = 0; static int g_spStep = -1;
 static int g_scStep = -1; static ULONGLONG g_scMs = 0, g_scLook = 0; static uintptr_t g_scObj = 0; static bool g_scAny = false;
 static bool scFloat(uint32_t u, float *f) { float x; memcpy(&x, &u, 4); if (!std::isfinite(x) || fabsf(x) > 1e7f) return false; *f = x; return true; }
 static void scClear(int step) { for (int w = 0; w < SC_WORDS; w++) g_sc[step][w] = ScStat{ 0, 0, 1e30f, -1e30f, 0, 0 }; }
@@ -233,6 +237,17 @@ static void plScanSample() {
     uint32_t buf[SC_WORDS];
     if (!plRead(g_pl.obj, buf, sizeof buf)) return;
     g_scAny = true;
+    {   // 6-2H: the camera's direction against the line to the body, and the body's speed
+        float cam[3], fw[3], b[3]; memcpy(cam, &buf[0x60 / 4], 12); memcpy(fw, &buf[0x50 / 4], 12);
+        if (g_pl.bodyOff) memcpy(b, &buf[g_pl.bodyOff / 4], 12); else memcpy(b, cam, 12);
+        if (g_pl.bodyOff && std::isfinite(cam[0] + cam[1] + cam[2] + fw[0] + fw[1] + fw[2] + b[0] + b[1] + b[2])) {
+            float d[3] = { b[0] - cam[0], b[1] - cam[1], b[2] - cam[2] }, dl = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), fl = sqrtf(fw[0] * fw[0] + fw[1] * fw[1] + fw[2] * fw[2]);
+            if (dl > 0.2f && fl > .5f) { float dot = (d[0] * fw[0] + d[1] * fw[1] + d[2] * fw[2]) / (dl * fl); g_ck.n++; g_ck.sumDot += dot; if (dot < g_ck.minDot) g_ck.minDot = dot; if (dot > g_ck.maxDot) g_ck.maxDot = dot; if (dl < g_ck.minD) g_ck.minD = dl; if (dl > g_ck.maxD) g_ck.maxD = dl; }
+            if (g_spStep == i && g_spAt && now - g_spAt > 0 && now - g_spAt < 400) { float dx = b[0] - g_spPrev[0], dy = b[1] - g_spPrev[1], dz = b[2] - g_spPrev[2], dd = sqrtf(dx * dx + dy * dy + dz * dz); double ms = (double)(now - g_spAt);
+                if (dd < 20) { g_spd[i].dist += dd; g_spd[i].ms += ms; float v = (float)(dd / (ms / 1000.0)); if (v > g_spd[i].top) g_spd[i].top = v; } }
+            memcpy(g_spPrev, b, 12); g_spAt = now; g_spStep = i;
+        }
+    }
     for (int w = 0; w < SC_WORDS; w++) {
         ScStat &s = g_sc[i][w]; uint32_t u = buf[w]; float f;
         if (!s.n) s.first = u; else if (u != s.last) s.changes++;
@@ -302,6 +317,10 @@ static void plScanVerdict() {
         else if ((uint32_t)found * 4 == g_pl.bodyOff) { g_pl.bodyGuess = false; logf("probe6: scan: verdict: Snake's body position at +0x%x confirmed (moves with walking and sprinting, not with the camera)", found * 4); }
         else { g_pl.bodyOff = found * 4; g_pl.bodyGuess = false; logf("probe6: scan: verdict: Snake's body position taken at +0x%x, replacing the guess (moves with walking and sprinting, not with standing, turning or the camera)", found * 4); plApply(); }
     }
+    // 2d. 6-2H: the checks
+    if (g_ck.n > 20) logf("probe6: scan: camera check: the direction at +0x50 points from the camera at Snake's body with a dot of %.3f on average (%.3f to %.3f over %ld looks); the camera is %.1f to %.1f from the body", g_ck.sumDot / g_ck.n, g_ck.minDot, g_ck.maxDot, g_ck.n, g_ck.minD, g_ck.maxD);
+    else logf("probe6: scan: camera check: too few looks (%ld)", g_ck.n);
+    for (int i = 0; i < PV_N; i++) if (g_spd[i].ms > 1500) logf("probe6: scan: speed step %d (%s): %.2f units a second on average, top %.2f", i + 1, kPv[i].head, g_spd[i].dist / (g_spd[i].ms / 1000.0), g_spd[i].top);
     // 3. whole numbers steady within each pace and different between them: the movement state
     int mv = 0;
     for (int w = 0; w < SC_WORDS && mv < 6; w++) {
