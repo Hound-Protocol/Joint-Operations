@@ -57,6 +57,7 @@ struct PvState {
 static PvState g_pv;
 // What the window and the live view show (written by the worker, read by the window thread)
 static char g_pvFlash[48] = "";
+static uint32_t g_pvLiveRva = 0;   // 6-2B: the chosen position's place in the exe (0: a heap object), shared with the partner
 static uintptr_t g_pvLive[3][3] = {}; static int g_pvLiveN = 0; static volatile int g_pvLiveShow = 0;   // F8: 0 off, 1-3 a candidate
 // For the HUD (0.6.0): each verdict's outcome, -1 not checked (step skipped), 0 nothing found, 1 found; and when they landed
 enum { PR_POSITION, PR_FACING, PR_CAMERA, PR_STANCE, PR_MOVEMENT, PR_FRAMES, PR_CLOCK, PR_PAUSE, PR_AREA, PR_N };
@@ -173,7 +174,7 @@ static void pvStart() {
         for (DWORD off = 0; off < size; off += 4096) g_pv.dRva.push_back(sec[i].VirtualAddress + off);
     }
     g_pv.dPrev.assign(g_pv.dRva.size(), 0); g_pv.dStill.assign(g_pv.dRva.size(), 0); g_pv.dMove.assign(g_pv.dRva.size(), 0);
-    g_pv.on = true; g_pv.lastTick = GetTickCount64(); g_pvLiveN = 0;
+    g_pv.on = true; g_pv.lastTick = GetTickCount64(); g_pvLiveN = 0; g_pvLiveRva = 0;
     logf("probe6: prove: routine started, %d steps, steps at %d%%, a look every %d ms", PV_N, g_p6Plan.scale, g_p6Plan.sampleMs);
     pvStartStep(0);
 }
@@ -195,7 +196,12 @@ static void pvVerdicts() {
     auto stillAbs = [&](size_t f) { float a = 0; for (int s : still) a += pvS(s, f).sumAbs; return a; };
     auto stillCh = [&](size_t f) { int c = 0; for (int s : still) c += pvS(s, f).changes; return c; };
     // --- position: vectors of three floats in a row, tested together ---
-    struct Cand { size_t f; int pass, tests; float sprint, back, jump, hold, mag; };
+    // 6-2B: test run 16 showed two PCs picking different windows of the same data. A window whose value is 0.000
+    // through the whole walk, sprint and way back is padding, not a coordinate: rejected. A window followed by 1.000
+    // (x, y, z, w) is the usual shape of a game position: preferred, then the exe's own data over heap objects.
+    struct Cand { size_t f; int pass, tests; float sprint, back, jump, hold, mag; bool w1, global; };
+    int padded = 0;
+    auto zeroAll = [&](size_t f) { for (int s : { W, R, B }) { if (!pvChecked(s)) continue; const PvStat &t = pvS(s, f); if (t.changes || t.first != 0 || t.last != 0) return false; } return true; };
     std::vector<Cand> pos;
     for (size_t f = 0; f + 2 < n; f++) {
         if ((f % 1024) > 1021) continue;
@@ -207,7 +213,9 @@ static void pvVerdicts() {
         // fields near zero in heap objects, and speeds that go back to 0, came out on top)
         float mag = 0; for (int k = 0; k < 3; k++) mag = fmaxf(mag, fmaxf(fabsf(pvF(pvS(W, f + k).first)), fabsf(pvF(pvS(W, f + k).last))));
         if (moving < 2 || wAbs < 0.5f || mag < 1.0f) continue;
-        Cand c = { f, 0, 0, 0, -1, 0, -1, mag };
+        { bool pad = false; for (int k = 0; k < 3; k++) if (zeroAll(f + k)) pad = true; if (pad) { padded++; continue; } }
+        Cand c = { f, 0, 0, 0, -1, 0, -1, mag, false, g_pv.pageKind[f / 1024] != 2 };
+        if ((f % 1024) + 3 < 1024) { uint32_t a = pvS(W, f + 3).first, z = g_pv.prev[f + 3]; c.w1 = a == 0x3f800000u && z == 0x3f800000u; }
         c.tests++; if (sAbs <= 0.02f * wAbs) c.pass++;                                    // 1 moves only when moving
         if (pvChecked(W + 1)) {                                                            // 2 holds where you stopped (a speed drops to 0)
             float gap = 0, walked = 0;
@@ -228,20 +236,37 @@ static void pvVerdicts() {
         }
         pos.push_back(c);
     }
-    std::sort(pos.begin(), pos.end(), [](const Cand &a, const Cand &b) { return a.pass != b.pass ? a.pass > b.pass : a.jump > b.jump; });
+    std::sort(pos.begin(), pos.end(), [](const Cand &a, const Cand &b) {
+        if (a.pass != b.pass) return a.pass > b.pass;
+        if (a.w1 != b.w1) return a.w1;
+        if (a.global != b.global) return a.global;
+        return a.jump > b.jump; });
+    if (padded) logf("probe6: verdict position: %d windows dropped because one value stayed 0.000 the whole time", padded);
     // drop overlapping vectors (f, f+1 of the same three)
     std::vector<Cand> best; for (auto &c : pos) { bool overlap = false; for (auto &b2 : best) if (c.f + 2 >= b2.f && c.f <= b2.f + 2) overlap = true; if (!overlap) best.push_back(c); if (best.size() >= 3) break; }
     int liveN = 0;
     for (size_t i = 0; i < best.size(); i++) {
         auto &c = best[i]; char at[48], a[4][24], z[4][24]; pvAt(at, sizeof at, c.f);
         for (int k = 0; k < 4; k++) { size_t f = (c.f % 1024) + k < 1024 ? c.f + k : c.f; pvVal(a[k], 24, pvS(W, f).first, false); pvVal(z[k], 24, g_pv.prev[f], false); }
-        logf("probe6: verdict position %zu: %s (3 floats) passed %d of %d: moves only when moving, holds when stopped (gap %.0f%% of the walk), sprint %.1fx the walk, back at start %.0f%% of the way out, teleport jump %.0fx a step; at the walk start (%s, %s, %s | next %s), now (%s, %s, %s | next %s)",
-             i + 1, at, c.pass, c.tests, c.hold < 0 ? -1.f : c.hold * 100, c.sprint, c.back < 0 ? -1.f : c.back * 100, c.jump, a[0], a[1], a[2], a[3], z[0], z[1], z[2], z[3]);
+        logf("probe6: verdict position %zu: %s (3 floats) passed %d of %d: moves only when moving, holds when stopped (gap %.0f%% of the walk), sprint %.1fx the walk, back at start %.0f%% of the way out, teleport jump %.0fx a step; %s; at the walk start (%s, %s, %s | next %s), now (%s, %s, %s | next %s)",
+             i + 1, at, c.pass, c.tests, c.hold < 0 ? -1.f : c.hold * 100, c.sprint, c.back < 0 ? -1.f : c.back * 100, c.jump,
+             c.w1 ? "followed by 1.000 (x, y, z, w)" : "not followed by 1.000", a[0], a[1], a[2], a[3], z[0], z[1], z[2], z[3]);
+        if (i == 0) { g_pvLiveRva = c.global ? (uint32_t)(g_pv.pages[c.f / 1024] + (c.f % 1024) * 4 - (uintptr_t)p6Base()) : 0; }
         for (int k = 0; k < 3; k++) g_pvLive[liveN][k] = g_pv.pages[(c.f + k) / 1024] + ((c.f + k) % 1024) * 4;
         liveN++;
     }
     g_pvLiveN = liveN; g_pvRes[PR_POSITION] = liveN ? 1 : 0;
-    if (best.empty()) logf("probe6: verdict position: no candidate (no three floats in a row, with a value of at least 1, moved at least half a unit while walking)");
+    if (best.empty()) {
+        logf("probe6: verdict position: no candidate (no three floats in a row, with a value of at least 1, moved at least half a unit while walking)");
+        // 6-2B: why not (Aaron's run in test run 16): the walk's biggest movers, so the next probe knows where to look
+        std::vector<std::pair<float, size_t>> mv; for (size_t f = 0; f < n; f++) if (pvFloatOk(pvS(W, f).last)) mv.push_back({ pvS(W, f).sumAbs, f });
+        std::sort(mv.begin(), mv.end(), [](const std::pair<float, size_t> &a, const std::pair<float, size_t> &b) { return a.first > b.first; });
+        logf("probe6: verdict position: %zu pages watched, %d looks while walking", g_pv.pages.size(), g_pv.samples[W]);
+        for (size_t i = 0; i < mv.size() && i < 5 && mv[i].first > 0; i++) {
+            char at[48], a[24], z[24]; pvAt(at, sizeof at, mv[i].second); pvVal(a, 24, pvS(W, mv[i].second).first, false); pvVal(z, 24, pvS(W, mv[i].second).last, false);
+            logf("probe6: verdict position near miss %zu: %s moved %.2f while walking (%s -> %s)", i + 1, at, mv[i].first, a, z);
+        }
+    }
     // --- facing: one full circle while turning, little change while walking straight or moving only the camera ---
     if (pvChecked(T)) {
         int shown = 0;
@@ -363,7 +388,7 @@ static void pvVerdicts() {
 // F6 (0.6.1): forget the routine, its verdicts and the found positions
 static void pvReset() {
     bool was = g_pv.on; g_pv.on = false; g_pv.step = -1;
-    g_pv = PvState(); g_pvLiveN = 0; g_pvLiveShow = 0; g_pvResAt = 0;
+    g_pv = PvState(); g_pvLiveN = 0; g_pvLiveRva = 0; g_pvLiveShow = 0; g_pvResAt = 0;
     if (was) logf("probe6: prove: routine stopped (reset)");
 }
 // Called every 100 ms by the worker. Returns 1 on a step change, 2 on a redo, 3 when done (for the sounds).

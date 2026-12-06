@@ -30,8 +30,8 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.6.1"
-#define JO_PROBE "6-2A"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
+#define JO_VERSION "0.7.0"
+#define JO_PROBE "6-2B"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -492,6 +492,9 @@ static void autoMarkers(DWORD tick) {
 // from that one partner. The status window is the loader's own: it does not draw into the game, takes no input and
 // never takes focus. JointOps\jointops.ini [overlay] show=0 / sound=0 switch the window and the sounds off.
 static JoLink g_link;
+// 6-2B: the partner distance counts only when both PCs read the same field of the exe (a heap object never matches:
+// its address differs on every PC)
+static bool partnerSameField() { return g_link.partnerFieldKnown && g_pvLiveRva && g_link.partnerField == g_pvLiveRva; }
 static volatile LONG g_linkTick = 0;
 static volatile bool g_linkCancel = false;   // 0.6.1: F9 or F6 while a test runs; the link's own thread ends it
 static bool g_ovShow = true, g_ovSound = true, g_buildOk = true, g_autoLink = true;
@@ -634,7 +637,11 @@ static void linkView(OvView &v, double t) {
     else snprintf(v.detail, sizeof v.detail, "waiting for %s \xC2\xB7 attempt %d \xC2\xB7 %ld s", pm, g_link.attempt, age);
     v.progress = g_link.running() ? g_link.progress() : -1.f;
     if (st == JL_CONNECTED && q) snprintf(v.head, sizeof v.head, "LINK \xC2\xB7 TESTING");
-    if (st == JL_CONNECTED && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && g_pvLiveN) {
+    if (st == JL_CONNECTED && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && g_pvLiveN && !partnerSameField()) {
+        snprintf(v.head, sizeof v.head, "PARTNER ON ANOTHER FIELD");
+        snprintf(v.detail, sizeof v.detail, "%s", !g_link.partnerFieldKnown ? "partner must update the loader" : "no distance: the PCs found different fields");
+    }
+    else if (st == JL_CONNECTED && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && g_pvLiveN) {
         float me[3];
         if (pvLiveRead(0, me)) {
             float d = sqrtf(powf(me[0] - g_link.partnerPos[0], 2) + powf(me[1] - g_link.partnerPos[1], 2) + powf(me[2] - g_link.partnerPos[2], 2));
@@ -1073,18 +1080,24 @@ static DWORD WINAPI worker(LPVOID) {
         else if (pv == 3) hudEvent(HT_AMBER, "Routine complete \xC2\xB7 verdicts in");
         if (pv == 3 && g_pvLiveN) {
             // a position was found: share it with a linked partner and keep the next link open 10 minutes for the same-spot check
-            g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; g_link.keepMs = 600000;
+            g_link.posFn = [](float o[3]) { return pvLiveRead(0, o); }; g_link.keepMs = 600000; g_link.posField = g_pvLiveRva;
             // 6-2A: watch who writes and reads the position's first float, then say it was found
             wwStart(g_pvLive[0][0]);
             if (!g_ww.phase) notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true);
         }
+        else if (pv == 3) wwStartCode(true);   // 6-2B: no position, but the game's position code can still be watched
         { static bool wwWas = false, busyWas = false; static int phaseWas = 0; bool wwOn = wwTick();
           if (g_ww.busy && !busyWas) { hudEvent(HT_AMBER, "Watch stopped early: too busy"); play(jo_snd_warning); }
           busyWas = g_ww.busy;
           if (phaseWas == 1 && g_ww.phase != 1) hudEvent(HT_AMBER, "Writer phase done \xC2\xB7 %ld hits", (long)g_wwPhaseHits);
+          if (phaseWas == 2 && g_ww.phase != 2) hudEvent(HT_AMBER, "Reader phase done \xC2\xB7 %ld hits", (long)g_wwPhaseHits);
           if (wwWas && !wwOn) {
               if (g_ww.taken == 0) { hudEvent(HT_RED, "Processor watch was not taken"); play(jo_snd_failed); }
-              else { hudEvent(HT_AMBER, "Reader phase done \xC2\xB7 %ld hits", (long)g_wwPhaseHits); notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_connected, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
+              else {
+                  if (phaseWas == 3) hudEvent(g_wwPhaseHits ? HT_GREEN : HT_AMBER, "Code watch done \xC2\xB7 %ld runs", (long)g_wwPhaseHits);
+                  if (g_pvLiveN) { notice("POSITION FOUND", "F8 shows it live \xC2\xB7 F9 to meet your partner", tick, true); if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_connected, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
+                  else notice("NO POSITION FOUND", "the report still helps: send it", tick, true);
+              }
           }
           wwWas = wwOn; phaseWas = g_ww.phase; }
         // F8: the live position view, cycling through the candidates
@@ -1097,7 +1110,20 @@ static DWORD WINAPI worker(LPVOID) {
         // the same-spot check: log how close the partner came, and the moment they stood together
         if (tick % 10 == 0 && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000) {
             static float closest = 1e30f; static bool together = false; float me[3];
-            if (pvLiveRead(0, me)) {
+            static uint32_t fieldLogged = 0xFFFFFFFFu; static int knownLogged = -1;
+            // 6-2B: say once which fields the two PCs use; log both raw positions every 30 s either way, so the
+            // reports can be compared later even when the fields differ
+            uint32_t pf = g_link.partnerFieldKnown ? g_link.partnerField : 0xFFFFFFFEu;
+            if (pf != fieldLogged || (int)g_link.partnerFieldKnown != knownLogged) {
+                fieldLogged = pf; knownLogged = g_link.partnerFieldKnown;
+                char mine[24], theirs[24];
+                if (g_pvLiveRva) snprintf(mine, sizeof mine, "+0x%x", g_pvLiveRva); else snprintf(mine, sizeof mine, "a heap object");
+                if (!g_link.partnerFieldKnown) snprintf(theirs, sizeof theirs, "not sent (older loader)"); else if (g_link.partnerField) snprintf(theirs, sizeof theirs, "+0x%x", g_link.partnerField); else snprintf(theirs, sizeof theirs, "a heap object");
+                logf("probe6: partner field: yours %s, partner's %s: %s", mine, theirs, partnerSameField() ? "the same field, distance counts" : "different fields, no distance");
+                if (!partnerSameField()) hudEvent(HT_AMBER, "Partner found a different field");
+            }
+            if (tick % 300 == 0 && pvLiveRead(0, me)) logf("probe6: positions: you (%.2f, %.2f, %.2f), partner (%.2f, %.2f, %.2f)", me[0], me[1], me[2], g_link.partnerPos[0], g_link.partnerPos[1], g_link.partnerPos[2]);
+            if (partnerSameField() && pvLiveRead(0, me)) {
                 float d = sqrtf(powf(me[0] - g_link.partnerPos[0], 2) + powf(me[1] - g_link.partnerPos[1], 2) + powf(me[2] - g_link.partnerPos[2], 2));
                 if (d < closest) closest = d;
                 if (d < 1.5f && !together) {

@@ -1746,6 +1746,27 @@
     "Forge77"
    ],
    "completed": "2026-12-06"
+  },
+  {
+   "id": "F50",
+   "title": "Probe 6-2B: same field, same spot (loader 0.7.0, Workbench 0.14.0)",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Every PC picks the same position field; partner distance only on the same field; watch the game's position code on every PC",
+   "deliverable": "Loader 0.7.0, Workbench 0.14.0, probe notes and sitrep",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-06"
   }
  ],
  "updated": "2026-12-06"

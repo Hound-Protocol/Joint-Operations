@@ -82,6 +82,10 @@ struct JoLink {
     // window can show the distance and both logs can compare the same spot. posFn fills our position; keepMs keeps the
     // link open longer than the quality test (10 minutes) when there is a position to share.
     bool (*posFn)(float out[3]) = nullptr; ULONGLONG keepMs = 0, lastPos = 0, partnerPosAt = 0; float partnerPos[3] = {};
+    // 0.7.0 (Probe 6-2B): the message also carries which field the position came from (its place in the exe, 0 for a
+    // heap object), 20 bytes. Older loaders read the first 16 and ignore the rest; from older loaders partnerFieldKnown
+    // stays false. A distance only means something when both PCs read the same field (test run 16).
+    uint32_t posField = 0, partnerField = 0; bool partnerFieldKnown = false;
     ULONGLONG searchFor = 60000;         // how long to keep looking for the partner (auto link: longer)
     volatile int state = JL_IDLE; ULONGLONG start = 0, stateSince = 0, connectedAt = 0, failedAt = 0, endAt = 0, lastHello = 0, lastConn = 0, lastQ = 0, lastAsk = 0;
     int seq = 0, sent = 0, sendFail = 0, hellosIn = 0, echoesIn = 0, ignored = 0, attempt = 0, lastAvail = 9999, ping = -1, pingSum = 0, pingN = 0;
@@ -196,7 +200,8 @@ struct JoLink {
                     msg->Release(); continue;
                 }
                 if (ch == 8) qualityIn(msg);
-                else if (ch == 9) { if (msg->m_cbSize >= 16 && !memcmp(msg->m_pData, "JO7P", 4)) { memcpy(partnerPos, (const char *)msg->m_pData + 4, 12); partnerPosAt = joMs(); } }
+                else if (ch == 9) { if (msg->m_cbSize >= 16 && !memcmp(msg->m_pData, "JO7P", 4)) { memcpy(partnerPos, (const char *)msg->m_pData + 4, 12); partnerPosAt = joMs();
+                    partnerFieldKnown = msg->m_cbSize >= 20; if (partnerFieldKnown) memcpy(&partnerField, (const char *)msg->m_pData + 16, 4); } }
                 else textIn(msg);
                 msg->Release();
             }
@@ -272,7 +277,7 @@ struct JoLink {
         if (searching && age >= searchFor + 5000) finish();
         if (state == JL_CONNECTED && posFn && now - lastPos >= 200) {
             lastPos = now; float p[3];
-            if (posFn(p)) { unsigned char b[16]; memcpy(b, "JO7P", 4); memcpy(b + 4, p, 12); sendTo(b, sizeof b, k_nSteamNetworkingSend_UnreliableNoNagle, 9); }
+            if (posFn(p)) { unsigned char b[20]; memcpy(b, "JO7P", 4); memcpy(b + 4, p, 12); memcpy(b + 16, &posField, 4); sendTo(b, sizeof b, k_nSteamNetworkingSend_UnreliableNoNagle, 9); }
         }
         ULONGLONG hold = quality && !partnerOld ? Q_MS + 3000 : 20000;
         if (keepMs > hold) hold = keepMs;
