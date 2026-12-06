@@ -18,7 +18,7 @@ int main(int argc, char **argv) {
     HudLogo logo; if (lg.size() > 8) { memcpy(&logo.w, lg.data(), 4); memcpy(&logo.h, lg.data() + 4, 4); logo.ga = lg.data() + 8; }
     float W = (float)atof(argv[2]), Hh = (float)atof(argv[3]);
     HudStyle st; st.s = Hh / 1080.f; st.clock = 3.0;
-    const char *scenes[] = { "splash", "banner", "banner-fail", "banner-opening", "routine", "watch", "verdicts", "link", "notice", "hidden" };
+    const char *scenes[] = { "splash", "banner", "banner-fail", "banner-opening", "routine", "watch", "verdicts", "link", "notice", "hidden", "long" };
     for (const char *sc : scenes) {
         std::string n = sc;
         HudBanner b; HudPrompt p; HudLeft l; HudRight r; HudSplash spl; snprintf(spl.version, sizeof spl.version, "0.6.1");
@@ -35,7 +35,7 @@ int main(int argc, char **argv) {
             else if (n == "banner-opening") { snprintf(b.status, sizeof b.status, "INITIALIZING"); b.statusTone = HT_AMBER; b.bar = .6f; b.rowAge[2] = .12f; }
             else { snprintf(b.status, sizeof b.status, "READY \xC2\xB7 F11 TO START"); b.statusTone = HT_GREEN; b.bar = 1; }
         }
-        if (n == "routine" || n == "watch" || n == "verdicts" || n == "link" || n == "notice") { p.a = HudAnim(); r.a = HudAnim(); }
+        if (n == "routine" || n == "watch" || n == "verdicts" || n == "link" || n == "notice" || n == "long") { p.a = HudAnim(); r.a = HudAnim(); }
         if (n == "routine") {
             snprintf(p.tab, sizeof p.tab, "PROBE 6-2A"); snprintf(p.right, sizeof p.right, "STEP 4/18"); snprintf(p.head, sizeof p.head, "WALK FORWARD"); p.headTone = HT_GREEN;
             snprintf(p.timer, sizeof p.timer, "00:06"); snprintf(p.sub, sizeof p.sub, "straight, no sprint"); p.nbars = 2;
@@ -61,6 +61,14 @@ int main(int argc, char **argv) {
             snprintf(p.tab, sizeof p.tab, "LINK TEST"); snprintf(p.right, sizeof p.right, "PARTNER 7656...5116"); snprintf(p.head, sizeof p.head, "CONNECTED"); p.headTone = HT_GREEN;
             snprintf(p.timer, sizeof p.timer, "00:41"); snprintf(p.sub, sizeof p.sub, "86 ms \xC2\xB7 0.0%% lost \xC2\xB7 jitter 3 ms \xC2\xB7 relayed (fra)"); p.nbars = 1;
             snprintf(p.barLab[0], 8, "TEST"); p.bar[0] = .45f; p.barTone[0] = HT_WHITE; r.compact = true;
+        }
+        if (n == "long") {   // a headline longer than its room, next to the timer (tester screenshot, 6-2B)
+            snprintf(p.tab, sizeof p.tab, "LINK TEST"); snprintf(p.right, sizeof p.right, "PARTNER 7656...5116 \xC2\xB7 RELAYED (MAD)"); snprintf(p.head, sizeof p.head, "PARTNER ON ANOTHER FIELD"); p.headTone = HT_AMBER;
+            snprintf(p.timer, sizeof p.timer, "09:41"); snprintf(p.sub, sizeof p.sub, "no distance: the PCs found different fields \xC2\xB7 both positions are logged every 30 s"); p.nbars = 1;
+            snprintf(p.barLab[0], 8, "TEST"); p.bar[0] = .3f; p.barTone[0] = HT_WHITE; r.compact = true;
+            l.a = HudAnim(); snprintf(l.tab, sizeof l.tab, "VERDICTS"); l.nrows = 2;
+            row(l.rows[0], "POSITION", "FOUND", HT_WHITE); row(l.rows[1], "PARTNER FIELD", "DIFFERENT FIELD", HT_AMBER);
+            l.nlog = 1; snprintf(l.log[0].txt, 80, "Partner found a different field \xC2\xB7 no distance until both match"); l.log[0].tone = HT_AMBER; l.log[0].age = 1;
         }
         if (n == "notice") {
             snprintf(p.tab, sizeof p.tab, "JOINT OPERATIONS"); snprintf(p.head, sizeof p.head, "NO PARTNER SET"); p.headTone = HT_RED;
