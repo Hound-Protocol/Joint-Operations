@@ -33,7 +33,7 @@ Do not start step 3 before the lead accepts the decision record for it.
 
 ## 5. Rules to keep
 - Talk, verify, get the lead's "go", then build. Bug fixes and docs can go straight ahead.
-- Read DDT, Dynamite and Sandbox to learn. Copy no code. Unlicensed or Commons Clause code is read only.
+- Read DDT, Dynamite and Sandbox to learn. Copy no code. The local-build design is ours, informed by DDT (credited). Dynamite's format is not used because of its licence.
 - No Konami online services. No secrets pass through an agent.
 - One PR per change, branch from `main`, squash merge after checks, no force pushes.
 - Every notable change gets a line under `## Unreleased` in `CHANGELOG.md`.
