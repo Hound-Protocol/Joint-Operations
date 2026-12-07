@@ -48,7 +48,7 @@ THE IN-GAME HUD (loader 0.6.0)
   Chat text is never written to the report. [chat] enabled=0 in JointOps\jointops.ini switches chat off.
   Use borderless or windowed display mode if you don't see it (exclusive fullscreen can hide it).
   In JointOps\jointops.ini, [overlay]: show=0 switches it off, sound=0 mutes it, hud_motion=0 stops the
-  animation, hud_opacity=38 sets the panels' backing (percent), hud_hide_key=F7 picks another key.
+  animation, hud_opacity=55 sets the panels' backing (percent), hud_hide_key=F7 picks another key.
 
 CAMERA HUNT AND POSE STEPS (Probe 7-1A)
   Ctrl+Alt+R starts the routine (again stops it). First the kit scans the game's memory once, in the
@@ -57,6 +57,9 @@ CAMERA HUNT AND POSE STEPS (Probe 7-1A)
   It only reads. The scan can cost a short dip in frame rate; tell us if it is bad. The key list on
   the right is always complete, and panels stay on screen as invisible windows, so the game no longer
   pulls focus when a panel empties ([hud] hide_mode=hide brings the old behaviour back).
+  Fixed build (0.24.1): the left panel lists every action by name and number. F10 alone drops a mark;
+  with Ctrl or Alt held it is ignored. LINUX: Ctrl+Alt+F1 to F12 switch virtual terminals (your screen
+  can freeze or the game lose focus): do not press them in game. Use F10 alone, or Ctrl+Alt+M.
 
 NEWER PROBES AND UPDATES
   At start the Workbench asks GitHub once whether a newer Probe is out, and shows a banner if so.

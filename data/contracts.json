@@ -1857,6 +1857,29 @@
     "Forge77"
    ],
    "completed": "2026-12-07"
+  },
+  {
+   "id": "F55",
+   "title": "Probe 7-1A fixed build: named routine panel, Saira HUD, F10 and frame fixes",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Fix what the first 7-1A reports showed and make the HUD list every action",
+   "deliverable": "Loader 0.17.1, Workbench 0.24.1, published as probe-7-1a-v0.24.1",
+   "acceptance": [
+    "Panel lists every action; Ctrl+Alt+F10 ignored; host tests, builds and checks pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-07"
   }
  ],
  "updated": "2026-12-07"

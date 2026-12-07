@@ -30,7 +30,7 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.17.0"
+#define JO_VERSION "0.17.1"
 #define JO_PROBE "7-1A"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
@@ -42,7 +42,8 @@ static long long g_logJBytes = 0;
 
 static volatile LONG g_logCapped = 0;
 static volatile int g_hudHideMode = 0;           // 7-1A: 0 = an empty panel goes transparent (default), 1 = its window is hidden ([hud] hide_mode=hide)
-static volatile ULONGLONG g_hudHideAt = 0; static volatile LONG g_hudHideCount = 0;   // when a panel last went empty, and how often
+static volatile ULONGLONG g_hudHideAt = 0; static volatile LONG g_hudHideCount = 0;   // when a panel last went empty, and how many times one really changed from shown to empty (7-1B: not calls)
+static volatile ULONGLONG g_comboAt = 0; static volatile int g_comboFn = 0;   // 7-1B: when Ctrl+Alt+F<n> was last held with the game in front (Linux switches virtual terminals on it)
 static volatile int g_gameFront = 1;            // 6-2J: 1 while the game window is the one in front (set by the activity monitor)
 static long long g_logBytes = 0;
 static const long long LOG_CAP = 50LL << 20;   // 50 MB: a normal hour is about 60 KB
@@ -497,7 +498,8 @@ static void autoMarkers(DWORD tick) {
     if (f != focus) {
         if (focus != -1) { char cn[64] = "?"; if (fg) GetClassNameA(fg, cn, sizeof cn); ULONGLONG ha = g_hudHideAt, nw = GetTickCount64();   // 7-1A: class name only, no title; how long after an overlay panel emptied
             char ago[40]; if (ha) snprintf(ago, sizeof ago, "%llu ms ago", (unsigned long long)(nw - ha)); else snprintf(ago, sizeof ago, "never");
-            logf("focus: game %s (auto); last overlay panel emptied %s (%ld times so far, mode %s); foreground window class %s", f ? "in front" : "in the background", ago, (long)g_hudHideCount, g_hudHideMode ? "hide" : "transparent", cn); }
+            ULONGLONG ca = g_comboAt; char combo[56]; if (ca && nw - ca < 60000) snprintf(combo, sizeof combo, "Ctrl+Alt+F%d held %llu ms ago", (int)g_comboFn, (unsigned long long)(nw - ca)); else snprintf(combo, sizeof combo, "no Ctrl+Alt+F-key in the last minute");
+            logf("focus: game %s (auto); %s; last overlay panel really emptied %s (%ld changes so far, mode %s); foreground window class %s", f ? "in front" : "in the background", combo, ago, (long)g_hudHideCount, g_hudHideMode ? "hide" : "transparent", cn); }
         focus = f; }
 }
 
@@ -519,8 +521,8 @@ static volatile bool g_linkCancel = false;   // 0.6.1: F9 or F6 while a test run
 static bool g_ovShow = true, g_ovSound = true, g_buildOk = true, g_autoLink = true;
 // ---- the probe HUD's settings and shared state (0.6.0, docs/probe-overlay.md) ----
 // [overlay] in jointops.ini: show=0 hides the HUD, sound=0 mutes it, hud_motion=0 stops its animation,
-// hud_opacity= the panels' backing in percent (38), hud_hide_key= the key that hides and shows it (F7).
-static bool g_hudMotion = true; static float g_hudBacking = .38f; static int g_hudHideVk = VK_F7; static char g_hudHideName[8] = "F7";
+// hud_opacity= the panels' backing in percent (55), hud_hide_key= the key that hides and shows it (F7).
+static bool g_hudMotion = true; static float g_hudBacking = .55f; static int g_hudHideVk = VK_F7; static char g_hudHideName[8] = "F7";
 static volatile bool g_hudHidden = false;
 static bool g_wmOn = true; static char g_wmCode[16] = "-";   // 6-2I: the faint line along the bottom, and the first 8 characters of the loader hash from workbench.txt
 static void hudSettings(const wchar_t *ini) {
@@ -530,7 +532,7 @@ static void hudSettings(const wchar_t *ini) {
     { wchar_t wp[MAX_PATH]; wcsncpy(wp, ini, MAX_PATH - 1); wp[MAX_PATH - 1] = 0; wchar_t *sl = wcsrchr(wp, L'\\'); if (sl) { *sl = 0; wcscat(wp, L"\\workbench.txt");
         FILE *f = _wfopen(wp, L"rb"); if (f) { char ln[200]; while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "loader_sha256=", 14)) { snprintf(g_wmCode, sizeof g_wmCode, "%.8s", ln + 14); break; } fclose(f); } } }
     g_hudMotion = GetPrivateProfileIntW(L"overlay", L"hud_motion", 1, ini) != 0;
-    int op = (int)GetPrivateProfileIntW(L"overlay", L"hud_opacity", 38, ini); g_hudBacking = (op < 0 ? 0 : op > 90 ? 90 : op) / 100.f;
+    int op = (int)GetPrivateProfileIntW(L"overlay", L"hud_opacity", 55, ini); g_hudBacking = (op < 0 ? 0 : op > 90 ? 90 : op) / 100.f;
     { wchar_t hm[16] = L""; GetPrivateProfileStringW(L"hud", L"hide_mode", L"transparent", hm, 16, ini); g_hudHideMode = !_wcsicmp(hm, L"hide") ? 1 : 0; }   // 7-1A
     wchar_t k[8] = L""; GetPrivateProfileStringW(L"overlay", L"hud_hide_key", L"F7", k, 8, ini);
     int n = (k[0] == L'F' || k[0] == L'f') ? _wtoi(k + 1) : 0;
@@ -701,9 +703,9 @@ static void hudPut(HudWin &w, HDC screen, HDC mem, const OvCanvas &c, int x, int
     w.x = x; w.y = y;
     if (!c.w || !c.h) {
         if (w.shown) {   // 7-1A: hiding a topmost window may pass the foreground away on Wine/Proton and minimise the game; by default the window stays and goes fully transparent
-            g_hudHideAt = GetTickCount64(); InterlockedIncrement(&g_hudHideCount);
-            if (g_hudHideMode) { ShowWindow(w.h, SW_HIDE); w.shown = false; }
+            if (g_hudHideMode) { g_hudHideAt = GetTickCount64(); InterlockedIncrement(&g_hudHideCount); ShowWindow(w.h, SW_HIDE); w.shown = false; }
             else if (!w.blank) {
+                g_hudHideAt = GetTickCount64(); InterlockedIncrement(&g_hudHideCount);   // 7-1B: counted when it really goes from shown to empty
                 if (!w.dib || !w.bits) { BITMAPINFO bi = {}; bi.bmiHeader.biSize = sizeof bi.bmiHeader; bi.bmiHeader.biWidth = 1; bi.bmiHeader.biHeight = -1; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
                     w.dib = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &w.bits, nullptr, 0); w.w = 1; w.ht = 1; }
                 if (w.dib && w.bits) { *(uint32_t *)w.bits = 0; SelectObject(mem, w.dib); POINT pos = { x, y }; SIZE sz = { 1, 1 }; POINT zero = { 0, 0 }; BLENDFUNCTION bf = { AC_SRC_OVER, 0, 0, AC_SRC_ALPHA };
@@ -802,20 +804,27 @@ static bool hudPrompt(HudPrompt &p) {
     return true;
 }
 // The verdict column: the routine's step groups while it runs, its verdicts after
-static const struct { const char *name; int from, to; } kHudGroups[] = { { "MOVE", 0, 10 }, { "TURN", 11, 11 }, { "CAMERA", 12, 12 }, { "STANCE", 13, 15 }, { "iDROID", 16, 19 }, { "EXTRA", 20, 23 } };   // 6-2J: the groups match the steps now (6-2I showed STANCE at the camera step)
+static const char *kHudStepName[] = { "SCAN STILL", "SCAN JOG", "STILL 1", "JOG", "STILL 2", "WALK SLOW", "STILL 3", "SPRINT", "STILL 4", "WALK BACK", "STILL 5", "TURN AROUND", "CAMERA ONLY",
+    "CROUCH", "LIE DOWN", "STAND UP", "iDROID OPEN", "iDROID CLOSE", "iDROID TABS", "iDROID CLOSE 2", "AIM", "WEAPON SWAP", "BINOCULARS", "WALL HIDE", "VEHICLE", "FAST TRAVEL", "RIDE" };
+static_assert(sizeof kHudStepName / sizeof kHudStepName[0] == PV_N, "one name for each step of the F11 routine");
 static const char *kHudVerdicts[PR_N] = { "POSITION", "FACING", "CAMERA", "STANCE", "MOVEMENT", "FRAMES", "CLOCK", "PAUSE", "AREA" };
+// 7-1B: the left panel lists every action by name and number, and the verdicts under them
 static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
     if (p71Rows(l, now)) return true;   // 7-1A
     if (g_pv.on && g_pv.step >= 0) {
-        snprintf(l.tab, sizeof l.tab, "STEPS"); l.nrows = 6; int cur = g_pv.step;
-        for (int g = 0; g < 6; g++) {
-            HudRow &r = l.rows[g]; snprintf(r.k, sizeof r.k, "%s", kHudGroups[g].name);
-            bool skipped = true; for (int s = kHudGroups[g].from; s <= kHudGroups[g].to; s++) if (!g_pv.skipped[s]) skipped = false;
-            if (cur > kHudGroups[g].to) { snprintf(r.v, sizeof r.v, "%s", skipped ? "SKIPPED" : "DONE"); r.tone = skipped ? HT_DIM : HT_WHITE; }
-            else if (cur >= kHudGroups[g].from) { snprintf(r.v, sizeof r.v, "NOW"); r.tone = HT_AMBER; }
+        snprintf(l.tab, sizeof l.tab, "ROUTINE"); int n = 0, cur = g_pv.step;
+        for (int s = 0; s < PV_N && n < HUD_LEFT_MAX; s++) {
+            HudRow &r = l.rows[n++]; r = HudRow(); snprintf(r.k, sizeof r.k, "%02d %s", s + 1, kHudStepName[s]);
+            if (s < cur) { bool sk = g_pv.skipped[s]; snprintf(r.v, sizeof r.v, "%s", sk ? "SKIPPED" : "DONE"); r.tone = sk ? HT_DIM : HT_WHITE; }
+            else if (s == cur) { bool redo = g_pv.redoStep == s && g_pv.redos > 0; if (redo) snprintf(r.v, sizeof r.v, "REDO %d", g_pv.redos); else snprintf(r.v, sizeof r.v, "NOW"); r.tone = redo ? HT_RED : HT_AMBER; r.kind = HR_SEL; }
             else { snprintf(r.v, sizeof r.v, "--"); r.tone = HT_DIM; }
         }
-        return true;
+        if (n < HUD_LEFT_MAX) { HudRow &h = l.rows[n++]; h = HudRow(); h.kind = HR_HEAD; snprintf(h.k, sizeof h.k, "VERDICTS"); }
+        for (int i = 0; i < PR_N && n < HUD_LEFT_MAX; i++) {
+            HudRow &r = l.rows[n++]; r = HudRow(); snprintf(r.k, sizeof r.k, "%s", kHudVerdicts[i]); int v = g_pvRes[i];
+            snprintf(r.v, sizeof r.v, "%s", v > 0 ? "FOUND" : v == 0 ? "NONE" : "--"); r.tone = v > 0 ? HT_WHITE : HT_DIM;
+        }
+        l.nrows = n; return true;
     }
     if (g_pvResAt && (g_ww.phase || now - g_pvResAt < 45000)) {
         snprintf(l.tab, sizeof l.tab, "VERDICTS"); l.nrows = PR_N;
@@ -1131,7 +1140,8 @@ static DWORD WINAPI worker(LPVOID) {
         DWORD fgPid = 0; HWND fg = GetForegroundWindow(); if (fg) GetWindowThreadProcessId(fg, &fgPid);
         bool front = fgPid == GetCurrentProcessId();
         bool down = front && (((GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000) && (GetAsyncKeyState('M') & 0x8000))
-                    || (GetAsyncKeyState(VK_F10) & 0x8000));
+                    || ((GetAsyncKeyState(VK_F10) & 0x8000) && !(GetAsyncKeyState(VK_CONTROL) & 0x8000) && !(GetAsyncKeyState(VK_MENU) & 0x8000)));   // 7-1B: Ctrl+Alt+F10 is the Linux terminal switch, not a mark
+        if (front && (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000)) for (int fn = 1; fn <= 12; fn++) if (GetAsyncKeyState(VK_F1 + fn - 1) & 0x8000) { g_comboAt = GetTickCount64(); g_comboFn = fn; }
         if (down && !keyWasDown) {
             logf("MARK %d (tester)", ++marks);
             if (g_ovSound) PlaySoundW((LPCWSTR)jo_snd_marker, nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);   // audible confirmation

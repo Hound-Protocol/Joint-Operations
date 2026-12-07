@@ -15,7 +15,7 @@ static HudChatMsg msg(const char *who, const char *txt, int slot, bool mine, flo
 }
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: chat_preview <out dir> <width> <height>\n"); return 2; }
-    auto head = slurp("native/loader/assets/BarlowSemiCondensed-Medium.ttf"), mono = slurp("native/loader/assets/JetBrainsMono-Regular.ttf");
+    auto head = slurp("native/loader/assets/SairaSemiCondensed-Medium.ttf"), mono = slurp("native/loader/assets/JetBrainsMono-Regular.ttf");
     OvFont H, M; ovFontInit(H, head.data()); ovFontInit(M, mono.data());
     float W = (float)atof(argv[2]), Hh = (float)atof(argv[3]); (void)W;
     HudStyle st; st.s = Hh / 1080.f; st.clock = 3.0;

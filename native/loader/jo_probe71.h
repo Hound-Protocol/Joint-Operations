@@ -154,7 +154,10 @@ static void p71ReportScan(bool full) {
         std::vector<std::pair<int, uintptr_t>> v; for (auto &e : S.census) v.push_back({ e.second, e.first }); std::sort(v.begin(), v.end(), [](auto &a, auto &b) { return a.first > b.first; });
         int lp = 0, nOwn = S.vtable ? S.census[S.vtable] : 0; int rank = 1; for (auto &e : v) { if (e.second == S.vtable) break; rank++; }
         logf("p7inst: %zu classes (objects that start with a class table) found; the player object's class (+0x%llx) has %d objects, rank %d", v.size(), (unsigned long long)(S.vtable - g_p71i.base), nOwn, S.vtable ? rank : 0);
-        for (size_t i = 0; i < v.size() && i < 40; i++) { lp++; logf("p7inst: class +0x%llx: %d objects (first at %llx)%s", (unsigned long long)(v[i].second - g_p71i.base), v[i].first, (unsigned long long)S.sample[v[i].second], v[i].second == S.vtable ? "  <- the player object's class" : ""); }
+        for (size_t i = 0; i < v.size() && i < 12; i++) { lp++; logf("p7inst: class +0x%llx: %d objects (first at %llx)%s", (unsigned long long)(v[i].second - g_p71i.base), v[i].first, (unsigned long long)S.sample[v[i].second], v[i].second == S.vtable ? "  <- the player object's class" : ""); }
+        int pl = 0; for (size_t i = 0; i < v.size() && pl < 12; i++) {   // 7-1B: classes whose first object looks like a player object (a unit direction at +0x50, a focal length at +0x110), wherever they rank
+            uintptr_t sa = S.sample[v[i].second]; float d[3] = {}, fl = 0; if (!sa || !p71Rd(sa + 0x50, d, 12) || !p71Rd(sa + 0x110, &fl, 4)) continue; float l = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+            if (l > .98f && l < 1.02f && fl > 5.f && fl < 100.f) { pl++; logf("p7inst: player-like class +0x%llx: %d objects, first at %llx, focal length %.1f%s", (unsigned long long)(v[i].second - g_p71i.base), v[i].first, (unsigned long long)sa, fl, v[i].second == S.vtable ? "  <- the player object's class" : ""); } }
         for (size_t i = 0; i < S.inst.size() && i < 24; i++) {   // does each look like a player object? the camera direction at +0x50, a focal length at +0x110
             float d[3] = {}, fl = 0, p[4] = {}; bool okd = p71Rd(S.inst[i] + 0x50, d, 12), okf = p71Rd(S.inst[i] + 0x110, &fl, 4), okp = p71Rd(S.inst[i] + 0x60, p, 16); float l = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
             logf("p7inst: object %llx%s: direction %s, position %s, focal length %.1f (%s)", (unsigned long long)S.inst[i], S.inst[i] == S.obj ? " (the local player)" : "", okd && l > .9f && l < 1.1f ? "unit length" : "not a direction", okp && std::isfinite(p[0]) && fabsf(p[0]) < 1e6f ? "plausible" : "no", okf ? fl : 0.f, p71Kind(S.inst[i], kb, sizeof kb));
@@ -179,17 +182,20 @@ static JoRhythm *p71Rhythm() {
 }
 #endif
 struct P71Samp {
-    volatile LONG run = 0, pan = 0; HANDLE th = nullptr; uintptr_t obj = 0; std::vector<P71Cand> chosen; JoRhythm *rh = nullptr; int64_t qf = 1, qStart = 0;
+    volatile LONG run = 0, pan = 0; HANDLE th = nullptr; uintptr_t obj = 0; std::vector<P71Cand> chosen; JoRhythm *rh = nullptr; uintptr_t fcAddr = 0; int64_t qf = 1, qStart = 0;   // fcAddr (7-1B): the game's own frame counter in the exe, used when the controller stand-in gives no rhythm
     std::vector<int64_t> t; std::vector<float> base, cd; std::vector<int64_t> fAt; std::vector<float> fMs;   // samples; frame gaps and when they ended
     double costSum = 0, costMax = 0; long passes = 0; std::vector<std::pair<int64_t, int>> stepAt;   // when each routine step began (QPC), for the frame report
 };
 static P71Samp g_p71m;
 static DWORD WINAPI p71SampThread(LPVOID) {
-    P71Samp &M = g_p71m; LARGE_INTEGER q; timeBeginPeriod(1); int64_t lastRh = 0, nextAt = 0, step = 0;
+    P71Samp &M = g_p71m; LARGE_INTEGER q; timeBeginPeriod(1); int64_t lastRh = 0, nextAt = 0, step = 0, lastCAt = 0; uint32_t lastC = 0; bool haveC = false;
     M.t.reserve(4096); M.base.reserve(4096 * 3); M.cd.reserve((size_t)4096 * 3 * 96); M.fMs.reserve(2048); M.fAt.reserve(2048);
     while (M.run) {
         QueryPerformanceCounter(&q); int64_t now = q.QuadPart; step = M.qf * 6 / 1000;
         if (M.rh) { int64_t l = M.rh->last; if (l && l != lastRh) { if (!lastRh) lastRh = l; else if (l - lastRh > M.qf * 3 / 1000) { M.fAt.push_back(l); M.fMs.push_back((float)((l - lastRh) * 1000.0 / M.qf)); lastRh = l; } } }
+        if (!M.rh && M.fcAddr) { uint32_t c = 0; if (p71Rd(M.fcAddr, &c, 4)) {   // 7-1B: the exe's frame counter changes once a frame: the time between changes is the frame time
+            if (!haveC) { haveC = true; lastC = c; lastCAt = now; }
+            else if (c != lastC) { uint32_t dc = c - lastC; double ms = (now - lastCAt) * 1000.0 / M.qf; lastC = c; lastCAt = now; if (dc >= 1 && dc <= 4 && ms > 2.0) { M.fAt.push_back(now); M.fMs.push_back((float)(ms / dc)); } } } }
         if (M.pan && now >= nextAt) {
             size_t n = M.chosen.size(); nextAt = now + step; float b[3]; bool ok = p71Rd(M.obj + 0x50, b, 12);
             if (!ok) { b[0] = b[1] = b[2] = NAN; }
@@ -204,7 +210,7 @@ static DWORD WINAPI p71SampThread(LPVOID) {
 static void p71SampStop() { if (g_p71m.th) { InterlockedExchange(&g_p71m.run, 0); WaitForSingleObject(g_p71m.th, 3000); CloseHandle(g_p71m.th); g_p71m.th = nullptr; } }
 static bool p71SampStart(uintptr_t obj, const std::vector<P71Cand> &chosen) {
     p71SampStop(); P71Samp &M = g_p71m; M.chosen = chosen; M.obj = obj; M.t.clear(); M.base.clear(); M.cd.clear(); M.fAt.clear(); M.fMs.clear(); M.stepAt.clear(); M.costSum = M.costMax = 0; M.passes = 0;
-    LARGE_INTEGER f, q; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&q); M.qf = f.QuadPart; M.qStart = q.QuadPart; M.rh = g_p71c.frames ? p71Rhythm() : nullptr; M.pan = 0;
+    LARGE_INTEGER f, q; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&q); M.qf = f.QuadPart; M.qStart = q.QuadPart; M.rh = g_p71c.frames ? p71Rhythm() : nullptr; M.fcAddr = 0; if (g_p71c.frames && !M.rh) { p71ImgInit(); if (g_p71i.base) M.fcAddr = g_p71i.base + 0x2b592b0; } M.pan = 0;
     InterlockedExchange(&M.run, 1); M.th = CreateThread(nullptr, 0, p71SampThread, nullptr, 0, nullptr); if (M.th) SetThreadPriority(M.th, THREAD_PRIORITY_ABOVE_NORMAL); return M.th != nullptr;
 }
 
@@ -245,8 +251,10 @@ static void p71Analyse() {
     int good = 0; for (auto &c : out) if (c.r >= .95 && c.slope > .8 && c.slope < 1.25) good++;
     logf("p7cam: %zu candidates followed: %d follow the camera (correlation 0.95+, slope near 1), %d never turned, %d could not be read; frame gap in the game %.1f ms", nc, good, flat, unreadable, frameMs);
     char kb[96]; int shown = 0; float body[3]; bool haveBody = plPosRead(body);
+    std::vector<uintptr_t> seenPg; int collapsed = 0;   // 7-1B: copies in the same 4 KB page are one finding; say how many were left out
     for (auto &c : out) {
         if (shown >= 10 || c.r < .8) break;
+        uintptr_t pg = c.addr >> 12; if (std::find(seenPg.begin(), seenPg.end(), pg) != seenPg.end()) { collapsed++; continue; } seenPg.push_back(pg);
         shown++; p71ObjectOf(c);
         logf("p7cam: candidate %c at %llx (%s): correlation %.4f, slope %.3f, turned %.0f degrees%s; it %s the camera in the player object by %.1f ms = %.2f frames", 'A' + shown - 1, (unsigned long long)c.addr, p71Kind(c.addr, kb, sizeof kb), c.r, c.slope, c.yawRange, c.mirror ? ", mirrored (minus the direction)" : "",
              c.lagMs < 0 ? "LEADS" : "lags", fabs(c.lagMs), fabs(c.lagMs) / frameMs);
@@ -255,6 +263,7 @@ static void p71Analyse() {
         if (shown <= 3) { float cp[3]; if (p71Rd(g_pl.obj + 0x60, cp, 12) && haveBody)
             logf("p7cam: origin: +0x60 is %.2f above Snake's body, candidate %c's position is %.2f above it (%.2f units from +0x60: dx %.2f dy %.2f dz %.2f); the marker aims at the body plus 1.8", cp[1] - body[1], 'A' + shown - 1, c.pos[1] - body[1], c.posDist, c.pos[0] - cp[0], c.pos[1] - cp[1], c.pos[2] - cp[2]); }
     }
+    if (collapsed) logf("p7cam: %d more candidates in the same memory pages as the ones above (left out)", collapsed);
     if (!shown) logf("p7cam: NO candidate follows the camera: the render camera is not a plain copy of the direction (it may keep a matrix or a quaternion)");
     g_p71camFound = shown > 0 && out[0].r >= .95; if (g_p71camFound) snprintf(g_p71camText, sizeof g_p71camText, "r %.3f %s%.0f ms", out[0].r, out[0].lagMs < 0 ? "-" : "+", fabs(out[0].lagMs)); else snprintf(g_p71camText, sizeof g_p71camText, "NONE");
 }
@@ -266,7 +275,7 @@ static const struct P71StepDef { const char *head, *sub; int secs, pose; } kP71[
     { "STAND STILL", "no keys: the clock is read now", 5, 0 }, { "CROUCH", "hold crouch", 4, 1 }, { "STAND UP", "let go of crouch", 3, -1 }, { "CRAWL", "lie down and stay", 4, 2 },
     { "STAND UP", "get up", 4, -1 }, { "WALK", "walk slowly, straight ahead", 4, 3 }, { "RUN", "run, straight ahead", 4, 4 }, { "AIM", "hold aim, move the mouse a little", 5, 5 }, { "STAND STILL", "last look: no keys", 4, 6 } };
 static const char *kP71Pose[7] = { "stand", "crouch", "crawl", "walk", "run", "aim", "stand again" };
-struct P71Run { bool on = false, paused = false, scanStarted = false, dirWait = false; int step = -1; ULONGLONG activeMs = 0, lastTick = 0, startedAt = 0, scanAt = 0; int clockSnaps = 0; };
+struct P71Run { bool on = false, paused = false, scanStarted = false, dirWait = false, waitObj = false; int step = -1; ULONGLONG activeMs = 0, lastTick = 0, startedAt = 0, scanAt = 0; int clockSnaps = 0; };
 static P71Run g_p71r;
 struct P71Pose { std::vector<uint32_t> w; int n = 0; };
 static P71Pose g_p71p[7];
@@ -355,9 +364,9 @@ static void p71ClockAnalyse() {
 
 // ---- frame times, from the game's own rhythm counter timed by the sampler ----
 static void p71FrameReport() {
-    P71Samp &M = g_p71m; size_t n = M.fMs.size(); if (!n) { logf("p7time: frames: no frame gaps timed (%s)", M.rh ? "the game asked for the controller too rarely" : "the controller stand-in is not loaded or [p7] frames=0"); p71SetRes(4, HT_DIM, "NONE"); return; }
+    P71Samp &M = g_p71m; size_t n = M.fMs.size(); if (!n) { logf("p7time: frames: no frame gaps timed (%s)", M.rh ? "the game asked for the controller too rarely" : M.fcAddr ? "the frame counter did not change" : "no frame source: [p7] frames=0"); p71SetRes(4, HT_DIM, "NONE"); return; }
     std::vector<float> v = M.fMs; std::sort(v.begin(), v.end()); double sum = 0; for (float x : v) sum += x; double avg = sum / n; int o25 = 0, o33 = 0, o50 = 0, o100 = 0; for (float x : v) { if (x > 25) o25++; if (x > 33.4f) o33++; if (x > 50) o50++; if (x > 100) o100++; }
-    logf("p7time: frames: %zu timed gaps: average %.2f ms (%.1f a second), middle %.2f, 95%% under %.2f, 99%% under %.2f, longest %.1f; over 25 ms: %d, over 33 ms: %d, over 50 ms: %d, over 100 ms: %d", n, avg, 1000 / avg, v[n / 2], v[n * 95 / 100], v[n * 99 / 100], v.back(), o25, o33, o50, o100);
+    logf("p7time: frames (%s): %zu timed gaps: average %.2f ms (%.1f a second), middle %.2f, 95%% under %.2f, 99%% under %.2f, longest %.1f; over 25 ms: %d, over 33 ms: %d, over 50 ms: %d, over 100 ms: %d", M.rh ? "controller stand-in" : "exe frame counter", n, avg, 1000 / avg, v[n / 2], v[n * 95 / 100], v[n * 99 / 100], v.back(), o25, o33, o50, o100);
     std::vector<std::pair<float, size_t>> big; for (size_t i = 0; i < n; i++) if (M.fMs[i] > 33.4f) big.push_back({ M.fMs[i], i }); std::sort(big.begin(), big.end(), [](auto &a, auto &b) { return a.first > b.first; });
     for (size_t i = 0; i < big.size() && i < 6; i++) { double at = (M.fAt[big[i].second] - M.qStart) * 1.0 / M.qf; int st = -1; for (auto &s : M.stepAt) if (M.fAt[big[i].second] >= s.first) st = s.second; logf("p7time: long gap %.1f ms at %.1f s into the routine (step %s)", big[i].first, at, st >= 0 ? kP71[st].head : "before the steps"); }
     for (size_t k = 0; k < M.stepAt.size(); k++) { int64_t a = M.stepAt[k].first, b = k + 1 < M.stepAt.size() ? M.stepAt[k + 1].first : INT64_MAX; double s = 0, mx = 0; int c = 0;
@@ -395,6 +404,19 @@ static P71Area g_p71a;
 #ifdef JO_HOST_TEST
 static void p71AreaTick(ULONGLONG) {}
 #else
+// 7-1B: follow a getter that returns an object: 'mov rax,[global]; ret', or 'call inner' followed by 'mov rax,[rax+disp]', up to three calls deep
+static bool p71Getter(uintptr_t at, int depth, uintptr_t base, uintptr_t *out, uintptr_t *glob, char *trace, size_t tn, int *tl) {
+    uint8_t b[24] = {}; if (depth > 3 || !p71Rd(at, b, 24)) return false;
+    *tl = p71Cat(trace, tn, *tl, " [+0x%llx:", (unsigned long long)(at - base)); for (int i = 0; i < 12; i++) *tl = p71Cat(trace, tn, *tl, "%02x", b[i]); *tl = p71Cat(trace, tn, *tl, "]");
+    int o = 0; if (b[0] == 0x48 && b[1] == 0x83 && b[2] == 0xec) o = 4;
+    if (b[o] == 0x48 && b[o + 1] == 0x8b && b[o + 2] == 0x05) { int32_t d; memcpy(&d, b + o + 3, 4); uintptr_t g = at + o + 7 + d; if (glob) *glob = g; return p71Rd(g, out, 8) && *out; }
+    if (b[o] == 0xe8) { int32_t rel; memcpy(&rel, b + o + 1, 4); uintptr_t v = 0; if (!p71Getter(at + o + 5 + rel, depth + 1, base, &v, glob, trace, tn, tl) || !v) return false;
+        const uint8_t *a = b + o + 5;
+        if (a[0] == 0x48 && a[1] == 0x8b && a[2] == 0x40) return p71Rd(v + a[3], out, 8) && *out;
+        if (a[0] == 0x48 && a[1] == 0x8b && a[2] == 0x80) { int32_t d; memcpy(&d, a + 3, 4); return p71Rd(v + (uintptr_t)(intptr_t)d, out, 8) && *out; }
+        *out = v; return true; }
+    return false;
+}
 static void p71AreaTick(ULONGLONG now) {
     if (!g_p71c.area || now - g_p71a.at < 1000) return;
     g_p71a.at = now; p71ImgInit();
@@ -404,13 +426,13 @@ static void p71AreaTick(ULONGLONG now) {
             uint8_t b[48] = {}; if (!p71Rd(base + fn[k].rva, b, 48)) continue;
             char hx[160]; int m = 0; for (int i = 0; i < 48; i++) m = p71Cat(hx, sizeof hx, m, "%02x", b[i]); logf("p7area: %s +0x%x code: %s", fn[k].n, fn[k].rva, hx);
             if (!(b[0] == 0x48 && b[1] == 0x83 && b[2] == 0xec && b[3] == 0x28 && b[4] == 0xe8)) continue;   // sub rsp,28; call getter
-            int32_t rel; memcpy(&rel, b + 5, 4); uintptr_t g = base + fn[k].rva + 9 + rel; uint8_t gb[16] = {}; if (!p71Rd(g, gb, 16)) continue;
-            if (!(gb[0] == 0x48 && gb[1] == 0x8b && gb[2] == 0x05)) { char gx[48]; int q = 0; for (int i = 0; i < 16; i++) q = p71Cat(gx, sizeof gx, q, "%02x", gb[i]); logf("p7area: %s: the getter at +0x%llx is not 'mov rax,[global]': %s", fn[k].n, (unsigned long long)(g - base), gx); continue; }
-            int32_t d; memcpy(&d, gb + 3, 4); uintptr_t glob = g + 7 + d; uintptr_t obj = 0, blk = 0; if (!p71Rd(glob, &obj, 8) || !obj) { logf("p7area: %s: the global +0x%llx is empty now", fn[k].n, (unsigned long long)(glob - base)); continue; }
+            int32_t rel; memcpy(&rel, b + 5, 4); uintptr_t g = base + fn[k].rva + 9 + rel; uintptr_t obj = 0, glob = 0, blk = 0; char tr[200]; int tl = 0; tr[0] = 0;
+            if (!p71Getter(g, 0, base, &obj, &glob, tr, sizeof tr, &tl)) { logf("p7area: %s: the getter chain gave no object:%s", fn[k].n, tr); continue; }
+            logf("p7area: %s: the getter chain:%s -> object %llx", fn[k].n, tr, (unsigned long long)obj);
             uint32_t off = 0; if (b[9] == 0x48 && b[10] == 0x8b && b[11] == 0x88) memcpy(&off, b + 12, 4); else { logf("p7area: %s: no 'mov rcx,[rax+off]' after the call", fn[k].n); continue; }
             if (!p71Rd(obj + off, &blk, 8) || !blk) { logf("p7area: %s: the pointer at +0x%x is empty", fn[k].n, off); continue; }
             g_p71a.block[k] = blk; g_p71a.ok = true; p71Rd(blk, g_p71a.last[k], 64); char vh[240]; int v = 0; for (int i = 0; i < 16; i++) v = p71Cat(vh, sizeof vh, v, " %x", g_p71a.last[k][i]);
-            logf("p7area: %s reads a block at %llx (global +0x%llx, field +0x%x); first 16 numbers:%s", fn[k].n, (unsigned long long)blk, (unsigned long long)(glob - base), off, vh);
+            logf("p7area: %s reads a block at %llx (global +0x%llx, field +0x%x); first 16 numbers:%s", fn[k].n, (unsigned long long)blk, (unsigned long long)(glob ? glob - base : 0), off, vh);
         }
     }
     if (g_p71a.ok) for (int k = 0; k < 2; k++) if (g_p71a.block[k]) { uint32_t cur[16]; if (!p71Rd(g_p71a.block[k], cur, 64)) continue;
@@ -420,7 +442,8 @@ static void p71AreaTick(ULONGLONG now) {
 
 // ---- starting a scan, the routine, and its end ----
 static bool p71ScanStart(bool cam, bool inst, bool *needTurn) {
-    P71Scan &S = g_p71s; if (needTurn) *needTurn = false; if (S.state == 1) return false; if (S.th) { WaitForSingleObject(S.th, 100); CloseHandle(S.th); S.th = nullptr; }
+    P71Scan &S = g_p71s; if (needTurn) *needTurn = false; if (S.state == 1) return false;
+    if (!g_pl.obj || g_pl.lostAt) { static ULONGLONG said = 0; ULONGLONG nw = GetTickCount64(); if (nw - said > 5000) { said = nw; logf("p7: no scan: the game has no player object right now"); } return false; }   // 7-1B: said once, not each time if (S.th) { WaitForSingleObject(S.th, 100); CloseHandle(S.th); S.th = nullptr; }
     p71ImgInit(); S.cands.clear(); S.dirOnly.clear(); S.inst.clear(); S.inObj.clear(); S.census.clear(); S.sample.clear(); S.wantCam = cam && g_p71c.camera; S.wantInst = inst && g_p71c.inst; S.obj = g_pl.obj; S.vtable = 0; S.reported = false; S.moved = 0; S.restarts = 0; S.pct = 0; S.bytes = S.total = 0; S.ms = 0; S.matches = 0;
     if (!S.wantCam && !S.wantInst) return false;
     if (S.wantCam) { if (!p71ReadCam(S.obj, S.d0, S.p0)) return false; if (!p71DirOk(S.d0)) { if (needTurn) *needTurn = true; return false; } }
@@ -429,15 +452,20 @@ static bool p71ScanStart(bool cam, bool inst, bool *needTurn) {
     logf("p7: heap scan started (camera %s, classes %s), direction %.3f %.3f %.3f, camera position %.1f %.1f %.1f", S.wantCam ? "yes" : "no", S.wantInst ? "yes" : "no", S.d0[0], S.d0[1], S.d0[2], S.p0[0], S.p0[1], S.p0[2]); return true;
 }
 static void p71Stop(const char *why, bool good);
-static void p71Start(DWORD tick) {
-    if (g_p71r.on) return;
-    if (!g_pl.obj || g_pl.lostAt || !plValid()) { notice("NO PLAYER OBJECT", "load into the game, wait 15 s, try again", tick); sound(3); return; }
-    if (g_p71s.state == 1) { notice("SCAN RUNNING", "wait for the class census to finish", tick); sound(3); return; }
-    g_p71r = P71Run(); g_p71r.on = true; g_p71r.step = P71_HOLD; g_p71r.startedAt = g_p71r.lastTick = GetTickCount64(); g_p71haveRes = false; for (int i = 0; i < 8; i++) { g_p71res[i][0] = 0; g_p71tone[i] = HT_DIM; }
+static void p71Begin() {
+    g_p71r.step = P71_HOLD; g_p71r.startedAt = g_p71r.lastTick = GetTickCount64(); g_p71haveRes = false; for (int i = 0; i < 8; i++) { g_p71res[i][0] = 0; g_p71tone[i] = HT_DIM; }
     for (auto &p : g_p71p) { p.w.clear(); p.n = 0; } g_p71aim.clear(); g_p71camFound = false; snprintf(g_p71camText, sizeof g_p71camText, "NONE");
     for (auto &x : g_p71c3) { x.b.clear(); } p71SampStart(g_pl.obj, std::vector<P71Cand>());
     { LARGE_INTEGER q; QueryPerformanceCounter(&q); g_p71m.stepAt.push_back({ q.QuadPart, 0 }); }
     logf("p7: 7-1A routine started (loader %s, plan scale %d%%)", JO_VERSION, g_p71c.scale); p71Env("routine start"); hudEvent(HT_WHITE, "7-1A routine started"); play(jo_snd_step);
+}
+static void p71Start(DWORD tick) {
+    if (g_p71r.on) return;
+    if (g_p71s.state == 1) { notice("SCAN RUNNING", "wait for the class census to finish", tick); sound(3); return; }
+    g_p71r = P71Run(); g_p71r.on = true; g_p71r.step = P71_HOLD; g_p71r.startedAt = g_p71r.lastTick = GetTickCount64();
+    if (!g_pl.obj || g_pl.lostAt || !plValid()) {   // 7-1B: no player object yet: wait for it, say so on the screen, and write one line
+        g_p71r.waitObj = true; logf("p7: 7-1A routine: waiting for the player object (up to 60 s)"); hudEvent(HT_AMBER, "Waiting for the player object"); play(jo_snd_step); return; }
+    p71Begin();
 }
 static void p71Advance() {
     P71Run &R = g_p71r; P71Samp &M = g_p71m; LARGE_INTEGER q;
@@ -467,6 +495,10 @@ static void p71Census(DWORD tick) {
 }
 static void p71Run(bool front, ULONGLONG now, DWORD tick) {
     P71Run &R = g_p71r; ULONGLONG dt = now - R.lastTick; R.lastTick = now; if (dt > 400) dt = 400;
+    if (R.waitObj) {
+        if (g_pl.obj && !g_pl.lostAt && plValid()) { R.waitObj = false; p71Begin(); }
+        else if (now - R.startedAt > 60000) p71Stop("no player object in 60 s: load into the game, wait 15 s and try again", false);
+        return; }
     if (!g_pl.obj || g_pl.lostAt || g_pl.obj != g_p71s.obj) { p71Stop("the player object is gone (a load?)", false); return; }
     R.paused = !front; if (!front) return;
     if (R.step == P71_HOLD) {
@@ -487,6 +519,7 @@ static void p71Run(bool front, ULONGLONG now, DWORD tick) {
 static bool p71Active() { return g_p71r.on; }
 static bool p71View(char *h, size_t hn, char *d, size_t dn, float *pr, long *left, int *idx, int *n, int *tone) {
     P71Run &R = g_p71r; if (!R.on) return false; *idx = R.step; *n = P71_N; *left = 0;
+    if (R.waitObj) { *pr = 0; *tone = HT_AMBER; snprintf(h, hn, "WAITING FOR THE GAME"); snprintf(d, dn, "no player object yet \xC2\xB7 load in and wait, nothing to press"); return true; }
     if (R.step == P71_HOLD) {
         *pr = R.scanStarted ? g_p71s.pct / 100.f : 0; *tone = HT_AMBER;
         if (R.dirWait) { snprintf(h, hn, "TURN THE CAMERA A LITTLE"); snprintf(d, dn, "look slightly up, down or sideways, then hold still"); }
@@ -499,18 +532,19 @@ static bool p71View(char *h, size_t hn, char *d, size_t dn, float *pr, long *lef
 }
 static bool p71Rows(HudLeft &l, ULONGLONG now) {
     P71Run &R = g_p71r;
-    if (R.on) {
-        snprintf(l.tab, sizeof l.tab, "7-1A"); l.nrows = 5; static const char *nm[5] = { "SCAN", "PAN", "CLOCK", "POSES", "FRAMES" };
-        for (int i = 0; i < 5; i++) { HudRow &r = l.rows[i]; snprintf(r.k, sizeof r.k, "%s", nm[i]); int st = i == 0 ? 0 : i == 1 ? 1 : i == 2 ? 2 : i == 3 ? 3 : 0; bool done, cur;
-            if (i == 0) { done = R.step > P71_HOLD; cur = R.step == P71_HOLD; } else if (i == 1) { done = R.step > P71_PAN; cur = R.step == P71_PAN; } else if (i == 2) { done = R.step > P71_STAND0; cur = R.step == P71_STAND0; }
-            else if (i == 3) { done = R.step >= P71_N; cur = R.step >= P71_STAND0; } else { done = false; cur = true; }
-            (void)st;
-            snprintf(r.v, sizeof r.v, "%s", done ? "DONE" : cur ? "NOW" : "--"); r.tone = done ? HT_WHITE : cur ? HT_AMBER : HT_DIM; }
-        return true;
+    if (R.on) {   // 7-1B: one named row for each action, then the results as they come in
+        static const char *nm[P71_N] = { "SCAN", "PAN", "STILL", "CROUCH", "STAND UP 1", "CRAWL", "STAND UP 2", "WALK", "RUN", "AIM", "FINAL STILL" };
+        snprintf(l.tab, sizeof l.tab, "7-1A ROUTINE"); int n = 0;
+        for (int i = 0; i < P71_N; i++) { HudRow &r = l.rows[n++]; r = HudRow(); snprintf(r.k, sizeof r.k, "%02d %s", i + 1, nm[i]);
+            if (i < R.step) { snprintf(r.v, sizeof r.v, "DONE"); r.tone = HT_WHITE; } else if (i == R.step) { snprintf(r.v, sizeof r.v, R.paused ? "PAUSED" : "NOW"); r.tone = HT_AMBER; r.kind = HR_SEL; } else { snprintf(r.v, sizeof r.v, "--"); r.tone = HT_DIM; } }
+        { HudRow &h = l.rows[n++]; h = HudRow(); h.kind = HR_HEAD; snprintf(h.k, sizeof h.k, "RESULTS"); }
+        static const char *rn[6] = { "CAMERA", "CLASSES", "POSES", "CLOCK", "FRAMES", "TIME" };
+        for (int i = 0; i < 6; i++) { HudRow &r = l.rows[n++]; r = HudRow(); snprintf(r.k, sizeof r.k, "%s", rn[i]); snprintf(r.v, sizeof r.v, "%s", g_p71res[i][0] ? g_p71res[i] : "--"); r.tone = g_p71res[i][0] ? g_p71tone[i] : HT_DIM; }
+        l.nrows = n; return true;
     }
     if (g_p71haveRes && now - g_p71resAt < 60000) {
         snprintf(l.tab, sizeof l.tab, "RESULTS"); static const char *nm[6] = { "CAMERA", "CLASSES", "POSES", "CLOCK", "FRAMES", "TIME" }; l.nrows = 6;
-        for (int i = 0; i < 6; i++) { HudRow &r = l.rows[i]; snprintf(r.k, sizeof r.k, "%s", nm[i]); snprintf(r.v, sizeof r.v, "%s", g_p71res[i][0] ? g_p71res[i] : "--"); r.tone = g_p71tone[i]; float age = (now - g_p71resAt) / 1000.f - .9f - i * .12f; r.flash = age >= 0 && age < .7f ? age : -1; }
+        for (int i = 0; i < 6; i++) { HudRow &r = l.rows[i]; r = HudRow(); snprintf(r.k, sizeof r.k, "%s", nm[i]); snprintf(r.v, sizeof r.v, "%s", g_p71res[i][0] ? g_p71res[i] : "--"); r.tone = g_p71tone[i]; float age = (now - g_p71resAt) / 1000.f - .9f - i * .12f; r.flash = age >= 0 && age < .7f ? age : -1; }
         return true;
     }
     return false;

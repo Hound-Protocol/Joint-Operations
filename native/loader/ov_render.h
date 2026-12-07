@@ -1,7 +1,7 @@
 // The link window's picture (Probe 5-0C): drawn in software into a premultiplied BGRA image, smooth edges, our own
 // fonts. Platform independent, so the same code draws the window on Windows (UpdateLayeredWindow) and the preview
 // images made on Linux (tools/overlay_preview). Text: stb_truetype (third_party/stb, MIT or public domain) with
-// Barlow Semi Condensed and JetBrains Mono (SIL OFL). Written from scratch (HP-POL-003).
+// Saira Semi Condensed and JetBrains Mono (SIL OFL). Written from scratch (HP-POL-003).
 #pragma once
 #include <cstdint>
 #include <cmath>
