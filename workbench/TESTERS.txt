@@ -50,6 +50,14 @@ THE IN-GAME HUD (loader 0.6.0)
   In JointOps\jointops.ini, [overlay]: show=0 switches it off, sound=0 mutes it, hud_motion=0 stops the
   animation, hud_opacity=38 sets the panels' backing (percent), hud_hide_key=F7 picks another key.
 
+CAMERA HUNT AND POSE STEPS (Probe 7-1A)
+  Ctrl+Alt+R starts the routine (again stops it). First the kit scans the game's memory once, in the
+  background, for copies of the camera; then it asks you to pan left and right, and to stand, crouch,
+  crawl, walk, run and aim a few seconds each. Ctrl+Alt+C counts the game's objects by class.
+  It only reads. The scan can cost a short dip in frame rate; tell us if it is bad. The key list on
+  the right is always complete, and panels stay on screen as invisible windows, so the game no longer
+  pulls focus when a panel empties ([hud] hide_mode=hide brings the old behaviour back).
+
 NEWER PROBES AND UPDATES
   At start the Workbench asks GitHub once whether a newer Probe is out, and shows a banner if so.
   Nothing about you or your PC is sent. Press UPDATE NOW: it downloads the new Workbench from the

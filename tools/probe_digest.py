@@ -98,6 +98,14 @@ def digest(path):
         if k == "busy threads":
             m = m.split("; ", 2)[0] + "; " + m.split("; ")[1] if "; " in m else m
         out.append(f"- p6 {m[:230]}")
+    # probe 7-1A: the findings lines (camera hunt, instances, pose, aim, clock, environment, area), shortened
+    p7 = OrderedDict()
+    for m in msgs:
+        mm = re.match(r"(p7(?:cam|inst|pose|aim|time|env|area)?): (.*)", m)
+        if mm and not mm.group(2).startswith(("heap scan started", "pan:")):
+            p7[(mm.group(1), re.split(r"[ :(]", mm.group(2), maxsplit=1)[0])] = m
+    for m in list(p7.values())[-24:]:
+        out.append(f"- {m[:220]}")
     rh = [m for m in msgs if m.startswith("rhythm (")]
     if rh:
         rates = [float(x) for x in re.findall(r"read ([\d.]+) times a second", " ".join(rh))]

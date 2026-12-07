@@ -344,23 +344,32 @@ static bool hudDrawLeft(OvCanvas &out, const HudLeft &l, const OvFont &hf, const
     return true;
 }
 
-static const struct { const char *what, *key; } kHudKeys[] = { { "Run routine", "F11" }, { "Analysis marker", "F10" }, { "Link test · stop", "F9" }, { "Show position", "F8" }, { "Pin", "Y" }, { "Reset tests", "F6" } };
+// 7-1A: the controls panel lists every key the loader reads, in groups, and stays up whenever the game is (also while the HUD is hidden)
+struct HudKeyRow { const char *what, *key; bool head; };
+static const HudKeyRow kHudKeys[] = {
+    { "ROUTINES", "", true }, { "Position routine", "F11", false }, { "7-1A routine \xC2\xB7 again stops", "Ctrl+Alt+R", false }, { "Class census", "Ctrl+Alt+C", false },
+    { "TESTS", "", true }, { "Analysis marker", "F10", false }, { "Link test \xC2\xB7 stop", "F9", false }, { "Show position", "F8", false }, { "Reset tests", "F6", false }, { "Memory diff mark", "Ctrl+Alt+K", false },
+    { "MARKER", "", true }, { "Pin", "Y", false }, { "Partner in front now", "Ctrl+Alt+P", false }, { "Test partner", "Ctrl+Alt+B", false }, { "Freeze partner", "Ctrl+Alt+N", false }, { "Units check", "Ctrl+Alt+D", false },
+    { "Field of view", "Ctrl+Alt+PgUp/Dn", false }, { "FOV at left, right edge", "Ctrl+Alt+Z / X", false }, { "Flip left and right", "Ctrl+Alt+F", false }, { "Picture model", "Ctrl+Alt+V", false },
+    { "CHAT AND HUD", "", true }, { "Chat", "T", false }, { "Hide other panels", "@hide", false } };
 static bool hudDrawRight(OvCanvas &out, const HudRight &r, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
     HudFx fx; if (!hudFx(r.a, st, fx)) { out.reset(0, 0); return false; }
-    float s = st.s, W = 250 * s, pad = 12 * s, rowH = 31 * s;
-    int n = r.compact ? 1 : 7;
-    float H = r.compact ? 38 * s : 9 * s + 23 * s + 7 * s + n * rowH + 6 * s;
+    const int n = (int)(sizeof kHudKeys / sizeof kHudKeys[0]); int heads = 0; for (int i = 0; i < n; i++) if (kHudKeys[i].head) heads++;
+    float s = st.s, W = 340 * s, pad = 12 * s, rowH = 21 * s, headH = 19 * s;
+    float H = 9 * s + 23 * s + 7 * s + (n - heads) * rowH + heads * headH + 6 * s;
     OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H));
     hudBacking(flat, W, H, st.backing * .75f); hudBrackets(flat, W, H, s);
-    float ca = fx.content * .85f, y = r.compact ? 7 * s : 9 * s + 23 * s + 7 * s;
-    if (!r.compact) { char tmp[24]; hudScramble(tmp, sizeof tmp, "CONTROLS", st.motion ? ovClamp((r.a.t - .28f) / .42f) : 1, (unsigned)(st.clock * 30)); hudTab(flat, hf, pad, 9 * s, tmp, s, ca); }
+    float ca = fx.content * .85f, y = 9 * s + 23 * s + 7 * s;
+    { char tmp[24]; hudScramble(tmp, sizeof tmp, "CONTROLS", st.motion ? ovClamp((r.a.t - .28f) / .42f) : 1, (unsigned)(st.clock * 30)); hudTab(flat, hf, pad, 9 * s, tmp, s, ca); }
     for (int i = 0; i < n; i++) {
-        const char *what = r.compact ? "Show HUD" : i == 6 ? "Hide HUD" : kHudKeys[i].what, *key = r.compact || i == 6 ? r.hideKey : kHudKeys[i].key;
-        float ky = y + 3 * s, kw = fmaxf(40 * s, hudWidth(mf, 16 * s, key, 0) + 10 * s), kx = W - pad - kw;
-        ovBar(flat, kx, ky, kw, 1 * s, ovHex(HUD_INK), .4f * ca); ovBar(flat, kx, ky + 23 * s, kw, 1 * s, ovHex(HUD_INK), .4f * ca);
-        ovBar(flat, kx, ky, 1 * s, 24 * s, ovHex(HUD_INK), .4f * ca); ovBar(flat, kx + kw - 1 * s, ky, 1 * s, 24 * s, ovHex(HUD_INK), .4f * ca);
-        float tw = hudWidth(mf, 16 * s, key, 0); hudText(&flat, mf, 16 * s, kx + (kw - tw) / 2, ky + 18 * s, key, HT_WHITE, ca, 0, s);
-        hudTextFit(&flat, hf, 19 * s, pad, ky + 18 * s, what, HT_WHITE, ca, 0, s, kx - pad - 8 * s);
+        const HudKeyRow &k = kHudKeys[i];
+        if (k.head) { hudText(&flat, mf, 13 * s, pad, y + 14 * s, k.what, HT_DIM, ca, 2 * s, s); y += headH; continue; }
+        const char *key = !strcmp(k.key, "@hide") ? r.hideKey : k.key;
+        float ky = y + 1 * s, kw = fmaxf(30 * s, hudWidth(mf, 14 * s, key, 0) + 10 * s), kx = W - pad - kw;
+        ovBar(flat, kx, ky, kw, 1 * s, ovHex(HUD_INK), .4f * ca); ovBar(flat, kx, ky + 18 * s, kw, 1 * s, ovHex(HUD_INK), .4f * ca);
+        ovBar(flat, kx, ky, 1 * s, 19 * s, ovHex(HUD_INK), .4f * ca); ovBar(flat, kx + kw - 1 * s, ky, 1 * s, 19 * s, ovHex(HUD_INK), .4f * ca);
+        float tw = hudWidth(mf, 14 * s, key, 0); hudText(&flat, mf, 14 * s, kx + (kw - tw) / 2, ky + 14 * s, key, HT_WHITE, ca, 0, s);
+        hudTextFit(&flat, hf, 17 * s, pad, ky + 14 * s, k.what, HT_WHITE, ca, 0, s, kx - pad - 8 * s);
         y += rowH;
     }
     hudCompose(out, flat, -1, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
