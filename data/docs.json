@@ -230,6 +230,12 @@
       "path": "docs/decisions/0024-spotter-cinematic-tools.md"
     },
     {
+      "id": "adr-0025",
+      "title": "0025 DDT-Style Local Build",
+      "group": "Decisions",
+      "path": "docs/decisions/0025-ddt-style-local-build.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",
