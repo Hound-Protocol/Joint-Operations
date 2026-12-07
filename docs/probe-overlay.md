@@ -52,7 +52,7 @@ Still to check: the game's notification log (Fulton, task complete) may sit on t
 | Waiting, unused | White at 45% |
 | Gauges | Tick marks 2 px wide every 6 px, 11 px high, like the game's ammo gauge |
 | Mark | Our Joint Operations mark at 9%, behind the banner and the prompt |
-| Fonts | Barlow Semi Condensed (labels), JetBrains Mono (numbers, keys); already in the loader, SIL OFL 1.1 |
+| Fonts | Saira Semi Condensed (labels and titles, since 0.17.1), JetBrains Mono (numbers, keys); both built into the loader, SIL OFL 1.1 |
 | Text sizes (em, as in the design) | Headline 25, timer 26, rows 17, log and controls 19, tabs 17, detail 16, gauge labels 14 |
 
 State is shown by shape as well as colour: ■ done or found, □ waiting or none.
