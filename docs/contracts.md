@@ -90,6 +90,8 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F50 | Probe 6-2B: same field, same spot (loader 0.7.0, Workbench 0.14.0) | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F51 | Probe 6-2C: the player object and chat (loader 0.8.0, Workbench 0.15.0) | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F52 | Probe 7: camera maths, read-only look-around, memory diff | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
+| F53 | Probe 7-1A: camera hunt, class census, pose and clock (read-only) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
+| F54 | HUD: complete controls list and panel-vanish fix | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1114,3 +1116,25 @@ Module: testing · Difficulty: 🔴 Hard · Skills:
 
 **Acceptance criteria**
 - Tests pass, loader build reproducible, pre-release published
+
+## F53
+**Probe 7-1A: camera hunt, class census, pose and clock (read-only)**  
+Module: hooks · Difficulty: 🔴 Hard · Skills: 
+
+**Goal.** Find the game's real render camera and measure its lag; count objects by class; find stance, speed, clock and mission numbers
+
+**Deliverable.** Probe 7-1A pre-release (loader 0.17.0, Workbench 0.24.0)
+
+**Acceptance criteria**
+- Builds reproducible; host test passes; health check green; pre-release published
+
+## F54
+**HUD: complete controls list and panel-vanish fix**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Controls always fully visible; empty panels no longer take focus from the game
+
+**Deliverable.** Shipped in loader 0.17.0
+
+**Acceptance criteria**
+- No 'game in the background' event after a panel empties in the 7-1A reports

@@ -1811,7 +1811,53 @@
     "Forge77"
    ],
    "completed": "2026-12-06"
+  },
+  {
+   "id": "F53",
+   "title": "Probe 7-1A: camera hunt, class census, pose and clock (read-only)",
+   "module": "hooks",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Find the game's real render camera and measure its lag; count objects by class; find stance, speed, clock and mission numbers",
+   "deliverable": "Probe 7-1A pre-release (loader 0.17.0, Workbench 0.24.0)",
+   "acceptance": [
+    "Builds reproducible; host test passes; health check green; pre-release published"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-07"
+  },
+  {
+   "id": "F54",
+   "title": "HUD: complete controls list and panel-vanish fix",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Controls always fully visible; empty panels no longer take focus from the game",
+   "deliverable": "Shipped in loader 0.17.0",
+   "acceptance": [
+    "No 'game in the background' event after a panel empties in the 7-1A reports"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-07"
   }
  ],
- "updated": "2026-12-06"
+ "updated": "2026-12-07"
 }

@@ -30,8 +30,8 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.16.0"
-#define JO_PROBE "7-0A"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
+#define JO_VERSION "0.17.0"
+#define JO_PROBE "7-1A"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;
 static wchar_t g_dir[MAX_PATH];     // JointOps folder next to the executable
@@ -41,6 +41,8 @@ static FILE *g_logJ = nullptr;                      // 6-2J: jointops-joint.log,
 static long long g_logJBytes = 0;
 
 static volatile LONG g_logCapped = 0;
+static volatile int g_hudHideMode = 0;           // 7-1A: 0 = an empty panel goes transparent (default), 1 = its window is hidden ([hud] hide_mode=hide)
+static volatile ULONGLONG g_hudHideAt = 0; static volatile LONG g_hudHideCount = 0;   // when a panel last went empty, and how often
 static volatile int g_gameFront = 1;            // 6-2J: 1 while the game window is the one in front (set by the activity monitor)
 static long long g_logBytes = 0;
 static const long long LOG_CAP = 50LL << 20;   // 50 MB: a normal hour is about 60 KB
@@ -492,7 +494,11 @@ static void autoMarkers(DWORD tick) {
     DWORD pid = 0; HWND fg = GetForegroundWindow(); if (fg) GetWindowThreadProcessId(fg, &pid);
     int f = pid == GetCurrentProcessId();
     g_gameFront = f;
-    if (f != focus) { if (focus != -1) logf("focus: game %s (auto)", f ? "in front" : "in the background"); focus = f; }
+    if (f != focus) {
+        if (focus != -1) { char cn[64] = "?"; if (fg) GetClassNameA(fg, cn, sizeof cn); ULONGLONG ha = g_hudHideAt, nw = GetTickCount64();   // 7-1A: class name only, no title; how long after an overlay panel emptied
+            char ago[40]; if (ha) snprintf(ago, sizeof ago, "%llu ms ago", (unsigned long long)(nw - ha)); else snprintf(ago, sizeof ago, "never");
+            logf("focus: game %s (auto); last overlay panel emptied %s (%ld times so far, mode %s); foreground window class %s", f ? "in front" : "in the background", ago, (long)g_hudHideCount, g_hudHideMode ? "hide" : "transparent", cn); }
+        focus = f; }
 }
 
 // ---- link test (Probe 5): F9, with a small always-on-top status window and sounds ----
@@ -525,6 +531,7 @@ static void hudSettings(const wchar_t *ini) {
         FILE *f = _wfopen(wp, L"rb"); if (f) { char ln[200]; while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "loader_sha256=", 14)) { snprintf(g_wmCode, sizeof g_wmCode, "%.8s", ln + 14); break; } fclose(f); } } }
     g_hudMotion = GetPrivateProfileIntW(L"overlay", L"hud_motion", 1, ini) != 0;
     int op = (int)GetPrivateProfileIntW(L"overlay", L"hud_opacity", 38, ini); g_hudBacking = (op < 0 ? 0 : op > 90 ? 90 : op) / 100.f;
+    { wchar_t hm[16] = L""; GetPrivateProfileStringW(L"hud", L"hide_mode", L"transparent", hm, 16, ini); g_hudHideMode = !_wcsicmp(hm, L"hide") ? 1 : 0; }   // 7-1A
     wchar_t k[8] = L""; GetPrivateProfileStringW(L"overlay", L"hud_hide_key", L"F7", k, 8, ini);
     int n = (k[0] == L'F' || k[0] == L'f') ? _wtoi(k + 1) : 0;
     if (n >= 1 && n <= 12) { g_hudHideVk = VK_F1 + n - 1; snprintf(g_hudHideName, sizeof g_hudHideName, "F%d", n); }
@@ -686,13 +693,26 @@ static LRESULT CALLBACK ovProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
 // Each is always on top, ignores clicks, never takes focus and never draws into the game; its picture comes from
 // jo_hud.h. Placed on the game's window and scaled with its height (1080p = 100%). It repaints only when the picture
 // changed: up to 30 times a second while something moves, 4 times a second when nothing does.
-struct HudWin { HWND h = nullptr; HBITMAP dib = nullptr; void *bits = nullptr; int w = 0, ht = 0, x = 0, y = 0; bool shown = false; uint32_t sig = 0; };
+struct HudWin { HWND h = nullptr; HBITMAP dib = nullptr; void *bits = nullptr; int w = 0, ht = 0, x = 0, y = 0; bool shown = false, blank = false; uint32_t sig = 0; };
 static HBITMAP g_hudBase = nullptr;   // a 1x1 picture kept selected in the memory DC, so a panel's old picture can be freed
 static void hudPut(HudWin &w, HDC screen, HDC mem, const OvCanvas &c, int x, int y, bool fresh) {
     if (!w.h) return;
     if (!fresh && x == w.x && y == w.y && (w.shown || !c.w)) return;   // not painted again and not moved: nothing to do
     w.x = x; w.y = y;
-    if (!c.w || !c.h) { if (w.shown) { ShowWindow(w.h, SW_HIDE); w.shown = false; } w.sig = 0; return; }
+    if (!c.w || !c.h) {
+        if (w.shown) {   // 7-1A: hiding a topmost window may pass the foreground away on Wine/Proton and minimise the game; by default the window stays and goes fully transparent
+            g_hudHideAt = GetTickCount64(); InterlockedIncrement(&g_hudHideCount);
+            if (g_hudHideMode) { ShowWindow(w.h, SW_HIDE); w.shown = false; }
+            else if (!w.blank) {
+                if (!w.dib || !w.bits) { BITMAPINFO bi = {}; bi.bmiHeader.biSize = sizeof bi.bmiHeader; bi.bmiHeader.biWidth = 1; bi.bmiHeader.biHeight = -1; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
+                    w.dib = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &w.bits, nullptr, 0); w.w = 1; w.ht = 1; }
+                if (w.dib && w.bits) { *(uint32_t *)w.bits = 0; SelectObject(mem, w.dib); POINT pos = { x, y }; SIZE sz = { 1, 1 }; POINT zero = { 0, 0 }; BLENDFUNCTION bf = { AC_SRC_OVER, 0, 0, AC_SRC_ALPHA };
+                    UpdateLayeredWindow(w.h, screen, &pos, &sz, mem, &zero, 0, &bf, ULW_ALPHA); SelectObject(mem, g_hudBase); w.blank = true; }
+            }
+        }
+        w.sig = 0; return;
+    }
+    w.blank = false;
     uint32_t sig = 2166136261u ^ (uint32_t)x * 31u ^ (uint32_t)y * 131u; for (uint32_t q : c.px) sig = (sig ^ q) * 16777619u;
     if (w.shown && sig == w.sig) return;
     if (c.w != w.w || c.h != w.ht) {
@@ -722,6 +742,9 @@ static int hudTone(int ovState) {
     return ovState == OV_CONNECTED || ovState == OV_DONE_OK ? HT_GREEN : ovState == OV_FAILED ? HT_RED : ovState == OV_IDLE ? HT_DIM : HT_AMBER;
 }
 // What the prompt panel says: the writer watch, a notice, the routine, the live position or the link test
+static bool p71Active();   // 7-1A: the guided routine (jo_probe71.h)
+static bool p71View(char *h, size_t hn, char *d, size_t dn, float *pr, long *left, int *idx, int *n, int *tone);
+static bool p71Rows(HudLeft &l, ULONGLONG now);
 static bool hudPrompt(HudPrompt &p) {
     if (g_ww.phase && !g_ww.quiet) {
         // 0.8.0: phases 1-3 (writer, reader, the game's position code) or the code alone (no position found)
@@ -739,6 +762,14 @@ static bool hudPrompt(HudPrompt &p) {
           snprintf(p.tab, sizeof p.tab, "PROBE %s", g_p6Name); snprintf(p.right, sizeof p.right, "FACING");
           snprintf(p.head, sizeof p.head, "%s", h); p.headTone = HT_GREEN; hudClock(p.timer, sizeof p.timer, left);
           snprintf(p.sub, sizeof p.sub, "%s", d); p.nbars = 1; snprintf(p.barLab[0], 8, "TURN"); p.bar[0] = pr; p.barTone[0] = HT_AMBER;
+          return true;
+      } }
+    { char h[48], d[96]; float pr; long left; int idx, n, tone;   // 7-1A: the guided routine
+      if (p71View(h, sizeof h, d, sizeof d, &pr, &left, &idx, &n, &tone)) {
+          snprintf(p.tab, sizeof p.tab, "PROBE %s", g_p6Name); snprintf(p.right, sizeof p.right, "STEP %d/%d", idx + 1, n);
+          snprintf(p.head, sizeof p.head, "%s", h); p.headTone = !strcmp(h, "PAUSED") ? HT_AMBER : tone; if (idx > 0) hudClock(p.timer, sizeof p.timer, left);
+          snprintf(p.sub, sizeof p.sub, "%s", d); p.nbars = 2; snprintf(p.barLab[0], 8, "STEP"); snprintf(p.barLab[1], 8, "ALL");
+          p.bar[0] = pr; p.bar[1] = ovClamp((idx + pr) / n); p.barTone[0] = HT_WHITE; p.barTone[1] = HT_AMBER;
           return true;
       } }
     bool notice = noticeOn() && !g_link.running();
@@ -774,6 +805,7 @@ static bool hudPrompt(HudPrompt &p) {
 static const struct { const char *name; int from, to; } kHudGroups[] = { { "MOVE", 0, 10 }, { "TURN", 11, 11 }, { "CAMERA", 12, 12 }, { "STANCE", 13, 15 }, { "iDROID", 16, 19 }, { "EXTRA", 20, 23 } };   // 6-2J: the groups match the steps now (6-2I showed STANCE at the camera step)
 static const char *kHudVerdicts[PR_N] = { "POSITION", "FACING", "CAMERA", "STANCE", "MOVEMENT", "FRAMES", "CLOCK", "PAUSE", "AREA" };
 static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
+    if (p71Rows(l, now)) return true;   // 7-1A
     if (g_pv.on && g_pv.step >= 0) {
         snprintf(l.tab, sizeof l.tab, "STEPS"); l.nrows = 6; int cur = g_pv.step;
         for (int g = 0; g < 6; g++) {
@@ -797,6 +829,7 @@ static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
     return false;
 }
 #include "jo_probe7.h"   // 7: read-only observation for the player track (address check, diff mark, matrix scan, screen, modules)
+#include "jo_probe71.h"  // 7-1A: the guided routine (camera hunt, class census, pose watch, clock, frame times, environment, area)
 #include "jo_chat.h"
 static const ULONGLONG Q_PANEL_MS = JoLink::Q_MS + 15000;
 static DWORD WINAPI overlayThread(LPVOID) {
@@ -811,6 +844,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
     HudWin win[11];   // banner, prompt, verdicts, controls, splash, chat (0.8.0), partner marker and test marker (0.12.1), partner's pin (6-2I)
     for (auto &w : win) w.h = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName,
                                               L"Joint Operations HUD", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_self, nullptr);
+    for (int i = 0; i < 11; i++) g_p71hud[i] = win[i].h;   // 7-1A: for the stacking check
     if (!win[0].h) logf("hud: windows could not be created (error %lu); sounds only", GetLastError());
     else logf("hud: ready (%s; motion %s, backing %d%%, %s hides it)", stdac ? "scaled with the game's height" : "no per-monitor pixels on this Windows",
               g_hudMotion ? "on" : "off", (int)(g_hudBacking * 100 + .5f), g_hudHideName);
@@ -887,7 +921,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
         // 0.8.0: the link panel while searching, during the 2-minute test and while the partner distance counts; the link
         // itself may stay open for hours for chat
         bool linkPanel = g_link.running() && (st != JL_CONNECTED || (joMs() - g_link.connectedAt < Q_PANEL_MS) || (partnerSameField() && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && g_pvLiveN));
-        HudPrompt p; bool promptWant = !hidden && (linkPanel || noticeOn() || probe || g_pvLiveShow || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
+        HudPrompt p; bool promptWant = !hidden && (linkPanel || noticeOn() || probe || p71Active() || g_pvLiveShow || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
         if (promptWant) { hudPrompt(p); keepP = p; } else p = keepP;
         // the headline decodes when its words change, not its numbers (PARTNER 12.3 AWAY counts down without scrambling)
         { char key[48]; size_t n = 0; for (const char *q = p.head; *q && n < sizeof key - 1; q++) if (!((*q >= '0' && *q <= '9') || *q == '.' || *q == '-')) key[n++] = *q; key[n] = 0;
@@ -897,7 +931,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
         hudLife(lp, promptWant, now, p.a);
         HudRight r; snprintf(r.hideKey, sizeof r.hideKey, "%s", g_hudHideName);
         // the controls stay up whenever the HUD is (0.6.1); hidden, one line says how to bring it back
-        hudLife(lr, g_ovShow && splashStage == 2, now, r.a); r.compact = g_hudHidden;
+        hudLife(lr, g_ovShow && gameSeen, now, r.a); r.compact = false;   // 7-1A: up from the first moment, complete, also while the HUD is hidden
         // the verdict column and the event log
         HudLeft l; bool rows = !hidden && hudLeftRows(l, now);
         if (rows) keepL = l; else { l = keepL; l.nlog = 0; }
@@ -1030,7 +1064,7 @@ static DWORD WINAPI worker(LPVOID) {
     // Probe 6: the first look at the code, as early as we can (before the game has run long)
     p6ReadPlan(g_dir);
     // 0.6.0: the HUD starts at once, so its start-up banner can show the checks below as they finish
-    { wchar_t hi[MAX_PATH]; swprintf(hi, MAX_PATH, L"%ls\\jointops.ini", g_dir); hudSettings(hi); hudStart(); }
+    { wchar_t hi[MAX_PATH]; swprintf(hi, MAX_PATH, L"%ls\\jointops.ini", g_dir); hudSettings(hi); p71Settings(hi); hudStart(); }
     p6LoadAddress(); p6Layout("start"); p6Fingerprint("start"); p6MemoryEntropy("start");
     wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr, exe, MAX_PATH);
     char ver[64]; fileVersion(exe, ver, sizeof ver);
@@ -1208,6 +1242,7 @@ static DWORD WINAPI worker(LPVOID) {
         plTraceSample(g_dir);   // 6-2G
         mkKeys(front, g_chatReady && g_chat.on && g_chat.open);   // 6-2H
         p7Tick(front, g_dir);   // 7
+        p71Tick(front, g_dir, tick);   // 7-1A
         { LARGE_INTEGER q1, fq; QueryPerformanceCounter(&q1); QueryPerformanceFrequency(&fq); p7OverheadNote((double)(q1.QuadPart - p7q0.QuadPart) * 1e6 / (double)fq.QuadPart); }
         // F8: the live position view, cycling through the candidates
         static bool f8Was = false; bool f8 = front && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
