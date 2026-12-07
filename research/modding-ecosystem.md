@@ -13,10 +13,10 @@ Author: TrueMan, with Claude (AI agent) · Date: 2026-10-21 · Status: desk rese
 | **MockFox** | Mock of the game's Lua environment, used to auto-generate IH docs | not checked | Possible basis for testing our Lua outside the game |
 
 ## Key technical points
-- Native code loads through a **`dinput8.dll` proxy**. IHHook uses this, and so does an existing multiplayer mod. Only one `dinput8.dll` can sit in the game folder, so two mods that both ship one will conflict. *(confirmed by both projects' docs)*
+- Native code loads through a **`dinput8.dll` proxy**. IHHook uses this, and so does Dynamite. Only one `dinput8.dll` can sit in the game folder, so two mods that both ship one will conflict. *(confirmed by both projects' docs)*
 - The game's Lua is **statically compiled**, so native extensions must be compiled into the hook DLL rather than loaded as Lua modules. *(IHHook docs)*
 - Hook addresses are **specific to a game build**. IHHook keeps per-version address tables and a version check. *(IHHook docs)*
-- IHHook builds with Visual Studio 2017 (v141) and the Windows 10 SDK. An existing multiplayer mod ported an adapted copy to build on Linux. *(project docs)*
+- IHHook builds with Visual Studio 2017 (v141) and the Windows 10 SDK. Dynamite ported an adapted copy to build on Linux. *(project docs)*
 
 ## Recommendation (Proposed, see ADR 0004)
 1. Ship our native component as a **plugin that IHHook can load**, if Phase 1 confirms the plugin interface is suitable. Players who use IH then keep their setup.
@@ -30,4 +30,4 @@ Author: TrueMan, with Claude (AI agent) · Date: 2026-10-21 · Status: desk rese
 - [IHHook, Nexus Mods](https://www.nexusmods.com/metalgearsolidvtpp/mods/1226)
 - [IHHook repository](https://github.com/kapuragu/IHHook)
 - [SnakeBite repository](https://github.com/folly-ah-duh/SnakeBite)
-- [Two-player mod: user documentation](https://github.com/unknown321/dynamite/blob/master/webui/docs/docs.md)
+- [Dynamite user documentation](https://github.com/unknown321/dynamite/blob/master/webui/docs/docs.md)

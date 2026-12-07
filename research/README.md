@@ -20,7 +20,7 @@ Findings are written in our own words. Sources are recorded with URL and date. N
 | [browser-launch.md](browser-launch.md) | Joining from the website: Steam links, launch arguments, `jointops://` (R14) | Desk research |
 | [networking-playbook-summary.md](networking-playbook-summary.md) | Sync models and netcode techniques (R11) | Done |
 | [exe-analysis.md](exe-analysis.md) | Facts from Ghidra on the 1.0.15.4 exe: sections, Lua session bindings, switched-off sync starts, leads by name (ADR 0023) | Ongoing |
-| [prior-art/two-player-mod.md](prior-art/two-player-mod.md) | Study of an existing MGSV multiplayer mod | Done |
+| [prior-art/dynamite.md](prior-art/dynamite.md) | Study of Dynamite, an existing MGSV multiplayer mod | Done |
 
 ## Template for new notes
 Full guide: [HP-GDE-013 Writing Research Notes](../docs/guides/HP-GDE-013-research-notes.md).

@@ -36,7 +36,7 @@ This matches ADR 0004 (proposed): ship as an IHHook-compatible plugin, keep our 
 ## 3. Where a second player can come in
 ### Route A: the engine's own session (preferred, ADR 0002)
 - The engine has a session layer built for online play: base invasions (FOB, two players) and Metal Gear Online (up to 16 players per match). *(confirmed: both modes exist; likely: same engine layer)*
-- Single-player missions create **one** player instance. The public write-up of an existing two-player mod reports that starting a mission through the **FOB mission-start path** creates the second player, in a "defender" role, and that the extra player must also be declared in the mission's entity definition (`.fox2`) to appear. *(likely, [prior-art/two-player-mod.md](prior-art/two-player-mod.md))*
+- Single-player missions create **one** player instance. The public documentation of Dynamite reports that starting a mission through the **FOB mission-start path** creates the second player, in a "defender" role, and that the extra player must also be declared in the mission's entity definition (`.fox2`) to appear. *(likely, [prior-art/dynamite.md](prior-art/dynamite.md))*
 - The same write-up reports the engine supports **16 players per session**, while its attempts to start a session with **more than two** failed. *(likely; the core unknown of the project)*
 - The game has **its own in-game network messages** that can carry custom data between players. *(likely)*
 
@@ -63,5 +63,5 @@ The least jarring moment is the one the game already has: **Sortie Prep, then a 
 | Sortie Prep can be opened for a joining client | C18 | A client lands at a chosen landing zone |
 
 ## Sources
-- Our notes: [game-and-engine.md](game-and-engine.md), [modding-ecosystem.md](modding-ecosystem.md), [prior-art/two-player-mod.md](prior-art/two-player-mod.md), [steam-interfaces.md](steam-interfaces.md), [browser-launch.md](browser-launch.md), [proton.md](proton.md), each with its own primary sources.
+- Our notes: [game-and-engine.md](game-and-engine.md), [modding-ecosystem.md](modding-ecosystem.md), [prior-art/dynamite.md](prior-art/dynamite.md), [steam-interfaces.md](steam-interfaces.md), [browser-launch.md](browser-launch.md), [proton.md](proton.md), each with its own primary sources.
 - [Steamworks: Steam networking overview](https://partner.steamgames.com/doc/features/multiplayer/networking)
