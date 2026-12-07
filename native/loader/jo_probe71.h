@@ -18,10 +18,18 @@
 //  area          the data block the game's own "current location / mission" functions read, watched for changes
 // Switches in JointOps\jointops.ini: [p7] camera=1 inst=1 pose=1 clock=1 frames=1 env=1 area=1, scan_pace_ms=2, routine_scale=100.
 #pragma once
+#include <cstdarg>
 #include <algorithm>
 #include <unordered_map>
 #include <vector>
 
+// append with snprintf and never let the length pass the buffer (snprintf returns the length it WOULD have written)
+static int p71Cat(char *buf, size_t cap, int at, const char *fmt, ...) {
+    if (at < 0 || (size_t)at >= cap) return (int)(cap ? cap - 1 : 0);
+    va_list ap; va_start(ap, fmt); int r = vsnprintf(buf + at, cap - (size_t)at, fmt, ap); va_end(ap);
+    if (r < 0) return at;
+    return (size_t)(at + r) >= cap ? (int)(cap - 1) : at + r;
+}
 struct P71Cfg { bool camera = true, inst = true, pose = true, clock = true, frames = true, env = true, area = true; int paceMs = 2, scale = 100; };
 static P71Cfg g_p71c;
 static void p71Settings(const wchar_t *ini) {
@@ -369,7 +377,7 @@ static void p71Env(const char *why) {
     WV wv = nt ? (WV)GetProcAddress(nt, "wine_get_version") : nullptr; WH wh = nt ? (WH)GetProcAddress(nt, "wine_get_host_version") : nullptr;
     if (wv) { const char *sys = "?", *rel = "?"; if (wh) wh(&sys, &rel); logf("p7env: (%s) running under Wine %s on %s %s", why, wv(), sys, rel); } else logf("p7env: (%s) running on Windows (no Wine)", why);
     const wchar_t *apis[] = { L"d3d9.dll", L"d3d11.dll", L"d3d12.dll", L"dxgi.dll", L"vulkan-1.dll", L"dxvk_d3d11.dll", L"vkd3d-proton.dll", L"d3d12core.dll" }; char line[300]; int m = snprintf(line, sizeof line, "p7env: graphics libraries loaded:");
-    for (const wchar_t *a : apis) if (GetModuleHandleW(a)) { char nb[40]; snprintf(nb, sizeof nb, "%ls", a); m += snprintf(line + m, sizeof line - m, " %s", nb); }
+    for (const wchar_t *a : apis) if (GetModuleHandleW(a)) { char nb[40]; snprintf(nb, sizeof nb, "%ls", a); m = p71Cat(line, sizeof line, m, " %s", nb); }
     logf("%s", line);
     HWND g = gameWindow(); p7Screen(g, true);
     logf("p7env: picture model: focal length %.1f%s, field of view across the width %.1f degrees; aspect %.3f; the marker uses %s", g_mk.focal, g_mk.focalOk ? "" : " (not read)", jpHFovDeg(g_mk.focal), g_mk.aspect, g_mk.useFocal ? "the game's focal length" : "the manual angle");
@@ -394,14 +402,14 @@ static void p71AreaTick(ULONGLONG now) {
         g_p71a.init = true; uintptr_t base = g_p71i.base; static const struct { const char *n; uint32_t rva; } fn[2] = { { "GetCurrentLocationId", 0x9111d0 }, { "GetCurrentMissionId", 0x911210 } };
         for (int k = 0; k < 2; k++) {
             uint8_t b[48] = {}; if (!p71Rd(base + fn[k].rva, b, 48)) continue;
-            char hx[160]; int m = 0; for (int i = 0; i < 48; i++) m += snprintf(hx + m, sizeof hx - m, "%02x", b[i]); logf("p7area: %s +0x%x code: %s", fn[k].n, fn[k].rva, hx);
+            char hx[160]; int m = 0; for (int i = 0; i < 48; i++) m = p71Cat(hx, sizeof hx, m, "%02x", b[i]); logf("p7area: %s +0x%x code: %s", fn[k].n, fn[k].rva, hx);
             if (!(b[0] == 0x48 && b[1] == 0x83 && b[2] == 0xec && b[3] == 0x28 && b[4] == 0xe8)) continue;   // sub rsp,28; call getter
             int32_t rel; memcpy(&rel, b + 5, 4); uintptr_t g = base + fn[k].rva + 9 + rel; uint8_t gb[16] = {}; if (!p71Rd(g, gb, 16)) continue;
-            if (!(gb[0] == 0x48 && gb[1] == 0x8b && gb[2] == 0x05)) { char gx[48]; int q = 0; for (int i = 0; i < 16; i++) q += snprintf(gx + q, sizeof gx - q, "%02x", gb[i]); logf("p7area: %s: the getter at +0x%llx is not 'mov rax,[global]': %s", fn[k].n, (unsigned long long)(g - base), gx); continue; }
+            if (!(gb[0] == 0x48 && gb[1] == 0x8b && gb[2] == 0x05)) { char gx[48]; int q = 0; for (int i = 0; i < 16; i++) q = p71Cat(gx, sizeof gx, q, "%02x", gb[i]); logf("p7area: %s: the getter at +0x%llx is not 'mov rax,[global]': %s", fn[k].n, (unsigned long long)(g - base), gx); continue; }
             int32_t d; memcpy(&d, gb + 3, 4); uintptr_t glob = g + 7 + d; uintptr_t obj = 0, blk = 0; if (!p71Rd(glob, &obj, 8) || !obj) { logf("p7area: %s: the global +0x%llx is empty now", fn[k].n, (unsigned long long)(glob - base)); continue; }
             uint32_t off = 0; if (b[9] == 0x48 && b[10] == 0x8b && b[11] == 0x88) memcpy(&off, b + 12, 4); else { logf("p7area: %s: no 'mov rcx,[rax+off]' after the call", fn[k].n); continue; }
             if (!p71Rd(obj + off, &blk, 8) || !blk) { logf("p7area: %s: the pointer at +0x%x is empty", fn[k].n, off); continue; }
-            g_p71a.block[k] = blk; g_p71a.ok = true; p71Rd(blk, g_p71a.last[k], 64); char vh[240]; int v = 0; for (int i = 0; i < 16; i++) v += snprintf(vh + v, sizeof vh - v, " %x", g_p71a.last[k][i]);
+            g_p71a.block[k] = blk; g_p71a.ok = true; p71Rd(blk, g_p71a.last[k], 64); char vh[240]; int v = 0; for (int i = 0; i < 16; i++) v = p71Cat(vh, sizeof vh, v, " %x", g_p71a.last[k][i]);
             logf("p7area: %s reads a block at %llx (global +0x%llx, field +0x%x); first 16 numbers:%s", fn[k].n, (unsigned long long)blk, (unsigned long long)(glob - base), off, vh);
         }
     }
