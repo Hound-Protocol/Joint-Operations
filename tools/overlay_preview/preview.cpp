@@ -7,7 +7,7 @@
 static std::vector<unsigned char> slurp(const char *p) { std::vector<unsigned char> d; FILE *f = fopen(p, "rb"); if (!f) return d; fseek(f, 0, SEEK_END); d.resize(ftell(f)); fseek(f, 0, SEEK_SET); if (fread(d.data(), 1, d.size(), f) != d.size()) d.clear(); fclose(f); return d; }
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: preview <out dir> <scale>\n"); return 2; }
-    auto head = slurp("native/loader/assets/BarlowSemiCondensed-Medium.ttf"), mono = slurp("native/loader/assets/JetBrainsMono-Regular.ttf");
+    auto head = slurp("native/loader/assets/SairaSemiCondensed-Medium.ttf"), mono = slurp("native/loader/assets/JetBrainsMono-Regular.ttf");
     OvFont H, M; ovFontInit(H, head.data()); ovFontInit(M, mono.data());
     float s = (float)atof(argv[2]);
     struct { const char *name; int st; const char *detail; float prog; double t; } shots[] = {

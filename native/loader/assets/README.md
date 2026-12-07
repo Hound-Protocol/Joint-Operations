@@ -4,7 +4,8 @@ Built into `dinput8.dll` by `../assets.S`, and some into the Workbench (`workben
 
 | File | What it is | Used for | Licence |
 |---|---|---|---|
-| `BarlowSemiCondensed-Medium.ttf`, `JetBrainsMono-Regular.ttf` | Typefaces (copies of `workbench/assets/fonts`) | HUD text | SIL OFL 1.1 |
+| `SairaSemiCondensed-Medium.ttf` | Saira Semi Condensed Medium (Saira Project Authors, `LICENSES/OFL-SairaSemiCondensed.txt`), chosen for its likeness to the game's menu type | HUD text and titles | SIL OFL 1.1 |
+| `JetBrainsMono-Regular.ttf` | Typeface (copy of `workbench/assets/fonts`) | HUD key boxes and the chat | SIL OFL 1.1 |
 | `jo-mark.bin` | Our own Joint Operations mark, grey and alpha (made by `tools/hud_logo/make.py` from the website's `joint-operations-mark.svg`) | Faint mark behind the HUD's banner and prompt | Ours (Hound Protocol) |
 | `tick.wav` | *UI Sound 40*, juniorsoundays | Workbench: connection test ping (the loader uses the sonar ping since 0.6.0) | Pixabay Content License |
 | `search.wav` | *Sonar ping* (95840), freesound_community; cut to 1.4 s with a fade | Link test: searching ping (every 2 s) | Pixabay Content License |

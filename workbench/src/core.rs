@@ -14,7 +14,7 @@ pub const PROBE: &str = "7-1A";
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
 pub const LOADER: &[u8] = include_bytes!("../../native/loader/out/dinput8.dll");
-pub const LOADER_VERSION: &str = "0.17.0";
+pub const LOADER_VERSION: &str = "0.17.1";
 /// The connection test (Probe 5-0B): runs the loader's link test before the game, through the game's own steam_api64.dll.
 /// Windows runs it directly; Linux runs it through the game's own Proton (Probe 5-1A).
 pub const LINKTEST: &[u8] = include_bytes!("../../native/linktest/out/jo-linktest.exe");
@@ -28,6 +28,7 @@ pub const PROBE_PLAN: &str = include_str!("../probes/plan.ini");
 pub const PINNED_GAME_SHA: &str = "085c2f82d1c963c40b3d2d55786661dfee2b18cbbf388a710c00fa76c5e9bb45";
 /// Earlier Joint Operations loader builds, so they are updated rather than backed up as someone else's DLL.
 const KNOWN_JO_LOADERS: &[&str] = &[
+    "a4bdc14d16055fd737608cc0a7f28a2e0ec334854649c03674b15c4ec0c2510c", // 0.17.0, Probe 7-1A
     "f3a1c1efa791cf5908a6fd0bcc1f6a7e3ba99d3548d0879299c807f3f25c2a92", // 0.16.0, Probe 7-0A
     "5931870c147fae488d06a85c9ae8361fa01d0da967a2c70c0758a190a61cc32e", // 0.15.0, Probe 6-2J
     "49bb60e04b0b905db8a571409f2a1e98a57c3003581a1bd2572b69fa80c62566", // 0.14.1, Probe 6-2I second build

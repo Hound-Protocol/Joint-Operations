@@ -5,3 +5,7 @@ cd "$(dirname "$0")"
 mkdir -p out
 g++ -std=c++17 -O1 -Wall -Wextra -o out/proj_test proj_test.cpp
 ./out/proj_test
+g++ -std=c++17 -O1 -w -o out/p71_test p71_test.cpp -I shim -lpthread 2>/dev/null || g++ -std=c++17 -O1 -w -o out/p71_test p71_test.cpp -I shim -lpthread
+g++ -std=c++17 -O1 -w -o out/hud_layout_test hud_layout_test.cpp
+./out/hud_layout_test | tail -n +1 | grep -E 'FAIL|all ok|FAILED'
+./out/p71_test | grep -E "FAIL|PASSED"

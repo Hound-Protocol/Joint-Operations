@@ -8,7 +8,8 @@
 #include <unordered_map>
 
 enum HudTone { HT_WHITE, HT_AMBER, HT_RED, HT_GREEN, HT_DIM };
-struct HudRow { char k[24] = ""; char v[24] = ""; int tone = HT_WHITE; float flash = -1; };   // flash: seconds since a verdict landed, -1 none
+enum { HR_ROW, HR_HEAD, HR_SEL };   // 7-1B: a normal row, a group header (amber, no value), the row that is running now (lighter band)
+struct HudRow { char k[32] = ""; char v[24] = ""; int tone = HT_WHITE; float flash = -1; int kind = HR_ROW; };   // flash: seconds since a verdict landed, -1 none
 struct HudLine { char txt[80] = ""; int tone = HT_WHITE; float age = 0; };
 // Opening and closing: t = seconds since the panel opened; close = seconds since it started closing, -1 while open
 struct HudAnim { float t = 99, close = -1; };
@@ -18,13 +19,14 @@ struct HudPrompt {
     int headTone = HT_AMBER; float headAge = 99;          // headAge: seconds since the headline changed (it decodes in)
     int nbars = 0; char barLab[2][8] = {}; float bar[2] = {}; int barTone[2] = {};
 };
-struct HudLeft { HudAnim a; char tab[16] = ""; HudRow rows[9]; int nrows = 0; HudLine log[3]; int nlog = 0; bool panel = true; };
+static const int HUD_LEFT_MAX = 48;
+struct HudLeft { HudAnim a; char tab[16] = ""; HudRow rows[HUD_LEFT_MAX]; int nrows = 0; HudLine log[3]; int nlog = 0; bool panel = true; };
 struct HudRight { HudAnim a; bool compact = false; char hideKey[8] = "F7"; };   // compact: the HUD is hidden, one line says how to bring it back
 struct HudSplash { HudAnim a; float progress = 0; char version[24] = ""; };
-struct HudStyle { float s = 1; float backing = .38f; bool motion = true; double clock = 0; };
+struct HudStyle { float s = 1; float backing = .55f; bool motion = true; double clock = 0; };
 struct HudLogo { int w = 0, h = 0; const unsigned char *ga = nullptr; };   // grey and alpha pairs
 
-static const uint32_t HUD_INK = 0xE9ECE6, HUD_AMB = 0xF2C14E, HUD_RED = 0xF0786E, HUD_GRN = 0xA0DCA0, HUD_BACK = 0x060A09;
+static const uint32_t HUD_INK = 0xE9ECE6, HUD_AMB = 0xF2C14E, HUD_RED = 0xF0786E, HUD_GRN = 0xA0DCA0, HUD_BACK = 0x0A1214;
 static inline OvRGB hudCol(int t) { return ovHex(t == HT_AMBER ? HUD_AMB : t == HT_RED ? HUD_RED : t == HT_GREEN ? HUD_GRN : HUD_INK); }
 static inline float hudAlpha(int t) { return t == HT_DIM ? .45f : .9f; }
 static inline float hudEase(float a) { a = ovClamp(a); return 1 - (1 - a) * (1 - a) * (1 - a); }
@@ -156,11 +158,11 @@ static void hudBrackets(OvCanvas &c, float w, float h, float s) {
     ovBar(c, 0, h - T, L, T, k, .75f); ovBar(c, 0, h - L, T, L, k, .75f);
     ovBar(c, w - L, h - T, L, T, k, .75f); ovBar(c, w - T, h - L, T, L, k, .75f);
 }
-// The header tab: a light block with dark letters
+// The panel title (7-1B): amber letters with a thin amber rule under them, like the game's menu headings
 static float hudTab(OvCanvas &c, const OvFont &f, float x, float y, const char *s, float sc, float a) {
-    float size = 17 * sc, tw = hudWidth(f, size, s, 2 * sc), w = tw + 14 * sc, h = 23 * sc;
-    ovBar(c, x, y, w, h, ovHex(HUD_INK), .75f * a);
-    hudStr(&c, f, size * hudEm(f), x + 7 * sc, y + 17 * sc, s, ovHex(0x0A0F0D), a, 2 * sc);
+    float size = 18 * sc, tw = hudWidth(f, size, s, 2 * sc), h = 23 * sc;
+    hudText(&c, f, size, x + 2 * sc, y + 17 * sc, s, HT_AMBER, a, 2 * sc, sc);
+    ovBar(c, x + 2 * sc, y + h - 1 * sc, fmaxf(tw, 40 * sc), 1.5f * sc, ovHex(HUD_AMB), .75f * a);
     return h;
 }
 // A gauge of fine tick marks, like the game's ammo bar; fill 0..1
@@ -298,12 +300,33 @@ static bool hudDrawPrompt(OvCanvas &out, const HudPrompt &p, const OvFont &hf, c
     return true;
 }
 
+// 7-1B: the left panel lists every action of the running routine, one named row each; tall lists run in two columns
+struct HudLeftLay { int cols = 1, per = 0, shown = 0; float rowH = 0, colW = 0, W = 0, top = 0, PH = 0; };
+static HudLeftLay hudLeftLay(int nrows, float s) {
+    HudLeftLay L; int n = nrows > HUD_LEFT_MAX ? HUD_LEFT_MAX : nrows;
+    L.rowH = (n > 14 ? 21.f : 25.f) * s; L.top = 38 * s; L.colW = 250 * s;
+    int perMax = (int)((640 * s - L.top - 8 * s) / L.rowH); if (perMax < 4) perMax = 4;
+    L.cols = n <= perMax ? 1 : 2; L.per = L.cols == 1 ? n : (n + 1) / 2; if (L.per > perMax) L.per = perMax;
+    L.shown = n < L.cols * L.per ? n : L.cols * L.per; L.W = L.cols * L.colW + (L.cols - 1) * 6 * s; L.PH = L.top + L.per * L.rowH + 8 * s;
+    return L;
+}
+static void hudChip(OvCanvas &c, const OvFont &f, float xr, float y0, float h, const char *v, int tone, float a, float s, float maxW) {
+    // The status chip, right-aligned at xr: amber outline = now, white outline = done, red block = redo or failed, plain text for the rest
+    float size = 14.5f * s, tw = hudWidth(f, size, v, 1 * s); if (tw > maxW - 12 * s) { size *= (maxW - 12 * s) / tw; tw = maxW - 12 * s; }
+    float w = tw + 12 * s, x = xr - w; OvRGB col = hudCol(tone);
+    if (tone == HT_DIM) { hudText(&c, f, size, xr - tw - 6 * s, y0 + h * .5f + 4.5f * s, v, tone, a, 1 * s, s); return; }
+    if (tone == HT_RED) ovBar(c, x, y0, w, h, ovHex(HUD_RED), .85f * a);
+    else { float al = .85f * a; ovBar(c, x, y0, w, 1 * s, col, al); ovBar(c, x, y0 + h - 1 * s, w, 1 * s, col, al); ovBar(c, x, y0, 1 * s, h, col, al); ovBar(c, x + w - 1 * s, y0, 1 * s, h, col, al); }
+    if (tone == HT_RED) hudStr(&c, f, size * hudEm(f), x + 6 * s, y0 + h * .5f + 4.5f * s, v, ovHex(0x1A0806), a, 1 * s);
+    else hudText(&c, f, size, x + 6 * s, y0 + h * .5f + 4.5f * s, v, tone, a, 1 * s, s);
+}
 static bool hudDrawLeft(OvCanvas &out, const HudLeft &l, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
+    (void)mf;
     HudFx fx; bool panel = l.panel && hudFx(l.a, st, fx);
     if (!panel && !l.nlog) { out.reset(0, 0); return false; }
     if (!panel) fx = HudFx();
-    float s = st.s, W = 250 * s, pad = 12 * s, rowH = 27 * s;
-    float PH = panel ? 9 * s + 23 * s + 6 * s + l.nrows * rowH + 8 * s : 0;
+    float s = st.s, pad = 12 * s; HudLeftLay L = hudLeftLay(l.nrows, s);
+    float PH = panel ? L.PH : 0, W = panel ? L.W : 250 * s;
     float logH = l.nlog * 30 * s, H = PH + (panel && l.nlog ? 10 * s : 0) + logH;
     OvCanvas flat; flat.reset((int)ceilf(W + 40 * s), (int)ceilf(H < 1 ? 1 : H));     // the log may run wider than the panel
     unsigned seed = (unsigned)(st.clock * 30); char tmp[80];
@@ -312,19 +335,22 @@ static bool hudDrawLeft(OvCanvas &out, const HudLeft &l, const OvFont &hf, const
         hudBacking(pc, W, PH, st.backing); hudBrackets(pc, W, PH, s);
         float ca = fx.content, p0 = st.motion ? ovClamp((l.a.t - .28f) / .42f) : 1;
         hudScramble(tmp, sizeof tmp, l.tab, p0, seed); hudTab(pc, hf, pad, 9 * s, tmp, s, ca);
-        for (int i = 0; i < l.nrows && i < 9; i++) {
-            const HudRow &r = l.rows[i];
-            float ra = st.motion ? ovClamp((l.a.t - .45f - i * .07f) / .22f) : 1, dx = -6 * s * (1 - ra);
-            float y = 9 * s + 23 * s + 6 * s + (i + 1) * rowH - 8 * s;
-            if (r.flash >= 0 && r.flash < .7f && st.motion) ovBar(pc, 4 * s, y - 19 * s, W - 8 * s, rowH, r.tone == HT_RED ? ovHex(HUD_RED) : ovHex(0xFFFFFF), .4f * (1 - r.flash / .7f));
-            float pulse = 1;
-            if (r.tone == HT_AMBER && st.motion) pulse = .65f + .35f * cosf((float)st.clock * 6.2831853f / 1.2f);
-            const char *mark = r.tone == HT_DIM || r.tone == HT_AMBER ? "\xE2\x96\xA1 " : "\xE2\x96\xA0 ";
-            char v[40]; hudScramble(tmp, sizeof tmp, r.v, r.flash >= 0 && st.motion ? ovClamp(r.flash / .25f) : 1, seed + 13 * i);
-            snprintf(v, sizeof v, "%s%s", mark, tmp);
-            float room = W - 2 * pad - 10 * s, kw = fminf(hudWidth(mf, 17 * s, r.k, 0), room * .5f), vw = fminf(hudWidth(mf, 17 * s, v, 0), room - kw);
-            hudTextFit(&pc, mf, 17 * s, pad + dx, y, r.k, r.tone == HT_DIM ? HT_DIM : r.tone == HT_WHITE ? HT_WHITE : r.tone, ca * ra, 0, s, W - 2 * pad - vw - 10 * s);
-            hudTextFit(&pc, mf, 17 * s, W - pad - vw + dx, y, v, r.tone, ca * ra * pulse, 0, s, vw);
+        for (int i = 0; i < L.shown; i++) {
+            const HudRow &r = l.rows[i]; int col = i / L.per, ri = i % L.per;
+            float x0 = col * (L.colW + 6 * s), y0 = L.top + ri * L.rowH, x1 = x0 + L.colW, cw = L.colW;
+            float ra = st.motion ? ovClamp((l.a.t - .45f - i * .03f) / .22f) : 1, dx = -6 * s * (1 - ra), base = y0 + L.rowH * .5f + 6.2f * s;
+            if (r.kind == HR_HEAD) {
+                hudText(&pc, hf, 14 * s, x0 + pad + dx, base, r.k, HT_AMBER, ca * ra, 2 * s, s);
+                ovBar(pc, x0 + pad, y0 + L.rowH - 2 * s, cw - 2 * pad, 1 * s, ovHex(HUD_AMB), .35f * ca * ra); continue;
+            }
+            if (r.kind == HR_SEL) ovBar(pc, x0 + 3 * s, y0, cw - 6 * s, L.rowH, ovHex(0xC8D2CE), .20f * ca * ra);
+            else ovBar(pc, x0 + pad, y0 + L.rowH - 1 * s, cw - 2 * pad, 1 * s, ovHex(HUD_INK), .09f * ca * ra);
+            if (r.flash >= 0 && r.flash < .7f && st.motion) ovBar(pc, x0 + 3 * s, y0, cw - 6 * s, L.rowH, r.tone == HT_RED ? ovHex(HUD_RED) : ovHex(0xFFFFFF), .4f * (1 - r.flash / .7f));
+            float pulse = 1; if (r.tone == HT_AMBER && st.motion) pulse = .65f + .35f * cosf((float)st.clock * 6.2831853f / 1.2f);
+            char v[40]; hudScramble(tmp, sizeof tmp, r.v, r.flash >= 0 && st.motion ? ovClamp(r.flash / .25f) : 1, seed + 13 * i); snprintf(v, sizeof v, "%s", tmp);
+            float room = cw - 2 * pad, vw = fminf(hudWidth(hf, 13 * s, v, 1 * s) + 12 * s, room * .62f);
+            hudChip(pc, hf, x1 - pad + dx, y0 + 3 * s, L.rowH - 6 * s, v, r.tone, ca * ra * pulse, s, vw);
+            hudTextFit(&pc, hf, 17.5f * s, x0 + pad + dx, base, r.k, r.tone == HT_DIM ? HT_DIM : HT_WHITE, ca * ra, 0, s, room - vw - 8 * s);
         }
         OvCanvas pz; hudCompose(pz, pc, 0, fx.sx, fx.sy, fx.alpha); hudEdge(pz, fx, s);
         for (int y = 0; y < pz.h && y < flat.h; y++) memcpy(&flat.px[(size_t)y * flat.w], &pz.px[(size_t)y * pz.w], (size_t)pz.w * 4);
@@ -363,7 +389,7 @@ static bool hudDrawRight(OvCanvas &out, const HudRight &r, const OvFont &hf, con
     { char tmp[24]; hudScramble(tmp, sizeof tmp, "CONTROLS", st.motion ? ovClamp((r.a.t - .28f) / .42f) : 1, (unsigned)(st.clock * 30)); hudTab(flat, hf, pad, 9 * s, tmp, s, ca); }
     for (int i = 0; i < n; i++) {
         const HudKeyRow &k = kHudKeys[i];
-        if (k.head) { hudText(&flat, mf, 13 * s, pad, y + 14 * s, k.what, HT_DIM, ca, 2 * s, s); y += headH; continue; }
+        if (k.head) { hudText(&flat, hf, 14 * s, pad, y + 14 * s, k.what, HT_AMBER, ca, 2 * s, s); ovBar(flat, pad, y + headH - 2 * s, W - 2 * pad, 1 * s, ovHex(HUD_AMB), .3f * ca); y += headH; continue; }
         const char *key = !strcmp(k.key, "@hide") ? r.hideKey : k.key;
         float ky = y + 1 * s, kw = fmaxf(30 * s, hudWidth(mf, 14 * s, key, 0) + 10 * s), kx = W - pad - kw;
         ovBar(flat, kx, ky, kw, 1 * s, ovHex(HUD_INK), .4f * ca); ovBar(flat, kx, ky + 18 * s, kw, 1 * s, ovHex(HUD_INK), .4f * ca);
@@ -406,7 +432,7 @@ static uint32_t hudSigOf(const HudPrompt &p, const HudStyle &st) {
 }
 static uint32_t hudSigOf(const HudLeft &l, const HudStyle &st) {
     HudSig g; hudSigAnim(g, l.a); g.s(l.tab); g.n(l.panel); g.n(l.nrows); bool pulse = false, busy = l.a.t < 1.3f;
-    for (int i = 0; i < l.nrows; i++) { g.s(l.rows[i].k); g.s(l.rows[i].v); g.n(l.rows[i].tone); g.n(hudQt(l.rows[i].flash, .8f)); if (l.rows[i].tone == HT_AMBER) pulse = true; if (l.rows[i].flash >= 0) busy = true; }
+    for (int i = 0; i < l.nrows; i++) { g.s(l.rows[i].k); g.s(l.rows[i].v); g.n(l.rows[i].tone); g.n(l.rows[i].kind); g.n(hudQt(l.rows[i].flash, .8f)); if (l.rows[i].tone == HT_AMBER) pulse = true; if (l.rows[i].flash >= 0) busy = true; }
     g.n(l.nlog); for (int i = 0; i < l.nlog; i++) { g.s(l.log[i].txt); g.n(l.log[i].tone); float a = l.log[i].age; g.n(a < .5f || (a > 4.9f && a < 6.1f) ? (int)(a * 60) : 0); if (a < .5f) busy = true; }
     g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion);
     if (st.motion && busy) g.n((int)(st.clock * 60)); else if (st.motion && pulse) g.n((int)(st.clock * 5));   // the pulse is smooth enough at 5 pictures a second

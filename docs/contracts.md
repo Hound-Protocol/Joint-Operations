@@ -92,6 +92,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F52 | Probe 7: camera maths, read-only look-around, memory diff | testing | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F53 | Probe 7-1A: camera hunt, class census, pose and clock (read-only) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F54 | HUD: complete controls list and panel-vanish fix | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F55 | Probe 7-1A fixed build: named routine panel, Saira HUD, F10 and frame fixes | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1138,3 +1139,14 @@ Module: launcher · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - No 'game in the background' event after a panel empties in the 7-1A reports
+
+## F55
+**Probe 7-1A fixed build: named routine panel, Saira HUD, F10 and frame fixes**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Fix what the first 7-1A reports showed and make the HUD list every action
+
+**Deliverable.** Loader 0.17.1, Workbench 0.24.1, published as probe-7-1a-v0.24.1
+
+**Acceptance criteria**
+- Panel lists every action; Ctrl+Alt+F10 ignored; host tests, builds and checks pass

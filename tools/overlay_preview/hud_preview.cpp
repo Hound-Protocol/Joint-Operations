@@ -13,12 +13,12 @@ static void save(const std::string &p, const OvCanvas &c) {
 static void row(HudRow &r, const char *k, const char *v, int tone, float flash = -1) { snprintf(r.k, sizeof r.k, "%s", k); snprintf(r.v, sizeof r.v, "%s", v); r.tone = tone; r.flash = flash; }
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: hud_preview <out dir> <width> <height>\n"); return 2; }
-    auto head = slurp("native/loader/assets/BarlowSemiCondensed-Medium.ttf"), mono = slurp("native/loader/assets/JetBrainsMono-Regular.ttf"), lg = slurp("native/loader/assets/jo-mark.bin");
+    auto head = slurp("native/loader/assets/SairaSemiCondensed-Medium.ttf"), mono = slurp("native/loader/assets/JetBrainsMono-Regular.ttf"), lg = slurp("native/loader/assets/jo-mark.bin");
     OvFont H, M; ovFontInit(H, head.data()); ovFontInit(M, mono.data());
     HudLogo logo; if (lg.size() > 8) { memcpy(&logo.w, lg.data(), 4); memcpy(&logo.h, lg.data() + 4, 4); logo.ga = lg.data() + 8; }
     float W = (float)atof(argv[2]), Hh = (float)atof(argv[3]);
     HudStyle st; st.s = Hh / 1080.f; st.clock = 3.0;
-    const char *scenes[] = { "splash", "banner", "banner-fail", "banner-opening", "routine", "watch", "verdicts", "link", "notice", "hidden", "long" };
+    const char *scenes[] = { "splash", "banner", "banner-fail", "banner-opening", "routine", "routine11", "watch", "verdicts", "link", "notice", "hidden", "long" };
     for (const char *sc : scenes) {
         std::string n = sc;
         HudBanner b; HudPrompt p; HudLeft l; HudRight r; HudSplash spl; snprintf(spl.version, sizeof spl.version, "0.6.1");
@@ -35,15 +35,29 @@ int main(int argc, char **argv) {
             else if (n == "banner-opening") { snprintf(b.status, sizeof b.status, "INITIALIZING"); b.statusTone = HT_AMBER; b.bar = .6f; b.rowAge[2] = .12f; }
             else { snprintf(b.status, sizeof b.status, "READY \xC2\xB7 F11 TO START"); b.statusTone = HT_GREEN; b.bar = 1; }
         }
-        if (n == "routine" || n == "watch" || n == "verdicts" || n == "link" || n == "notice" || n == "long") { p.a = HudAnim(); r.a = HudAnim(); }
+        if (n == "routine" || n == "routine11" || n == "watch" || n == "verdicts" || n == "link" || n == "notice" || n == "long") { p.a = HudAnim(); r.a = HudAnim(); }
         if (n == "routine") {
             snprintf(p.tab, sizeof p.tab, "PROBE 6-2A"); snprintf(p.right, sizeof p.right, "STEP 4/18"); snprintf(p.head, sizeof p.head, "WALK FORWARD"); p.headTone = HT_GREEN;
             snprintf(p.timer, sizeof p.timer, "00:06"); snprintf(p.sub, sizeof p.sub, "straight, no sprint"); p.nbars = 2;
             snprintf(p.barLab[0], 8, "STEP"); p.bar[0] = .25f; p.barTone[0] = HT_WHITE; snprintf(p.barLab[1], 8, "ALL"); p.bar[1] = .19f; p.barTone[1] = HT_AMBER;
-            l.a = HudAnim(); snprintf(l.tab, sizeof l.tab, "STEPS"); l.nrows = 6;
-            row(l.rows[0], "MOVE", "NOW", HT_AMBER); row(l.rows[1], "TURN", "--", HT_DIM); row(l.rows[2], "CAMERA", "--", HT_DIM);
-            row(l.rows[3], "STANCE", "--", HT_DIM); row(l.rows[4], "iDROID", "--", HT_DIM); row(l.rows[5], "TRAVEL", "--", HT_DIM);
+            l.a = HudAnim(); snprintf(l.tab, sizeof l.tab, "ROUTINE");
+            static const char *nm[27] = { "SCAN STILL", "SCAN JOG", "STILL 1", "JOG", "STILL 2", "WALK SLOW", "STILL 3", "SPRINT", "STILL 4", "WALK BACK", "STILL 5", "TURN AROUND", "CAMERA ONLY", "CROUCH", "LIE DOWN", "STAND UP", "iDROID OPEN", "iDROID CLOSE", "iDROID TABS", "iDROID CLOSE 2", "AIM", "WEAPON SWAP", "BINOCULARS", "WALL HIDE", "VEHICLE", "FAST TRAVEL", "RIDE" };
+            int k = 0; for (int i = 0; i < 27; i++) { char nn[32]; snprintf(nn, sizeof nn, "%02d %s", i + 1, nm[i]); row(l.rows[k], nn, i < 3 ? "DONE" : i == 3 ? "NOW" : "--", i < 3 ? HT_WHITE : i == 3 ? HT_AMBER : HT_DIM); if (i == 3) l.rows[k].kind = HR_SEL; k++; }
+            row(l.rows[k], "VERDICTS", "", HT_AMBER); l.rows[k++].kind = HR_HEAD;
+            static const char *vn[9] = { "POSITION", "FACING", "CAMERA", "STANCE", "MOVEMENT", "FRAMES", "CLOCK", "PAUSE", "AREA" };
+            for (int i = 0; i < 9; i++) row(l.rows[k++], vn[i], i < 2 ? "FOUND" : "--", i < 2 ? HT_WHITE : HT_DIM);
+            l.nrows = k; if (n == "routine") row(l.rows[2], "03 STILL 1", "REDO 2", HT_RED);
             l.nlog = 2; snprintf(l.log[0].txt, 80, "Step 4: walk forward"); l.log[0].tone = HT_AMBER; l.log[0].age = 1; snprintf(l.log[1].txt, 80, "Probe started"); l.log[1].age = 30;
+        }
+        if (n == "routine11") {
+            snprintf(p.tab, sizeof p.tab, "PROBE 7-1A"); snprintf(p.right, sizeof p.right, "STEP 5/11"); snprintf(p.head, sizeof p.head, "STAND UP"); p.headTone = HT_AMBER; snprintf(p.timer, sizeof p.timer, "00:02"); snprintf(p.sub, sizeof p.sub, "let go of crouch");
+            l.a = HudAnim(); snprintf(l.tab, sizeof l.tab, "7-1A ROUTINE");
+            static const char *nm[11] = { "SCAN", "PAN", "STILL", "CROUCH", "STAND UP 1", "CRAWL", "STAND UP 2", "WALK", "RUN", "AIM", "FINAL STILL" };
+            int k = 0; for (int i = 0; i < 11; i++) { char nn[32]; snprintf(nn, sizeof nn, "%02d %s", i + 1, nm[i]); row(l.rows[k], nn, i < 4 ? "DONE" : i == 4 ? "NOW" : "--", i < 4 ? HT_WHITE : i == 4 ? HT_AMBER : HT_DIM); if (i == 4) l.rows[k].kind = HR_SEL; k++; }
+            row(l.rows[k], "RESULTS", "", HT_AMBER); l.rows[k++].kind = HR_HEAD;
+            static const char *rn[6] = { "CAMERA", "CLASSES", "POSES", "CLOCK", "FRAMES", "TIME" }; static const char *rv[6] = { "r 0.998 +1 ms", "112 CLASSES \xC2\xB7 2 OF OURS", "--", "--", "--", "--" };
+            for (int i = 0; i < 6; i++) row(l.rows[k++], rn[i], rv[i], i < 2 ? HT_WHITE : HT_DIM);
+            l.nrows = k; l.nlog = 1; snprintf(l.log[0].txt, 80, "Step 5: stand up"); l.log[0].tone = HT_AMBER; l.log[0].age = 1;
         }
         if (n == "watch" || n == "verdicts") {
             snprintf(p.tab, sizeof p.tab, "PROBE 6-2A"); snprintf(p.right, sizeof p.right, "WATCH 2/2"); snprintf(p.head, sizeof p.head, "KEEP WALKING AROUND"); p.headTone = HT_AMBER;

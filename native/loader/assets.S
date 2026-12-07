@@ -3,7 +3,7 @@
     .section .rdata,"dr"
     .balign 16
     .globl jo_font_head
-jo_font_head:      .incbin "assets/BarlowSemiCondensed-Medium.ttf"
+jo_font_head:      .incbin "assets/SairaSemiCondensed-Medium.ttf"
     .globl jo_font_head_end
 jo_font_head_end:
     .balign 16

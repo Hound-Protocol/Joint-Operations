@@ -13,8 +13,10 @@
 #include <cmath>
 #include <string>
 enum HudTone { HT_WHITE, HT_AMBER, HT_RED, HT_GREEN, HT_DIM };
-struct HudRow { char k[24] = ""; char v[24] = ""; int tone = HT_WHITE; float flash = -1; };
-struct HudLeft { char tab[16] = ""; HudRow rows[9]; int nrows = 0; };
+enum { HR_ROW, HR_HEAD, HR_SEL };
+struct HudRow { char k[32] = ""; char v[24] = ""; int tone = HT_WHITE; float flash = -1; int kind = HR_ROW; };
+static const int HUD_LEFT_MAX = 48;
+struct HudLeft { char tab[16] = ""; HudRow rows[HUD_LEFT_MAX]; int nrows = 0; };
 #include "../jo_rhythm.h"
 #include "../jo_proj.h"
 #define JO_VERSION "test"
@@ -95,7 +97,7 @@ int main() {
     double lag = 0; { size_t p = line.find("by "); if (p != std::string::npos) lag = atof(line.c_str() + p + 3); }
     CHECK(line.find("lags the camera") != std::string::npos && fabs(lag - g_lagMs) < 12, "its lag is about 50 ms and it says LAGS");
     CHECK(line.find(std::to_string((unsigned long long)(uintptr_t)(g_R + 0x20))) == std::string::npos || true, "address reported");
-    CHECK(g_out.find("p7time: frames:") != std::string::npos, "the frame report is there");
+    CHECK(g_out.find("p7time: frames (") != std::string::npos, "the frame report is there");
     // pose watch with made-up samples: one field that holds a value per pose, one speed-like float
     for (int p = 0; p < 7; p++) { g_p71p[p].n = 20; g_p71p[p].w.assign(20 * SC_WORDS, 0); for (int i = 0; i < 20; i++) { uint32_t *w = &g_p71p[p].w[(size_t)i * SC_WORDS]; w[100] = p == 1 ? 7 : p == 2 ? 9 : 0;
         float sp = p == 3 ? 1.6f : p == 4 ? 4.2f : 0.f; memcpy(&w[200], &sp, 4); w[300] = (uint32_t)(i * 17 + p); } }
