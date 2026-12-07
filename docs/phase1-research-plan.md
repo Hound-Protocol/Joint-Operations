@@ -33,7 +33,7 @@ Learn what is needed to run a 16-player session in MGSV, and prove the networkin
 | R14 | Joining from outside the game | Do Steam lobby links and launch arguments reach the game through Konami's launcher? Do `steam://` and `jointops://` links work from Flatpak browsers on Bazzite? | Networking, Proton Tester | research/browser-launch.md, informs ADR 0008 |
 
 ## Background reading
-Start with the desk research in research/: game-and-engine.md, launch-and-second-player.md, modding-ecosystem.md, steam-networking.md, steam-networking-api.md, state-inventory.md, proton.md and prior-art/two-player-mod.md.
+Start with the desk research in research/: game-and-engine.md, launch-and-second-player.md, modding-ecosystem.md, steam-networking.md, steam-networking-api.md, state-inventory.md, proton.md and prior-art/dynamite.md.
 
 ## Suggested order
 1. R1, R10, R13 (can start immediately).
