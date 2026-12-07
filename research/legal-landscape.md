@@ -30,7 +30,7 @@ The project lead is based in the EU, so EU law is the main reference.
 | IHHook | MIT | Yes, with attribution |
 | GameNetworkingSockets | BSD-3-Clause | Yes, with attribution |
 | Infinite Heaven | none stated; restrictive Nexus terms | No |
-| An existing two-player mod | GPL-3.0 with Commons Clause | No (clean-room only) |
+| Dynamite | GPL-3.0 with Commons Clause | No (clean-room only) |
 
 ## Sources
 - [Directive 2009/24/EC, Article 6](https://www.legislation.gov.uk/eudr/2009/24/article/6)
@@ -39,4 +39,4 @@ The project lead is based in the EU, so EU law is the main reference.
 - [Siliconera: fan remake project lead on cancellation](https://www.siliconera.com/metal-gear-fan-remake-project-lead-talks-cancellation/)
 - [steamshim (GPL and Steamworks workaround)](https://github.com/etfdevs/steamshim)
 - [IHHook repository (MIT)](https://github.com/kapuragu/IHHook)
-- [Two-player mod: LICENSE](https://github.com/unknown321/dynamite/blob/master/LICENSE)
+- [Dynamite LICENSE](https://github.com/unknown321/dynamite/blob/master/LICENSE)
