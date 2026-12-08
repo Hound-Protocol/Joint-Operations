@@ -100,6 +100,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F60 | Fix dependency advisories (zip 9, serde_json 1.0.157), Workbench 0.25.1 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F64 | Loader 0.18.0 and Workbench 0.26.0 (Bronze 1) | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F65 | Route scan step 2 (loader 0.18.1) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F66 | Route scan step 3 (loader 0.18.2) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1234,3 +1235,14 @@ Module: launcher · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Host tests pass, loader builds, log holds only offsets and kinds
+
+## F66
+**Route scan step 3 (loader 0.18.2)**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Tell player objects from other references to the player class table, read only
+
+**Deliverable.** rsHits, rsNameContext, rsFindRefs32 in jo_route.h; research log entry
+
+**Acceptance criteria**
+- Builds, host tests pass, log holds counts only
