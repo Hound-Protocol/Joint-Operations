@@ -11,7 +11,7 @@ static bool g_pkOn = false;
 // S7 desync check: what we sent (to compare with the partner's hash of what arrived) and the running verdict.
 static pk::SentLog g_pkSent;
 static pk::DesyncCheck g_pkDesync;
-static ULONGLONG g_pkFirstMs = 0, g_pkLastReport = 0, g_pkLogDesync = 0;
+static ULONGLONG g_pkFirstMs = 0, g_pkLastReport = 0;
 static int g_pkReported = 0;
 
 static bool pkMakeOut(unsigned char *out, uint32 *n, bool *reliable) {
