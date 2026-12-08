@@ -46,6 +46,13 @@ Run on one PC in free roam, build 1.0.15.4, loader 0.18.0, read only. Findings:
 - Next (loader 0.18.1, same scan, more detail): the class table of the known player object, the records that point at each exact name, the slots around those records (kinds and exe offsets only), and a heap pass that counts how many places hold the player class table (an upper bound for live objects of that class). Still read only. Needs one more run on a PC.
 - Rule kept: the log holds counts, exe offsets and kinds only. No heap addresses, no values, no Steam IDs, no paths.
 
+### Route scan, second run (2026-12-08, loader 0.18.1)
+- The known player object's class table is at exe offset +0x20f08c8, in the read-only data section.
+- Only one place each holds the whole names: TppPlayer2 at +0x22951e0 and TppPlayer at +0x2288798. The other nine TppPlayer2 places are parts of longer strings.
+- Neither whole name is held by an 8-byte address in the exe's data, so the game does not point at its class names that way. This scan could not link a name to a class table.
+- The heap holds 59 places with the player class table (1923 MB scanned, complete, about one second). It counts every reference to the table, so it is an upper bound for objects, not a count of players. It does not show a second player.
+- Next (loader 0.18.2): which of those 59 look like player objects (a position at +0x60), whether any is at a different position from ours, how the names sit in their strings, and 4-byte references to the names.
+
 ## Sources
 - research/prior-art/diamond-dogs-sandbox.md
 - research/prior-art/diamond-dogs-together.md

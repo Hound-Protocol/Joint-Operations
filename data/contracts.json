@@ -2025,6 +2025,29 @@
     "Forge77"
    ],
    "completed": "2026-12-08"
+  },
+  {
+   "id": "F66",
+   "title": "Route scan step 3 (loader 0.18.2)",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Tell player objects from other references to the player class table, read only",
+   "deliverable": "rsHits, rsNameContext, rsFindRefs32 in jo_route.h; research log entry",
+   "acceptance": [
+    "Builds, host tests pass, log holds counts only"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-08"
   }
  ],
  "updated": "2026-12-08"

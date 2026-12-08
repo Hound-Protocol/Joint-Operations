@@ -6,6 +6,7 @@
 // findings (HP-POL-003).
 #pragma once
 #include <stdarg.h>
+#include <ctype.h>
 #include "jo_routeutil.h"
 
 static bool g_routeOn = false;
@@ -130,9 +131,10 @@ static void rsNeighbours(uint32_t slotRva, uint64_t vt) {
 }
 
 // Count 8-byte slots in the game's own heap (private memory) that hold value. Stops after maxMs. Read only, one pass.
+static uintptr_t g_rsHeapHits[256]; static int g_rsHeapHitN = 0;   // where the first hits sit (not logged)
 static uint64_t rsCountInHeap(uint64_t value, DWORD maxMs, uint64_t *scannedMb, bool *complete) {
     static BYTE chunk[(1u << 20)];
-    uint64_t count = 0, scanned = 0; ULONGLONG t0 = GetTickCount64(); *complete = true;
+    uint64_t count = 0, scanned = 0; ULONGLONG t0 = GetTickCount64(); *complete = true; g_rsHeapHitN = 0;
     SYSTEM_INFO si; GetSystemInfo(&si);
     uintptr_t a = (uintptr_t)si.lpMinimumApplicationAddress, hi = (uintptr_t)si.lpMaximumApplicationAddress;
     while (a < hi) {
@@ -143,7 +145,11 @@ static uint64_t rsCountInHeap(uint64_t value, DWORD maxMs, uint64_t *scannedMb, 
         if (mi.State == MEM_COMMIT && mi.Type == MEM_PRIVATE && p6Readable(mi.Protect)) {
             for (uintptr_t o = (uintptr_t)mi.BaseAddress; o < rEnd; ) {
                 size_t len = sizeof chunk; if (len > rEnd - o) len = rEnd - o;
-                if (plRead(o, chunk, len)) { count += rsCountEq8(chunk, len & ~(size_t)7, value); scanned += len; }
+                if (plRead(o, chunk, len)) {
+                    count += rsCountEq8(chunk, len & ~(size_t)7, value); scanned += len;
+                    for (long f = rsFindEq8(chunk, len, 0, value); f >= 0 && g_rsHeapHitN < 256; f = rsFindEq8(chunk, len, (size_t)f + 1, value))
+                        g_rsHeapHits[g_rsHeapHitN++] = o + (size_t)f * 8;
+                }
                 o += len;
                 if (GetTickCount64() - t0 > maxMs) { *complete = false; break; }
             }
@@ -152,6 +158,60 @@ static uint64_t rsCountInHeap(uint64_t value, DWORD maxMs, uint64_t *scannedMb, 
         Sleep(0);   // be kind to the game's own threads
     }
     *scannedMb = scanned >> 20; return count;
+}
+
+
+// Step 3: which of the heap hits look like real player objects? Same layout as the known one: a position at +0x60 with the
+// 1.0 after it. Counts only; no addresses, no coordinates are logged.
+static void rsHits(uintptr_t known) {
+    int n = g_rsHeapHitN, valid = 0, same = 0, other = 0, includesKnown = 0, regions = 0;
+    uintptr_t seen[64]; int ns = 0; float kv[4] = { 0, 0, 0, 0 };
+    bool kOk = known && plRead(known + 0x60, kv, 16);
+    for (int i = 0; i < n; i++) {
+        uintptr_t h = g_rsHeapHits[i]; if (h == known) includesKnown = 1;
+        MEMORY_BASIC_INFORMATION mi; if (VirtualQuery((void *)h, &mi, sizeof mi)) {
+            bool f = false; for (int j = 0; j < ns; j++) if (seen[j] == (uintptr_t)mi.AllocationBase) f = true;
+            if (!f && ns < 64) { seen[ns++] = (uintptr_t)mi.AllocationBase; regions++; }
+        }
+        float v[4];
+        if (plRead(h + 0x60, v, 16) && v[3] == 1.0f && fabsf(v[0]) < 1e6f && fabsf(v[1]) < 1e6f && fabsf(v[2]) < 1e6f) {
+            valid++;
+            if (kOk && fabsf(v[0] - kv[0]) < 0.01f && fabsf(v[1] - kv[1]) < 0.01f && fabsf(v[2] - kv[2]) < 0.01f) same++; else other++;
+        }
+    }
+    rsAdd("heap hits examined: %d (the known player object is one of them: %s), spread over %d memory block(s)\n", n, includesKnown ? "yes" : "no", regions);
+    rsAdd("  with a player-like position at +0x60: %d (at the known player's position: %d, at another position: %d); the rest: %d\n", valid, same, other, n - valid);
+}
+
+// How a name's text sits in its string: what comes right before and after it (kinds only).
+static void rsNameContext(const uint32_t *hits, int n) {
+    BYTE *base = p6Base(); int after0 = 0, afterAlnum = 0, afterOther = 0, before0 = 0, beforeAlnum = 0, beforeOther = 0;
+    for (int i = 0; i < n; i++) {
+        BYTE b = 0, a = 0;
+        if (plRead((uintptr_t)(base + hits[i]) - 1, &b, 1)) { if (b == 0) before0++; else if (isalnum(b) || b == '_') beforeAlnum++; else beforeOther++; }
+        if (plRead((uintptr_t)(base + hits[i]) + 10, &a, 1)) { if (a == 0) after0++; else if (isalnum(a) || a == '_') afterAlnum++; else afterOther++; }
+    }
+    rsAdd("the %d TppPlayer2 places: text before is zero/letter-or-digit/other = %d/%d/%d, text after = %d/%d/%d\n", n, before0, beforeAlnum, beforeOther, after0, afterAlnum, afterOther);
+}
+
+// Slots of 4 bytes (aligned) in the exe's non-code sections that equal an exe offset: another way a record can point at a name.
+static int rsFindRefs32(uint32_t nameRva) {
+    static BYTE chunk[(1u << 20)];
+    auto *nt = p6Nt(); if (!nt) return 0;
+    BYTE *base = p6Base(); int n = 0;
+    IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
+    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; i++) {
+        if (sec[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) continue;
+        uint32_t a = (sec[i].VirtualAddress + 3) & ~3u, end = sec[i].VirtualAddress + sec[i].Misc.VirtualSize;
+        for (uint32_t o = a; o + 4 <= end; ) {
+            size_t len = sizeof chunk; if (len > (size_t)(end - o)) len = (size_t)(end - o); len &= ~(size_t)3;
+            if (!len) break;
+            if (!plRead((uintptr_t)(base + o), chunk, len)) { o += (uint32_t)len; continue; }
+            for (size_t k = 0; k + 4 <= len; k += 4) { uint32_t q; memcpy(&q, chunk + k, 4); if (q == nameRva) n++; }
+            o += (uint32_t)len;
+        }
+    }
+    return n;
 }
 
 // Step 2: what the second character's class looks like, still read only.
@@ -178,6 +238,7 @@ static void rsDeeper() {
             rsAdd("  name at +0x%x is held by %d slot(s)", hits[i], r);
             for (int j = 0; j < r && j < 8; j++) rsAdd(" +0x%x", slots[j]);
             rsAdd("\n");
+            rsAdd("  as a 4-byte exe offset the name is held by %d slot(s)\n", rsFindRefs32(hits[i]));
             for (int j = 0; j < r && j < 2; j++) rsNeighbours(slots[j], vt);
         }
     }
@@ -187,6 +248,7 @@ static void rsDeeper() {
         uint64_t c = rsCountInHeap(vt, 20000, &mb, &done);
         rsAdd("heap: %llu slot(s) hold the player object's class table (an upper bound for live objects of that class); scanned %llu MB, %s\n",
               (unsigned long long)c, (unsigned long long)mb, done ? "complete" : "stopped at 20 s, partial");
+        rsHits(obj);
     } else rsAdd("heap: not counted (no class table)\n");
 }
 
@@ -206,6 +268,7 @@ static void routeScanRun() {
         rsAdd("name TppPlayer2 in the exe image: %d place(s)", n);
         for (int i = 0; i < n && i < 16; i++) rsAdd(" +0x%x", hits[i]);
         rsAdd("\n");
+        rsNameContext(hits, n > 16 ? 16 : n);
         n = rsFindName("TppPlayer", hits, 16);
         rsAdd("name TppPlayer (includes TppPlayer2) in the exe image: %d place(s)\n", n);
         rsPointers();
