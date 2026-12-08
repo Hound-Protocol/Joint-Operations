@@ -97,6 +97,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F56 | Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers | launcher | 🟡 Medium | — | planned | — |
 | F58 | Fix CodeQL format-argument alerts 22 and 23 | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F59 | Site 2.5.0: fix CodeQL alerts in the website code (router, markdown filter, esc) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F60 | Fix dependency advisories (zip 9, serde_json 1.0.157), Workbench 0.25.1 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1198,3 +1199,14 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Smoke tests pass; unknown routes show the menu; esc output unchanged
+
+## F60
+**Fix dependency advisories (zip 9, serde_json 1.0.157), Workbench 0.25.1**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Clear the Dependabot alerts on the Workbench lockfile
+
+**Deliverable.** Cargo.toml, Cargo.lock, one test fix
+
+**Acceptance criteria**
+- cargo audit shows no vulnerabilities; 14 tests pass; Windows build passes
