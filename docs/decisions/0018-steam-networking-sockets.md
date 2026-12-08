@@ -17,3 +17,8 @@ ADR 0003 chose Steam's networking for the Steam path, but left open whether to u
 - Each player has a clear connected and closed state, which the join and leave flow and the session browser use directly.
 - More code than Messages for connection handling, but code we need anyway for host authority.
 - Becomes Accepted only after the spike (C09) and the in-game rig test (C20) pass the checks listed in the research note. If either fails, revisit this record.
+
+## Update (2026-12-08): what the game tests already show
+- The Steam Messages path is proven inside the game. [Test run 11](../../research/test-runs/2026-12-04-windows-proton-link-2.md): two games linked through Steam's relays, three tests in a row (Proton and Windows). [Test run 24](../../research/test-runs/2026-12-06-same-field-8.md): position, pin and ping arrived on the partner's screen, and the partner marker follows their position.
+- So the first Packline build carries its movement lane (PLAYER, 30 a second) on the **same Messages link, channel 11**. It is sent only to a partner whose loader is newer than 0.17.1. This is the path that already works; nothing new has to be proven for two players.
+- The Sockets path in this record stays the plan for 16 players (poll group, lanes, host as the single server). It is not started. Status stays Proposed until the lead decides.

@@ -200,4 +200,41 @@ inline int64_t unwrapTick(int64_t lastFull, uint16_t t16) {
     return cand;
 }
 
+// ---- the two ends of the Movement lane for one partner (no Steam: bytes in, bytes out) ----
+// Sender side: our position (game units, metres) and facing (degrees) as one PLAYER message.
+inline std::vector<uint8_t> makePlayerBytes(uint8_t slot, uint64_t nowMs, const float pos[3], float facingDeg, bool hasFacing) {
+    auto cm = [](float m) { double v = std::floor((double)m * 100.0 + 0.5); if (v > 8388607.0) v = 8388607.0; if (v < -8388608.0) v = -8388608.0; return (int32_t)v; };
+    Player q; q.slot = slot; q.tick = (uint16_t)((nowMs * kTickHz / 1000) & 0xffff);
+    q.x = cm(pos[0]); q.y = cm(pos[1]); q.z = cm(pos[2]);
+    if (hasFacing) { double f = facingDeg / 360.0; f -= std::floor(f); q.facing = (uint16_t)((uint32_t)(f * 65536.0) & 0xffff); }
+    return encodePlayer(q);
+}
+
+// Receiver side: keeps one partner's snapshots and answers "where do I draw them now". The partner's tick clock is not
+// ours, so we only use the gaps between their ticks, plus our own clock for how long ago the newest one arrived.
+class PartnerTrack {
+public:
+    // Returns false when the bytes are not a valid PLAYER message. Old or repeated snapshots are accepted and ignored.
+    bool onPlayer(const uint8_t *p, size_t n, uint64_t nowMs) {
+        Player q; if (!decodePlayer(p, n, q)) return false;
+        int64_t full = have_ ? unwrapTick(newest_, q.tick) : (int64_t)q.tick;
+        if (have_ && full <= newest_) return true;
+        r_.push(full, q.x, q.y, q.z); newest_ = full; arrMs_ = nowMs; have_ = true; slot_ = q.slot; facing_ = q.facing; count_++;
+        return true;
+    }
+    // Position in metres. False when nothing arrived yet or the last snapshot is older than staleMs.
+    bool position(uint64_t nowMs, float out[3], uint64_t staleMs = 2000) {
+        if (!have_ || nowMs < arrMs_ || nowMs - arrMs_ > staleMs) return false;
+        int64_t nowTick = newest_ + (int64_t)((nowMs - arrMs_) * kTickHz / 1000);
+        Sample s = r_.sample(nowTick - kInterpTicks);
+        out[0] = s.x / 100.0f; out[1] = s.y / 100.0f; out[2] = s.z / 100.0f; return true;
+    }
+    bool fresh(uint64_t nowMs, uint64_t withinMs = 500) const { return have_ && nowMs >= arrMs_ && nowMs - arrMs_ <= withinMs; }
+    int received() const { return count_; }
+    uint8_t slot() const { return slot_; }
+    float facingTurns() const { return facing_ / 65536.0f; }
+private:
+    Remote r_; bool have_ = false; int64_t newest_ = 0; uint64_t arrMs_ = 0; uint8_t slot_ = 0; uint16_t facing_ = 0; int count_ = 0;
+};
+
 }  // namespace pk

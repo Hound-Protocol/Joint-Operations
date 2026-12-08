@@ -74,6 +74,36 @@ int main() {
     CHECK(pk::unwrapTick(65538, 65530) == 65530);
     CHECK(pk::unwrapTick(100, 99) == 99);
 
+
+    // sender: metres to centimetres, facing to a turn fraction, tick from the clock
+    { float pos[3] = { 12.345f, -0.5f, 1198.0f }; auto b = pk::makePlayerBytes(2, 1000, pos, 90.f, true);
+      pk::Player r; CHECK(pk::decodePlayer(b.data(), b.size(), r));
+      CHECK(r.slot == 2 && r.x == 1235 && r.y == -50 && r.z == 119800 && r.facing == 16384 && r.tick == 30);
+      auto c = pk::makePlayerBytes(1, 0, pos, -90.f, true); pk::decodePlayer(c.data(), c.size(), r); CHECK(r.facing == 49152);
+      float huge[3] = { 1e9f, -1e9f, 0 }; auto d = pk::makePlayerBytes(1, 0, huge, 0, false); pk::decodePlayer(d.data(), d.size(), r); CHECK(r.x == 8388607 && r.y == -8388608); }
+
+    // tracker: partner walks 1 m per tick-pair at 30 a second; we draw about 100 ms behind
+    { pk::PartnerTrack t; float o[3]; CHECK(!t.position(0, o));
+      uint64_t now = 5000;
+      for (int i = 0; i < 30; i++) {                          // one second of snapshots, 33 ms apart, x = i metres
+          float p[3] = { (float)i, 0, 0 }; auto b = pk::makePlayerBytes(2, 777000 + ((uint64_t)i * 1000 + 29) / 30, p, 0, true);
+          CHECK(t.onPlayer(b.data(), b.size(), now + (uint64_t)i * 1000 / 30)); }
+      CHECK(t.received() == 30 && t.slot() == 2);
+      uint64_t at = now + 29 * 1000 / 30;                      // the moment the newest (x = 29) arrived
+      CHECK(t.position(at, o) && o[0] > 25.f && o[0] < 29.0f);   // behind the newest by about 3 ticks
+      CHECK(t.fresh(at) && !t.fresh(at + 600));
+      CHECK(t.position(at + 100, o) && o[0] > 27.f && o[0] < 31.f);
+      CHECK(!t.position(at + 2500, o));                        // stale: the caller falls back
+      // a repeated or older snapshot changes nothing
+      float p[3] = { 99, 0, 0 }; auto old = pk::makePlayerBytes(2, 777000, p, 0, true);
+      CHECK(t.onPlayer(old.data(), old.size(), at + 50) && t.received() == 30);
+      uint8_t junk[5] = { 10, 1, 2, 3, 4 }; CHECK(!t.onPlayer(junk, 5, at)); }
+
+    // tracker across the 16-bit tick wrap (about 36 minutes in)
+    { pk::PartnerTrack t; float o[3]; uint64_t base = (65530ull * 1000 + 29) / 30;
+      for (int i = 0; i < 12; i++) { float p[3] = { (float)i, 0, 0 }; auto b = pk::makePlayerBytes(1, base + ((uint64_t)i * 1000 + 29) / 30, p, 0, false); t.onPlayer(b.data(), b.size(), 100 + (uint64_t)i * 33); }
+      CHECK(t.received() == 12 && t.position(100 + 11 * 33, o) && o[0] > 6.f && o[0] < 11.0f); }
+
     printf("packline tests: %d passed, %d failed\n", g_ok, g_fail);
     return g_fail ? 1 : 0;
 }
