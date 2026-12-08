@@ -53,6 +53,13 @@ Run on one PC in free roam, build 1.0.15.4, loader 0.18.0, read only. Findings:
 - The heap holds 59 places with the player class table (1923 MB scanned, complete, about one second). It counts every reference to the table, so it is an upper bound for objects, not a count of players. It does not show a second player.
 - Next (loader 0.18.2): which of those 59 look like player objects (a position at +0x60), whether any is at a different position from ours, how the names sit in their strings, and 4-byte references to the names.
 
+### Outside source: FoxRe wiki (read for understanding only; credit)
+FoxRe (https://wannabecoderluc.github.io/foxre-wiki/, runtime analysis of build 1.0.15.4, states it is clean-room) describes, in its engine core page, a singleton game object manager. We found no license on the wiki, so under HP-POL-003 we read it for understanding, copy nothing, and test every claim on our own copy. What it says, in our words, and what we have not found in it:
+- The manager holds 128 type slots. Type 0 is the player type. Each slot is 72 bytes and keeps an active count at +0x40.
+- An actor ID is 16 bits: type in the top 7, instance in the low 9. Instances come from a bitmap allocator. 512 is an encoding ceiling, not a proven limit.
+- It gives the manager's pointer at exe offset +0x2c389a0 and its class table at +0x23073c0. These are what the next scan run tests.
+- A per-type "maximum instances" value, an instance vector at slot +0x20 and an active list at +0x38 were claimed in a summary we received, but we did not find them on the pages we read. They are open questions, to be checked by the scan.
+
 ## Sources
 - research/prior-art/diamond-dogs-sandbox.md
 - research/prior-art/diamond-dogs-together.md

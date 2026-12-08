@@ -35,3 +35,21 @@ static inline bool rsExactName(const uint8_t *buf, size_t len, size_t pos, size_
     if (pos > 0 && buf[pos - 1] != 0) return false;
     return buf[pos + nl] == 0;
 }
+
+// Number of 8-byte slots (out of n) that differ between two copies of an object.
+static inline int rsDiffSlots(const uint64_t *a, const uint64_t *b, int n) {
+    int d = 0; for (int i = 0; i < n; i++) if (a[i] != b[i]) d++;
+    return d;
+}
+// Slots where both values are small (at most maxSmall) and differ: where a player index or similar could sit.
+// Fills out with slot numbers (not byte offsets), returns how many were found (may exceed max).
+static inline int rsSmallDiffs(const uint64_t *a, const uint64_t *b, int n, uint64_t maxSmall, int *out, int max) {
+    int k = 0;
+    for (int i = 0; i < n; i++) if (a[i] != b[i] && a[i] <= maxSmall && b[i] <= maxSmall) { if (k < max) out[k] = i; k++; }
+    return k;
+}
+// A slot value that points into a vector that starts at start and has room for room slots: "v+N" is slot N of it.
+static inline bool rsInVector(uint64_t v, uint64_t start, uint64_t room, uint64_t *slot) {
+    if (v < start || v > start + room * 8 || ((v - start) & 7)) return false;
+    *slot = (v - start) / 8; return true;
+}
