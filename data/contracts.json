@@ -1895,6 +1895,29 @@
    ],
    "refs": [],
    "kind": "work"
+  },
+  {
+   "id": "F58",
+   "title": "Fix CodeQL format-argument alerts 22 and 23",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Clear two High CodeQL alerts in loader code",
+   "deliverable": "Casts in loader.cpp and jo_probe6.h",
+   "acceptance": [
+    "Loader builds; alerts close on the next CodeQL run"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-12-08"
   }
  ],
  "updated": "2026-12-08"

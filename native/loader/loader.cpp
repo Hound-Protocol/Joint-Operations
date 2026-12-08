@@ -1186,7 +1186,7 @@ static DWORD WINAPI worker(LPVOID) {
         // fingerprint at set moments and then regularly, and after every save; memory entropy once after a minute
         DWORD sec = tick / 10;
         if (tick % 10 == 0) {
-            char w[24]; snprintf(w, sizeof w, "%lu s", sec);
+            char w[24]; snprintf(w, sizeof w, "%lu s", (unsigned long)sec);
             if (sec % g_p6T.rhythm == 0) rhythmTick(w, g_p6T.rhythm);
             if (sec % g_p6T.busy == 0) p6Busy(w);
             if (sec % g_p6T.runtime == 0) { p6RuntimeCode(w); p6Layout(w); }
