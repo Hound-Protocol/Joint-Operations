@@ -45,11 +45,11 @@ Update this table at the end of each step. Add the date and the PR link.
 | G0 | Setup and read | none | done (this session) |
 | G1 | Lead's go on this plan | G0 | lead said "build as much as you can"; S1 and S2 are the first go |
 | S1 | Version, labels and tags (ADR 0028) | G1 | blocked on the tag scheme; scheme now decided (ADR 0028). Stashed on `chore/bronze-1a-naming` |
-| S2 | ADR 0025 follow-ups (CLAUDE.md rule 1, HP-POL-003 §2) | G1 | PR #167 open |
+| S2 | ADR 0025 follow-ups (CLAUDE.md rule 1, HP-POL-003 section 2) | G1 | PR #167 open |
 | S3 | Workbench reshape | S1 | not started |
 | S4 | Packline core: two clients see each other | S3 + lead's go | not started |
-| S5 | Second character: route check, then pairing | S4 + lead's go | route check approved by the lead (see §4); not run |
-| S5a | Route scan in the loader (read only, default off) | S4 + lead's go | agreed (see §4); not started |
+| S5 | Second character: route check, then pairing | S4 + lead's go | route check approved by the lead (see section 4); not run |
+| S5a | Route scan in the loader (read only, default off) | S4 + lead's go | agreed (see section 4); not started |
 | S6 | Bronze HUD in the loader, from the reference | S4 | not started |
 | S7 | Desync hash, logs, masking | S4 | not started |
 | S8 | Test pass: loopback, bad networks, soak | S5, S6, S7 | not started |
@@ -72,8 +72,8 @@ Rule: never start a step until its gate is passed. "Lead's go" means the lead wr
 | D7 | Native build; no Lua layer in Bronze | ADR 0027 |
 | D8 | Packline is the networking layer | ADR 0027, packline.md |
 | D9 | Game-derived data is built on each player's PC and never hosted by us | ADR 0025 |
-| D10 | Plan B for the second character: reserve soldiers under remote control (lead's words) | this document, §4 |
-| D11 | The route scan ships inside Bronze builds, off by default, read only | this document, §4 (lead: "trade-offs are ok") |
+| D10 | Plan B for the second character: reserve soldiers under remote control (lead's words) | this document, section 4 |
+| D11 | The route scan ships inside Bronze builds, off by default, read only | this document, section 4 (lead: "trade-offs are ok") |
 | D12 | Bronze gets all the data it needs; nothing is left for a later probe | this document |
 
 ---
@@ -176,7 +176,7 @@ Goal: two players see each other walk. Packline section 12, step 2.
 
 ### S5: Second character and pairing
 
-- Reads the route scan results first. Chooses the primary route (TppPlayer2) or plan B (§4.2).
+- Reads the route scan results first. Chooses the primary route (TppPlayer2) or plan B (section 4.2).
 - F9 starts pairing to a linked Steam ID. The second character then appears at the known coordinates and stays there.
 - AI and other systems must not disturb the second character. Record every finding in `research/partner-player-log.md` with its confidence and source.
 - Clean-room: write our own code from our own findings. No code from other mods.

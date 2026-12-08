@@ -94,6 +94,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F54 | HUD: complete controls list and panel-vanish fix | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F55 | Probe 7-1A fixed build: named routine panel, Saira HUD, F10 and frame fixes | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F57 | Packline core, first slice: framing, first messages, smoothing (host tests) | net | 🟡 Medium | — | planned | — |
+| F56 | Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers | launcher | 🟡 Medium | — | planned | — |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1162,3 +1163,14 @@ Module: net · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - 34 host tests pass; no game memory, no network calls
+
+## F56
+**Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Know whether the game's second player object is there before any write
+
+**Deliverable.** native/loader/jo_route.h, route-scan.log when [bronze] route_scan=1
+
+**Acceptance criteria**
+- Off by default; writes nothing into the game; log holds counts and offsets only; both native builds pass

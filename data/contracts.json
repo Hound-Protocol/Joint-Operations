@@ -1895,6 +1895,21 @@
    ],
    "refs": [],
    "kind": "work"
+  },
+  {
+   "id": "F56",
+   "title": "Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Know whether the game's second player object is there before any write",
+   "deliverable": "native/loader/jo_route.h, route-scan.log when [bronze] route_scan=1",
+   "acceptance": [
+    "Off by default; writes nothing into the game; log holds counts and offsets only; both native builds pass"
+   ],
+   "refs": [],
+   "kind": "work"
   }
  ],
  "updated": "2026-12-08"
