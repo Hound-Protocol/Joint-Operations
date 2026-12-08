@@ -2048,6 +2048,29 @@
     "Forge77"
    ],
    "completed": "2026-12-08"
+  },
+  {
+   "id": "F67",
+   "title": "Research note: MGO3 and FOB network facts",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record public facts on MGO3/FOB networking and the Ghidra question",
+   "deliverable": "research/mgo-and-fob-network.md",
+   "acceptance": [
+    "Own words, sourced, links check"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-08"
   }
  ],
  "updated": "2026-12-08"
