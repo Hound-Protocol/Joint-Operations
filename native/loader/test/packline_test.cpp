@@ -1,0 +1,79 @@
+// Host tests for jo_packline.h (no Steam, no game). Build and run: native/loader/test/run.sh (see there).
+#include "../jo_packline.h"
+#include <cstdio>
+
+static int g_fail = 0, g_ok = 0;
+#define CHECK(cond) do { if (cond) g_ok++; else { g_fail++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
+
+int main() {
+    // varints
+    for (uint64_t v : { 0ull, 1ull, 127ull, 128ull, 300ull, 1ull << 40, ~0ull }) {
+        std::vector<uint8_t> b; pk::putVar(b, v);
+        size_t at = 0; uint64_t out = 0;
+        CHECK(pk::getVar(b.data(), b.size(), at, out) && out == v && at == b.size());
+    }
+    { std::vector<uint8_t> b{ 0x80 }; size_t at = 0; uint64_t o; CHECK(!pk::getVar(b.data(), 1, at, o)); }   // cut short
+
+    // HELLO
+    { pk::Hello h; h.buildSum = 0xdeadbeef; h.steamId = 76561198000000001ull;
+      auto b = pk::encodeHello(h); pk::Hello r; CHECK(pk::decodeHello(b.data(), b.size(), r));
+      CHECK(r.buildSum == h.buildSum && r.steamId == h.steamId && r.protocol == pk::kProtocol);
+      CHECK(!pk::decodeHello(b.data(), 1, r)); }
+
+    // WELCOME: slot range enforced
+    { pk::Welcome w; w.slot = 2; w.tick = 70000; auto b = pk::encodeWelcome(w); pk::Welcome r;
+      CHECK(pk::decodeWelcome(b.data(), b.size(), r) && r.slot == 2 && r.tick == 70000);
+      std::vector<uint8_t> bad{ pk::WELCOME, 0, 0 }; CHECK(!pk::decodeWelcome(bad.data(), bad.size(), r));
+      std::vector<uint8_t> bad17{ pk::WELCOME, 17, 0 }; CHECK(!pk::decodeWelcome(bad17.data(), bad17.size(), r)); }
+
+    // PING / PONG
+    { auto b = pk::encodePing(pk::PING, 123456789ull); uint64_t ms = 0;
+      CHECK(pk::decodePing(b.data(), b.size(), pk::PING, ms) && ms == 123456789ull);
+      CHECK(!pk::decodePing(b.data(), b.size(), pk::PONG, ms)); }
+
+    // REFUSE carries text
+    { auto b = pk::encodeRefuse("host runs Packline 3, you run 2: update");
+      CHECK(b[0] == pk::REFUSE && b.size() > 10); }
+
+    // PLAYER round trip, including negative positions and a 12-bit aim
+    { pk::Player q; q.slot = 3; q.tick = 65535; q.x = -7999999; q.y = 1234; q.z = 8000000;
+      q.facing = 40000; q.aimYaw = 0xfff; q.aimPitch = 0x123; q.stanceMode = 0x21; q.anim = 0xbeef; q.flags = 0x80;
+      auto b = pk::encodePlayer(q); CHECK(b.size() == pk::kPlayerBytes);
+      pk::Player r; CHECK(pk::decodePlayer(b.data(), b.size(), r));
+      CHECK(r.slot == 3 && r.tick == 65535 && r.x == -7999999 && r.y == 1234 && r.z == 8000000);
+      CHECK(r.facing == 40000 && r.aimYaw == 0xfff && r.aimPitch == 0x123 && r.stanceMode == 0x21 && r.anim == 0xbeef && r.flags == 0x80);
+      CHECK(!pk::decodePlayer(b.data(), b.size() - 1, r));       // wrong length
+      auto bad = b; bad[1] = 0; CHECK(!pk::decodePlayer(bad.data(), bad.size(), r)); }   // slot 0 refused
+
+    // interpolation: halfway between two snapshots 10 ticks apart
+    { pk::Remote rm; rm.push(100, 0, 0, 0); rm.push(110, 1000, 0, 0);
+      auto s = rm.sample(105); CHECK(s.x == 500 && !s.extrapolated); }
+
+    // draw at the newest snapshot minus 100 ms: 3 ticks behind 110 is 107
+    { pk::Remote rm; rm.push(100, 0, 0, 0); rm.push(110, 1000, 0, 0);
+      auto s = rm.sample(110 - pk::kInterpTicks); CHECK(s.x == 700); }
+
+    // extrapolation: velocity 100 cm a tick, 4 ticks past the newest, capped at 8
+    { pk::Remote rm; rm.push(100, 0, 0, 0); rm.push(110, 1000, 0, 0);
+      auto s = rm.sample(114); CHECK(s.x == 1400 && s.extrapolated);
+      auto far = rm.sample(200); CHECK(far.x == 1000 + 8 * 100 && far.extrapolated); }   // 250 ms cap
+
+    // snap: a jump of more than 5 m between frames snaps, a small step does not
+    { pk::Remote rm; rm.push(100, 0, 0, 0); rm.push(110, 0, 0, 0);
+      auto a = rm.sample(107); CHECK(a.snapped);                 // first frame always snaps into place
+      auto b = rm.sample(107); CHECK(!b.snapped);                // same place: no snap
+      rm.push(120, 90000, 0, 0);                                 // 900 m away
+      auto c = rm.sample(117); CHECK(c.snapped); }
+
+    // old or duplicate snapshots are ignored
+    { pk::Remote rm; rm.push(100, 5, 5, 5); rm.push(100, 9, 9, 9); rm.push(90, 7, 7, 7);
+      auto s = rm.sample(200); CHECK(s.x == 5 && s.y == 5 && s.z == 5); }
+
+    // 16-bit tick unwrap across the wrap point
+    CHECK(pk::unwrapTick(65530, 2) == 65538);
+    CHECK(pk::unwrapTick(65538, 65530) == 65530);
+    CHECK(pk::unwrapTick(100, 99) == 99);
+
+    printf("packline tests: %d passed, %d failed\n", g_ok, g_fail);
+    return g_fail ? 1 : 0;
+}
