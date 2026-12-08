@@ -13,7 +13,7 @@
 
 namespace pk {
 
-enum : uint8_t { HELLO = 1, WELCOME = 2, REFUSE = 3, PING = 4, PONG = 5, PLAYER = 10 };
+enum : uint8_t { HELLO = 1, WELCOME = 2, REFUSE = 3, PING = 4, PONG = 5, PLAYER = 10, DESYNC = 20 };
 constexpr uint8_t kProtocol = 1;
 constexpr int kTickHz = 30;
 constexpr int kInterpTicks = 3;        // 100 ms at 30 a second
@@ -219,7 +219,7 @@ public:
         Player q; if (!decodePlayer(p, n, q)) return false;
         int64_t full = have_ ? unwrapTick(newest_, q.tick) : (int64_t)q.tick;
         if (have_ && full <= newest_) return true;
-        r_.push(full, q.x, q.y, q.z); newest_ = full; arrMs_ = nowMs; have_ = true; slot_ = q.slot; facing_ = q.facing; count_++;
+        r_.push(full, q.x, q.y, q.z); lastPlayer_ = q; newest_ = full; arrMs_ = nowMs; have_ = true; slot_ = q.slot; facing_ = q.facing; count_++;
         return true;
     }
     // Position in metres. False when nothing arrived yet or the last snapshot is older than staleMs.
@@ -233,8 +233,72 @@ public:
     int received() const { return count_; }
     uint8_t slot() const { return slot_; }
     float facingTurns() const { return facing_ / 65536.0f; }
+    // the newest snapshot as received, for the desync report (valid when received() > 0)
+    const Player &newest() const { return lastPlayer_; }
 private:
+    Player lastPlayer_;
     Remote r_; bool have_ = false; int64_t newest_ = 0; uint64_t arrMs_ = 0; uint8_t slot_ = 0; uint16_t facing_ = 0; int count_ = 0;
+};
+
+// ---- desync check (S7): "do we both believe the same thing?" ----
+// Movement is sent unreliably, so a lost snapshot is not a desync. What can go wrong is a snapshot that arrives different
+// from what was sent (a bug in the framing, a corrupted field, a wrong slot). So once a second the receiver hashes its
+// newest snapshot of the partner and sends the hash with that snapshot's tick; the sender looks up what it really sent at
+// that tick and compares. A tick it no longer remembers is "unknown", never a mismatch.
+inline uint32_t hashPlayer(const Player &q) {
+    uint32_t h = 2166136261u;                      // FNV-1a over every field of the snapshot
+    auto b = [&h](uint32_t v) { h ^= (v & 0xff); h *= 16777619u; };
+    auto w = [&b](uint32_t v) { b(v); b(v >> 8); b(v >> 16); b(v >> 24); };
+    b(q.slot); w(q.tick); w((uint32_t)q.x); w((uint32_t)q.y); w((uint32_t)q.z); w(q.facing); w(q.aimYaw); w(q.aimPitch);
+    b(q.stanceMode); w(q.anim); b(q.flags);
+    return h;
+}
+constexpr size_t kDesyncBytes = 8;
+inline std::vector<uint8_t> encodeDesync(uint8_t aboutSlot, uint16_t tick, uint32_t hash) {
+    return { DESYNC, aboutSlot, (uint8_t)(tick & 0xff), (uint8_t)(tick >> 8), (uint8_t)(hash & 0xff), (uint8_t)((hash >> 8) & 0xff), (uint8_t)((hash >> 16) & 0xff), (uint8_t)(hash >> 24) };
+}
+inline bool decodeDesync(const uint8_t *p, size_t n, uint8_t &slot, uint16_t &tick, uint32_t &hash) {
+    if (n != kDesyncBytes || p[0] != DESYNC) return false;
+    slot = p[1]; tick = (uint16_t)(p[2] | (p[3] << 8));
+    hash = (uint32_t)p[4] | ((uint32_t)p[5] << 8) | ((uint32_t)p[6] << 16) | ((uint32_t)p[7] << 24);
+    return slot >= 1 && slot <= 16;
+}
+
+// What we sent in the last 128 snapshots (about four seconds), by tick.
+class SentLog {
+public:
+    void record(const Player &q) { buf_[n_ % kCap] = q; n_++; }
+    const Player *find(uint16_t tick) const {
+        for (int k = 0; k < (n_ < kCap ? n_ : kCap); k++) { const Player &q = buf_[(n_ - 1 - k) % kCap]; if (q.tick == tick) return &q; }
+        return nullptr;
+    }
+    int count() const { return n_; }
+private:
+    static constexpr int kCap = 128;
+    Player buf_[kCap]; int n_ = 0;
+};
+
+enum class DesyncResult { Ok, Mismatch, Unknown };
+
+class DesyncCheck {
+public:
+    // sessionSecond: whole seconds since the session began, for the log line of the first mismatch.
+    DesyncResult onReport(uint8_t slot, uint16_t tick, uint32_t hash, const SentLog &sent, int sessionSecond) {
+        (void)slot;
+        const Player *q = sent.find(tick);
+        if (!q) { unknown_++; return DesyncResult::Unknown; }
+        if (hashPlayer(*q) == hash) { ok_++; return DesyncResult::Ok; }
+        bad_++;
+        if (firstBadSecond_ < 0) { firstBadSecond_ = sessionSecond; firstBadTick_ = tick; }
+        return DesyncResult::Mismatch;
+    }
+    int ok() const { return ok_; }
+    int mismatches() const { return bad_; }
+    int unknown() const { return unknown_; }
+    int firstMismatchSecond() const { return firstBadSecond_; }   // -1 while there has been none
+    int firstMismatchTick() const { return firstBadTick_; }
+private:
+    int ok_ = 0, bad_ = 0, unknown_ = 0, firstBadSecond_ = -1, firstBadTick_ = -1;
 };
 
 }  // namespace pk
