@@ -6,6 +6,7 @@ The website has its own changelog in [joint-operations-web](https://github.com/H
 
 ## Unreleased
 - **Packline core, first slice (S4, no Steam or game code yet).** `native/loader/jo_packline.h` holds the message framing (variable-length numbers), HELLO, WELCOME, REFUSE, PING, PONG and PLAYER, and the smoothing rules: 100 ms interpolation, 250 ms extrapolation, snap over 5 m. `native/loader/test/packline_test.cpp` checks them on any PC (34 tests). The transport waits for ADR 0018.
+- **Bronze 1 naming (ADR 0028):** the Workbench is `Bronze 1` (ALPHA), version 0.25.0. Update checks read tier tags only (`bronze-1`, `bronze-1a`); old probe releases are never offered as updates. Report files and notes no longer say "probe".
 - **Decision 0028 (Accepted): stage labels and version rule.** Bronze = ALPHA, Silver = BETA, Platinum = PRE-RELEASE, Release = RELEASE. Number = version; letter = hotfix, tested again. Tags `bronze-1`, `bronze-1a`. Amends 0026 points 3 and 5. Old probe releases never count as newer.
 - **Bronze 1-A work order and handoff:** `docs/work-orders/bronze-1a.md` holds the full Bronze plan, its gates, the route facts and the route scan. `docs/handoff.md` replaces the probe handoff.
 - **Decision 0025 (Proposed): DDT-style local build.** Our release will carry no game-derived data; the launcher builds it on each player's PC from their own game and our packages. Until the lead accepts it, the current rule stays in force (HP-POL-003 section 2 notes the proposal). Handoff for the next probe: `docs/handoff-next-probe.md`.

@@ -9,7 +9,10 @@ use std::path::{Path, PathBuf};
 pub const WORKBENCH_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The tester-facing release name: Probe N-MX. N = a whole new test, M = a deeper pass of the same test,
 /// X = a small targeted variant (A, B, C…). Shown in the window, package names and reports.
-pub const PROBE: &str = "7-1A";
+/// The tier name of this build (ADR 0028): Bronze 1, ALPHA. Tags are `bronze-1`, fixes `bronze-1a`.
+pub const PROBE: &str = "Bronze 1";
+/// File-safe form of PROBE for names and tags.
+pub fn tier_slug() -> String { PROBE.to_ascii_lowercase().replace(' ', "-") }
 /// Version of the report zip's layout and summary fields. Raise it when either changes.
 pub const REPORT_FORMAT: u32 = 2;
 pub const APP_ID: &str = "287700";
@@ -542,7 +545,7 @@ pub fn install(g: &GameInstall) -> Result<Vec<String>, String> {
     fs::write(
         jo.join(MARKER_NAME),
         format!(
-            "installed_by=JO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION})\nloader_version={m_ver}\nloader_sha256={}\nxinput_sha256={}\ninstalled_at={}\n",
+            "installed_by=JO_Workbench {PROBE} (app {WORKBENCH_VERSION})\nloader_version={m_ver}\nloader_sha256={}\nxinput_sha256={}\ninstalled_at={}\n",
             m_sha,
             xinput_sha(),
             humantime::format_rfc3339_seconds(std::time::SystemTime::now())
@@ -838,7 +841,7 @@ pub fn install_loader_files(g: &GameInstall, version: &str, dll: &[u8], xi: &[u8
     fs::create_dir_all(&jo).map_err(|e| e.to_string())?;
     fs::write(
         jo.join(MARKER_NAME),
-        format!("installed_by=JO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION}), loader update\nloader_version={version}\nloader_sha256={}\nxinput_sha256={}\ninstalled_at={}\n",
+        format!("installed_by=JO_Workbench {PROBE} (app {WORKBENCH_VERSION}), loader update\nloader_version={version}\nloader_sha256={}\nxinput_sha256={}\ninstalled_at={}\n",
             sha256_bytes(dll), sha256_bytes(xi), humantime::format_rfc3339_seconds(std::time::SystemTime::now())),
     )
     .map_err(|e| e.to_string())?;
@@ -1360,12 +1363,12 @@ pub fn load_tester() -> String {
 /// The Workbench's sounds: on unless the tester muted them (a "sound-off" file next to the tester name).
 /// Whether the tester has seen this probe's guide (shown once, before the first launch)
 pub fn guide_seen() -> bool {
-    settings_file().map(|p| p.with_file_name(format!("guide-{PROBE}")).exists()).unwrap_or(false)
+    settings_file().map(|p| p.with_file_name(format!("guide-{}", tier_slug())).exists()).unwrap_or(false)
 }
 pub fn set_guide_seen() {
     if let Some(p) = settings_file() {
         let _ = p.parent().map(fs::create_dir_all);
-        let _ = fs::write(p.with_file_name(format!("guide-{PROBE}")), b"");
+        let _ = fs::write(p.with_file_name(format!("guide-{}", tier_slug())), b"");
     }
 }
 /// The probe's guide: the notes' "How to test" list, plain text, for the card before launch
@@ -1445,6 +1448,28 @@ pub fn parse_version(v: &str) -> Option<(u32, u32, u32)> {
 /// Kit versioning: a probe's first build is tagged `probe-5-0c`; a later build of the same probe (fixes, no new test)
 /// is tagged `probe-5-0c-v0.8.1` with its Workbench version. Kits sort by probe first, then by Workbench version
 /// (a plain tag counts as version 0.0.0).
+/// A tier name such as `Bronze 1` or the tag `bronze-1a` (ADR 0028): stage, version, then a hotfix letter.
+/// Returns (version, hotfix rank) where rank 0 means no hotfix and `a` is 1.
+pub fn parse_tier(s: &str) -> Option<(u32, u32)> {
+    let t = s.trim().to_ascii_lowercase().replace(' ', "-");
+    let rest = t.strip_prefix("bronze-")?;
+    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    let letter = rest[digits.len()..].chars().next();
+    let rank = match letter { None => 0, Some(c) if c.is_ascii_lowercase() => c as u32 - 'a' as u32 + 1, Some(_) => return None };
+    Some((digits.parse().ok()?, rank))
+}
+
+/// Release tags for tiers: `bronze-1`, a hotfix `bronze-1a`, or a fixed build of a tier `bronze-1-v0.25.1`.
+pub fn parse_tier_tag(tag: &str) -> Option<((u32, u32), (u32, u32, u32))> {
+    let t = tag.trim().to_ascii_lowercase();
+    if !t.starts_with("bronze-") { return None; }
+    let (tier, ver) = match t.split_once("-v") {
+        Some((p, v)) => (p.to_string(), parse_version(v)?),
+        None => (t.to_string(), (0, 0, 0)),
+    };
+    Some((parse_tier(&tier)?, ver))
+}
+
 pub fn parse_release_tag(tag: &str) -> Option<((u32, u32, char), (u32, u32, u32))> {
     let t = tag.trim().to_ascii_lowercase();
     let t = t.strip_prefix("probe-")?;
@@ -1477,15 +1502,16 @@ pub fn newer_probe() -> Option<Release> {
 
 pub fn newest_from_json(body: &str) -> Option<Release> {
     let v: serde_json::Value = serde_json::from_str(body).ok()?;
-    let mine = (parse_probe(PROBE)?, parse_version(env!("CARGO_PKG_VERSION"))?);
+    let mine = (parse_tier(PROBE)?, parse_version(env!("CARGO_PKG_VERSION"))?);
     v.as_array()?
         .iter()
         .filter(|r| !r["draft"].as_bool().unwrap_or(false))
         .filter_map(|r| {
             let tag = r["tag_name"].as_str()?;
-            let key = parse_release_tag(tag)?;
-            let probe = tag.trim_start_matches("probe-").split("-v").next()?.to_uppercase();
-            let name = if key.1 == (0, 0, 0) { probe } else { format!("{probe} · Workbench {}.{}.{}", key.1 .0, key.1 .1, key.1 .2) };
+            let key = parse_tier_tag(tag)?;
+            let (n, rank) = key.0;
+            let stage = if rank == 0 { format!("Bronze {n}") } else { format!("Bronze {n}-{}", (b'A' + rank as u8 - 1) as char) };
+            let name = if key.1 == (0, 0, 0) { stage } else { format!("{stage} · Workbench {}.{}.{}", key.1 .0, key.1 .1, key.1 .2) };
             Some((key, Release { name, tag: tag.to_string(), url: r["html_url"].as_str().unwrap_or(RELEASES_PAGE).to_string() }))
         })
         .max_by_key(|x| x.0)
@@ -1548,7 +1574,7 @@ fn tail_text(p: &Path) -> std::io::Result<String> {
 
 pub fn summary(g: Option<&GameInstall>, tester: &str) -> String {
     let mut s = format!(
-        "report format: {REPORT_FORMAT}\nprobe: {PROBE}\ntester: {}\nJO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION})\nloader embedded: {LOADER_VERSION} sha256 {}\nos: {} {}\ntime: {}\n",
+        "report format: {REPORT_FORMAT}\nbuild: {PROBE}\ntester: {}\nJO_Workbench {PROBE} (app {WORKBENCH_VERSION})\nloader embedded: {LOADER_VERSION} sha256 {}\nos: {} {}\ntime: {}\n",
         { let c = clean_name(tester); if c.is_empty() { "(not given)".to_string() } else { c } },
         loader_sha(),
         std::env::consts::OS,
@@ -1757,12 +1783,12 @@ pub fn report_dir() -> PathBuf {
     dirs::desktop_dir().filter(|d| d.is_dir()).or_else(dirs::home_dir).unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// JO-Report_Probe-3-0A_<tester>_2026-12-03_2220Z.zip (time in UTC)
+/// JO-Report_bronze-1_<tester>_2026-12-03_2220Z.zip (time in UTC)
 pub fn report_name(tester: &str) -> String {
     let now = humantime::format_rfc3339_seconds(std::time::SystemTime::now()).to_string(); // 2026-12-03T22:20:20Z
     let stamp = format!("{}_{}{}Z", &now[..10], &now[11..13], &now[14..16]);
     let who = clean_name(tester);
-    format!("JO-Report_Probe-{PROBE}_{}_{stamp}.zip", if who.is_empty() { "anonymous".to_string() } else { who })
+    format!("JO-Report_{}_{}_{stamp}.zip", tier_slug(), if who.is_empty() { "anonymous".to_string() } else { who })
 }
 
 pub fn make_report(g: Option<&GameInstall>, include_dumps: bool, out_dir: &Path, tester: &str) -> Result<PathBuf, String> {
@@ -1987,16 +2013,20 @@ mod tests {
         assert!(parse_probe("3-1") > parse_probe("3-0Z"));
         assert!(parse_probe("4-0") > parse_probe("3-9C"));
         assert!(parse_probe("3-0") < parse_probe("3-0A"));
-        let j = r#"[{"tag_name":"probe-9-0","draft":true,"html_url":"x"},{"tag_name":"v0.1.0","draft":false},{"tag_name":"probe-8-2c","draft":false,"html_url":"https://e/8"},{"tag_name":"probe-3-0a","draft":false,"html_url":"y"}]"#;
-        assert_eq!(newest_from_json(j).map(|r| (r.name, r.url)), Some(("8-2C".into(), "https://e/8".into())));
-        assert_eq!(newest_from_json(r#"[{"tag_name":"probe-1-0","draft":false}]"#), None);
-        // a fixed build of this same probe, with a higher Workbench version, is newer; a plain tag of it is not
-        let same = format!(r#"[{{"tag_name":"probe-{}","draft":false}},{{"tag_name":"probe-{}-v99.0.0","draft":false,"html_url":"https://e/f"}}]"#, PROBE.to_lowercase(), PROBE.to_lowercase());
-        let r = newest_from_json(&same).unwrap();
+        // tiers (ADR 0028): a hotfix is newer than its version; probe tags never count
+        assert!(parse_tier("Bronze 1") < parse_tier("bronze-1a"));
+        assert!(parse_tier("bronze-1b") > parse_tier("bronze-1a"));
+        assert!(parse_tier("bronze-2") > parse_tier("bronze-1z"));
+        assert_eq!(parse_tier("probe-8-2c"), None);
+        let j = r#"[{"tag_name":"probe-9-0","draft":false},{"tag_name":"v0.1.0","draft":false},{"tag_name":"bronze-1","draft":false,"html_url":"https://e/1"},{"tag_name":"bronze-1a","draft":false,"html_url":"https://e/1a"}]"#;
+        assert_eq!(newest_from_json(j).map(|r| (r.name, r.url)), Some(("Bronze 1-A".into(), "https://e/1a".into())));
+        // only tier releases; the build's own tier and version are not an update
+        assert_eq!(newest_from_json(r#"[{"tag_name":"probe-8-2c","draft":false}]"#), None);
+        assert_eq!(newest_from_json(r#"[{"tag_name":"bronze-1","draft":false}]"#), None);
+        // a fixed build of this tier, with a higher Workbench version, is newer
+        let r = newest_from_json(r#"[{"tag_name":"bronze-1-v99.0.0","draft":false,"html_url":"https://e/f"}]"#).unwrap();
         assert!(r.name.ends_with("Workbench 99.0.0") && r.tag.ends_with("-v99.0.0"));
-        assert_eq!(newest_from_json(&format!(r#"[{{"tag_name":"probe-{}","draft":false}}]"#, PROBE.to_lowercase())), None);
         assert!(parse_release_tag("probe-5-0c-v0.8.1") > parse_release_tag("probe-5-0c"));
-        assert!(parse_release_tag("probe-5-1") > parse_release_tag("probe-5-0c-v9.9.9"));
     }
 
     #[cfg(not(windows))]
@@ -2066,7 +2096,7 @@ mod tests {
         fs::write(game.join("JointOps/jointops.log"), format!("path {}\n", dirs::home_dir().unwrap().display())).unwrap();
         fs::write(game.join("JointOps/crash-1.dmp"), b"dump").unwrap();
         let r = make_report(Some(&g), false, &base, "Test Er!").unwrap();
-        assert!(r.file_name().unwrap().to_string_lossy().starts_with(&format!("JO-Report_Probe-{PROBE}_Test_Er_")));
+        assert!(r.file_name().unwrap().to_string_lossy().starts_with(&format!("JO-Report_{}_Test_Er_", tier_slug())));
         let mut z = zip::ZipArchive::new(fs::File::open(&r).unwrap()).unwrap();
         let names: Vec<String> = (0..z.len()).map(|i| z.by_index(i).unwrap().name().to_string()).collect();
         assert!(names.contains(&"summary.txt".to_string()));
