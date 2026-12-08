@@ -97,8 +97,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F56 | Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers | launcher | 🟡 Medium | — | planned | — |
 | F58 | Fix CodeQL format-argument alerts 22 and 23 | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F59 | Site 2.5.0: fix CodeQL alerts in the website code (router, markdown filter, esc) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F61 | S1 leftovers: tier tags in the publishing workflow, release.py and HP-SOP-003 | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F62 | Site 2.5.1: Download page shows Bronze tier releases | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F60 | Fix dependency advisories (zip 9, serde_json 1.0.157), Workbench 0.25.1 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1201,24 +1200,13 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 **Acceptance criteria**
 - Smoke tests pass; unknown routes show the menu; esc output unchanged
 
-## F61
-**S1 leftovers: tier tags in the publishing workflow, release.py and HP-SOP-003**  
-Module: docs · Difficulty: 🟢 Easy · Skills: 
+## F60
+**Fix dependency advisories (zip 9, serde_json 1.0.157), Workbench 0.25.1**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: 
 
-**Goal.** A Bronze build can be published and found by the Workbench update check
+**Goal.** Clear the Dependabot alerts on the Workbench lockfile
 
-**Deliverable.** workbench.yml, release.py, HP-SOP-003 1.5, bronze-1.md notes
-
-**Acceptance criteria**
-- Tag logic gives bronze-1 / bronze-1a / bronze-1-v<version>; checks pass
-
-## F62
-**Site 2.5.1: Download page shows Bronze tier releases**  
-Module: web · Difficulty: 🟢 Easy · Skills: 
-
-**Goal.** A published Bronze build appears on the Download page
-
-**Deliverable.** joint-operations-web fix/download-tier-tags, Site 2.5.1
+**Deliverable.** Cargo.toml, Cargo.lock, one test fix
 
 **Acceptance criteria**
-- Tier tags rank above probes; page unchanged until a Bronze build exists; smoke tests pass
+- cargo audit shows no vulnerabilities; 14 tests pass; Windows build passes

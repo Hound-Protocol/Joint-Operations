@@ -1958,39 +1958,16 @@
    "completed": "2026-12-08"
   },
   {
-   "id": "F61",
-   "title": "S1 leftovers: tier tags in the publishing workflow, release.py and HP-SOP-003",
-   "module": "docs",
+   "id": "F60",
+   "title": "Fix dependency advisories (zip 9, serde_json 1.0.157), Workbench 0.25.1",
+   "module": "launcher",
    "difficulty": "easy",
    "skills": "",
    "depends": [],
-   "goal": "A Bronze build can be published and found by the Workbench update check",
-   "deliverable": "workbench.yml, release.py, HP-SOP-003 1.5, bronze-1.md notes",
+   "goal": "Clear the Dependabot alerts on the Workbench lockfile",
+   "deliverable": "Cargo.toml, Cargo.lock, one test fix",
    "acceptance": [
-    "Tag logic gives bronze-1 / bronze-1a / bronze-1-v<version>; checks pass"
-   ],
-   "refs": [],
-   "kind": "work",
-   "by": [
-    "Forge77"
-   ],
-   "agents": [
-    "Claude"
-   ],
-   "status": "done",
-   "completed": "2026-12-08"
-  },
-  {
-   "id": "F62",
-   "title": "Site 2.5.1: Download page shows Bronze tier releases",
-   "module": "web",
-   "difficulty": "easy",
-   "skills": "",
-   "depends": [],
-   "goal": "A published Bronze build appears on the Download page",
-   "deliverable": "joint-operations-web fix/download-tier-tags, Site 2.5.1",
-   "acceptance": [
-    "Tier tags rank above probes; page unchanged until a Bronze build exists; smoke tests pass"
+    "cargo audit shows no vulnerabilities; 14 tests pass; Windows build passes"
    ],
    "refs": [],
    "kind": "work",

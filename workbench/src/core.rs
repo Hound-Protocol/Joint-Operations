@@ -2098,7 +2098,7 @@ mod tests {
         let r = make_report(Some(&g), false, &base, "Test Er!").unwrap();
         assert!(r.file_name().unwrap().to_string_lossy().starts_with(&format!("JO-Report_{}_Test_Er_", tier_slug())));
         let mut z = zip::ZipArchive::new(fs::File::open(&r).unwrap()).unwrap();
-        let names: Vec<String> = (0..z.len()).map(|i| z.by_index(i).unwrap().name().to_string()).collect();
+        let names: Vec<String> = (0..z.len()).map(|i| z.by_index(i).unwrap().name().unwrap().to_string()).collect();
         assert!(names.contains(&"summary.txt".to_string()));
         let mut sm = String::new();
         z.by_name("summary.txt").unwrap().read_to_string(&mut sm).unwrap();
