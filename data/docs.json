@@ -230,10 +230,34 @@
       "path": "docs/decisions/0024-spotter-cinematic-tools.md"
     },
     {
+      "id": "adr-0025",
+      "title": "0025 DDT-Style Local Build",
+      "group": "Decisions",
+      "path": "docs/decisions/0025-ddt-style-local-build.md"
+    },
+    {
+      "id": "adr-0026",
+      "title": "0026 Versioning by Tier",
+      "group": "Decisions",
+      "path": "docs/decisions/0026-versioning-tiers.md"
+    },
+    {
+      "id": "adr-0027",
+      "title": "0027 Bronze Scope and Native Build",
+      "group": "Decisions",
+      "path": "docs/decisions/0027-bronze-scope-and-native-build.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",
       "path": "research/README.md"
+    },
+    {
+      "id": "r-sandbox-prior-art",
+      "title": "Diamond Dogs Sandbox (prior art)",
+      "group": "Research",
+      "path": "research/prior-art/diamond-dogs-sandbox.md"
     },
     {
       "id": "r-engine",
