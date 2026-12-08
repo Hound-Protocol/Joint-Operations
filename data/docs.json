@@ -266,6 +266,24 @@
       "path": "research/prior-art/diamond-dogs-sandbox.md"
     },
     {
+      "id": "r-partner-player-log",
+      "title": "Partner Player Log",
+      "group": "Research",
+      "path": "research/partner-player-log.md"
+    },
+    {
+      "id": "r-diamond-dogs-together",
+      "title": "Diamond Dogs Together (prior art)",
+      "group": "Research",
+      "path": "research/prior-art/diamond-dogs-together.md"
+    },
+    {
+      "id": "r-v-framework",
+      "title": "V Framework (prior art)",
+      "group": "Research",
+      "path": "research/prior-art/v-framework.md"
+    },
+    {
       "id": "r-engine",
       "title": "Game and Engine",
       "group": "Research",
