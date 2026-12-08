@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""One command for the routine release steps, so a change goes from the working tree to main (and a probe to a
+"""One command for the routine release steps, so a change goes from the working tree to main (and a tier build to a
 GitHub pre-release) without twenty separate steps.
 
-  python3 tools/release.py bump --probe 6-0B --workbench 0.11.0 [--loader 0.3.0]
+  python3 tools/release.py bump --tier "Bronze 1" --workbench 0.25.1 [--loader 0.18.0]
+      (--probe is the old name of --tier and still works.) The tier name decides the tag: "Bronze 1" is published as
+      bronze-1, a hotfix "Bronze 1a" as bronze-1a (ADR 0028).
       Sets PROBE and the Workbench version; with --loader also JO_VERSION, LT_VERSION and LOADER_VERSION, and adds
       the current loader's hash (built first) to KNOWN_JO_LOADERS.
   python3 tools/release.py pr --branch <name> --title "<title>" [--body "<text>"] [--changelog "<line>"] [--no-merge]
@@ -10,7 +12,7 @@ GitHub pre-release) without twenty separate steps.
       and squash-merges it, then returns to an up-to-date main.
   python3 tools/release.py publish [--loader-only]
       Starts the Workbench workflow on main (build, attest, publish) and waits for the pre-release. With
-      --loader-only it publishes loader-v<version> (the loader's two files) for UPDATE LOADER instead of a probe.
+      --loader-only it publishes loader-v<version> (the loader's two files) for UPDATE LOADER instead of a tier build.
 
 Agent trailers: the commit message gets the lines in the JO_TRAILERS environment variable, and the pull request body
 the lines in JO_PR_FOOTER (HP-POL-002: an agent's trailers are never removed). Needs git and gh, logged in.
@@ -58,16 +60,16 @@ def bump(a):
         if old not in core:
             probe = re.search(r'pub const PROBE: &str = "([^"]+)"', core).group(1)
             edit("workbench/src/core.rs", r"(const KNOWN_JO_LOADERS: &\[&str\] = &\[\n(?:.*\n)*?)(\];)",
-                 lambda m: m.group(1) + f'    "{old}", // {oldv}, Probe {probe}\n' + m.group(2))
+                 lambda m: m.group(1) + f'    "{old}", // {oldv}, {probe}\n' + m.group(2))
         edit("native/loader/loader.cpp", r'#define JO_VERSION "[\d.]+"', f'#define JO_VERSION "{a.loader}"')
         edit("native/linktest/linktest.cpp", r'#define LT_VERSION "[\d.]+"', f'#define LT_VERSION "{a.loader}"')
         edit("workbench/src/core.rs", r'pub const LOADER_VERSION: &str = "[\d.]+";', f'pub const LOADER_VERSION: &str = "{a.loader}";')
         print(f"loader {oldv} -> {a.loader} (old hash {old[:12]}… kept as known)")
-    if a.probe:
-        edit("workbench/src/core.rs", r'pub const PROBE: &str = "[^"]+";', f'pub const PROBE: &str = "{a.probe}";')
+    if a.tier:
+        edit("workbench/src/core.rs", r'pub const PROBE: &str = "[^"]+";', f'pub const PROBE: &str = "{a.tier}";')
     edit("workbench/Cargo.toml", r'(?m)^version = "[\d.]+"', f'version = "{a.workbench}"')
     run("cargo", "update", "-p", "jo-workbench", "--manifest-path", "workbench/Cargo.toml", "--offline", check=False)
-    print(f"probe {a.probe or '(unchanged)'}, Workbench {a.workbench}")
+    print(f"tier {a.tier or '(unchanged)'}, Workbench {a.workbench}")
 
 
 def wait_checks(sha, need="checks", limit=900):
@@ -132,7 +134,7 @@ def publish(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
-    b = sp.add_parser("bump"); b.add_argument("--probe"); b.add_argument("--workbench", required=True); b.add_argument("--loader")
+    b = sp.add_parser("bump"); b.add_argument("--tier", "--probe", dest="tier"); b.add_argument("--workbench", required=True); b.add_argument("--loader")
     p = sp.add_parser("pr"); p.add_argument("--branch", required=True); p.add_argument("--title", required=True)
     p.add_argument("--body"); p.add_argument("--changelog"); p.add_argument("--no-merge", action="store_true")
     pu = sp.add_parser("publish"); pu.add_argument("--loader-only", action="store_true", help="publish loader-v<version> for UPDATE LOADER")

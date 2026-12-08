@@ -1956,6 +1956,29 @@
    ],
    "status": "done",
    "completed": "2026-12-08"
+  },
+  {
+   "id": "F61",
+   "title": "S1 leftovers: tier tags in the publishing workflow, release.py and HP-SOP-003",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "A Bronze build can be published and found by the Workbench update check",
+   "deliverable": "workbench.yml, release.py, HP-SOP-003 1.5, bronze-1.md notes",
+   "acceptance": [
+    "Tag logic gives bronze-1 / bronze-1a / bronze-1-v<version>; checks pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-12-08"
   }
  ],
  "updated": "2026-12-08"
