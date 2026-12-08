@@ -31,6 +31,7 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0023](0023-code-analysis-with-ghidra.md) | Our own route to a second player: code analysis of the retail exe in Ghidra on the analyst's computer; facts shared, decompiled code stays local; no debug build; other mods' code read only for facts, clean room | Accepted |
 | [0024](0024-spotter-cinematic-tools.md) | Spotter, cinematic tools (free camera, camera paths, time and weather, record and replay, director slot) after 0.1; no posing or spawning | Accepted |
 | [0025](0025-ddt-style-local-build.md) | Game-derived data is built on each player's own PC, never hosted by us; we learn from DDT and Dynamite and build our own code. Until accepted, hard rule 1 and HP-POL-003 section 2 still apply | Proposed |
+| [0026](0026-versioning-tiers.md) | Versioning by tier: Bronze, Silver, Platinum, then Release; numbers for features, letters for hotfixes; replaces the mod's 0.x line and the word probe | Accepted |
 
 ## Template
 ```

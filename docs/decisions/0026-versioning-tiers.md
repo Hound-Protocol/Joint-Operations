@@ -1,5 +1,5 @@
 # 0026: Versioning by tier: Bronze, Silver, Platinum, Release
-Status: Proposed · Date: 2026-12-08 · Deciders: project lead
+Status: Accepted · Date: 2026-12-08 · Deciders: project lead
 
 ## Context
 Our version numbers are split across several lines: the mod's `0.x` and `1.0` (HP-SOP-003), probe names such as `7-1A` (CLAUDE.md), and separate Workbench and loader versions. The mod's public numbering does not say how far the game works. The project lead wants one scheme that shows progress in stages, with a short name for the next Workbench.
@@ -22,6 +22,10 @@ Our version numbers are split across several lines: the mod's `0.x` and `1.0` (H
 - Until accepted, the existing rules stay in force. Bronze 1-A is the name of the next Workbench in plans, not yet a release tag.
 - Existing builds keep their current names. The tiers apply from Bronze 1-A on.
 - A feature set that must ship as one step gets one `N`. Sub-steps use letters.
+
+## Follow-up (to do after acceptance)
+- Update CLAUDE.md, HP-SOP-003, `workbench/Cargo.toml`, `core.rs`, `tools/release.py` and the Workbench release tags to the tier names.
+- Decide the open questions below; they are not blocking Bronze 1-A.
 
 ## Open questions for the lead
 - Does Platinum always precede Release, or can a Release follow Silver directly?
