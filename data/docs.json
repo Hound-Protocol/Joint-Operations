@@ -236,10 +236,22 @@
       "path": "docs/decisions/0025-ddt-style-local-build.md"
     },
     {
+      "id": "adr-0026",
+      "title": "0026 Versioning by Tier",
+      "group": "Decisions",
+      "path": "docs/decisions/0026-versioning-tiers.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",
       "path": "research/README.md"
+    },
+    {
+      "id": "r-sandbox-prior-art",
+      "title": "Diamond Dogs Sandbox (prior art)",
+      "group": "Research",
+      "path": "research/prior-art/diamond-dogs-sandbox.md"
     },
     {
       "id": "r-engine",
