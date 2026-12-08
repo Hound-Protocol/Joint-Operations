@@ -1979,6 +1979,29 @@
    ],
    "status": "done",
    "completed": "2026-12-08"
+  },
+  {
+   "id": "F64",
+   "title": "Loader 0.18.0 and Workbench 0.26.0 (Bronze 1)",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Give the Packline, desync and route-scan loader its own version so it can be told from 0.17.1",
+   "deliverable": "JO_VERSION, LT_VERSION, LOADER_VERSION, KNOWN_JO_LOADERS, Workbench 0.26.0",
+   "acceptance": [
+    "All three native builds and the Workbench tests pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-08"
   }
  ],
  "updated": "2026-12-08"
