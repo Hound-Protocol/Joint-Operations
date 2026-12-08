@@ -95,6 +95,8 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F55 | Probe 7-1A fixed build: named routine panel, Saira HUD, F10 and frame fixes | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F57 | Packline core, first slice: framing, first messages, smoothing (host tests) | net | 🟡 Medium | — | planned | — |
 | F56 | Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers | launcher | 🟡 Medium | — | planned | — |
+| F58 | Fix CodeQL format-argument alerts 22 and 23 | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F59 | Site 2.5.0: fix CodeQL alerts in the website code (router, markdown filter, esc) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1174,3 +1176,25 @@ Module: launcher · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Off by default; writes nothing into the game; log holds counts and offsets only; both native builds pass
+
+## F58
+**Fix CodeQL format-argument alerts 22 and 23**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Clear two High CodeQL alerts in loader code
+
+**Deliverable.** Casts in loader.cpp and jo_probe6.h
+
+**Acceptance criteria**
+- Loader builds; alerts close on the next CodeQL run
+
+## F59
+**Site 2.5.0: fix CodeQL alerts in the website code (router, markdown filter, esc)**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Clear the six High CodeQL alerts about the site's JavaScript
+
+**Deliverable.** Hound-Protocol/joint-operations-web fix/codeql-js-alerts, Site 2.5.0
+
+**Acceptance criteria**
+- Smoke tests pass; unknown routes show the menu; esc output unchanged

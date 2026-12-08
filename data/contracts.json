@@ -1910,6 +1910,52 @@
    ],
    "refs": [],
    "kind": "work"
+  },
+  {
+   "id": "F58",
+   "title": "Fix CodeQL format-argument alerts 22 and 23",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Clear two High CodeQL alerts in loader code",
+   "deliverable": "Casts in loader.cpp and jo_probe6.h",
+   "acceptance": [
+    "Loader builds; alerts close on the next CodeQL run"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-12-08"
+  },
+  {
+   "id": "F59",
+   "title": "Site 2.5.0: fix CodeQL alerts in the website code (router, markdown filter, esc)",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Clear the six High CodeQL alerts about the site's JavaScript",
+   "deliverable": "Hound-Protocol/joint-operations-web fix/codeql-js-alerts, Site 2.5.0",
+   "acceptance": [
+    "Smoke tests pass; unknown routes show the menu; esc output unchanged"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-12-08"
   }
  ],
  "updated": "2026-12-08"

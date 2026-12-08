@@ -294,7 +294,7 @@ static void p6Busy(const char *why) {
     std::string s; double sum = 0; for (auto &t : tops) sum += t.pct;
     for (size_t i = 0; i < tops.size() && i < 4; i++) {
         char w[MAX_PATH + 40]; if (tops[i].start) where((void *)tops[i].start, w, sizeof w); else snprintf(w, sizeof w, "unknown start");
-        char it[MAX_PATH + 120]; snprintf(it, sizeof it, "%sthread %lu %.0f%% at %s%s%ls%s", s.empty() ? "" : "; ", tops[i].id, tops[i].pct, w,
+        char it[MAX_PATH + 120]; snprintf(it, sizeof it, "%sthread %lu %.0f%% at %s%s%ls%s", s.empty() ? "" : "; ", (unsigned long)tops[i].id, tops[i].pct, w,
                                           tops[i].name[0] ? " '" : "", tops[i].name, tops[i].name[0] ? "'" : "");
         s += it;
     }
