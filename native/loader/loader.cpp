@@ -840,7 +840,8 @@ static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
 #include "jo_probe7.h"   // 7: read-only observation for the player track (address check, diff mark, matrix scan, screen, modules)
 #include "jo_probe71.h"  // 7-1A: the guided routine (camera hunt, class census, pose watch, clock, frame times, environment, area)
 #include "jo_chat.h"
-#include "jo_route.h"   // S5a: Bronze route scan, read only, off unless [bronze] route_scan=1
+#include "jo_route.h"
+#include "jo_pkglue.h"   // S4: Packline movement lane and the smoothed partner position   // S5a: Bronze route scan, read only, off unless [bronze] route_scan=1
 static const ULONGLONG Q_PANEL_MS = JoLink::Q_MS + 15000;
 static DWORD WINAPI overlayThread(LPVOID) {
     // Real pixels on scaled displays: this thread only, so the game's own windows are not affected (Windows 10 1607+)
@@ -976,10 +977,11 @@ static DWORD WINAPI overlayThread(LPVOID) {
         // 6-2H: the partner marker (their body position from the link) and the test marker (Y)
         bool mkOk = gameOk && g_gameFront;
         bool fakeLive = g_mkFake.on && g_link.state != JL_CONNECTED;
+        float dpos[3]; partnerDrawPos(dpos);   // S4: smoothed Packline position when fresh, else the 5-a-second one
         if (fakeLive) { float me3[3], fp[3]; if (pvLiveRead(0, me3) && ownFieldId()) { mkFakePos(me3, fp); memcpy(g_link.partnerPos, fp, sizeof fp); g_link.partnerField = ownFieldId(); g_link.partnerFieldKnown = true; g_link.partnerPosAt = joMs(); } }
         { static bool wasFront = true; if (gameOk && (bool)g_gameFront != wasFront) { wasFront = g_gameFront; logf("marker: %s", wasFront ? "game in front, markers shown" : "game not in front, markers hidden"); } }
         { int mx = 0, my = 0; bool up = !hidden && mkOk && (g_link.running() || fakeLive) && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && partnerSameField();
-          if (up && mkDraw(cm1, &mx, &my, g_link.partnerPos, fakeLive ? "TEST BOT" : chatPartner(), 0, gw, gh, sty.s, head, mono)) hudPut(win[6], screen, mem, cm1, org.x + mx, org.y + my, true);
+          if (up && mkDraw(cm1, &mx, &my, dpos, fakeLive ? "TEST BOT" : chatPartner(), 0, gw, gh, sty.s, head, mono)) hudPut(win[6], screen, mem, cm1, org.x + mx, org.y + my, true);
           else { cm1.reset(0, 0); hudPut(win[6], screen, mem, cm1, 0, 0, true); }
           bool ut = !hidden && mkOk && g_mk.testOn;
           if (ut && mkDraw(cm2, &mx, &my, g_mk.test, "YOUR PIN", 1, gw, gh, sty.s, head, mono)) hudPut(win[7], screen, mem, cm2, org.x + mx, org.y + my, true);
@@ -994,7 +996,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
           // the compass strip across the top: always shown while the partner's position is fresh and on the same field
           { static bool wasUp = false; bool uc = !hidden && mkOk && (g_link.running() || fakeLive) && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && partnerSameField() && splashStage != 1 && bannerStage != 1;
             int cx0 = (int)(gw * .25f), cwid = (int)(gw * .5f);
-            if (uc && mkCompass(cc2, g_link.partnerPos, (float)cwid, sty.s, g_hudBacking, mono)) { hudPut(win[9], screen, mem, cc2, org.x + cx0, org.y + (int)(6 * sty.s), true); if (!wasUp) logf("compass: on"); wasUp = true; }
+            if (uc && mkCompass(cc2, dpos, (float)cwid, sty.s, g_hudBacking, mono)) { hudPut(win[9], screen, mem, cc2, org.x + cx0, org.y + (int)(6 * sty.s), true); if (!wasUp) logf("compass: on"); wasUp = true; }
             else { cc2.reset(0, 0); hudPut(win[9], screen, mem, cc2, 0, 0, true); if (wasUp) logf("compass: off"); wasUp = false; } }
           // the faint line along the very bottom: which build, who, when, link, step
           { static ULONGLONG wat = 0; static bool wasW = false; bool uw = g_wmOn && !g_hudHidden && gameOk && g_ovShow;
@@ -1126,7 +1128,7 @@ static DWORD WINAPI worker(LPVOID) {
     g_link.log = logf; g_link.source = "game"; g_link.version = JO_VERSION;
     { HANDLE lt = CreateThread(nullptr, 0, linkThread, nullptr, 0, nullptr); if (lt) CloseHandle(lt); }
     { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); chatStart(ini); }   // 0.8.0
-    { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); routeScanStart(ini); }   // S5a: read only, default off
+    { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); routeScanStart(ini); pkStart(ini); }   // S5a: read only, default off; S4: Packline lane
     bool linkPartner = partnerFromIni() != 0;
     static bool ovStarted = false;
     auto startOverlay = [&]() { if (ovStarted) return; ovStarted = true; hudStart(); };   // 0.6.0: the HUD is already up (unless show=0)

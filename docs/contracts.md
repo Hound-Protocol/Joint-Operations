@@ -93,6 +93,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F53 | Probe 7-1A: camera hunt, class census, pose and clock (read-only) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F54 | HUD: complete controls list and panel-vanish fix | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F55 | Probe 7-1A fixed build: named routine panel, Saira HUD, F10 and frame fixes | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F57 | Packline core, first slice: framing, first messages, smoothing (host tests) | net | 🟡 Medium | — | planned | — |
 | F56 | Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers | launcher | 🟡 Medium | — | planned | — |
 
 ## C01
@@ -1151,6 +1152,17 @@ Module: launcher · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Panel lists every action; Ctrl+Alt+F10 ignored; host tests, builds and checks pass
+
+## F57
+**Packline core, first slice: framing, first messages, smoothing (host tests)**  
+Module: net · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Two players' messages and smoothing, tested without Steam or the game
+
+**Deliverable.** native/loader/jo_packline.h, native/loader/test/packline_test.cpp
+
+**Acceptance criteria**
+- 34 host tests pass; no game memory, no network calls
 
 ## F56
 **Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers**  
