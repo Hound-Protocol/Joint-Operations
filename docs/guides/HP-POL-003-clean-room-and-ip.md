@@ -7,6 +7,7 @@ Joint Operations modifies a commercial game. Staying independent and respectful 
 ## 2. The game
 - Every contributor uses their own legal copy of MGSV.
 - **No game files** in the repository, issues, Discord or releases: no executables, archives, extracted scripts, textures, models, audio or text.
+- **Proposed change (ADR 0025, status Proposed):** our release will still contain no game-derived data. Game-derived data would be built on each player's own PC by the launcher, from that player's own installed game and our own packages. Nothing built from the game is uploaded or downloaded from us. This rule stays in force until the project lead accepts ADR 0025.
 - Research describes game behavior **in our own words**, with archive paths and the game build, never pasted content.
 - Reverse engineering is done for interoperability, on your own copy, as allowed by EU Directive 2009/24/EC Article 6 and similar laws. Results are used only for Joint Operations.
 
