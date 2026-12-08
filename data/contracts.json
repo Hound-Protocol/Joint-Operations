@@ -1956,6 +1956,29 @@
    ],
    "status": "done",
    "completed": "2026-12-08"
+  },
+  {
+   "id": "F60",
+   "title": "Fix dependency advisories (zip 9, serde_json 1.0.157), Workbench 0.25.1",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Clear the Dependabot alerts on the Workbench lockfile",
+   "deliverable": "Cargo.toml, Cargo.lock, one test fix",
+   "acceptance": [
+    "cargo audit shows no vulnerabilities; 14 tests pass; Windows build passes"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-12-08"
   }
  ],
  "updated": "2026-12-08"
