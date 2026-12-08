@@ -840,6 +840,7 @@ static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
 #include "jo_probe7.h"   // 7: read-only observation for the player track (address check, diff mark, matrix scan, screen, modules)
 #include "jo_probe71.h"  // 7-1A: the guided routine (camera hunt, class census, pose watch, clock, frame times, environment, area)
 #include "jo_chat.h"
+#include "jo_route.h"   // S5a: Bronze route scan, read only, off unless [bronze] route_scan=1
 static const ULONGLONG Q_PANEL_MS = JoLink::Q_MS + 15000;
 static DWORD WINAPI overlayThread(LPVOID) {
     // Real pixels on scaled displays: this thread only, so the game's own windows are not affected (Windows 10 1607+)
@@ -1125,6 +1126,7 @@ static DWORD WINAPI worker(LPVOID) {
     g_link.log = logf; g_link.source = "game"; g_link.version = JO_VERSION;
     { HANDLE lt = CreateThread(nullptr, 0, linkThread, nullptr, 0, nullptr); if (lt) CloseHandle(lt); }
     { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); chatStart(ini); }   // 0.8.0
+    { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); routeScanStart(ini); }   // S5a: read only, default off
     bool linkPartner = partnerFromIni() != 0;
     static bool ovStarted = false;
     auto startOverlay = [&]() { if (ovStarted) return; ovStarted = true; hudStart(); };   // 0.6.0: the HUD is already up (unless show=0)

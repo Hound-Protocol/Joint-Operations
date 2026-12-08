@@ -93,6 +93,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F53 | Probe 7-1A: camera hunt, class census, pose and clock (read-only) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F54 | HUD: complete controls list and panel-vanish fix | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F55 | Probe 7-1A fixed build: named routine panel, Saira HUD, F10 and frame fixes | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F56 | Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers | launcher | 🟡 Medium | — | planned | — |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1150,3 +1151,14 @@ Module: launcher · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Panel lists every action; Ctrl+Alt+F10 ignored; host tests, builds and checks pass
+
+## F56
+**Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Know whether the game's second player object is there before any write
+
+**Deliverable.** native/loader/jo_route.h, route-scan.log when [bronze] route_scan=1
+
+**Acceptance criteria**
+- Off by default; writes nothing into the game; log holds counts and offsets only; both native builds pass
