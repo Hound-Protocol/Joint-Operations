@@ -98,6 +98,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F58 | Fix CodeQL format-argument alerts 22 and 23 | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F59 | Site 2.5.0: fix CodeQL alerts in the website code (router, markdown filter, esc) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F60 | Fix dependency advisories (zip 9, serde_json 1.0.157), Workbench 0.25.1 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F64 | Loader 0.18.0 and Workbench 0.26.0 (Bronze 1) | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1210,3 +1211,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - cargo audit shows no vulnerabilities; 14 tests pass; Windows build passes
+
+## F64
+**Loader 0.18.0 and Workbench 0.26.0 (Bronze 1)**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Give the Packline, desync and route-scan loader its own version so it can be told from 0.17.1
+
+**Deliverable.** JO_VERSION, LT_VERSION, LOADER_VERSION, KNOWN_JO_LOADERS, Workbench 0.26.0
+
+**Acceptance criteria**
+- All three native builds and the Workbench tests pass
