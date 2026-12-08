@@ -1882,6 +1882,21 @@
    "completed": "2026-12-07"
   },
   {
+   "id": "F57",
+   "title": "Packline core, first slice: framing, first messages, smoothing (host tests)",
+   "module": "net",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Two players' messages and smoothing, tested without Steam or the game",
+   "deliverable": "native/loader/jo_packline.h, native/loader/test/packline_test.cpp",
+   "acceptance": [
+    "34 host tests pass; no game memory, no network calls"
+   ],
+   "refs": [],
+   "kind": "work"
+  },
+  {
    "id": "F56",
    "title": "Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers",
    "module": "launcher",
