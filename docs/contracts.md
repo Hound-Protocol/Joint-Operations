@@ -102,6 +102,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F65 | Route scan step 2 (loader 0.18.1) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F66 | Route scan step 3 (loader 0.18.2) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F67 | Research note: MGO3 and FOB network facts | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F68 | Static read of mgsvmgo.exe: facts into research | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1258,3 +1259,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Own words, sourced, links check
+
+## F68
+**Static read of mgsvmgo.exe: facts into research**  
+Module: docs · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Record sections, function counts, grouped strings and key references from the lead's Ghidra read of mgsvmgo.exe
+
+**Deliverable.** `research/mgo-and-fob-network.md`
+
+**Acceptance criteria**
+- Facts only, own words, no code or dumps, links check

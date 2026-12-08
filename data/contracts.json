@@ -2071,6 +2071,29 @@
     "Forge77"
    ],
    "completed": "2026-12-08"
+  },
+  {
+   "id": "F68",
+   "title": "Static read of mgsvmgo.exe: facts into research",
+   "module": "docs",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Record sections, function counts, grouped strings and key references from the lead's Ghidra read of mgsvmgo.exe",
+   "deliverable": "research/mgo-and-fob-network.md",
+   "acceptance": [
+    "Facts only, own words, no code or dumps, links check"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-08"
   }
  ],
  "updated": "2026-12-08"
