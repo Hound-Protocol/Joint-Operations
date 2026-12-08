@@ -1,5 +1,5 @@
 # Release Procedure and Versioning
-Code: HP-SOP-003 · Version 1.4 · Effective 2026-10-24 · Owner: Quality · Used by: release signers, technical lead
+Code: HP-SOP-003 · Version 1.5 · Effective 2026-12-08 · Owner: Quality · Used by: release signers, technical lead
 
 ## Version numbers
 The website and the mod have **separate version lines**, so a number always says which one it means.
@@ -7,13 +7,14 @@ The website and the mod have **separate version lines**, so a number always says
 | Line | Versions | Tags | Meaning |
 |---|---|---|---|
 | **Website** | **Site 1.0.0**, 1.1.0, … | `site-v1.0.0` | The website, documentation, tools and organization. Never marked *Latest* on GitHub |
-| **Mod** | **0.1** | `v0.1.0` | First playable build (2 players) |
-| | **0.x** | `v0.x.y` | Playable development builds, pre-release |
-| | **1.0** | `v1.0.0` | First stable release |
+| **Mod** | **Bronze N** (ALPHA) | `bronze-1`, hotfix `bronze-1a`, fixed build `bronze-1-v0.25.1` | Two players. The number goes up when a major feature lands or development moves forward; a letter is a hotfix that is tested again ([ADR 0028](../decisions/0028-stage-labels-and-version-rule.md)) |
+| | **Silver N** (BETA) | `silver-1` | More players |
+| | **Platinum N** (PRE-RELEASE) | `platinum-1` | Polish |
+| | **Release** | `v1.0.0` | First stable release |
 
 - Website versions: **major** for a change in how the site works for everyone (a new clearance model), **minor** for new features, **patch** for fixes.
 - Before Site 1.0.0, the website used **0.0.1 to 0.0.41** (tags `v0.0.x`); those tags stay as they are.
-- The mod's builds get their own changelog when 0.1 arrives.
+- The mod's tiers are set in [ADR 0026](../decisions/0026-versioning-tiers.md) and [ADR 0028](../decisions/0028-stage-labels-and-version-rule.md). Old `probe-*` tags stay as history and never count as newer.
 - The top bar shows `Site X.Y.Z · build N · commit`, where build is the commit count, followed by the mod's stage.
 
 ## Work goes on the board first
@@ -33,11 +34,11 @@ All work goes on the Contribute page's board, whoever does it: contractors, staf
 6. **Tag and publish (automatic).** The Release workflow sees the new version on `main`, creates tag `site-vX.Y.Z` on the merge commit, and publishes a GitHub release with the changelog section as notes. Website releases are never marked *Latest*, so GitHub's Latest always points at a mod build. If it fails, run it again from the Actions tab (Release → Run workflow).
 7. **Announce.** Short post in #announcements with the release link. When there is news beyond the changelog (a decision, a milestone, a change in how we work), add an entry at the top of the [Dev Log](../devlog.md).
 
-## Game builds (from 0.1)
+## Game builds (every tier)
 - Built by CI only, never on a personal machine.
 - Attach the files and a `SHA256SUMS` file to the release.
 - Two release signers approve: one from Quality, one from Administration.
-- The Download page lists only releases from 0.1 onward. Foundation releases are in the [Changelog](../../CHANGELOG.md).
+- The Download page lists the newest tier build. Earlier probe releases are in the [Changelog](../../CHANGELOG.md).
 
 ## Fixing a bad release
 Never delete a published release. Publish a fixed version (patch number +1), mark the bad one in its notes, and post in #announcements.

@@ -1,11 +1,11 @@
 name: Workbench
 
-# Builds and tests JO_Workbench and the loader, and publishes the probe set in workbench/src/core.rs as a GitHub
-# pre-release (tag probe-<n>-<m><x>) with a build attestation. Runs only when started by hand (Actions > Workbench >
+# Builds and tests JO_Workbench and the loader, and publishes the tier set in workbench/src/core.rs (PROBE, for example
+# "Bronze 1") as a GitHub pre-release (tag bronze-1, a hotfix bronze-1a; ADR 0028) with a build attestation. Runs only when started by hand (Actions > Workbench >
 # Run workflow): pull requests get the short health check (checks.yml); build and test locally before a PR (CLAUDE.md).
 # Anyone can check a package came from this source:
 #   gh attestation verify <file> -R Hound-Protocol/Joint-Operations
-# A tag that already exists is never overwritten: raise PROBE for every new kit.
+# A tag that already exists is never overwritten: raise PROBE for every new tier or hotfix.
 on:
   workflow_dispatch:
     inputs:
@@ -77,9 +77,9 @@ jobs:
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Loader $L" --notes-file /tmp/notes.md \
             workbench/dist/dinput8.dll workbench/dist/xinput1_3.dll /tmp/SHA256SUMS.txt
-      - name: Publish the probe as a pre-release
-        # Kit versioning: the first build of a probe is tagged probe-<n>-<m><x>; a later build of the same probe
-        # (fixes, no new test) is tagged probe-<n>-<m><x>-v<Workbench version>. Tags are never overwritten.
+      - name: Publish the tier as a pre-release
+        # Tier versioning (ADR 0028): the first build of a tier is tagged bronze-<n> (a hotfix: bronze-<n>a); a later
+        # build of the same tier (fixes, no new test) is tagged bronze-<n>-v<Workbench version>. Tags are never overwritten.
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.loader_only
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,19 +87,20 @@ jobs:
           P=$(grep -m1 'pub const PROBE' workbench/src/core.rs | cut -d'"' -f2)
           L=$(grep -m1 'pub const LOADER_VERSION' workbench/src/core.rs | cut -d'"' -f2)
           V=$(grep -m1 '^version' workbench/Cargo.toml | cut -d'"' -f2)
-          TAG="probe-$(echo "$P" | tr 'A-Z' 'a-z')"
-          TITLE="Probe $P"
+          SLUG=$(echo "$P" | tr 'A-Z' 'a-z' | tr ' ' '-')
+          TAG="$SLUG"
+          TITLE="$P"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            TAG="$TAG-v$V"; TITLE="Probe $P · Workbench $V"
+            TAG="$TAG-v$V"; TITLE="$P · Workbench $V"
             if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already published: raise PROBE, or the Workbench version for a fixed build"; exit 1; fi
           fi
-          NOTES="workbench/probes/$P.md"
+          NOTES="workbench/probes/$SLUG.md"
           [ -f "$NOTES" ] || { echo "Missing $NOTES"; exit 1; }
-          { printf '**Kit:** Probe %s · Workbench %s · loader %s\n\n' "$P" "$V" "$L"; cat "$NOTES"; printf '\n**SHA-256**\n```\n'; cat workbench/dist/SHA256SUMS.txt; printf '```\n'; } > /tmp/notes.md
+          { printf '**Build:** %s · Workbench %s · loader %s\n\n' "$P" "$V" "$L"; cat "$NOTES"; printf '\n**SHA-256**\n```\n'; cat workbench/dist/SHA256SUMS.txt; printf '```\n'; } > /tmp/notes.md
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "$TITLE" --notes-file /tmp/notes.md \
             workbench/dist/JO_Workbench.exe workbench/dist/jo-workbench workbench/dist/dinput8.dll workbench/dist/xinput1_3.dll workbench/dist/SHA256SUMS.txt
-      - name: Announce the probe on Discord
+      - name: Announce the build on Discord
         # Optional: repository secret DISCORD_PROBE_WEBHOOK = a webhook of #probe-briefing (docs/discord.md). Skipped when unset.
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.loader_only
         env:
@@ -107,18 +108,19 @@ jobs:
         run: |
           [ -n "$HOOK" ] || { echo "No DISCORD_PROBE_WEBHOOK secret: not announced"; exit 0; }
           P=$(grep -m1 'pub const PROBE' workbench/src/core.rs | cut -d'"' -f2)
-          python3 - "$P" > /tmp/msg.json <<'PY'
+          SLUG=$(echo "$P" | tr 'A-Z' 'a-z' | tr ' ' '-')
+          python3 - "$P" "$SLUG" > /tmp/msg.json <<'PY'
           import json, sys
-          p = sys.argv[1]
+          p, slug = sys.argv[1], sys.argv[2]
           print(json.dumps({"username": "Hound Protocol", "allowed_mentions": {"parse": []},
-              "content": f"**Probe {p} is out.**\nDownload and steps: https://hound-protocol.github.io/joint-operations-web/#/download\n"
-                         f"Probe notes: https://github.com/Hound-Protocol/Joint-Operations/releases/tag/probe-{p.lower()}\n"
+              "content": f"**{p} is out.**\nDownload and steps: https://hound-protocol.github.io/joint-operations-web/#/download\n"
+                         f"Release notes: https://github.com/Hound-Protocol/Joint-Operations/releases/tag/{slug}\n"
                          "Post your report zip in #probe-reports."}))
           PY
           curl -fsS -o /dev/null -H "Content-Type: application/json" --data @/tmp/msg.json "$HOOK" && echo "Announced"
           # The probe sitrep (workbench/probes/<probe>-sitrep.md, what we know so far), only with a new probe's first
           # release, not with fixed builds. Discord takes up to 2,000 characters.
-          SITREP="workbench/probes/$P-sitrep.md"
+          SITREP="workbench/probes/$SLUG-sitrep.md"
           case "$RELEASE_TAG" in *-v*) echo "Fixed build: no sitrep"; exit 0;; esac
           [ -f "$SITREP" ] || { echo "No $SITREP: no sitrep"; exit 0; }
           python3 - "$SITREP" > /tmp/sitrep.json <<'PY'
