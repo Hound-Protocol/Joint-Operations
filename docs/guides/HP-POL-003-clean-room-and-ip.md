@@ -8,6 +8,7 @@ Joint Operations modifies a commercial game. Staying independent and respectful 
 - Every contributor uses their own legal copy of MGSV.
 - **No game files** in the repository, issues, Discord or releases: no executables, archives, extracted scripts, textures, models, audio or text.
 - Research describes game behavior **in our own words**, with archive paths and the game build, never pasted content.
+- **Local build (ADR 0025):** game-derived data is built on each player's own PC from their own legal copy. We host none of it. The design is ours, informed by DDT, which is credited; its format is not used. Before any public release of the local-build step, a legal opinion is needed; it has not been obtained yet.
 - Reverse engineering is done for interoperability, on your own copy, as allowed by EU Directive 2009/24/EC Article 6 and similar laws. Results are used only for Joint Operations.
 
 ## 3. Other mods and projects
