@@ -3,15 +3,15 @@
 Read by Claude Code and other AI agents at the start of every session in this repository. People can read it too: it is the short version of how this project is run. Longer rules live in the documents it links. When they disagree, the linked policy wins.
 
 ## The project in one paragraph
-**MGSV: Joint Operations** is an open-source multiplayer mod for *Metal Gear Solid V: The Phantom Pain* (PC, build 1.0.15.4), up to 16 players, Windows and Linux (Proton). It is made by **Hound Protocol**, a non-commercial fan organization. The project lead is **TrueMan** (GitHub `Forge77`). Nothing is playable yet: the project is in the **probing phase**, where testers run small test kits ("Probes") that show how the game behaves, and the findings go into `research/test-runs/`. The website lives in a second repository, `Hound-Protocol/joint-operations-web`, which copies this repository's docs at deploy time.
+**MGSV: Joint Operations** is an open-source multiplayer mod for *Metal Gear Solid V: The Phantom Pain* (PC, build 1.0.15.4), up to 16 players, Windows and Linux (Proton). It is made by **Hound Protocol**, a non-commercial fan organization. The project lead is **TrueMan** (GitHub `Forge77`). Nothing is playable yet. Work is organised in **tiers** (ADR 0026): Bronze (two players), Silver (more players), Platinum (polish, beta) and Release. The current build is **Bronze 1-A** (ADR 0027). Test findings go into `research/test-runs/`. The website lives in a second repository, `Hound-Protocol/joint-operations-web`, which copies this repository's docs at deploy time.
 
 ## Hard rules (never break these)
-1. **No game files.** Game-derived data is built on each player's own PC under ADR 0025 and is never hosted in this repository, in releases, on the website or in chat. No Konami executables, archives (`.dat`, `.fpk`, `.fpkd`), extracted assets, fonts or art, and nothing derived from them, in commits, releases, issues or chat. Checks fail on `.exe/.dll/.dat/.fpk/.fpkd/.pak/.arc` files.
+1. **No game files.** No Konami executables, archives (`.dat`, `.fpk`, `.fpkd`), extracted assets, fonts or art, and nothing derived from them, in commits, releases, issues or chat. Checks fail on `.exe/.dll/.dat/.fpk/.fpkd/.pak/.arc` files.
 2. **Clean room** ([HP-POL-003](docs/guides/HP-POL-003-clean-room-and-ip.md)): never copy, port or paraphrase code from other mods or projects (Infinite Heaven, SaveMGO, and so on). Ideas and public facts are fine; their code is not. Third-party code we may use is listed, with its licence, in `THIRD_PARTY_NOTICES.md`.
 3. **Nothing touches Konami's online services**: no MGO, no FOB, no anti-cheat, no Konami servers. The loader must stay dormant unless the process is `mgsvtpp.exe`.
 4. **Secrets never pass through an agent.** Never ask for, store, print or commit tokens, passwords, client secrets or private keys. The owner types them on their own machine (`read -s`, `wrangler secret put`, GitHub secrets). Private signing keys stay on the owner's machine.
 5. **Tester data:** reports may hold crash dumps (game memory). Analyse only: never commit dumps, and delete local copies when done. Public write-ups carry no IP addresses, no full Steam IDs (mask as `7656...1234`), no home folders or user names.
-6. **Nothing public without the lead's approval.** Probes published as GitHub pre-releases are approved.
+6. **Nothing public without the lead's approval.** Pre-releases of Workbench builds are approved.
 7. **No generative-AI art.** Brand art is made by hand or in code.
 8. **No force pushes**, and nobody pushes to `main`.
 
@@ -45,14 +45,13 @@ native/loader/build.sh && native/linktest/build.sh && native/xinput/build.sh   #
 ```
 Both native builds are reproducible: the publishing run rebuilds them and compares hashes. GitHub runs only the short health check (`checks.yml`) on pull requests, so build and test locally before every PR that touches native code or the Workbench.
 
-## Probes (test kits)
-- Named **Probe N-MX**: N a new test, M a deeper pass of the same test, X a small targeted variant (5-0A, 5-0B, …). Set `PROBE` in `workbench/src/core.rs`.
-- **Three versions per kit:** the probe (what is tested), the Workbench version in `workbench/Cargo.toml` (the program: minor for features, patch for fixes) and the loader version. A fixed build of the same probe keeps `PROBE`, raises the Workbench version, and is published as `probe-<probe>-v<version>`; installed Workbenches offer it as an update.
-- A new loader version: bump `JO_VERSION` in `loader.cpp` and `LOADER_VERSION` in `core.rs`, and add the previous loader's hash to `KNOWN_JO_LOADERS`. A loader-only change can ship as `loader-v<version>` (`tools/release.py publish --loader-only`): Workbenches offer it as UPDATE LOADER without a new kit. Timings live in `workbench/probes/plan.ini` (written as `probe-plan.ini` by Install).
-- Write `workbench/probes/<probe>.md` (what it tests, how, two short lists; plain words for testers), bump the Workbench version in `Cargo.toml`, update `TESTERS.txt`.
-- `tools/release.py` does the routine: `bump --probe … --workbench … [--loader …]`, `pr --branch … --title … [--changelog …]` (commit, PR, wait for the health check, squash-merge), `publish`. Set `JO_TRAILERS` and `JO_PR_FOOTER` to the agent's trailer lines first.
-- After merging, run the **Workbench** workflow manually on `main`: it attests the build and publishes the pre-release `probe-<n>-<m><x>` (or `…-v<version>` for a fixed build) with the program files that one-click updates download. Tags are never overwritten. The website's Download page picks up the newest probe by itself.
-- Report analysis: start with `python3 tools/probe_digest.py <zips>` (about 2 KB per report, reads the zips in memory, never opens dumps). For more, unzip into a fresh temporary folder, read `summary.txt` and `JointOps/jointops.log` (`tools/probe_map.py` helps), write `research/test-runs/<date>-<platform>-<topic>.md` in the format of the earlier runs, then delete the copies. Then write the **probe sitrep** to `workbench/probes/<next probe>-sitrep.md` (the publishing run posts it to Discord with that probe's first release; do not paste it in chat): under 2,000 characters, Discord markdown (`##`/`###` headings, bold, bullets; no tables, no raw memory addresses), titled `## 📡 Probe sitrep · after Probe <N-MX>`, with `### ✅ What we found out` (numbered, everything known so far, newest first, one bold line and one or two plain lines each) and `### 🔍 What we still need to find out` (bullets ending `→ <probe that answers it>`), closing with one **Next up** line.
+## Tiers (versions)
+- Name format `Tier N-X` (ADR 0026). `N` is the main action; a higher `N` means features were added. `X` is a sub-step or variant (`Bronze 1-A`, `Bronze 1-B`).
+- A letter suffix on the same number is a hotfix or adjustment (`Bronze 1-A-a`). A letter alone adds no feature.
+- The word "probe" is retired for new builds, tools and documents. Old `7-1A`-style builds keep their names as history.
+- The Workbench version lives in `workbench/Cargo.toml` (minor for features, patch for fixes). `PROBE` in `workbench/src/core.rs` holds the current tier name.
+- The loader version: bump `JO_VERSION` in `loader.cpp` and `LOADER_VERSION` in `core.rs`, and add the previous loader's hash to `KNOWN_JO_LOADERS`.
+- The work plan for the current tier is `docs/work-orders/bronze-1a.md`.
 
 ## Writing style
 Plain, concise, informative English for a non-native reader: short sentences, no jargon without a gloss, tables for comparisons. The lead prefers tidy, compressed conversations. Terminal instructions for the lead: one complete command block that covers the whole process and checks each step.
