@@ -1,5 +1,5 @@
 # 0026: Versioning by tier: Bronze, Silver, Platinum, Release
-Status: Accepted · Date: 2026-12-08 · Deciders: project lead
+Status: Accepted (points 3 and 5 amended by [0028](0028-stage-labels-and-version-rule.md)) · Date: 2026-12-08 · Deciders: project lead
 
 ## Context
 Our version numbers are split across several lines: the mod's `0.x` and `1.0` (HP-SOP-003), probe names such as `7-1A` (CLAUDE.md), and separate Workbench and loader versions. The mod's public numbering does not say how far the game works. The project lead wants one scheme that shows progress in stages, with a short name for the next Workbench.
