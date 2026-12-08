@@ -98,6 +98,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F58 | Fix CodeQL format-argument alerts 22 and 23 | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F59 | Site 2.5.0: fix CodeQL alerts in the website code (router, markdown filter, esc) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F61 | S1 leftovers: tier tags in the publishing workflow, release.py and HP-SOP-003 | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F62 | Site 2.5.1: Download page shows Bronze tier releases | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1210,3 +1211,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Tag logic gives bronze-1 / bronze-1a / bronze-1-v<version>; checks pass
+
+## F62
+**Site 2.5.1: Download page shows Bronze tier releases**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** A published Bronze build appears on the Download page
+
+**Deliverable.** joint-operations-web fix/download-tier-tags, Site 2.5.1
+
+**Acceptance criteria**
+- Tier tags rank above probes; page unchanged until a Bronze build exists; smoke tests pass

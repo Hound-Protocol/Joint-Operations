@@ -1979,6 +1979,29 @@
    ],
    "status": "done",
    "completed": "2026-12-08"
+  },
+  {
+   "id": "F62",
+   "title": "Site 2.5.1: Download page shows Bronze tier releases",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "A published Bronze build appears on the Download page",
+   "deliverable": "joint-operations-web fix/download-tier-tags, Site 2.5.1",
+   "acceptance": [
+    "Tier tags rank above probes; page unchanged until a Bronze build exists; smoke tests pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-12-08"
   }
  ],
  "updated": "2026-12-08"
