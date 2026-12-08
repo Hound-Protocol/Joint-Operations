@@ -1956,6 +1956,29 @@
    ],
    "status": "done",
    "completed": "2026-12-08"
+  },
+  {
+   "id": "F63",
+   "title": "Packline desync hash (S7)",
+   "module": "net",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Show the first second two PCs stop agreeing on a snapshot",
+   "deliverable": "DESYNC message, sent-snapshot log and check in jo_packline.h, glue in jo_pkglue.h, host tests",
+   "acceptance": [
+    "Host tests pass; loader builds; first mismatch logged once with its session second"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-08"
   }
  ],
  "updated": "2026-12-08"

@@ -104,6 +104,46 @@ int main() {
       for (int i = 0; i < 12; i++) { float p[3] = { (float)i, 0, 0 }; auto b = pk::makePlayerBytes(1, base + ((uint64_t)i * 1000 + 29) / 30, p, 0, false); t.onPlayer(b.data(), b.size(), 100 + (uint64_t)i * 33); }
       CHECK(t.received() == 12 && t.position(100 + 11 * 33, o) && o[0] > 6.f && o[0] < 11.0f); }
 
+
+    // desync: message round trip and hash
+    { auto b = pk::encodeDesync(2, 65535, 0xdeadbeef); uint8_t sl = 0; uint16_t tk = 0; uint32_t h = 0;
+      CHECK(b.size() == pk::kDesyncBytes && pk::decodeDesync(b.data(), b.size(), sl, tk, h) && sl == 2 && tk == 65535 && h == 0xdeadbeef);
+      CHECK(!pk::decodeDesync(b.data(), b.size() - 1, sl, tk, h)); b[1] = 0; CHECK(!pk::decodeDesync(b.data(), b.size(), sl, tk, h));
+      pk::Player a; a.slot = 1; a.tick = 5; a.x = 100; pk::Player c = a; CHECK(pk::hashPlayer(a) == pk::hashPlayer(c));
+      for (int f = 0; f < 11; f++) { pk::Player d = a; switch (f) { case 0: d.slot = 2; break; case 1: d.tick++; break; case 2: d.x++; break; case 3: d.y++; break; case 4: d.z++; break;
+          case 5: d.facing++; break; case 6: d.aimYaw++; break; case 7: d.aimPitch++; break; case 8: d.stanceMode++; break; case 9: d.anim++; break; default: d.flags++; }
+          CHECK(pk::hashPlayer(d) != pk::hashPlayer(a)); } }                 // every field changes the hash
+
+    // desync: A sends snapshots, B receives them, B reports once a second, A checks
+    { pk::SentLog sent; pk::PartnerTrack bTrack; pk::DesyncCheck chk; uint64_t now = 1000;
+      for (int i = 0; i < 90; i++) {                                         // three seconds at 30 a second
+          float pos[3] = { i * 0.1f, 0, 5.f }; auto bytes = pk::makePlayerBytes(1, 500000 + ((uint64_t)i * 1000 + 29) / 30, pos, 10.f, true);
+          pk::Player q; pk::decodePlayer(bytes.data(), bytes.size(), q); sent.record(q);
+          bTrack.onPlayer(bytes.data(), bytes.size(), now + (uint64_t)i * 33);
+          if (i % 30 == 29) { const pk::Player &n = bTrack.newest(); auto rep = pk::encodeDesync(n.slot, n.tick, pk::hashPlayer(n));
+              uint8_t sl = 0; uint16_t tk = 0; uint32_t h = 0; CHECK(pk::decodeDesync(rep.data(), rep.size(), sl, tk, h));
+              CHECK(chk.onReport(sl, tk, h, sent, i / 30) == pk::DesyncResult::Ok); } }
+      CHECK(chk.ok() == 3 && chk.mismatches() == 0 && chk.unknown() == 0 && chk.firstMismatchSecond() == -1);
+      // a forced mismatch in second 5 is logged with its second; later ones keep the first
+      const pk::Player &n = bTrack.newest();
+      CHECK(chk.onReport(n.slot, n.tick, pk::hashPlayer(n) ^ 1u, sent, 5) == pk::DesyncResult::Mismatch);
+      CHECK(chk.onReport(n.slot, n.tick, pk::hashPlayer(n) ^ 2u, sent, 6) == pk::DesyncResult::Mismatch);
+      CHECK(chk.mismatches() == 2 && chk.firstMismatchSecond() == 5 && chk.firstMismatchTick() == n.tick);
+      // a tick we no longer remember is unknown, not a mismatch
+      CHECK(chk.onReport(1, (uint16_t)(n.tick + 1000), 123, sent, 7) == pk::DesyncResult::Unknown && chk.unknown() == 1 && chk.mismatches() == 2); }
+
+    // desync: a snapshot that arrives with a changed field is caught (corruption in transit)
+    { pk::SentLog sent; pk::PartnerTrack bTrack; pk::DesyncCheck chk;
+      float pos[3] = { 12.f, 0.f, 3.f }; auto bytes = pk::makePlayerBytes(2, 90000, pos, 0, false);
+      pk::Player q; pk::decodePlayer(bytes.data(), bytes.size(), q); sent.record(q);
+      auto bad = bytes; bad[4] ^= 0x10;                                      // one bit of x flips on the way
+      bTrack.onPlayer(bad.data(), bad.size(), 100); const pk::Player &n = bTrack.newest();
+      CHECK(chk.onReport(n.slot, n.tick, pk::hashPlayer(n), sent, 0) == pk::DesyncResult::Mismatch); }
+
+    // sent log ring: old ticks fall out after 128 snapshots
+    { pk::SentLog sent; for (int i = 0; i < 200; i++) { pk::Player q; q.slot = 1; q.tick = (uint16_t)i; sent.record(q); }
+      CHECK(sent.find(199) && sent.find(72) && !sent.find(71) && !sent.find(0)); }
+
     printf("packline tests: %d passed, %d failed\n", g_ok, g_fail);
     return g_fail ? 1 : 0;
 }

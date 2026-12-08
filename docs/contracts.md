@@ -97,6 +97,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F56 | Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers | launcher | 🟡 Medium | — | planned | — |
 | F58 | Fix CodeQL format-argument alerts 22 and 23 | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F59 | Site 2.5.0: fix CodeQL alerts in the website code (router, markdown filter, esc) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F63 | Packline desync hash (S7) | net | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1198,3 +1199,14 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Smoke tests pass; unknown routes show the menu; esc output unchanged
+
+## F63
+**Packline desync hash (S7)**  
+Module: net · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Show the first second two PCs stop agreeing on a snapshot
+
+**Deliverable.** DESYNC message, sent-snapshot log and check in jo_packline.h, glue in jo_pkglue.h, host tests
+
+**Acceptance criteria**
+- Host tests pass; loader builds; first mismatch logged once with its session second

@@ -105,7 +105,8 @@ struct JoLink {
     }
     // S4 (Bronze): the Packline movement lane on channel 11, unreliable. pkIn gets each message; pkMake fills one 30 times a
     // second. We send only to a partner whose loader announced a version above pkMinVer (older loaders never read channel 11).
-    void (*pkIn)(const unsigned char *, uint32) = nullptr; bool (*pkMake)(unsigned char *out, uint32 *n) = nullptr;
+    void (*pkIn)(const unsigned char *, uint32) = nullptr; bool (*pkMake)(unsigned char *out, uint32 *n, bool *reliable) = nullptr;
+    void (*pkLogFn)() = nullptr;   // S7: the desync counters, once a minute
     ULONGLONG lastPk = 0; int pkMinVer = 1702, pkSent = 0, pkGot = 0, pkFail = 0;
     ULONGLONG searchFor = 60000;         // how long to keep looking for the partner (auto link: longer)
     volatile int state = JL_IDLE; ULONGLONG start = 0, stateSince = 0, connectedAt = 0, failedAt = 0, endAt = 0, lastHello = 0, lastConn = 0, lastQ = 0, lastAsk = 0;
@@ -321,6 +322,7 @@ struct JoLink {
         if (state == JL_CONNECTED && now - gapLogAt >= 60000) {
             if (gapLogAt && log) log("link: position updates (60 s): %d received, average gap %llu ms, longest %llu ms, %d gaps over 600 ms", gapN, gapN ? gapSum / gapN : 0ULL, gapMax, gapSlow);
             if (pkMake && log) log("link: packline (cumulative): %d sent, %d received, %d send failures", pkSent, pkGot, pkFail);
+            if (pkMake && log && pkLogFn) pkLogFn();
             gapLogAt = now; gapN = gapSlow = 0; gapMax = gapSum = 0;
         }
         if (state == JL_CONNECTED && posFn && now - lastPos >= 200) {
@@ -328,8 +330,8 @@ struct JoLink {
             if (posFn(p)) { unsigned char b[20]; memcpy(b, "JO7P", 4); memcpy(b + 4, p, 12); memcpy(b + 16, &posField, 4); sendTo(b, sizeof b, k_nSteamNetworkingSend_UnreliableNoNagle, 9); }
         }
         if (state == JL_CONNECTED && pkMake && partnerVer[0] && joVer(partnerVer) > pkMinVer && now - lastPk >= 33) {
-            lastPk = now; unsigned char b[64]; uint32 n = 0;
-            if (pkMake(b, &n) && n && n <= sizeof b) { if (sendTo(b, n, k_nSteamNetworkingSend_UnreliableNoNagle, 11) == k_EResultOK) pkSent++; else pkFail++; }
+            lastPk = now; unsigned char b[64]; uint32 n = 0; bool rel = false;
+            if (pkMake(b, &n, &rel) && n && n <= sizeof b) { if (sendTo(b, n, rel ? k_nSteamNetworkingSend_Reliable : k_nSteamNetworkingSend_UnreliableNoNagle, 11) == k_EResultOK) pkSent++; else pkFail++; }
         }
         if (state == JL_CONNECTED && pingOut) { pingOut = false; unsigned char b[8] = {}; memcpy(b, "JO7Q", 4); sendTo(b, sizeof b, k_nSteamNetworkingSend_Reliable, 9); }
         if (state == JL_CONNECTED && pinFn && now - lastPin >= 1000) {
