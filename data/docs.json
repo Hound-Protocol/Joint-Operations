@@ -248,6 +248,12 @@
       "path": "docs/decisions/0027-bronze-scope-and-native-build.md"
     },
     {
+      "id": "adr-0028",
+      "title": "0028 Stage Labels and Version Rule",
+      "group": "Decisions",
+      "path": "docs/decisions/0028-stage-labels-and-version-rule.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",

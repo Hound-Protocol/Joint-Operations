@@ -33,6 +33,7 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0025](0025-ddt-style-local-build.md) | Game-derived data is built on each player's own PC, never hosted by us; we learn from DDT and Dynamite and build our own code. Until accepted, hard rule 1 and HP-POL-003 section 2 are updated to match | Accepted |
 | [0026](0026-versioning-tiers.md) | Versioning by tier: Bronze, Silver, Platinum, then Release; numbers for features, letters for hotfixes; replaces the mod's 0.x line and the word probe | Accepted |
 | [0027](0027-bronze-scope-and-native-build.md) | Bronze 1-A: two players in open free roam, pairing by F9 to a linked Steam ID, native build on Packline, no Lua layer in Bronze | Accepted |
+| [0028](0028-stage-labels-and-version-rule.md) | Stage labels (Bronze ALPHA, Silver BETA, Platinum PRE-RELEASE, Release RELEASE); number = version, letter = hotfix; tags `bronze-1`, `bronze-1a` | Accepted |
 
 ## Template
 ```
