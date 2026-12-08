@@ -242,6 +242,12 @@
       "path": "docs/decisions/0026-versioning-tiers.md"
     },
     {
+      "id": "adr-0027",
+      "title": "0027 Bronze Scope and Native Build",
+      "group": "Decisions",
+      "path": "docs/decisions/0027-bronze-scope-and-native-build.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",

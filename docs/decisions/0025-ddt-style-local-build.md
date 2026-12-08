@@ -1,5 +1,5 @@
 # 0025: Game-derived data is built on each player's own PC, never hosted by us
-Status: Proposed · Date: 2026-12-07 · Deciders: project lead
+Status: Accepted · Date: 2026-12-07 · Deciders: project lead
 
 ## Context
 Until now our rules (CLAUDE.md hard rule 1, HP-POL-003 section 2) say that nothing derived from game files may sit in our repository, issues, Discord or releases. The plan for the second player needs game-derived data: mission data packs and declarations that the game reads. Under the old rule we could not ship them, so the plan had no clear route to a working build.
@@ -16,7 +16,7 @@ Desk research (research/legal-landscape.md) says the risk drops when we stay a m
    - Anything we do reuse must be under a licence we can accept (HP-POL-003 section 3), kept with its licence and credited. Commons Clause code is read only.
 4. **Our own build tools may be used on the player's machine.** Tools with closed or unclear licences (for example FoxBrowser) are used only on the developer's own machine and are never distributed.
 5. **No Konami online services.** ADR 0006 stays in force. Nothing in this model touches MGO, FOB, anti-cheat or Konami servers.
-6. **Not yet in force.** Until the project lead accepts this record, CLAUDE.md hard rule 1 and HP-POL-003 section 2 remain the rules. Probe work that needs game-derived data stays offline and local until then.
+6. **In force once accepted (project lead, 2026-12-08).** CLAUDE.md hard rule 1 and HP-POL-003 section 2 are to be updated to match in a follow-up change. Until that change lands, the old wording still reads as the rule; this record governs the local-build model.
 
 ## Provenance
 DDT and Dynamite are credited as prior art in research/prior-art/. The research notes record what we read and when. This record does not claim the approach was discovered independently; it is our design, informed by DDT.
