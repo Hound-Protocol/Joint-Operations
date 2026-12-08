@@ -2002,6 +2002,29 @@
     "Forge77"
    ],
    "completed": "2026-12-08"
+  },
+  {
+   "id": "F65",
+   "title": "Route scan step 2 (loader 0.18.1)",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Find out whether a second live player object can exist, read only",
+   "deliverable": "jo_route.h step 2, jo_routeutil.h, host tests, research log entry",
+   "acceptance": [
+    "Host tests pass, loader builds, log holds only offsets and kinds"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-08"
   }
  ],
  "updated": "2026-12-08"
