@@ -30,7 +30,7 @@
 #include <cmath>
 #include <new>
 
-#define JO_VERSION "0.18.0"
+#define JO_VERSION "0.18.1"
 #define JO_PROBE "7-1A"   // the probe this loader serves; probe-plan.ini [plan] probe= can say otherwise
 
 static HMODULE g_self = nullptr, g_real = nullptr;

@@ -99,6 +99,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F59 | Site 2.5.0: fix CodeQL alerts in the website code (router, markdown filter, esc) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F60 | Fix dependency advisories (zip 9, serde_json 1.0.157), Workbench 0.25.1 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F64 | Loader 0.18.0 and Workbench 0.26.0 (Bronze 1) | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F65 | Route scan step 2 (loader 0.18.1) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1222,3 +1223,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - All three native builds and the Workbench tests pass
+
+## F65
+**Route scan step 2 (loader 0.18.1)**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Find out whether a second live player object can exist, read only
+
+**Deliverable.** jo_route.h step 2, jo_routeutil.h, host tests, research log entry
+
+**Acceptance criteria**
+- Host tests pass, loader builds, log holds only offsets and kinds

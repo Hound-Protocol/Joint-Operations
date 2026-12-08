@@ -15,6 +15,7 @@ Author: TrueMan, with Claude (AI agent) · Date: 2026-12-07 · Status: running l
 | 8 | Lua 5.1 is statically compiled in the game; Lua extensions must compile into a native hook | documented | IHHook / modding wiki |
 | 9 | V Framework does not create soldiers or players | read in docs | V Framework docs |
 | 10 | Game addresses every object by ID; commands can be sent by ID | documented | V Framework / modding wiki |
+| 11 | The game image (build 1.0.15.4) holds the type name TppPlayer2 in 10 places and TppPlayer in 12 (the second count includes the first). Of the two known fixed pointers, both lead to the same live object, with a valid position | tested (route scan, loader 0.18.0, one PC, 2026-12-08) | our scan, test run pending write-up |
 
 ## Does this mean we use the FOB system?
 Partly, and not as-is.
@@ -36,6 +37,14 @@ Purpose: answer questions 1 and 2 with read-only tests first, then one lab-only 
 - C. Lab-only: one attempt to declare a second player with the chosen route, offline. Report pass/fail and the first refusal message.
 - Rules: needs an ADR for the narrow lab exception to call game code; no online services; no game files in repo or reports.
 - Needs the lead's go before build (per CLAUDE.md: new feature = plan, then green light).
+
+## Route scan, first run (2026-12-08)
+Run on one PC in free roam, build 1.0.15.4, loader 0.18.0, read only. Findings:
+- The type names exist in the exe image: TppPlayer2 in 10 places, TppPlayer in 12. A name in the image shows the type exists. It does not show that a second live object can exist.
+- Fixed pointers 1 (+0x2ba04a8) and 2 (+0x2ba15e0) both hold an object with a valid position and are the same object. They do not give a second body.
+- Not checked in that run: the live object count and whether a mission declares a second player. These two answers decide between the game's own second player object and plan B (reserve soldiers).
+- Next (loader 0.18.1, same scan, more detail): the class table of the known player object, the records that point at each exact name, the slots around those records (kinds and exe offsets only), and a heap pass that counts how many places hold the player class table (an upper bound for live objects of that class). Still read only. Needs one more run on a PC.
+- Rule kept: the log holds counts, exe offsets and kinds only. No heap addresses, no values, no Steam IDs, no paths.
 
 ## Sources
 - research/prior-art/diamond-dogs-sandbox.md

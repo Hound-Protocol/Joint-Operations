@@ -6,9 +6,10 @@
 // findings (HP-POL-003).
 #pragma once
 #include <stdarg.h>
+#include "jo_routeutil.h"
 
 static bool g_routeOn = false;
-static char g_rsBuf[8192]; static size_t g_rsLen = 0;
+static char g_rsBuf[16384]; static size_t g_rsLen = 0;
 
 static void rsAdd(const char *fmt, ...) {
     if (g_rsLen + 256 >= sizeof g_rsBuf) return;
@@ -20,9 +21,9 @@ static void rsAdd(const char *fmt, ...) {
 
 // Find an ASCII name in the exe's own image (all non-executable sections), read only, region by region.
 // Returns the number of hits and fills the first maxHits exe offsets.
-static int rsFindName(const char *name, uint32_t *hits, int maxHits) {
+static int rsFindName(const char *name, uint32_t *hits, int maxHits, int *exactOut = nullptr, bool onlyExact = false) {
     static BYTE chunk[(1u << 20) + 64];
-    size_t nl = strlen(name); int n = 0;
+    size_t nl = strlen(name); int n = 0; int exact = 0;
     auto *nt = p6Nt(); if (!nt) return 0;
     BYTE *base = p6Base();
     IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
@@ -44,13 +45,18 @@ static int rsFindName(const char *name, uint32_t *hits, int maxHits) {
                     if (len > (size_t)(rEnd - o)) len = rEnd - o;
                     if (!plRead((uintptr_t)(base + o), chunk, len)) break;
                     for (size_t k = 0; k + nl <= len; k++)
-                        if (memcmp(chunk + k, name, nl) == 0) { if (n < maxHits) hits[n] = o + (uint32_t)k; n++; }
+                        if (memcmp(chunk + k, name, nl) == 0) {
+                            bool ex = rsExactName(chunk, len, k, nl); if (ex) exact++;
+                            if (onlyExact && !ex) continue;
+                            if (n < maxHits) hits[n] = o + (uint32_t)k; n++;
+                        }
                     o += (uint32_t)(len - nl + 1);
                 }
             }
             off = rEnd;
         }
     }
+    if (exactOut) *exactOut = exact;
     return n;
 }
 
@@ -72,6 +78,118 @@ static void rsPointers() {
     if (objs[0] && objs[1]) rsAdd("fixed pointers 1 and 2: %s\n", objs[0] == objs[1] ? "same object" : "two different objects");
 }
 
+
+// Which section holds this exe offset? (name only)
+static const char *rsSectionOf(uint32_t rva, char *out) {
+    auto *nt = p6Nt(); strcpy(out, "?"); if (!nt) return out;
+    IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
+    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; i++) {
+        uint32_t a = sec[i].VirtualAddress, e = a + sec[i].Misc.VirtualSize;
+        if (rva >= a && rva < e) { snprintf(out, 16, "%.8s", (const char *)sec[i].Name); break; }
+    }
+    return out;
+}
+
+// Slots (8 bytes) in the exe's non-code sections that hold the absolute address of a name: these are the records that name
+// a class. Returns how many were found and fills the first max exe offsets of the slots. Read only.
+static int rsFindRefs(uint32_t nameRva, uint32_t *slots, int max) {
+    static BYTE chunk[(1u << 20)];
+    auto *nt = p6Nt(); if (!nt) return 0;
+    BYTE *base = p6Base(); uint64_t want = (uint64_t)(uintptr_t)(base + nameRva); int n = 0;
+    IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
+    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; i++) {
+        if (sec[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) continue;
+        uint32_t a = (sec[i].VirtualAddress + 7) & ~7u, end = sec[i].VirtualAddress + sec[i].Misc.VirtualSize;
+        for (uint32_t o = a; o + 8 <= end; ) {
+            size_t len = sizeof chunk; if (len > (size_t)(end - o)) len = (size_t)(end - o); len &= ~(size_t)7;
+            if (!len) break;
+            if (!plRead((uintptr_t)(base + o), chunk, len)) { o += (uint32_t)len; continue; }
+            for (size_t k = 0; k + 8 <= len; k += 8) { uint64_t q; memcpy(&q, chunk + k, 8); if (q == want) { if (n < max) slots[n] = o + (uint32_t)k; n++; } }
+            o += (uint32_t)len;
+        }
+    }
+    return n;
+}
+
+// The 24 slots around a name record, as kinds only: "i+0xRVA" = points into the exe, "0" = empty, "s" = a small number
+// (an id or hash, value not logged), "o" = something else. The name slot itself is marked N.
+static void rsNeighbours(uint32_t slotRva, uint64_t vt) {
+    BYTE *base = p6Base(); auto *nt = p6Nt(); uint64_t imgSize = nt ? nt->OptionalHeader.SizeOfImage : 0;
+    uint64_t q[24]; int firstSlot = -8;
+    if (!plRead((uintptr_t)(base + slotRva) - 64, q, sizeof q)) { rsAdd("      neighbours not readable\n"); return; }
+    rsAdd("      slots -8..+15:");
+    bool vtHere = false;
+    for (int i = 0; i < 24; i++) {
+        if (i + firstSlot == 0) { rsAdd(" N"); continue; }
+        uint32_t rva = 0; RsKind k = rsClassify(q[i], (uint64_t)(uintptr_t)base, imgSize, &rva);
+        if (vt && q[i] == vt) vtHere = true;
+        if (k == RS_IMAGE) rsAdd(" i+0x%x", rva); else rsAdd(k == RS_ZERO ? " 0" : k == RS_SMALL ? " s" : " o");
+    }
+    rsAdd("\n");
+    if (vt) rsAdd("      the player object's class table is among these slots: %s\n", vtHere ? "YES" : "no");
+}
+
+// Count 8-byte slots in the game's own heap (private memory) that hold value. Stops after maxMs. Read only, one pass.
+static uint64_t rsCountInHeap(uint64_t value, DWORD maxMs, uint64_t *scannedMb, bool *complete) {
+    static BYTE chunk[(1u << 20)];
+    uint64_t count = 0, scanned = 0; ULONGLONG t0 = GetTickCount64(); *complete = true;
+    SYSTEM_INFO si; GetSystemInfo(&si);
+    uintptr_t a = (uintptr_t)si.lpMinimumApplicationAddress, hi = (uintptr_t)si.lpMaximumApplicationAddress;
+    while (a < hi) {
+        if (GetTickCount64() - t0 > maxMs) { *complete = false; break; }
+        MEMORY_BASIC_INFORMATION mi;
+        if (!VirtualQuery((void *)a, &mi, sizeof mi)) break;
+        uintptr_t rEnd = (uintptr_t)mi.BaseAddress + mi.RegionSize;
+        if (mi.State == MEM_COMMIT && mi.Type == MEM_PRIVATE && p6Readable(mi.Protect)) {
+            for (uintptr_t o = (uintptr_t)mi.BaseAddress; o < rEnd; ) {
+                size_t len = sizeof chunk; if (len > rEnd - o) len = rEnd - o;
+                if (plRead(o, chunk, len)) { count += rsCountEq8(chunk, len & ~(size_t)7, value); scanned += len; }
+                o += len;
+                if (GetTickCount64() - t0 > maxMs) { *complete = false; break; }
+            }
+        }
+        a = rEnd; if (!*complete) break;
+        Sleep(0);   // be kind to the game's own threads
+    }
+    *scannedMb = scanned >> 20; return count;
+}
+
+// Step 2: what the second character's class looks like, still read only.
+static void rsDeeper() {
+    BYTE *base = p6Base(); auto *nt = p6Nt(); if (!nt || !base) return;
+    uint64_t imgSize = nt->OptionalHeader.SizeOfImage, b = (uint64_t)(uintptr_t)base;
+    // the player object we already know, and the table its first 8 bytes point to (the class table)
+    uintptr_t obj = 0; uint64_t vt = 0; uint32_t vtRva = 0; char sn[16];
+    if (plRead((uintptr_t)(base + 0x2ba04a8), &obj, 8) && obj && plRead(obj, &vt, 8)) {
+        RsKind k = rsClassify(vt, b, imgSize, &vtRva);
+        if (k == RS_IMAGE) rsAdd("player object: its class table is at exe offset +0x%x (section %s)\n", vtRva, rsSectionOf(vtRva, sn));
+        else { rsAdd("player object: its first 8 bytes are not an exe address (kind %d)\n", (int)k); vt = 0; }
+    } else rsAdd("player object: not readable\n");
+    // the exact names, and what records point at them
+    static const char *kNames[2] = { "TppPlayer2", "TppPlayer" };
+    for (int w = 0; w < 2; w++) {
+        uint32_t hits[16]; int exact = 0;
+        int n = rsFindName(kNames[w], hits, 16, &exact, true);
+        rsAdd("exact name %s (a whole C string): %d place(s)", kNames[w], n);
+        for (int i = 0; i < n && i < 16; i++) rsAdd(" +0x%x", hits[i]);
+        rsAdd("\n");
+        for (int i = 0; i < n && i < 6; i++) {
+            uint32_t slots[8]; int r = rsFindRefs(hits[i], slots, 8);
+            rsAdd("  name at +0x%x is held by %d slot(s)", hits[i], r);
+            for (int j = 0; j < r && j < 8; j++) rsAdd(" +0x%x", slots[j]);
+            rsAdd("\n");
+            for (int j = 0; j < r && j < 2; j++) rsNeighbours(slots[j], vt);
+        }
+    }
+    // how many places in the heap hold the player class table: an upper bound for live objects of that class
+    if (vt) {
+        uint64_t mb = 0; bool done = false;
+        uint64_t c = rsCountInHeap(vt, 20000, &mb, &done);
+        rsAdd("heap: %llu slot(s) hold the player object's class table (an upper bound for live objects of that class); scanned %llu MB, %s\n",
+              (unsigned long long)c, (unsigned long long)mb, done ? "complete" : "stopped at 20 s, partial");
+    } else rsAdd("heap: not counted (no class table)\n");
+}
+
 static void routeScanRun() {
     g_rsLen = 0; g_rsBuf[0] = 0;
     auto *nt = p6Nt();
@@ -83,16 +201,17 @@ static void routeScanRun() {
         for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; i++)
             rsAdd("  section %.8s rva 0x%x size %u%s\n", (const char *)sec[i].Name, sec[i].VirtualAddress,
                   sec[i].Misc.VirtualSize, (sec[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) ? " (code, not searched)" : "");
-        uint32_t hits[8];
-        int n = rsFindName("TppPlayer2", hits, 8);
+        uint32_t hits[16];
+        int n = rsFindName("TppPlayer2", hits, 16);
         rsAdd("name TppPlayer2 in the exe image: %d place(s)", n);
-        for (int i = 0; i < n && i < 8; i++) rsAdd(" +0x%x", hits[i]);
+        for (int i = 0; i < n && i < 16; i++) rsAdd(" +0x%x", hits[i]);
         rsAdd("\n");
-        n = rsFindName("TppPlayer", hits, 8);
+        n = rsFindName("TppPlayer", hits, 16);
         rsAdd("name TppPlayer (includes TppPlayer2) in the exe image: %d place(s)\n", n);
         rsPointers();
+        rsDeeper();
     }
-    rsAdd("not checked: live object count (object table layout not verified)\n");
+    rsAdd("not checked: exact live object count (only an upper bound from the heap pass above)\n");
     rsAdd("not checked: mission declaration of a second player (declaration format not verified)\n");
     rsAdd("nothing in the game was changed\n");
 
