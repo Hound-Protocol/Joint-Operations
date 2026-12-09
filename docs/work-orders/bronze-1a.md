@@ -28,7 +28,7 @@ Documents that govern this:
 - [ADR 0027](../decisions/0027-bronze-scope-and-native-build.md): Bronze scope and native build. Accepted.
 - [ADR 0028](../decisions/0028-stage-labels-and-version-rule.md): stage labels, version rule, tags. Accepted.
 - [Packline](../packline.md): networking design. Draft; its build order (section 12) is the basis for S4.
-- HUD reference: artifact `https://claude.ai/artifact/M8Tq6SQ9dYCioAkf4AscoX`. Use it for every HUD change, edit the artifact first, then copy into the loader. Local copy: `/home/claude/hud-preview/index.html` (on the lead's machine, the same file lives in the artifact).
+- HUD reference: use the approved local HUD reference supplied by the lead. Keep the reference in project-controlled files; do not link to AI chat sessions or hosted AI artifacts.
 
 **Out of scope for Bronze:** missions, Silver (more than two players), Lua, Konami online services, and any new probe kit.
 
