@@ -104,7 +104,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | Topic | Document |
 |---|---|
 | The game, its build and the Fox Engine | [Game and engine](../research/game-and-engine.md) |
-| How the game starts, where our code runs, how a second player comes in | [Launch and second player](../research/launch-and-second-player.md) |
+| How the game starts, where our code runs, how a second player comes in | [Launch and second player](../research/launch-and-second-player.md) |\n| Native Player2 classes, FOX2 variants, lifecycle and capacity questions | [Native Player2 architecture](../research/native-player2-architecture.md) |\n| Player2 input adapter and local identity ownership | [Player2 input and identity](../research/player2-input-and-identity.md) |\n| Infinite Heaven's reserve-soldier pool and vanilla-data caveats | [Reserve-soldier pool](../research/reserve-soldier-pool.md) |
 | What a session must keep in sync, and in which order we build it | [State inventory](../research/state-inventory.md) (draft) |
 | The enemy AI: perception, alert phases, reinforcements | [Enemy AI](../research/ai-system.md) |
 | Existing mods and loaders | [Modding ecosystem](../research/modding-ecosystem.md), [Dynamite study](../research/prior-art/dynamite.md) |
