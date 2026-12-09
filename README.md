@@ -13,7 +13,7 @@
   <a href="https://hound-protocol.github.io/joint-operations-web/">Website</a> ·
   <a href="https://hound-protocol.github.io/joint-operations-web/#/docs">Documentation</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
-  <a href="https://discord.gg/QTpJ89kMCM">Discord</a> ·
+  <a href="https://discord.gg/N4QdnMubgM">Discord</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -21,7 +21,7 @@
   <a href="https://github.com/Hound-Protocol/Joint-Operations/actions/workflows/checks.yml"><img alt="Checks" src="https://github.com/Hound-Protocol/Joint-Operations/actions/workflows/checks.yml/badge.svg"></a>
   <a href="https://github.com/Hound-Protocol/Joint-Operations/actions/workflows/pages.yml"><img alt="Website" src="https://github.com/Hound-Protocol/Joint-Operations/actions/workflows/pages.yml/badge.svg"></a>
   <a href="https://github.com/Hound-Protocol/Joint-Operations/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Hound-Protocol/Joint-Operations?include_prereleases&label=release"></a>
-  <a href="https://discord.gg/QTpJ89kMCM"><img alt="Discord" src="https://img.shields.io/badge/discord-join-5865F2"></a>
+  <a href="https://discord.gg/N4QdnMubgM"><img alt="Discord" src="https://img.shields.io/badge/discord-join-5865F2"></a>
 </p>
 
 ---
@@ -66,7 +66,7 @@ Access works like keycards, from **LV1** (visitor) to **LV7** (owner), and every
 
 ## Get involved
 - **Play:** follow the [Player Guide](docs/guides/HP-GDE-001-player-guide.md) when 0.1 is released.
-- **Test:** testers on Windows and Linux are welcome now. Join the [Discord](https://discord.gg/QTpJ89kMCM) ([how](docs/guides/HP-GDE-008-discord-members.md)) and read the [Quality Guide](docs/guides/HP-GDE-004-quality-testing.md) and the [Tester's Field Manual](docs/guides/HP-GDE-020-testers-field-manual.md).
+- **Test:** testers on Windows and Linux are welcome now. Join the [Discord](https://discord.gg/N4QdnMubgM) ([how](docs/guides/HP-GDE-008-discord-members.md)) and read the [Quality Guide](docs/guides/HP-GDE-004-quality-testing.md) and the [Tester's Field Manual](docs/guides/HP-GDE-020-testers-field-manual.md).
 - **New to GitHub?** [GitHub Basics](docs/guides/HP-GDE-014-github-basics.md) takes you from no account to your first pull request.
 - **Build:** contracts open after 0.1. Start with the [Contributor Quick Start](docs/guides/HP-GDE-003-contributor-quick-start.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 

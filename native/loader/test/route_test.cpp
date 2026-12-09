@@ -42,6 +42,16 @@ int main() {
     CHECK(!rsExactName(s1, 11, 1, 10));                 // name runs to the end of the buffer: not provable, so not exact
     const uint8_t s2[] = "TppPlayer\0";
     CHECK(rsExactName(s2, sizeof s2 - 1, 0, 9));        // at the very start counts
+    // diffs
+    { uint64_t a[8] = { 1, 2, 3, 0x1000, 5, 0, 7, 0xffffffffffffull }, b[8] = { 1, 2, 3, 0x2000, 6, 0, 7, 1 };
+      CHECK(rsDiffSlots(a, b, 8) == 3); CHECK(rsDiffSlots(a, a, 8) == 0); CHECK(rsDiffSlots(a, b, 0) == 0);
+      int out[4]; int k = rsSmallDiffs(a, b, 8, 64, out, 4);
+      CHECK(k == 1 && out[0] == 4);                                  // only slot 4 is small on both sides and different
+      CHECK(rsSmallDiffs(a, b, 8, 0xffffffffffffull, out, 4) == 3);  // with a big limit: slots 3, 4, 7
+      uint64_t c[4] = { 0, 1, 0, 1 }, d[4] = { 1, 0, 1, 0 }; int o2[2]; CHECK(rsSmallDiffs(c, d, 4, 1, o2, 2) == 4 && o2[1] == 1); }   // count goes past max, fill stops at max
+    { uint64_t slot = 99; CHECK(rsInVector(0x1000, 0x1000, 16, &slot) && slot == 0);
+      CHECK(rsInVector(0x1000 + 8 * 16, 0x1000, 16, &slot) && slot == 16);
+      CHECK(!rsInVector(0x1000 + 8 * 17, 0x1000, 16, &slot)); CHECK(!rsInVector(0x1004, 0x1000, 16, &slot)); CHECK(!rsInVector(0xff8, 0x1000, 16, &slot)); }
     printf("route tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }
