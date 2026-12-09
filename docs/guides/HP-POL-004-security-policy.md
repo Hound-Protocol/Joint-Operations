@@ -18,6 +18,7 @@ For reporting a vulnerability as an outsider, see [SECURITY.md](../../SECURITY.m
 - GitHub secret scanning and push protection stay on.
 - The website runs no server and holds no secret: identity and access are GitHub's ([ADR 0021](../decisions/0021-github-is-the-login.md)). A new service that needs a secret needs a decision record first.
 - Website sign-in tokens stay in the visitor's own browser tab; nobody on the team ever needs to see one.
+- Do not commit or publish URLs to private AI chats, Claude Code sessions, shared conversations or hosted AI artifacts. These links can expose prompts, discussion and attached context. Use reviewed repository content or pull requests instead. If a link is exposed, revoke or delete the share at the provider first, then remove the reference from the repository.
 
 ## 3. Access
 - Least access: people get the rights their department needs, nothing more. GitHub team membership also decides which restricted document repositories a person can read; nothing secret is ever kept in documents.
