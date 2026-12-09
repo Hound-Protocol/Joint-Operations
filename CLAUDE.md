@@ -18,8 +18,8 @@ Read by Claude Code and other AI agents at the start of every session in this re
 ## How changes are made
 - **Talk, verify, green light, then build.** For new features, describe the plan and wait for the lead's "go". Bug fixes and requested docs can go straight ahead.
 - **One pull request per change**; merge (squash) when every check passes. Branch from `main`.
-- Commits: author `TrueMan <trueman.truetown@gmail.com>`. An agent ends its commit messages with its trailers (for Claude: `Co-Authored-By: Claude … <noreply@anthropic.com>` and the session line). Never remove an AI tool's trailers on purpose ([HP-POL-002](docs/guides/HP-POL-002-ai-use-policy.md)). Contributors outside the lead sign off (`git commit -s`, see [CONTRIBUTING.md](CONTRIBUTING.md)).
-- PR descriptions end with the agent's generated-with line and session link.
+- Commits: author `TrueMan <trueman.truetown@gmail.com>`. Keep the AI attribution trailer (for Claude: `Co-Authored-By: Claude … <noreply@anthropic.com>`). Never add private AI chat/session URLs, session IDs or hosted artifact links to commit messages, pull request descriptions, issues or repository files. Never remove an AI tool's attribution trailer on purpose ([HP-POL-002](docs/guides/HP-POL-002-ai-use-policy.md)). Contributors outside the lead sign off (`git commit -s`, see [CONTRIBUTING.md](CONTRIBUTING.md)).
+- PR descriptions may credit the AI tool by name, but must never include a private session link or hosted artifact URL.
 - Every notable change gets a line under `## Unreleased` in `CHANGELOG.md`.
 - Work is tracked as **contracts**: `python3 tools/work.py add|start|done … --login Forge77 --agent Claude` (modules: launcher, hooks, session, net, modapi, lobby, web, docs, testing, legal). Contracts also appear on Trello (*JO Operations* board, Hound Protocol workspace).
 - Decisions that change direction get a record in `docs/decisions/` (next number after the highest) and a row in its README.
