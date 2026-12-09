@@ -9,7 +9,7 @@ The Discord server is where the team talks, tests and plans. It is organized lik
 1. **Get Discord.** Use the app (Windows, macOS, Linux, phone) from discord.com, or discord.com/app in a browser. On Bazzite, install **Discord** from the Bazaar or Flathub.
 2. **Make an account** if you do not have one, and confirm your email. Discord asks for this before you can talk on our server.
 3. **Turn on two-factor authentication:** User Settings (the gear next to your name) → **My Account** → **Enable Two-Factor Auth**. Moderation channels require it, and it protects you ([HP-GDE-010](HP-GDE-010-account-security.md)).
-4. **Open the invite:** **https://discord.gg/QTpJ89kMCM** (also on the website's main menu and in the README). Choose **Accept Invite**.
+4. **Open the invite:** **https://discord.gg/N4QdnMubgM** (also on the website's main menu and in the README). Choose **Accept Invite**.
 5. **Onboarding:** Discord shows a short setup. Pick what you are here for: **Windows Tester** or **Proton Tester** opens the QUALITY channels; you can skip it and pick later under **Channels & Roles** at the top of the channel list.
 6. **Read #rules and #welcome.** By staying, you agree to the [Code of Conduct](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/code-of-conduct.md).
 7. You now hold **LV2 · Member**, which opens the community channels. Say hello in **#general**.
