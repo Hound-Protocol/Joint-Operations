@@ -49,7 +49,7 @@ static int rsFindName(const char *name, uint32_t *hits, int maxHits, int *exactO
                         if (memcmp(chunk + k, name, nl) == 0) {
                             bool ex = rsExactName(chunk, len, k, nl); if (ex) exact++;
                             if (onlyExact && !ex) continue;
-                            if (n < maxHits) hits[n] = o + (uint32_t)k; n++;
+                            { if (n < maxHits) hits[n] = o + (uint32_t)k; n++; }
                         }
                     o += (uint32_t)(len - nl + 1);
                 }
@@ -132,9 +132,10 @@ static void rsNeighbours(uint32_t slotRva, uint64_t vt) {
 
 // Count 8-byte slots in the game's own heap (private memory) that hold value. Stops after maxMs. Read only, one pass.
 static uintptr_t g_rsHeapHits[256]; static int g_rsHeapHitN = 0;   // where the first hits sit (not logged)
-static uint64_t rsCountInHeap(uint64_t value, DWORD maxMs, uint64_t *scannedMb, bool *complete) {
+static uint64_t rsHeapFind(uint64_t value, DWORD maxMs, uint64_t *scannedMb, bool *complete, uintptr_t *hitsOut, int maxHits, int *nHits);
+static uint64_t rsHeapFind(uint64_t value, DWORD maxMs, uint64_t *scannedMb, bool *complete, uintptr_t *hitsOut, int maxHits, int *nHits) {
     static BYTE chunk[(1u << 20)];
-    uint64_t count = 0, scanned = 0; ULONGLONG t0 = GetTickCount64(); *complete = true; g_rsHeapHitN = 0;
+    uint64_t count = 0, scanned = 0; ULONGLONG t0 = GetTickCount64(); *complete = true; *nHits = 0;
     SYSTEM_INFO si; GetSystemInfo(&si);
     uintptr_t a = (uintptr_t)si.lpMinimumApplicationAddress, hi = (uintptr_t)si.lpMaximumApplicationAddress;
     while (a < hi) {
@@ -147,8 +148,8 @@ static uint64_t rsCountInHeap(uint64_t value, DWORD maxMs, uint64_t *scannedMb, 
                 size_t len = sizeof chunk; if (len > rEnd - o) len = rEnd - o;
                 if (plRead(o, chunk, len)) {
                     count += rsCountEq8(chunk, len & ~(size_t)7, value); scanned += len;
-                    for (long f = rsFindEq8(chunk, len, 0, value); f >= 0 && g_rsHeapHitN < 256; f = rsFindEq8(chunk, len, (size_t)f + 1, value))
-                        g_rsHeapHits[g_rsHeapHitN++] = o + (size_t)f * 8;
+                    for (long f = rsFindEq8(chunk, len, 0, value); f >= 0 && *nHits < maxHits; f = rsFindEq8(chunk, len, (size_t)f + 1, value))
+                        hitsOut[(*nHits)++] = o + (size_t)f * 8;
                 }
                 o += len;
                 if (GetTickCount64() - t0 > maxMs) { *complete = false; break; }
@@ -214,6 +215,143 @@ static int rsFindRefs32(uint32_t nameRva) {
     return n;
 }
 
+
+// Step 4: test, on our own copy, the idea that the game keeps its objects of one type in a vector of pointers, next to a
+// record that holds the vector and a limit. Nothing is assumed: it looks for who points at the known player object, how
+// long the run of pointers around that slot is, what else sits next to the vector's start, and any small numbers in the
+// records near it. Values are logged only when they are small numbers (counts); no addresses, no hashes, no text.
+static bool rsObjLike(uint64_t p, uint64_t *vtOut) {
+    if (p < 0x10000 || (p & 7)) return false;
+    uint64_t v = 0; if (!plRead((uintptr_t)p, &v, 8)) return false;
+    auto *nt = p6Nt(); if (!nt) return false;
+    uint32_t rva; if (rsClassify(v, (uint64_t)(uintptr_t)p6Base(), nt->OptionalHeader.SizeOfImage, &rva) != RS_IMAGE) return false;
+    if (vtOut) *vtOut = v;
+    return true;
+}
+static void rsSmallInts(uintptr_t at, size_t bytes, const char *label) {
+    static BYTE b[0x400]; if (bytes > sizeof b) bytes = sizeof b;
+    if (!plRead(at, b, bytes)) { rsAdd("      %s: not readable\n", label); return; }
+    rsAdd("      %s small numbers (1..1024):", label); int k = 0;
+    for (size_t i = 0; i + 8 <= bytes && k < 14; i += 8) { uint64_t q; memcpy(&q, b + i, 8); if (q >= 1 && q <= 1024) { rsAdd(" +0x%x=%llu", (unsigned)i, (unsigned long long)q); k++; } }
+    if (!k) { rsAdd(" none"); }
+    rsAdd("\n");
+}
+static void rsVectors(uintptr_t known, uint64_t vt) {
+    static uintptr_t refs[64]; int nr = 0; uint64_t mb = 0; bool done = false;
+    uint64_t c = rsHeapFind((uint64_t)known, 20000, &mb, &done, refs, 64, &nr);
+    rsAdd("pointers to the known player object in the heap: %llu (%s)\n", (unsigned long long)c, done ? "complete" : "partial");
+    for (int i = 0; i < nr && i < 4; i++) {
+        uintptr_t h = refs[i]; int back = 0, fwd = 0, objs = 0, same = 0, zeros = 0; uint64_t v, e;
+        for (; back < 1024; back++) { if (!plRead(h - (back + 1) * 8, &v, 8)) break; if (v == 0) continue; if (!rsObjLike(v, &e)) break; }
+        for (; fwd < 1024; fwd++) { if (!plRead(h + (fwd + 1) * 8, &v, 8)) break; if (v == 0) continue; if (!rsObjLike(v, &e)) break; }
+        uintptr_t start = h - (uintptr_t)back * 8;
+        for (int k = 0; k <= back + fwd; k++) { if (!plRead(start + (uintptr_t)k * 8, &v, 8)) break; if (v == 0) { zeros++; continue; } if (rsObjLike(v, &e)) { objs++; if (e == vt) same++; } }
+        rsAdd("  reference %d: sits in a run of %d slot(s) (%d object pointers, %d of the player's class, %d empty); the player is slot %d of the run\n", i + 1, back + fwd + 1, objs, same, zeros, back);
+        // the pointers next to the run's start: begin/end/capacity of a vector, or a record that holds it
+        uintptr_t holders[8]; int nh = 0; uint64_t mb2 = 0; bool d2 = false;
+        rsHeapFind((uint64_t)start, 20000, &mb2, &d2, holders, 8, &nh);
+        rsAdd("    slots in the heap holding the run's start: %d\n", nh);
+        for (int j = 0; j < nh && j < 3; j++) {
+            uint64_t q[17]; if (!plRead(holders[j] - 64, q, sizeof q)) continue;
+            rsAdd("    holder %d, slots -8..+8:", j + 1);
+            for (int m = 0; m < 17; m++) {
+                uint64_t sl = 0; uint32_t rva = 0;
+                if (m == 8) { rsAdd(" S"); continue; }
+                if (q[m] == 0) rsAdd(" 0");
+                else if (rsInVector(q[m], (uint64_t)start, 4096, &sl)) rsAdd(" v+%llu", (unsigned long long)sl);
+                else if (q[m] <= 1024) rsAdd(" n=%llu", (unsigned long long)q[m]);
+                else if (rsClassify(q[m], (uint64_t)(uintptr_t)p6Base(), 1ull << 32, &rva) == RS_IMAGE && rva < p6Nt()->OptionalHeader.SizeOfImage) rsAdd(" i+0x%x", rva);
+                else rsAdd(q[m] <= 0xffffffffull ? " s" : " o");
+            }
+            rsAdd("\n");
+            // records the neighbours point at: small numbers in their first 0x100 bytes (a type limit may be one of them)
+            int shown = 0;
+            for (int m = 0; m < 17 && shown < 2; m++) {
+                if (m == 8 || q[m] <= 0xffffffffull) continue;
+                uint64_t sl;
+                if (rsInVector(q[m], (uint64_t)start, 4096, &sl)) continue;
+                uint32_t rva = 0; if (rsClassify(q[m], (uint64_t)(uintptr_t)p6Base(), p6Nt()->OptionalHeader.SizeOfImage, &rva) == RS_IMAGE) continue;
+                char lab[40]; snprintf(lab, sizeof lab, "record at slot %d", m - 8); rsSmallInts((uintptr_t)q[m], 0x100, lab); shown++;
+            }
+        }
+    }
+}
+
+// Compare the known player object with other objects of the same class: where do they differ? Small numbers that differ
+// on both sides (0 and 1, say) are where a player index could be. Offsets and small numbers only.
+static void rsCompare(uintptr_t known) {
+    static uint64_t a[64], b[64]; int shown = 0;
+    if (!known || !plRead(known, a, sizeof a)) { rsAdd("compare: the known player object is not readable\n"); return; }
+    for (int i = 0; i < g_rsHeapHitN && shown < 3; i++) {
+        uintptr_t h = g_rsHeapHits[i]; if (h == known || !plRead(h, b, sizeof b)) continue;
+        int out[12]; int k = rsSmallDiffs(a, b, 64, 64, out, 12);
+        rsAdd("compare with other object %d: %d of 64 slots differ; small numbers that differ:", shown + 1, rsDiffSlots(a, b, 64));
+        for (int m = 0; m < k && m < 12; m++) rsAdd(" +0x%x(%llu/%llu)", out[m] * 8, (unsigned long long)a[out[m]], (unsigned long long)b[out[m]]);
+        if (!k) { rsAdd(" none"); }
+        rsAdd("\n"); shown++;
+    }
+}
+
+
+// Step 5: check, on our own copy, what an outside reverse-engineering wiki (FoxRe, credited in the research log) says about the
+// game's object manager: a singleton that holds 128 type slots, type 0 being the player type, each slot holding an active count.
+// These are leads, not facts: this looks, reads, and logs what is really there. Counts and exe offsets only.
+static void rsKinds(const uint64_t *q, int n, int firstSlot, const char *label) {
+    BYTE *base = p6Base(); auto *nt = p6Nt(); uint64_t img = nt ? nt->OptionalHeader.SizeOfImage : 0;
+    rsAdd("      %s:", label);
+    for (int i = 0; i < n; i++) {
+        uint32_t rva = 0; (void)firstSlot;
+        if (q[i] == 0) rsAdd(" 0");
+        else if (q[i] <= 1024) rsAdd(" n=%llu", (unsigned long long)q[i]);
+        else if (rsClassify(q[i], (uint64_t)(uintptr_t)base, img, &rva) == RS_IMAGE) rsAdd(" i+0x%x", rva);
+        else rsAdd(q[i] <= 0xffffffffull ? " s" : " o");
+    }
+    rsAdd("\n");
+}
+static void rsManager(uintptr_t known) {
+    BYTE *base = p6Base(); auto *nt = p6Nt(); if (!base || !nt) return;
+    uint64_t b = (uint64_t)(uintptr_t)base, img = nt->OptionalHeader.SizeOfImage;
+    rsAdd("object manager (an outside wiki says: pointer at +0x2c389a0, class table at +0x23073c0, 128 type slots at +0x30):\n");
+    uint64_t q0 = 0; uint32_t rva = 0;
+    if (!plRead((uintptr_t)(base + 0x2c389a0), &q0, 8)) { rsAdd("  +0x2c389a0 is not readable\n"); return; }
+    uintptr_t mgr = 0; uint64_t vt = 0;
+    if (rsClassify(q0, b, img, &rva) == RS_IMAGE) { mgr = (uintptr_t)(base + 0x2c389a0); vt = q0; rsAdd("  +0x2c389a0 holds the object itself (its first 8 bytes are an exe address)\n"); }
+    else if (q0 >= 0x10000 && rsObjLike(q0, &vt)) { mgr = (uintptr_t)q0; rsAdd("  +0x2c389a0 holds a pointer to an object\n"); }
+    else { rsAdd("  +0x2c389a0 holds neither an object nor a pointer to one (kind %d)\n", (int)rsClassify(q0, b, img, &rva)); return; }
+    rva = 0; rsClassify(vt, b, img, &rva);
+    rsAdd("  its class table is at +0x%x: %s the wiki's +0x23073c0\n", rva, rva == 0x23073c0 ? "matches" : "DIFFERS from");
+    uint64_t slots[128]; if (!plRead(mgr + 0x30, slots, sizeof slots)) { rsAdd("  type slot array not readable\n"); return; }
+    int present = 0; for (int i = 0; i < 128; i++) if (slots[i]) present++;
+    rsAdd("  type slots present: %d of 128; active counts (type=count):", present);
+    int shown = 0;
+    for (int i = 0; i < 128 && shown < 40; i++) {
+        if (!slots[i]) continue;
+        uint32_t n = 0;
+        if (plRead((uintptr_t)slots[i] + 0x40, &n, 4)) { rsAdd(" %d=%u", i, n); shown++; }
+    }
+    rsAdd("\n");
+    if (!slots[0]) { rsAdd("  type 0 has no slot\n"); return; }
+    uintptr_t ts = (uintptr_t)slots[0]; uint64_t t[9];
+    if (!plRead(ts, t, sizeof t)) { rsAdd("  type 0 slot not readable\n"); return; }
+    rsKinds(t, 9, 0, "type 0 slot, 9 slots of 8 bytes (n=number, i+=exe offset, o=other)");
+    rsSmallInts(ts, 0x48, "type 0 slot");
+    if (t[1] > 0xffffffffull) {   // the wiki puts a type descriptor at +0x08
+        uint64_t dv = 0; if (plRead((uintptr_t)t[1], &dv, 8) && rsClassify(dv, b, img, &rva) == RS_IMAGE) rsAdd("      the record at +0x08 starts with an exe address +0x%x\n", rva);
+        rsSmallInts((uintptr_t)t[1], 0x100, "the record at +0x08 (a limit may be one of these)");
+    }
+    // which pointer of the slot leads to a list that holds the known player object, and at which place in it?
+    bool found = false;
+    for (int f = 0; f < 9; f++) {
+        if (t[f] <= 0xffffffffull || rsClassify(t[f], b, img, &rva) == RS_IMAGE) continue;
+        uint64_t list[64]; if (!plRead((uintptr_t)t[f], list, sizeof list)) continue;
+        for (int k = 0; k < 64; k++) if (known && list[k] == (uint64_t)known) {
+            int entries = 0; for (int m = 0; m < 64; m++) if (list[m]) entries++;
+            rsAdd("      slot field +0x%x leads to a list that holds the known player object at place %d (%d non-empty places in its first 64)\n", f * 8, k, entries); found = true; break;
+        }
+    }
+    if (!found) rsAdd("      none of the slot's pointers lead to a list (first 64 places) that holds the known player object\n");
+}
+
 // Step 2: what the second character's class looks like, still read only.
 static void rsDeeper() {
     BYTE *base = p6Base(); auto *nt = p6Nt(); if (!nt || !base) return;
@@ -245,10 +383,13 @@ static void rsDeeper() {
     // how many places in the heap hold the player class table: an upper bound for live objects of that class
     if (vt) {
         uint64_t mb = 0; bool done = false;
-        uint64_t c = rsCountInHeap(vt, 20000, &mb, &done);
+        uint64_t c = rsHeapFind(vt, 20000, &mb, &done, g_rsHeapHits, 256, &g_rsHeapHitN);
         rsAdd("heap: %llu slot(s) hold the player object's class table (an upper bound for live objects of that class); scanned %llu MB, %s\n",
               (unsigned long long)c, (unsigned long long)mb, done ? "complete" : "stopped at 20 s, partial");
         rsHits(obj);
+        rsVectors(obj, vt);
+        rsCompare(obj);
+        rsManager(obj);
     } else rsAdd("heap: not counted (no class table)\n");
 }
 
