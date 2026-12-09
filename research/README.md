@@ -20,6 +20,7 @@ Findings are written in our own words. Sources are recorded with URL and date. N
 | [browser-launch.md](browser-launch.md) | Joining from the website: Steam links, launch arguments, `jointops://` (R14) | Desk research |
 | [networking-playbook-summary.md](networking-playbook-summary.md) | Sync models and netcode techniques (R11) | Done |
 | [exe-analysis.md](exe-analysis.md) | Facts from Ghidra on the 1.0.15.4 exe: sections, Lua session bindings, switched-off sync starts, leads by name (ADR 0023) | Ongoing |
+| [mgo-and-fob-network.md](mgo-and-fob-network.md) | MGO3 and FOB networking: public facts, the 2026 lobby flaw, and a static read of `mgsvmgo.exe` (sections, strings, who references them) | Desk research plus facts from Ghidra |
 | [prior-art/dynamite.md](prior-art/dynamite.md) | Study of Dynamite, an existing MGSV multiplayer mod | Done |
 
 ## Template for new notes

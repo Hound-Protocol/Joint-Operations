@@ -386,6 +386,12 @@
       "path": "research/exe-analysis.md"
     },
     {
+      "id": "r-mgo-network",
+      "title": "MGO3 and FOB Network Facts",
+      "group": "Research",
+      "path": "research/mgo-and-fob-network.md"
+    },
+    {
       "id": "contributing",
       "title": "Contributing",
       "group": "Community",
