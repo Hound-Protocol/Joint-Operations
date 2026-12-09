@@ -6,7 +6,7 @@ AI assistants are welcome at Hound Protocol. Used well, they make you faster and
 ## 1. The three rules that never change
 1. **You are the author.** You must understand what you submit well enough to explain and fix it. "The AI wrote it" is never an answer in review.
 2. **No AI art.** Images, textures, icons, logos, music, sound and voices made by an image or audio model are not accepted. AI may operate tools (lay out a design, draw an SVG in code), but not generate art.
-3. **Nothing private or copied goes in.** Never paste game files, extracted scripts, other mods' code, tokens, passwords, keys or other people's personal data into an AI tool ([HP-POL-003](HP-POL-003-clean-room-and-ip.md), [HP-POL-004](HP-POL-004-security-policy.md)).
+3. **Nothing private or copied goes in.** Never paste game files, extracted scripts, other mods' code, tokens, passwords, keys or other people's personal data into an AI tool ([HP-POL-003](HP-POL-003-clean-room-and-ip.md), [HP-POL-004](HP-POL-004-security-policy.md)). Never commit or publish links to private AI chats, Claude Code sessions, shared conversations or hosted AI artifacts. Put the relevant, reviewed work in the repository instead.
 
 ## 2. Which tool for what
 Any capable assistant works. Use what you have; what matters is how you check the result.
