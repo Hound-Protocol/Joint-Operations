@@ -3,7 +3,7 @@
 Read by Claude Code and other AI agents at the start of every session in this repository. People can read it too: it is the short version of how this project is run. Longer rules live in the documents it links. When they disagree, the linked policy wins.
 
 ## The project in one paragraph
-**MGSV: Joint Operations** is an open-source multiplayer mod in development for *Metal Gear Solid V: The Phantom Pain* (PC, build 1.0.15.4). The long-term target is up to 16 players; the current Bronze 1-A goal is two-player open free roam. Loader and connection probes have run on Windows and Linux via Proton, but nothing is playable and release-level platform support is not yet established. It is made by **Hound Protocol**, a non-commercial fan organization. The project lead is **TrueMan** (GitHub `Forge77`). Work is organised in **tiers** (ADR 0026): Bronze (two players), Silver (more players), Platinum (polish, beta) and Release. The current build is **Bronze 1-A** (ADR 0027). Test findings go into `research/test-runs/`. The website lives in a second repository, `Hound-Protocol/joint-operations-web`, which copies this repository's docs at deploy time.
+**MGSV: Joint Operations** is an open-source multiplayer mod in development for *Metal Gear Solid V: The Phantom Pain* (PC, build 1.0.15.4). The long-term target is up to 16 players; the current Bronze 1 (ALPHA) goal is two-player open free roam. The loader has been tested on Windows and Linux via Proton. Packline movement, session handshake and event-delivery slices have host-side tests, but live two-PC movement and a working second character are not yet proven. It is made by **Hound Protocol**, a non-commercial fan organization. The project lead is **TrueMan** (GitHub `Forge77`). Work is organised in **tiers** (ADR 0026): Bronze (two players), Silver (more players), Platinum (polish, beta) and Release. The active milestone is **Bronze 1** (ADR 0027, as named by ADR 0028); suffix letters are hotfixes only. Test findings go into `research/test-runs/`. The website lives in a second repository, `Hound-Protocol/joint-operations-web`, which copies this repository's docs at deploy time.
 
 ## Hard rules (never break these)
 1. **No game files in project channels.** No Konami executables, archives (`.dat`, `.fpk`, `.fpkd`), extracted assets, fonts or art, and nothing derived from them, in commits, releases, issues, Discord or chat. Checks fail on `.exe/.dll/.dat/.fpk/.fpkd/.pak/.arc` files. ADR 0025 permits game-derived runtime data to be built locally from the player's own installation; that output must stay on that PC and must never be uploaded, hosted or committed.
@@ -27,14 +27,14 @@ Read by Claude Code and other AI agents at the start of every session in this re
 ## Repository map
 | Path | What it is |
 |---|---|
-| `native/loader/` | The loader: a `dinput8.dll` proxy in C++ (MinGW), observation only, with one lead-approved exception from 6-2E: while the partner chat is open, the game's `GetRawInputData` returns blank keys and mouse and the xinput stand-in blanks the pad (`[chat] block_input=0` switches it off). `loader.cpp`, the shared link test `jo_link.h`, Valve's GameNetworkingSockets headers in `third_party/gns` (BSD-3, declarations only); Probe 6 observation in `jo_probe6.h` (with the probe plan, `JointOps\\probe-plan.ini`), the 6-1A guided routine and its verdicts in `jo_prove.h` (F11; F8 live position), the 6-2A writer watch (a processor watch on the found position) in `jo_watch.h`, the 6-2C/6-2D player object (position read from the game's own object, taken from the fixed pointer, facing check) in `jo_player.h`, partner chat in `jo_chat.h`, the rhythm counter in `jo_rhythm.h`, the probe HUD (start-up banner, prompt, verdicts, controls; 0.6.0) drawn by `jo_hud.h` on `ov_render.h` (preview without Windows: `tools/overlay_preview/hud.sh`, chat: `chat.sh`). Build: `native/loader/build.sh` |
+| `native/loader/` | C++ `dinput8.dll` loader and current Bronze runtime. Loader 0.20.0 contains Packline movement, session handshake and the Events delivery layer (JOIN/LEAVE); the current Steam path is Steam Networking Messages on channel 11. Game events, Steam Networking Sockets, native Player2 control and live two-PC acceptance are not complete. Build: `native/loader/build.sh`. See `native/loader/README.md`, `docs/packline.md` and the Bronze work order. |
 | `native/xinput/` | `xinput1_3.dll`, the controller stand-in (6-0B): forwards every XInput call to Windows and counts the game rhythm. Build: `native/xinput/build.sh` |
 | `native/linktest/` | `jo-linktest.exe`, the Workbench's connection test before the game (same link code). Build: `native/linktest/build.sh` |
-| `workbench/` | **JO_Workbench**, the testers' kit (Rust, eframe/egui): install/remove the loader, launch, link light, reports. `src/core.rs` (logic, `PROBE`, `LOADER_VERSION`, known loader hashes), `src/ui.rs`, `probes/<probe>.md` (release notes), `TESTERS.txt`, `package.sh` |
-| `research/` | Findings in our own words with sources. `test-runs/` holds one record per tester run |
+| `workbench/` | **JO_Workbench 0.29.0** (Rust, eframe/egui): installs and updates the loader, launches MGSV, runs the connection test and collects reports. Probe-only UI and probe tag handling have been retired. See `workbench/README.md`. |
+| `research/` | Sourced findings in our own words. `test-runs/` holds historical tester reports; current Player2 evidence and its confidence are summarized in `partner-player-log.md`. |
 | `docs/` | Project documentation: architecture, decisions, guides (`guides/HP-*`), privacy, sign-in, contracts |
 | `data/` | JSON the website and tools read (contracts, docs index, records) |
-| `tools/` | Python tools: `work.py` (contracts), `probe_digest.py` (short digest of report zips), `release.py` (bump versions, PR to merge, publish a probe in one command), `probe_map.py` (turns a report zip into a map), `check_links.py`, `discord/` (server layout) |
+| `tools/` | Python tools: `work.py` (contracts), `release.py` (tier releases), `check_links.py`, `discord/` (server layout), plus research/report utilities retained for historical probe records. |
 | `.github/workflows/` | `checks.yml` (the short health check on every PR), `workbench.yml` (build, test and publish a probe; manual only), `pages.yml`, claim and standing bots |
 
 ## Checks to run before a PR
@@ -46,12 +46,11 @@ native/loader/build.sh && native/linktest/build.sh && native/xinput/build.sh   #
 Both native builds are reproducible: the publishing run rebuilds them and compares hashes. GitHub runs only the short health check (`checks.yml`) on pull requests, so build and test locally before every PR that touches native code or the Workbench.
 
 ## Tiers (versions)
-- Name format `Tier N-X` (ADR 0026). `N` is the main action; a higher `N` means features were added. `X` is a sub-step or variant (`Bronze 1-A`, `Bronze 1-B`).
-- A letter suffix on the same number is a hotfix or adjustment (`Bronze 1-A-a`). A letter alone adds no feature.
-- The word "probe" is retired for new builds, tools and documents. Old `7-1A`-style builds keep their names as history.
-- The Workbench version lives in `workbench/Cargo.toml` (minor for features, patch for fixes). `PROBE` in `workbench/src/core.rs` holds the current tier name.
-- The loader version: bump `JO_VERSION` in `loader.cpp` and `LOADER_VERSION` in `core.rs`, and add the previous loader's hash to `KNOWN_JO_LOADERS`.
-- The work plan for the current tier is `docs/work-orders/bronze-1a.md`.
+- The active milestone is **Bronze 1 (ALPHA)**. The number is the tier version; `Bronze 1-A`, `1-B` and so on are hotfixes to Bronze 1, not sub-steps (ADR 0028).
+- Old `probe-*` releases and `7-1A`-style names remain unchanged as historical records. Do not create new probe releases or probe names.
+- The Workbench version lives in `workbench/Cargo.toml` (currently 0.29.0). `PROBE` is a legacy internal identifier; its displayed value follows the tier name.
+- The loader version lives in `JO_VERSION` in `native/loader/loader.cpp` (currently 0.20.0); keep `LOADER_VERSION` and `KNOWN_JO_LOADERS` in sync.
+- The active plan is `docs/work-orders/bronze-1a.md` (historical filename; its content governs Bronze 1). Read its status table before starting work.
 
 ## Writing style
 Plain, concise, informative English for a non-native reader: short sentences, no jargon without a gloss, tables for comparisons. The lead prefers tidy, compressed conversations. Terminal instructions for the lead: one complete command block that covers the whole process and checks each step.
