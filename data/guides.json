@@ -504,8 +504,8 @@
       "version": "1.0",
       "effective": "2026-10-22",
       "owner": "Development",
-      "for": "Development and Administration, from version 0.1",
-      "summary": "Turning planned contracts into GitHub issues when contracts open at 0.1.",
+      "for": "Development and Administration, after the first playable Bronze release",
+      "summary": "Turning planned contracts into GitHub issues after the first playable Bronze release.",
       "path": "docs/guides/HP-SOP-010-publishing-contracts.md"
     },
     {
