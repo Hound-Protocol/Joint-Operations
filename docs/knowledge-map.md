@@ -1,6 +1,6 @@
 # Knowledge map
 
-Status: Current · Updated: 2026-10-23 · Owner: Administration
+Status: Current · Updated: 2026-12-10 · Owner: Administration
 
 Everything the project knows, and the one document that holds it. If a topic is not here, it is not written down yet: add it to **Not written yet** below, or write the document. Each fact lives in one place; other documents link to it ([HP-GDE-005](guides/HP-GDE-005-documentation-style.md)).
 
@@ -22,7 +22,8 @@ Everything the project knows, and the one document that holds it. If a topic is 
 |---|---|
 | Scope: a multiplayer mod for up to 16 players | [ADR 0001](decisions/0001-multiplayer-scope.md) |
 | Phases, progress and what comes next | [ROADMAP](../ROADMAP.md) (drawn as Joint Operations Motherbase on the website) |
-| What must be in place before 0.1, and the gates | [Pre-development plan](pre-development.md) |
+| Foundation gates and release blockers | [Pre-development plan](pre-development.md), [Risk register](risk-register.md) |
+| Active Bronze 1 sequence and implementation status | [Bronze work order](work-orders/bronze-1a.md), [Engineering handoff](handoff.md) |
 | Every release and what changed | [CHANGELOG](../CHANGELOG.md) |
 | News, decisions and milestones | [Dev Log](devlog.md) |
 | Short answers to common questions | [Frequently Asked Questions](faq.md) |
@@ -90,10 +91,12 @@ Everything the project knows, and the one document that holds it. If a topic is 
 ## How Joint Operations works (technical)
 | Topic | Document |
 |---|---|
-| Components, session model, sync priorities, open questions | [Architecture](architecture.md) |
+| Bronze implementation direction, components, session model and open gates | [Architecture](architecture.md) |
+| Current implementation and next gated task | [Bronze work order](work-orders/bronze-1a.md), [Engineering handoff](handoff.md) |
+| Native Player2 creation, lifecycle, input isolation and two-PC proof | [JO-POC-01](engineering/JO-POC-01/README.md), [test protocol](engineering/JO-POC-01/TEST_PROTOCOL.md), [risk register](engineering/JO-POC-01/RISK_REGISTER.md) |
 | The host is authoritative | [ADR 0007](decisions/0007-host-authority.md) |
-| Engine multiplayer first, own netcode as fallback | [ADR 0002](decisions/0002-integration-strategy.md) (proposed) |
-| Transport: Steam networking and GNS | [ADR 0003](decisions/0003-transport.md) (proposed) |
+| Longer-term integration strategy for scaling beyond Bronze | [ADR 0002](decisions/0002-integration-strategy.md) (proposed); Bronze direction is set by [ADR 0027](decisions/0027-bronze-scope-and-native-build.md) |
+| Current Bronze transport and future alternatives | [Packline](packline.md); [ADR 0003](decisions/0003-transport.md) and [ADR 0018](decisions/0018-steam-networking-sockets.md) (Sockets remains proposed) |
 | Steam Networking Sockets rather than Messages | [ADR 0018](decisions/0018-steam-networking-sockets.md) (proposed), [comparison](../research/steam-networking-api.md) |
 | Loading our code: IHHook plugin or proxy DLL | [ADR 0004](decisions/0004-loader.md) (proposed) |
 | One shared detection status | [ADR 0012](decisions/0012-shared-alert.md) |
@@ -129,7 +132,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 Topics we know we need, with when they become useful:
 | Topic | When |
 |---|---|
-| Test rig setup for Windows and Proton (contracts C01, C02) | Phase 1, with the rigs |
+| Reproducible Windows and Proton test environment record (contracts C01, C02) | Bronze two-PC acceptance and wider platform testing |
 | Installing and troubleshooting Joint Operations | With 0.1 |
 | Hosting a good session (performance, settings, etiquette) | With 0.1 |
 | Native code style and review checklist (C++, Lua) | When code starts |
