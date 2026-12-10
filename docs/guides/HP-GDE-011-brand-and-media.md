@@ -30,7 +30,7 @@ If you use a free or bought graphic somewhere else, such as a website background
 3. Add the credit to `THIRD_PARTY_NOTICES.md` and wherever the license asks.
 
 ## Posting about the project
-Before version 0.1, we do not promote Joint Operations publicly ([ADR 0014](../decisions/0014-quiet-until-0-1.md)). Ask Administration first. From 0.1, use the link banner (`joint-operations-web/site/assets/img/og.png`) and always say it is an unofficial fan project, not affiliated with Konami.
+Before the first playable Bronze release, we do not promote Joint Operations publicly ([ADR 0014](../decisions/0014-quiet-until-0-1.md)). Ask Administration first. After the first playable Bronze release, use the link banner (`joint-operations-web/site/assets/img/og.png`) and always say it is an unofficial fan project, not affiliated with Konami.
 
 ## License of the brand
 The names and logos are reserved. They are not part of the open licenses for the code and docs ([LICENSING.md](../../LICENSING.md)). You may use them unchanged to refer to this project. Forks must use their own name and logo.
