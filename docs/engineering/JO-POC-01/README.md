@@ -1,8 +1,8 @@
 # JO-POC-01 — Open-World Two-Player Prototype
 
-**Status:** Engineering plan  
+**Status:** Active engineering plan · Current evidence and gate status: [Bronze work order](../../work-orders/bronze-1a.md), [handoff](../../handoff.md)  
 **Target:** Retail MGSV: The Phantom Pain PC 1.0.15.4  
-**Milestone:** Bronze 1-A  
+**Milestone:** Bronze 1 (ALPHA)  
 **Implementation target:** Two PCs, one shared open-free-roam session  
 **Prerequisite:** Local native Player2 spawn and control proof
 
@@ -18,9 +18,9 @@ This work order does not claim that the engine supports more than two players. F
 
 ## 2. Authority and project alignment
 
-This plan implements the accepted Bronze 1-A direction in [ADR 0027](../../decisions/0027-bronze-scope-and-native-build.md): two players in open free roam, native C++ implementation, no JO Lua layer in Bronze, Packline networking, and gated development. It supplements but does not silently replace accepted ADRs.
+This plan implements the accepted Bronze 1 direction in [ADR 0027](../../decisions/0027-bronze-scope-and-native-build.md): two players in open free roam, native C++ implementation, no JO Lua layer in Bronze, Packline networking, and gated development. It supplements but does not silently replace accepted ADRs.
 
-The [Packline design](../../packline.md) remains the intended networking architecture. Packline is a draft design, not proof that its transport or message implementation already exists. Validate its current protocol and the accepted transport decisions before coding.
+The [Packline design](../../packline.md) describes the current implementation and remaining design. Movement, handshake and Events delivery slices have host-side tests, but a live two-PC Player2 session is not proven. The current game link uses Steam Networking Messages; Sockets remain proposed.
 
 Game-derived resource generation remains local to each player's PC under [ADR 0025](../../decisions/0025-ddt-style-local-build.md). Do not commit or upload proprietary game assets, extracted packages, executable data, or generated game-derived resources.
 
