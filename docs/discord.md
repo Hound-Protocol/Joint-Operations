@@ -68,10 +68,10 @@ Keycard roles are shown separately in the member list, so the server reads like 
 **COMMUNITY**
 - #general, #showcase, #suggestions, #off-topic
 
-**PROBING** (everyone; #probe-briefing read only)
-- #probe-briefing: the current probe, its download and steps; new probes are announced here
-- #probe-reports: one message per report, with the JO-Report zip and the pinned template
-- #probe-help: Workbench and probe questions
+**PROBING** (historical archive; everyone; #probe-briefing read only)
+- #probe-briefing: archived Probe notices and historical kit instructions; do not announce new probes here
+- #probe-reports: historical reports only; retain them as evidence and do not repost crash dumps
+- #probe-help: legacy Workbench and Probe support history; use #test-sessions and #reverse-engineering for current Bronze work
 
 **ADMINISTRATION** (LV7, LV6)
 - #admin-board, #legal-and-funding, #mod-log
@@ -91,8 +91,8 @@ Keycard roles are shown separately in the member list, so the server reads like 
 **VOICE**
 - Lobby, Dev Standup (Development and contractors), Test Session (Quality, Development and contractors)
 
-## Probe archive and current testing
-The old Probe release track is retired. Existing JO_Workbench reports remain historical evidence: keep them in **#probe-reports** and record findings in `research/test-runs/`. Do not announce or prepare new Probe kits. Current Bronze 1-A work follows [the work order](work-orders/bronze-1a.md); technical findings belong in **#reverse-engineering** and assigned test sessions in **#test-sessions**. Crash dumps in historical reports contain game memory: download them for analysis only, never repost or commit them.
+## Historical Probe archive and current Bronze testing
+The old Probe release track is retired. Existing JO_Workbench reports remain historical evidence: keep them in **#probe-reports** and record findings in `research/test-runs/`. Do not announce or prepare new Probe kits. Current Bronze 1 work follows [the work order](work-orders/bronze-1a.md); technical findings belong in **#reverse-engineering** and assigned test sessions in **#test-sessions**. Crash dumps in historical reports contain game memory: download them for analysis only, never repost or commit them.
 
 The old `DISCORD_PROBE_WEBHOOK` workflow was for Probe announcements. Do not configure it for new Bronze builds; follow the current release process instead.
 
@@ -106,7 +106,7 @@ The old `DISCORD_PROBE_WEBHOOK` workflow was for Probe announcements. Do not con
 7. Moderators and Administration decide on conduct, Development on technical matters. Anyone can talk to anyone and appeal one level up ([HP-POL-007](guides/HP-POL-007-chain-of-command.md)).
 
 ## Welcome message (post in #welcome)
-Welcome to MGSV: Joint Operations, by Hound Protocol. We are developing an unofficial multiplayer mod for Metal Gear Solid V on PC. The current Bronze 1-A goal is two-player open free roam; up to 16 players is the long-term target, not a demonstrated capability. Loader and connection probes have run on Windows and Linux via Proton, but no playable build exists yet. Read #rules, check #roadmap, and pick a role in #welcome.
+Welcome to MGSV: Joint Operations, by Hound Protocol. We are developing an unofficial multiplayer mod for Metal Gear Solid V on PC. The current Bronze 1 (ALPHA) goal is two-player open free roam; up to 16 players is the long-term target, not a demonstrated capability. Loader and connection probes have run on Windows and Linux via Proton, but no playable build exists yet. Read #rules, check #roadmap, and pick a role in #welcome.
 
 ## Bug report template (pin in #bug-reports)
 - Game version / build:
