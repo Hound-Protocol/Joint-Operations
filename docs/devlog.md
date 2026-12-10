@@ -78,7 +78,7 @@ Desk research on the engine, modding tools, Steam networking, Proton, law and fu
 ### Scope: a multiplayer mod
 *Decision*
 
-Joint Operations brings the game's online multiplayer functionality into the single-player world for up to 16 players. It is a multiplayer mod, not a co-op add-on.
+Joint Operations is designed to bring the game's online multiplayer functionality into the single-player world. The long-term target is up to 16 players; the current Bronze 1-A milestone targets two-player open free roam. No playable build exists yet. It is a multiplayer mod, not a co-op add-on.
 
 ### Website and documentation published
 *Milestone*

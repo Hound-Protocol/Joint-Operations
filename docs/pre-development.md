@@ -7,7 +7,7 @@ This is the master plan for everything that must be in place **before** developm
 ## 1. Where we stand
 | Area | State |
 |---|---|
-| Goal and scope | Set: multiplayer mod bringing online functionality into the single-player world, up to 16 players ([ADR 0001](decisions/0001-multiplayer-scope.md)) |
+| Goal and scope | Set as a long-term design target: multiplayer in the single-player world, up to 16 players. Current Bronze 1-A milestone: two-player open free roam; no playable build yet ([ADR 0001](decisions/0001-multiplayer-scope.md), [ADR 0027](decisions/0027-bronze-scope-and-native-build.md)) |
 | Team and name | Hound Protocol, a community-focused organization; contract-based contribution, departments and keycards ([governance](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/governance.md)). Critical seats wait for a playable prototype |
 | Repository and website | Public repository, website live on GitHub Pages, releases published automatically, CI in three browser engines |
 | Research | Desk research done for engine, modding tools, Steam, Proton, law, funding, prior art and the enemy AI ([research index](../research/README.md)) |

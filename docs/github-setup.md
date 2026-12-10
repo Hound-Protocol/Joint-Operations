@@ -7,14 +7,22 @@ These settings cannot be changed from automated sessions, so an owner applies th
 ## 1. Done
 - [x] First pull request merged, repository public, GitHub Pages live (deploys on every push to `main`).
 - [x] Private document repositories set up; the old sign-in app is retired ([signin.md](signin.md)).
-- [ ] Branch protection (step 4): still to do.
+- [x] Basic branch protection on `main`: pull requests required and CI must pass. Confirm the full required-check list in Settings → Rulesets before changing it.
 
 ## 2. Repository details
 Repository page → gear icon next to **About**:
-- **Description:** `MGSV: Joint Operations, an unofficial multiplayer mod bringing online play for up to 16 players into the single-player world of Metal Gear Solid V (PC). By Hound Protocol.`
+- **Description:** `MGSV: Joint Operations, an open-source MGSV multiplayer mod in development. Bronze target: two-player open free roam; long-term target: up to 16 players. By Hound Protocol.`
 - **Website:** `https://hound-protocol.github.io/joint-operations-web/`
 - **Topics:** `metal-gear-solid-v`, `mgsv`, `mod`, `multiplayer`, `game-modding`, `fox-engine`, `proton`, `steam`
 - Untick Releases and Packages until there is something to publish (optional).
+
+## Website repository details
+
+In `Hound-Protocol/joint-operations-web`, set the About description to:
+
+`Public website for MGSV: Joint Operations by Hound Protocol. Site code and build tools; project documents and records are synced from Joint-Operations.`
+
+The website repository's JavaScript language label reflects its site implementation. The mod repository's language breakdown is generated automatically from all tracked source files, including its Python tooling; do not force a language override just for appearance.
 
 ## 3. Settings → General
 - **Features:** Wikis off (docs live in the repo). Issues on. Discussions off (Discord is the community space). Projects optional.
