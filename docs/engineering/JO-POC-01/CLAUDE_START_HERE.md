@@ -1,10 +1,10 @@
-# JO-POC-01 — Claude Start Instructions
+# JO-POC-01 — Engineering Handoff Instructions
 
 ## Assignment
 
-Implement the first local proof of the Joint Operations two-player open-world prototype for retail MGSV PC 1.0.15.4.
+Continue the gated Bronze 1 (ALPHA) proof of a native second Player2 actor in retail MGSV PC 1.0.15.4.
 
-The eventual target is two PCs connected online. **Your current authorisation is limited to local groundwork and the first native Player2 spawn gate. Do not start networking.**
+The eventual target is two PCs connected online. **Packline networking slices are already implemented and host-tested. Your next work is evidence-led Player2 creation and independent input; do not assume further authorisation for game-memory writes or extend networking ahead of the Player2 gate.**
 
 Read these documents before modifying code:
 
@@ -12,26 +12,24 @@ Read these documents before modifying code:
 2. [Technical evidence register](TECHNICAL_EVIDENCE.md)
 3. [Test protocol](TEST_PROTOCOL.md)
 4. [Risk register](RISK_REGISTER.md)
-5. [ADR 0027 — Bronze 1-A scope](../../decisions/0027-bronze-scope-and-native-build.md)
+5. [ADR 0027 — Bronze 1 scope](../../decisions/0027-bronze-scope-and-native-build.md)
 6. [Player2 input and identity research](../../../research/player2-input-and-identity.md)
 7. [Packline design](../../packline.md)
 
-## Authorised tasks
+## Current next tasks
 
-Start with:
+1. Run the merged read-only S5a route scan on the lead's PC and return its route-scan.log for review.
+2. Reconcile the scan with the existing static evidence and the [partner-player research log](../../../research/partner-player-log.md).
+3. Identify the first safe local Player2 creation experiment and document its preconditions, rollback and expected evidence.
+4. Obtain the project lead's explicit go before any first game-memory write. The work order's S5 gate applies even if an experiment looks reversible.
 
-- **POC-01:** verify the local build, executable version/hash, loader and clean baseline.
-- **POC-02:** structurally decode and compare the retail single-player/two-player FOX2 variants.
-- **POC-03:** reconstruct and document the native Player2 resource-loading and creation call chain.
-- **POC-04:** implement the smallest reversible local activation experiment, but only after the call chain and required preconditions are understood.
+POC-01 through POC-03 are evidence and preparation tasks. Do not treat this handoff as permission to begin POC-04.
 
-POC-04 must target a controlled local test. Do not modify the original game installation irreversibly.
+## Still gated / not proven
 
-## Not authorised yet
-
-- No networking implementation.
-- No Steam session integration.
-- No remote-input adapter until identity, pad ownership and update safety have been established.
+- No game-memory write until route-scan evidence is reviewed and the lead gives explicit approval.
+- No remote-input adapter until Player2 identity, pad ownership and update safety have been established.
+- No claim that current Packline slices prove a playable two-player session.
 - No four-player or 16-player allocation.
 - No enemy, mission, vehicle or inventory synchronisation.
 - No copied or ported DDT/Dynamite code.
@@ -75,4 +73,4 @@ Do not hide failure, invent a workaround or proceed to the next gate without app
 
 Use the exact task report in [TEST_PROTOCOL.md](TEST_PROTOCOL.md). Label every statement CONFIRMED, OBSERVED, INFERRED, UNKNOWN, FAILED or BLOCKED as appropriate.
 
-The first objective is simple: **reproducibly create and display Snake plus a second native Player2 actor in retail MGSV open free roam.**
+The first objective remains: **reproducibly create and display Snake plus a second native Player2 actor in retail MGSV open free roam.**
