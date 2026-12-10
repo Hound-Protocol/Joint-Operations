@@ -1,7 +1,7 @@
 # 0029: Web API and identity (first draft)
 Status: Draft, not reviewed · Date: 2026-12-07 · Deciders: project lead · Amends: [ADR 0008](0008-browser-launch.md) · Builds on: [ADR 0011](0011-keycard-access.md), [ADR 0019](0019-bans-across-accounts.md), [ADR 0022](0022-sign-in-returns.md)
 
-> Draft by Claude for the lead's review. Nothing here is decided and nothing is built. Not yet listed in `docs/decisions/README.md`.
+ > Draft proposal by Claude for the lead's review. Nothing here is accepted and none of the registry features described below are built. This ADR is listed in the decision index. The website's current production config has empty sign-in URL and public-key fields, so website sign-in is disabled until the owner configures it.
 > A to D have proposed answers (section 9). E to I were answered by the lead on 2026-12-07 (section 9). One new question, J, is open.
 
 ## 1. What exists today (survey)
