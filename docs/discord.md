@@ -106,7 +106,7 @@ Probes are public test kits (JO_Workbench, `workbench/README.md`) offered on the
 7. Moderators and Administration decide on conduct, Development on technical matters. Anyone can talk to anyone and appeal one level up ([HP-POL-007](guides/HP-POL-007-chain-of-command.md)).
 
 ## Welcome message (post in #welcome)
-Welcome to MGSV: Joint Operations, by Hound Protocol. We are building a multiplayer mod that brings online play for up to 16 players into the single-player world of Metal Gear Solid V on PC, for Windows and Linux via Proton. This is an unofficial fan project. Read #rules, check #roadmap, and pick a role in #welcome.
+Welcome to MGSV: Joint Operations, by Hound Protocol. We are developing an unofficial multiplayer mod for Metal Gear Solid V on PC. The current Bronze 1-A goal is two-player open free roam; up to 16 players is the long-term target, not a demonstrated capability. Loader and connection probes have run on Windows and Linux via Proton, but no playable build exists yet. Read #rules, check #roadmap, and pick a role in #welcome.
 
 ## Bug report template (pin in #bug-reports)
 - Game version / build:
