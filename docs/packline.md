@@ -1,8 +1,8 @@
 # Packline: the networking layer
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Status: **Draft for review**. Nothing here is built yet beyond the probe link.
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-10 · Status: **Draft for review**. The first movement-lane slice is implemented in the Bronze loader; the full session protocol, Events lane, Sockets path and live two-PC acceptance test remain incomplete. The 16-player figures below are design estimates, not measured capacity.
 
-Packline is how the players' games in one Joint Operations session talk to each other. This document sets out its shape, its messages and its rules, so the first build (after Probe 7) has a plan to follow. It builds on [ADR 0003](decisions/0003-transport.md) (transport), [ADR 0007](decisions/0007-host-authority.md) (host authority), [ADR 0012](decisions/0012-shared-alert.md) (one detection status), [ADR 0018](decisions/0018-steam-networking-sockets.md) (Steam Networking Sockets), the [state inventory](../research/state-inventory.md) and the [netcode summary](../research/networking-playbook-summary.md).
+Packline is how the players' games in one Joint Operations session talk to each other. This document sets out the intended shape, messages and rules for the Bronze implementation and its later scaling work. It builds on [ADR 0003](decisions/0003-transport.md) (transport), [ADR 0007](decisions/0007-host-authority.md) (host authority), [ADR 0012](decisions/0012-shared-alert.md) (one detection status), [ADR 0018](decisions/0018-steam-networking-sockets.md) (Steam Networking Sockets), the [state inventory](../research/state-inventory.md) and the [netcode summary](../research/networking-playbook-summary.md).
 
 ## 1. Shape
 - **One host, up to 15 clients.** Slot 1 is the host; clients take slots 2 to 16 (ADR 0007).

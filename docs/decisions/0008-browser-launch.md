@@ -36,8 +36,8 @@ A small public service, documented and versioned, so other tools (our Discord bo
 
 | Call | Who | Purpose |
 |---|---|---|
-| `GET /v1/sessions` | Anyone | List public sessions, with filters |
-| `GET /v1/sessions/{id}` | Anyone | One session's details |
+| `GET /v1/sessions` | Signed-in (GitHub or Steam pass; amended by ADR 0029) | List public sessions, with filters |
+| `GET /v1/sessions/{id}` | Signed-in (GitHub or Steam pass; amended by ADR 0029) | One session's details |
 | `POST /v1/sessions` | Host plugin | Register a session. Returns a session ID and a private host key |
 | `PUT /v1/sessions/{id}` | Host plugin (host key) | Heartbeat: player count, mission, state. Sessions with no heartbeat for 90 seconds disappear |
 | `DELETE /v1/sessions/{id}` | Host plugin (host key) | End the session |

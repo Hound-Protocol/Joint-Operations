@@ -2097,6 +2097,29 @@
   },
   {
    "id": "F69",
+   "title": "Web API and identity draft (ADR 0029) and test harness plan (ADR 0030)",
+   "module": "docs",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Record the draft session registry API, the identity rules and the test harness plan for the lead's review",
+   "deliverable": "docs/decisions/0029-web-api-and-identity.md, docs/decisions/0030-test-harness.md, docs/api/openapi.json",
+   "acceptance": [
+    "Docs only; links check; nothing built or deployed"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "JDevWebb"
+   ],
+   "completed": "2026-12-10"
+  },
+  {
+   "id": "F71",
    "title": "Bronze S3: Workbench reshape",
    "module": "launcher",
    "difficulty": "medium",

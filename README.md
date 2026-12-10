@@ -5,8 +5,8 @@
 <h1 align="center">MGSV: Joint Operations</h1>
 
 <p align="center">
-  <strong>A multiplayer mod for Metal Gear Solid V: The Phantom Pain. Up to 16 players in the open world.</strong><br>
-  Windows and Linux (Proton) · Open source · Unofficial fan project
+  <strong>A multiplayer mod in development for Metal Gear Solid V: The Phantom Pain. Long-term target: up to 16 players in open-world sessions.</strong><br>
+  Probe builds tested on Windows and Linux via Proton · No playable release yet · Unofficial fan project
 </p>
 
 <p align="center">
@@ -27,26 +27,27 @@
 ---
 
 ## About
-**Joint Operations** brings the game's online functionality into the single-player world. One player is the **host**: they run the session and command it from the helicopter, the Command Center and Mother Base. Up to 15 **clients** join the host's session and deploy into the same world. Players arrive and leave through the game's own mechanics.
+**Joint Operations** aims to bring the game's online functionality into the single-player world. The long-term session design has one **host** and up to 15 **clients**, with the host commanding the session from the helicopter, the Command Center and Mother Base. Seamless arrivals and departures through the game's own mechanics are a design goal, not a demonstrated feature.
 
 It is a **multiplayer mod**. Hound Protocol and Joint Operations are an independent fan project: Konami has no part in it and no connection to it.
 
-> **Status: probing phase.** Nothing is playable yet. Testers run small test kits (*Probes*, from the website's Download page) that show how the game behaves: so far the loader runs on Windows and Proton, Steam's networking is reachable from inside the game, and the first two-PC link test is under way. Findings: [research/test-runs](research/test-runs/). The first playable build is **0.1** (two players).
+> **Status: Bronze 1-A in development.** Nothing is playable yet. Earlier probes verified that the loader runs on Windows and through Proton and that Steam networking can be reached from inside the game. Those tests do not prove a playable second character or release-level platform support. The first playable build, **0.1**, targets two players in open free roam. Findings: [research/test-runs](research/test-runs/).
 
 ## Highlights
-| | |
-|---|---|
-| **16 players** | One host and up to 15 clients, in free roam and missions |
-| **Windows and Linux** | Native on Windows, Linux through Proton (probes run on both) |
-| **One-click join** | Planned: search servers on the website and deploy straight into the game ([ADR 0008](docs/decisions/0008-browser-launch.md)) |
-| **Built in the open** | Every decision, risk and research note is public |
+| Feature | Status | What that means |
+|---|---|---|
+| **Up to 16 players** | Long-term target | One host and up to 15 clients; capacity in JO free roam is not yet demonstrated |
+| **Two-player free roam** | Bronze 1-A goal | First playable milestone; not playable yet |
+| **Windows and Linux** | Probe-tested only | Loader and connection probes ran on Windows and Linux via Proton; playable support remains unverified |
+| **One-click join** | Planned | Website session search and in-game deployment ([ADR 0008](docs/decisions/0008-browser-launch.md)) |
+| **Built in the open** | Current | Decisions, risks and research notes are published |
 
 ## Roadmap
 | Phase | Goal | Status |
 |---|---|---|
 | 0 · Foundation | Organization, docs, website, research | Nearly complete |
-| 1 · Research | Engine sessions, Steam networking, loading, state to sync | Probing with testers (Probe 5: two-PC link) |
-| 2 · Version 0.1 | Two players on Windows and Proton | Planned |
+| 1 · Research | Engine sessions, Steam networking, loading, state to sync | Bronze 1-A development; S4 incomplete and S5 route scan gated |
+| 2 · Version 0.1 | Two players; Windows first, Proton support to be verified | Planned |
 | 3 · Scale | 4, 8, then 16 players | Planned |
 | 4 · Experience | Seamless join and leave, mod API, server browser | Planned |
 
@@ -99,10 +100,13 @@ The website lives in its own repository, [joint-operations-web](https://github.c
 
 ## Requirements and rules
 - Your own legal copy of MGSV on Steam. This project does not distribute the game or any of its files.
-- No game files, no copied mod code: see the [Clean-Room and IP Policy](docs/guides/HP-POL-003-clean-room-and-ip.md).
+- No game files or third-party mod code are included in JO releases. Public projects may be studied for documented facts and prior art; sources and clean-room boundaries are recorded in [research](research/README.md) and the [Clean-Room and IP Policy](docs/guides/HP-POL-003-clean-room-and-ip.md).
+
+## Research acknowledgements
+We acknowledge the public work of **Dynamite** and **Diamond Dogs Together** as prior art for MGSV multiplayer research. They are research sources, not JO dependencies: their code and game assets are not included, copied or ported. The findings and provenance are documented in [Dynamite research](research/prior-art/dynamite.md) and the [DDT source audit](research/prior-art/diamond-dogs-together-implementation-audit.md). [Third-party notices](THIRD_PARTY_NOTICES.md) lists components actually used or bundled by JO; prior-art projects are not listed as dependencies.
 
 ## License
-Code is **GPL-3.0-only**, with a permission to run inside MGSV and link with the Steamworks SDK. Documentation is **CC BY-SA 4.0**. The Hound Protocol and Joint Operations names and logos are reserved. Forks are welcome; they must stay open, keep the credits and use their own name. Details: [LICENSING.md](LICENSING.md) and [ADR 0005](docs/decisions/0005-license.md).
+Code is **GPL-3.0-only** with an additional permission under GPLv3 section 7 for linking/combining with MGSV and the Steamworks SDK. The standard GPL text is in [LICENSE](LICENSE); the exact additional permission is stated in [LICENSING.md](LICENSING.md). Documentation is **CC BY-SA 4.0**. The Hound Protocol and Joint Operations names and logos are reserved. Forks are welcome; they must stay open, keep the credits and use their own name. See also [ADR 0005](docs/decisions/0005-license.md).
 
 ## Disclaimer
 MGSV: Joint Operations is an unofficial, fan-made, non-commercial project. It is not affiliated with, endorsed by or sponsored by Konami. *Metal Gear*, *Metal Gear Solid* and related names are trademarks of their respective owners.

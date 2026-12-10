@@ -7,9 +7,9 @@ Joint Operations modifies a commercial game. Staying independent and respectful 
 ## 2. The game
 - Every contributor uses their own legal copy of MGSV.
 - **No game files** in the repository, issues, Discord or releases: no executables, archives, extracted scripts, textures, models, audio or text.
-- **Proposed change (ADR 0025, status Proposed):** our release will still contain no game-derived data. Game-derived data would be built on each player's own PC by the launcher, from that player's own installed game and our own packages. Nothing built from the game is uploaded or downloaded from us. This rule stays in force until the project lead accepts ADR 0025.
+- **Accepted local-build rule (ADR 0025):** JO releases contain no game-derived data. The launcher may build required runtime data locally on each player's PC from that player's own installed game and JO's own packages. That output stays on the player's PC; it is never uploaded, hosted or downloaded from JO. This does not permit sharing or committing generated game-derived files.
 - Research describes game behavior **in our own words**, with archive paths and the game build, never pasted content.
-- **Local build (ADR 0025):** game-derived data is built on each player's own PC from their own legal copy. We host none of it. The design is ours, informed by DDT, which is credited; its format is not used. Before any public release of the local-build step, a legal opinion is needed; it has not been obtained yet.
+- **Local build (ADR 0025, Accepted 2026-12-08):** game-derived data is built on each player's own PC from their own legal copy. We host none of it. The design and implementation are ours, informed by DDT; its code, packages and Dynamite-derived formats are not used. A legal opinion is still required before public release of the local-build step; it has not been obtained.
 - Reverse engineering is done for interoperability, on your own copy, as allowed by EU Directive 2009/24/EC Article 6 and similar laws. Results are used only for Joint Operations.
 
 ## 3. Other mods and projects
@@ -28,7 +28,7 @@ When you learn something from another project, credit it in the research note.
 - No commercial use: the mod is free, and donations (from 0.1) pay for hosting and development only ([ADR 0010](../decisions/0010-funding.md)).
 
 ## 5. Our own work
-- The project license is set in [ADR 0005](../decisions/0005-license.md) (pending). Until it is accepted, the repository is visible but all rights are reserved.
+- The project license is set by accepted [ADR 0005](../decisions/0005-license.md): code is GPL-3.0-only with the additional permission documented in [LICENSING.md](../../LICENSING.md); documentation is CC BY-SA 4.0; brand assets are reserved.
 - The website's design and text belong to Hound Protocol and are not covered by the code license unless stated.
 
 ## 6. Reporting
