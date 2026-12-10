@@ -153,15 +153,24 @@ The current JO decisions and work order govern implementation:
 1. **Bronze is two players in open free roam.** More players are Silver work; do not make a four- or sixteen-player claim from this audit.
 2. **Bronze is native.** No Lua activation layer is to be introduced for Bronze. See [ADR 0027](../../docs/decisions/0027-bronze-scope-and-native-build.md).
 3. **Game-derived runtime data is built locally** from each player's own installation. Nothing derived from game files is committed or distributed. See [ADR 0025](../../docs/decisions/0025-ddt-style-local-build.md).
-4. **The next Player2 action is the existing S5a read-only route scan**, not a spawn write. The scan is already merged in the Bronze work order but still needs to be run and reviewed. It must establish the live player-type object count, the second object's type/fields if present, and whether the loaded mission declares another player.
-5. **Only after the route scan is reviewed and the lead approves S5** may JO attempt the first controlled write/activation. The primary route is native `TppPlayer2`; reserve soldiers are Plan B, not an assumed vanilla pool. See [Bronze work order](../../docs/work-orders/bronze-1a.md) and [reserve-soldier pool](../reserve-soldier-pool.md).
+4. **S5a is the next Player2 route-check step only after its gate is met.** The read-only route scan is already merged, but the Bronze work order records it as not yet run. Its gate is S4 plus the lead's go. S4 is not complete: HELLO/WELCOME on the wire, host-assigned slots, the Events lane, Sockets for scale and the live two-PC test remain open. Do not treat the scan as immediately unblocked.
+5. **After S5a runs and its report is reviewed, the lead must approve S5 before any game write.** The primary route is native `TppPlayer2`; reserve soldiers are Plan B, not an assumed vanilla pool. See [Bronze work order](../../docs/work-orders/bronze-1a.md) and [reserve-soldier pool](../reserve-soldier-pool.md).
 6. **Input ownership is a separate gate.** JO must resolve the process-wide `SetLocalPlayerId` concern and prove the Player2 pad interface is separately owned before attempting independent control.
 7. **Networking comes after actor proof.** Packline can transport player state, but it cannot create a native actor or make the Player2 input path safe by itself.
+
+### Current Bronze gates
+
+| Gate | Recorded state | Consequence |
+|---|---|---|
+| S4 — Packline core | First movement-lane slice merged; HELLO/WELCOME, host slots, Events lane, Sockets and live two-PC test remain open | S4 is not yet complete |
+| S5a — route scan | Read-only loader routine merged in PR #174; not yet run | Wait for S4 gate and lead approval, then run and review the report |
+| S5 — second character | Route check approved in principle; no spawn write performed | Requires reviewed S5a report and explicit lead go before the first write |
 
 ### JO implementation sequence
 
 | Order | Work | Pass condition |
 |---|---|---|
+| 0 | Complete the S4 gate and obtain the lead's go for S5a | S4 acceptance evidence and explicit approval recorded |
 | 1 | Run S5a read-only route scan on the pinned 1.0.15.4 build | A reviewed report identifies live player-type objects and mission declarations |
 | 2 | Trace the Player2 resource/creation path on our own executable | Runtime loader, instance allocation and activation path are mapped |
 | 3 | Obtain the S5 lead approval before any write | Explicit approval recorded |
