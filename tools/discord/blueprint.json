@@ -292,15 +292,15 @@
     {
      "name": "probe-briefing",
      "access": "read_only",
-     "topic": "The current probe: what it tests, the download and the steps. New probes are announced here."
+     "topic": "Historical Probe archive only. No new Probe builds are announced here. Current Bronze 1 work follows the public roadmap."
     },
     {
      "name": "probe-reports",
-     "topic": "One message per report: attach your JO-Report zip and fill in the pinned template."
+     "topic": "Historical Probe reports only. Keep them as evidence; never repost or commit crash dumps."
     },
     {
      "name": "probe-help",
-     "topic": "Questions and problems with the Workbench or a probe."
+     "topic": "Legacy Workbench and Probe archive questions. For current Bronze testing use #test-sessions and #reverse-engineering."
     }
    ]
   },
@@ -490,10 +490,10 @@
   }
  ],
  "messages": {
-  "welcome": "**Welcome to MGSV: Joint Operations, by Hound Protocol.**\nWe are developing an unofficial multiplayer mod for Metal Gear Solid V on PC. Bronze 1-A targets two-player open free roam; up to 16 players is the long-term target, not a demonstrated capability. Loader and connection probes have run on Windows and Linux via Proton, but no playable build exists yet.\n\n1. Read <#rules>.\n2. Check the live roadmap in <#roadmap>.\n3. Hound Protocol runs like Mother Base: **Administration**, **Development**, **Quality** and the **Contractor** department.\n4. Want to help? Follow #roadmap and ask in #general; current work is the Bronze 1-A prototype. Contracts open after 0.1: https://hound-protocol.github.io/joint-operations-web/#/contribute\n\nThis is an unofficial fan project, not affiliated with or endorsed by Konami.",
+  "welcome": "**Welcome to MGSV: Joint Operations, by Hound Protocol.**\nWe are developing an unofficial multiplayer mod for Metal Gear Solid V on PC. Bronze 1 (ALPHA) targets two-player open free roam; up to 16 players is the long-term target, not a demonstrated capability. Loader and connection probes have run on Windows and Linux via Proton, but no playable build exists yet.\n\n1. Read <#rules>.\n2. Check the live roadmap in <#roadmap>.\n3. Hound Protocol runs like Mother Base: **Administration**, **Development**, **Quality** and the **Contractor** department.\n4. Want to help? Follow #roadmap and ask in #general; current work is the Bronze 1 prototype. Contracts open after the first playable Bronze release: https://hound-protocol.github.io/joint-operations-web/#/contribute\n\nThis is an unofficial fan project, not affiliated with or endorsed by Konami.",
   "rules": "**Rules**\n1. MGSV: Joint Operations is an unofficial fan project by Hound Protocol. It is not affiliated with or endorsed by Konami.\n2. Own your copy of MGSV. No piracy, cracks or game-file sharing.\n3. No cheating in other people's multiplayer, and nothing that touches Konami's online services or anti-cheat.\n4. Be respectful. No harassment, hate or spam.\n5. Keep discussion in the right channel. Credit your sources.\n6. Bug reports use the template in <#bug-reports>.\n7. Never share passwords, tokens or keys.\n8. Moderators and Administration decide on conduct. Development decides on technical matters. Anyone can talk to anyone, and you can appeal one level up.\n   Chain of command: https://hound-protocol.github.io/joint-operations-web/#/guides/hp-pol-007\n\nFull code of conduct: https://hound-protocol.github.io/joint-operations-web/#/docs/conduct",
-  "roadmap": "**Roadmap**\nThe live roadmap is on the website and updates with every change: https://hound-protocol.github.io/joint-operations-web/#/roadmap\nWe are in **Phase 0: Foundation**.",
-  "announcements": "**Hound Protocol is open.**\nThe website, documentation and contract board are live: https://hound-protocol.github.io/joint-operations-web/\nThe project is in its foundation phase. Read the briefing, check the roadmap, and join the hound.",
+  "roadmap": "**Roadmap**\nThe live roadmap is on the website and updates with every change: https://hound-protocol.github.io/joint-operations-web/#/roadmap\nThe active development milestone is **Bronze 1 (ALPHA)**: two players in open free roam. Packline protocol slices are implemented and host-tested; native Player2 and live two-PC acceptance remain open.",
+  "announcements": "**Hound Protocol is open.**\nThe website, documentation and contract board are live: https://hound-protocol.github.io/joint-operations-web/\nJoint Operations is in active Bronze 1 (ALPHA) development: two-player open free roam is the first playable target. Nothing is playable yet. Check the live roadmap for current gates.",
   "bug-reports": "**Bug report template**\nCopy this and fill it in:\n```\nGame build (title screen and exe):\nOS: Windows / Linux with Proton (version: )\nJoint Operations version:\nPlayers in session:\nWhat happened:\nWhat you expected:\nSteps to reproduce:\nLogs (never game files):\n```",
   "faq": "**FAQ**\n**Is it playable?** Not yet. See the roadmap.\n**Is it co-op?** It is a multiplayer mod: online play for up to 16 players in the single-player world.\n**Do I need the game?** Yes, your own copy of MGSV on Steam.\n**Linux?** Yes, through Proton.\n**How do I help?** https://hound-protocol.github.io/joint-operations-web/#/contribute",
   "contract-board": "**Contract board**\nContracts are tasks with a goal and acceptance criteria. Take one, deliver it, leave whenever you like. Hand-written and AI-assisted work count the same.\n\n**Contractor grades**, like Mother Base staff: E · D · C · B · A · A+ · A++ · S · S+ · S++, held per field. Contracts earn points in their field (Easy 2 · Medium 5 · Hard 10). Your best grade is your Rank role. Grades show experience, not authority.\nEvery completed contract earns a signed record: https://hound-protocol.github.io/joint-operations-web/#/verify\n\nContracts open after version 0.1. Board: https://hound-protocol.github.io/joint-operations-web/#/contribute",
