@@ -66,7 +66,10 @@ Gates and sequence are in docs/pre-development.md.
 - [x] Test kit: JO_Workbench 0.1.0 installs the loader, collects reports, removes it (workbench/)
 - [x] Loader 0.0.2: crash and debug-output watch, to see why a third player fails
 - [x] Public probes: Probe 3-0B on GitHub pre-releases and the website's Download page
-- [x] First real run on Windows: loader works, build 1.0.15.4 pinned (research/test-runs/)\n- [x] Consolidated static research on native Player2 architecture, retail single/two-player FOX2 variants, input-adapter ownership and IH reserve soldiers (research/); runtime capability remains unproven\n- [ ] Decode the retail Player2 FOX2 variants structurally and trace their runtime loader/instance path (JO-INV-12 onward)
+- [x] First real run on Windows: loader works, build 1.0.15.4 pinned (research/test-runs/)
+- [x] Consolidated static research on native Player2 architecture, retail single/two-player FOX2 variants, input-adapter ownership and IH reserve soldiers (research/); runtime capability remains unproven
+- [x] Audited DDT's native Player2 partner-puppet, input-isolation and experimental allocation architecture (research/prior-art/diamond-dogs-together-implementation-audit.md); JO runtime proof remains open
+- [ ] Decode the retail Player2 FOX2 variants structurally and trace their runtime loader/instance path (JO-INV-12 onward)
 - [ ] Engine session spike: 3 or more players in one session (R12)
 - [ ] Steam interfaces reachable from the game process (R13)
 - [ ] Document how MGSV launches and how a second player can be introduced
