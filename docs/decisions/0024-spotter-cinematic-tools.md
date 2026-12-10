@@ -19,7 +19,7 @@ ADR 0001 sets our scope as a multiplayer mod. Cinematic tools are an addition to
 ## Consequences
 - The camera findings from the probes serve two goals: the second player's view and Spotter.
 - Packline gets one requirement: a session's stream can be saved to a file and played back.
-- Spotter adds work after 0.1; it does not delay the first playable build.
+- Spotter is later-phase work after the first playable Bronze release; it does not delay Bronze 1.
 
 ## Alternatives considered
 - **No cinematic tools:** less work, but leaves out a feature players ask for, which costs us little once Packline and camera control exist.
