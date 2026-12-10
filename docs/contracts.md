@@ -106,6 +106,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F69 | Web API and identity draft (ADR 0029) and test harness plan (ADR 0030) | docs | 🟡 Medium | — | done | JDevWebb (with Claude) |
 | F71 | Bronze S3: Workbench reshape | launcher | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F70 | Bronze S4: Packline session handshake and slots | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
+| F72 | Bronze S4: Packline Events lane (delivery, JOIN/LEAVE) | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1306,3 +1307,14 @@ Module: net · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Host tests pass for join, loss, mismatch, old partner, two hosts and reconnect; lead runs the live two-PC test
+
+## F72
+**Bronze S4: Packline Events lane (delivery, JOIN/LEAVE)**  
+Module: net · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Events reach the partner once, in order, even across a reconnect
+
+**Deliverable.** Loader 0.20.0 PR
+
+**Acceptance criteria**
+- Host tests pass; lead runs the live two-PC test

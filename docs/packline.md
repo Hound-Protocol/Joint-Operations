@@ -1,6 +1,6 @@
 # Packline: the networking layer
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-12-10 · Status: **Draft for review**. The movement lane and the session handshake (HELLO, WELCOME, REFUSE, PING, PONG, host-assigned slots) are implemented in the Bronze loader (0.19.0); the Events lane, the Sockets path and the live two-PC acceptance test remain incomplete. The 16-player figures below are design estimates, not measured capacity.
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-10 · Status: **Draft for review**. The movement lane, the session handshake (HELLO, WELCOME, REFUSE, PING, PONG, host-assigned slots) and the Events lane's delivery layer (numbered events, ACK, resend, JOIN and LEAVE) are implemented in the Bronze loader (0.20.0); the game events themselves (EQUIP, SHOT, HIT and so on), the Sockets path and the live two-PC acceptance test remain incomplete. The 16-player figures below are design estimates, not measured capacity.
 
 Packline is how the players' games in one Joint Operations session talk to each other. This document sets out the intended shape, messages and rules for the Bronze implementation and its later scaling work. It builds on [ADR 0003](decisions/0003-transport.md) (transport), [ADR 0007](decisions/0007-host-authority.md) (host authority), [ADR 0012](decisions/0012-shared-alert.md) (one detection status), [ADR 0018](decisions/0018-steam-networking-sockets.md) (Steam Networking Sockets), the [state inventory](../research/state-inventory.md) and the [netcode summary](../research/networking-playbook-summary.md).
 
@@ -47,6 +47,14 @@ The host runs a **session tick** at 30 a second. Clients learn the offset to the
 - **Old partners:** the handshake runs only with a partner on loader 0.19.0 or newer. If no answer comes in 8 s, both sides carry on with the standard slots and try again every 10 s.
 - **REFUSE:** a protocol mismatch gets a plain reason (cut at 60 bytes, so it fits the link's 64-byte limit); the refused side sends no movement. A different game build is only logged.
 - **Keep-alive:** PING each second from both sides; the PONG carries the sender's clock, so round trip and clock offset are known. No message of any kind for 5 s is "connection trouble", 15 s is a drop. A new connection (first, after a loss, or a restarted partner) starts the session again.
+
+### Events lane (built in loader 0.20.0)
+- **EVENT** (type 30): epoch, event ID, kind, payload (up to 54 bytes, so a message is at most 64). **ACK** (type 31): epoch and the highest ID applied. Both ride the link's reliable channel 11.
+- **IDs and epoch:** each sender numbers its events 1, 2, 3, ... inside an *epoch*, a number picked at process start. A receiver applies an ID once and ignores repeats. A new epoch means the partner restarted, so the receiver counts from 1 again.
+- **ACK and resend:** the receiver acknowledges about once a second; a repeat it ignores also makes the next ACK go out, so the sender stops resending. The sender keeps unacknowledged events (at most 64; the oldest is dropped and counted beyond that) and sends them again after every new connection, and after 5 s without an ACK.
+- **Gaps:** if an ID skips ahead the event is still applied; the gap is counted and logged once. Events are never held back.
+- **Version gate:** only a partner on loader 0.20.0 or newer gets EVENT and ACK. The protocol number stays 1, so a 0.19 partner is not refused.
+- **JOIN and LEAVE** are the first two event kinds (payload: one slot byte). The host sends JOIN when a partner joins and LEAVE when it has been silent for 15 s. Each game keeps a **roster** of the slots present; this is the hook for removing a character in S5. EQUIP, SHOT, HIT and the rest need the second character and come later.
 
 ### First message set
 | Type | Lane | From → to | Meaning |
@@ -132,7 +140,7 @@ Packets stay under 1,200 bytes. When more is waiting than fits, a **priority** f
 
 ## 12. Build order
 1. **Probe 7:** one stand-in moved to the partner's position (the first write into the game, needs its own green light).
-2. **Packline core:** HELLO/WELCOME, PING, PLAYER on the Movement lane, interpolation. Two players see each other walk. *Built: PLAYER and smoothing (loader 0.18.0), HELLO/WELCOME/REFUSE/PING/PONG and slots (0.19.0). Not built: the Events lane (event IDs, JOIN/LEAVE), the Sockets transport, the live two-PC test.*
-3. Events lane: EQUIP, SHOT, HIT_CLAIM/HIT.
+2. **Packline core:** HELLO/WELCOME, PING, PLAYER on the Movement lane, interpolation. Two players see each other walk. *Built: PLAYER and smoothing (loader 0.18.0), HELLO/WELCOME/REFUSE/PING/PONG and slots (0.19.0), numbered and acknowledged events with JOIN/LEAVE (0.20.0). Not built: the Sockets transport, the live two-PC test.*
+3. Events lane: delivery layer and JOIN/LEAVE *(built, 0.20.0)*; then the game events EQUIP, SHOT, HIT_CLAIM/HIT.
 4. Enemies, STATUS and CP phases (host-owned AI).
 5. Late join, marks, mission flags; then scaling to 16 with interest management.

@@ -436,4 +436,159 @@ private:
     std::vector<std::vector<uint8_t>> out_; std::vector<std::string> notes_;
 };
 
+// ---- the Events lane (S4): numbered, acknowledged, de-duplicated events, and who is present ----
+// The link delivers reliable messages to one partner in order, so inside one connection nothing is lost or swapped. What it
+// cannot do is carry an event across a lost connection or a restarted partner. So each sender numbers its events (ID 1, 2, ...
+// inside one epoch, the number picked at process start), keeps them until the partner acknowledges them (ACK = the highest ID
+// applied, about once a second), and sends the unacknowledged ones again after a reconnect. The receiver applies an ID once and
+// ignores repeats. A new epoch (the partner restarted) resets the receiver. Events are never held back: if an ID skips ahead,
+// the event is applied and the gap is counted and logged once.
+constexpr uint8_t EVENT_MSG = 30, ACK_MSG = 31;
+enum : uint8_t { EV_JOIN = 1, EV_LEAVE = 2 };           // event kinds; the payload of both is one byte, the slot
+constexpr size_t kMaxEventPayload = 54;                  // type 1 + epoch 3 + id 5 + kind 1 + payload 54 = 64, the link's limit
+constexpr size_t kMaxUnacked = 64;
+constexpr uint64_t kAckEveryMs = 1000, kEventResendMs = 5000;
+// Loader 0.20.0 is the first that speaks EVENT and ACK; older loaders drop the unknown type bytes and never answer.
+constexpr int kEventsMinLoader = 2000;                   // joVer() of "0.20.0"
+
+struct Event { uint32_t id = 0; uint8_t kind = 0; std::vector<uint8_t> payload; };
+
+// Returns an empty vector when the payload is too long for one message.
+inline std::vector<uint8_t> encodeEvent(uint16_t epoch, const Event &e) {
+    if (e.payload.size() > kMaxEventPayload) return {};
+    std::vector<uint8_t> b{ EVENT_MSG }; putVar(b, epoch); putVar(b, e.id); b.push_back(e.kind);
+    b.insert(b.end(), e.payload.begin(), e.payload.end()); return b;
+}
+inline bool decodeEvent(const uint8_t *p, size_t n, uint16_t &epoch, Event &e) {
+    if (n < 4 || p[0] != EVENT_MSG) return false;
+    size_t at = 1; uint64_t ep, id;
+    if (!getVar(p, n, at, ep) || !getVar(p, n, at, id) || ep == 0 || ep > 0xffff || id == 0 || id > 0xffffffffull || at >= n) return false;
+    epoch = (uint16_t)ep; e.id = (uint32_t)id; e.kind = p[at++]; e.payload.assign(p + at, p + n);
+    return e.payload.size() <= kMaxEventPayload;
+}
+inline std::vector<uint8_t> encodeAck(uint16_t epoch, uint32_t upTo) { std::vector<uint8_t> b{ ACK_MSG }; putVar(b, epoch); putVar(b, upTo); return b; }
+inline bool decodeAck(const uint8_t *p, size_t n, uint16_t &epoch, uint32_t &upTo) {
+    if (n < 3 || p[0] != ACK_MSG) return false;
+    size_t at = 1; uint64_t ep, up;
+    if (!getVar(p, n, at, ep) || !getVar(p, n, at, up) || ep == 0 || ep > 0xffff || up > 0xffffffffull || at != n) return false;
+    epoch = (uint16_t)ep; upTo = (uint32_t)up; return true;
+}
+
+struct LaneStats { int sent = 0, resent = 0, applied = 0, duplicates = 0, gaps = 0, droppedAtCap = 0, acked = 0; };
+
+class EventLane {
+public:
+    void setEpoch(uint16_t e) { epoch_ = e ? e : 1; }
+    uint16_t epoch() const { return epoch_; }
+    // Queue an event for the partner. Returns its ID. When too many are waiting, the oldest is dropped and counted.
+    uint32_t send(uint8_t kind, const std::vector<uint8_t> &payload) {
+        Pending e; e.ev.id = ++nextId_; e.ev.kind = kind; e.ev.payload = payload;
+        if (payload.size() > kMaxEventPayload) { note("event too long, not sent"); return 0; }
+        if (unacked_.size() >= kMaxUnacked) { unacked_.erase(unacked_.begin()); stats_.droppedAtCap++; note("too many events waiting for the partner: the oldest was dropped"); }
+        unacked_.push_back(e); return e.ev.id;
+    }
+    // After a new connection: everything the partner has not acknowledged goes out again, in order.
+    void resendAll() { for (auto &e : unacked_) e.sent = false; }
+    size_t waiting() const { return unacked_.size(); }
+    const LaneStats &stats() const { return stats_; }
+
+    void onEvent(const uint8_t *p, size_t n) {
+        uint16_t ep; Event e; if (!decodeEvent(p, n, ep, e)) return;
+        if (ep != peerEpoch_) {                           // the partner restarted (or this is the first event): count from its ID 1 again
+            if (peerEpoch_) note("the partner restarted: its events count from 1 again");
+            peerEpoch_ = ep; highest_ = 0; gapNoted_ = false;
+        }
+        ackDirty_ = true;                                 // answer repeats too, so the sender stops resending
+        if (e.id <= highest_) { stats_.duplicates++; return; }
+        if (e.id > highest_ + 1) { stats_.gaps += (int)(e.id - highest_ - 1); if (!gapNoted_) { gapNoted_ = true; note("an event ID skipped ahead: applied anyway, gaps are counted"); } }
+        highest_ = e.id; stats_.applied++; applied_.push_back(e);
+    }
+    void onAck(const uint8_t *p, size_t n) {
+        uint16_t ep; uint32_t up; if (!decodeAck(p, n, ep, up) || ep != epoch_) return;   // an ACK for an older run of ours is ignored
+        size_t k = 0; while (k < unacked_.size() && unacked_[k].ev.id <= up) k++;
+        stats_.acked += (int)k; unacked_.erase(unacked_.begin(), unacked_.begin() + k);
+    }
+    // What to put on the wire now: new (or to-be-resent) events, a stale head sent again, and the ACK.
+    void poll(uint64_t now, std::vector<std::vector<uint8_t>> &out) {
+        if (!unacked_.empty() && unacked_.front().sent && now - unacked_.front().at >= kEventResendMs) for (auto &e : unacked_) e.sent = false;
+        int budget = 8;
+        for (auto &e : unacked_) {
+            if (e.sent) continue;
+            std::vector<uint8_t> b = encodeEvent(epoch_, e.ev); if (b.empty()) continue;
+            out.push_back(b); if (e.tries++ == 0) stats_.sent++; else stats_.resent++;
+            e.sent = true; e.at = now; if (--budget == 0) break;
+        }
+        if (ackDirty_ && peerEpoch_ && (!lastAck_ || now - lastAck_ >= kAckEveryMs)) { out.push_back(encodeAck(peerEpoch_, highest_)); ackDirty_ = false; lastAck_ = now; }
+    }
+    std::vector<Event> takeApplied() { std::vector<Event> v; v.swap(applied_); return v; }
+    std::vector<std::string> takeNotes() { std::vector<std::string> n; n.swap(notes_); return n; }
+
+private:
+    struct Pending { Event ev; bool sent = false; int tries = 0; uint64_t at = 0; };
+    void note(const char *s) { notes_.push_back(s); }
+    uint16_t epoch_ = 1, peerEpoch_ = 0; uint32_t nextId_ = 0, highest_ = 0; bool ackDirty_ = false, gapNoted_ = false; uint64_t lastAck_ = 0;
+    std::vector<Pending> unacked_; std::vector<Event> applied_; std::vector<std::string> notes_; LaneStats stats_;
+};
+
+// Who is present, by slot (1 to 16).
+class Roster {
+public:
+    void clear() { mask_ = 0; }
+    void add(int slot) { if (slot >= 1 && slot <= 16) mask_ |= 1u << (slot - 1); }
+    void remove(int slot) { if (slot >= 1 && slot <= 16) mask_ &= ~(1u << (slot - 1)); }
+    bool has(int slot) const { return slot >= 1 && slot <= 16 && (mask_ >> (slot - 1) & 1u); }
+    int count() const { int c = 0; for (int i = 0; i < 16; i++) c += (mask_ >> i) & 1u; return c; }
+    void apply(const Event &e) { if (e.payload.size() == 1) { if (e.kind == EV_JOIN) add(e.payload[0]); else if (e.kind == EV_LEAVE) remove(e.payload[0]); } }
+private:
+    uint32_t mask_ = 0;
+};
+
+// The session, the lane and the roster together, as the glue uses them: bytes in, bytes out, no Steam.
+class Node {
+public:
+    Session sess; EventLane lane; Roster roster;
+    bool laneOn = false;                                   // set by the glue: the partner's loader is new enough for EVENT and ACK
+
+    void startSession(uint64_t me, uint64_t partner, uint32_t build, uint64_t now) {
+        sess.start(me, partner, build, now); roster.clear(); joinSeen_ = false; dropSeen_ = false; resendOnJoin_ = true;
+    }
+    void onMessage(const uint8_t *p, size_t n, uint64_t now) {
+        if (n < 1) return;
+        if (p[0] == EVENT_MSG || p[0] == ACK_MSG) {
+            sess.heard(now);
+            if (!laneOn) return;                           // a partner below the gate never sends these; ignore stray ones
+            // an event about our own slot (a LEAVE sent for us earlier) never removes us from our own roster
+            if (p[0] == EVENT_MSG) { lane.onEvent(p, n); for (const Event &e : lane.takeApplied()) { if (!(e.payload.size() == 1 && e.payload[0] == sess.slot())) roster.apply(e); char b[64]; snprintf(b, sizeof b, "event %d from the partner (slot %d)", (int)e.kind, e.payload.empty() ? 0 : (int)e.payload[0]); notes_.push_back(b); } }
+            else lane.onAck(p, n);
+            return;
+        }
+        sess.onMessage(p, n, now);
+    }
+    void poll(uint64_t now, std::vector<std::vector<uint8_t>> &out) {
+        sess.poll(now, out);
+        int partnerSlot = sess.slot() == 1 ? 2 : 1;
+        if (dropSeen_ && sess.health(now) == Health::Ok) dropSeen_ = false;   // the partner is back without a new connection
+        if (sess.started() && sess.state() == SState::Joined && !joinSeen_ && !dropSeen_) {   // we know who is here
+            joinSeen_ = true; roster.add(sess.slot()); roster.add(partnerSlot);
+            if (laneOn && sess.isHost()) lane.send(EV_JOIN, { (uint8_t)partnerSlot });
+        }
+        if (sess.started() && joinSeen_ && !dropSeen_ && sess.health(now) == Health::Dropped) {   // gone for 15 s: nobody to show any more
+            dropSeen_ = true; joinSeen_ = false; roster.remove(partnerSlot);
+            if (laneOn && sess.isHost()) lane.send(EV_LEAVE, { (uint8_t)partnerSlot });
+        }
+        if (laneOn && sess.state() == SState::Joined) {
+            if (resendOnJoin_) { lane.resendAll(); resendOnJoin_ = false; }
+            lane.poll(now, out);
+        }
+    }
+    std::vector<std::string> takeNotes() {
+        std::vector<std::string> n = sess.takeNotes(); for (auto &s : lane.takeNotes()) n.push_back(s);
+        for (auto &s : notes_) n.push_back(s);
+        notes_.clear();
+        return n;
+    }
+private:
+    bool joinSeen_ = false, dropSeen_ = false, resendOnJoin_ = true; std::vector<std::string> notes_;
+};
+
 }  // namespace pk

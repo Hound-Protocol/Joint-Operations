@@ -2161,6 +2161,28 @@
     "Claude"
    ],
    "status": "claimed"
+  },
+  {
+   "id": "F72",
+   "title": "Bronze S4: Packline Events lane (delivery, JOIN/LEAVE)",
+   "module": "net",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Events reach the partner once, in order, even across a reconnect",
+   "deliverable": "Loader 0.20.0 PR",
+   "acceptance": [
+    "Host tests pass; lead runs the live two-PC test"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-10"

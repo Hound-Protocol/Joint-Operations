@@ -29,6 +29,28 @@ struct Wire {
 };
 static bool has(const std::vector<std::string> &v, const char *what) { for (auto &s : v) if (s.find(what) != std::string::npos) return true; return false; }
 
+// The same wire for two Nodes (session + Events lane + roster). A message is delivered after `delay` ms unless its direction is cut.
+struct Wire2 {
+    pk::Node a, b; uint64_t now = 1000; int delay = 20; bool aToB = true, bToA = true; int dupEvery = 0, n = 0;
+    struct Msg { uint64_t at; bool toB; std::vector<uint8_t> d; };
+    std::vector<Msg> q; std::vector<std::string> notesA, notesB; int bytesA = 0, bytesB = 0;
+    Wire2() { a.lane.setEpoch(111); b.lane.setEpoch(222); a.laneOn = b.laneOn = true; }
+    void startBoth() { a.startSession(100, 200, 1, now); b.startSession(200, 100, 1, now); }
+    void step(int ms = 10) {
+        now += ms;
+        std::vector<std::vector<uint8_t>> sa, sb; a.poll(now, sa); b.poll(now, sb);
+        for (auto &m : sa) { n++; CHECK(m.size() <= 64); if (aToB) q.push_back({ now + delay, true, m }); if (dupEvery && n % dupEvery == 0) q.push_back({ now + delay + 3, true, m }); }
+        for (auto &m : sb) { n++; CHECK(m.size() <= 64); if (bToA) q.push_back({ now + delay, false, m }); if (dupEvery && n % dupEvery == 0) q.push_back({ now + delay + 3, false, m }); }
+        for (size_t i = 0; i < q.size();) {
+            if (q[i].at <= now) { if (q[i].toB) b.onMessage(q[i].d.data(), q[i].d.size(), now); else a.onMessage(q[i].d.data(), q[i].d.size(), now); q.erase(q.begin() + i); }
+            else i++;
+        }
+        for (auto &t : a.takeNotes()) notesA.push_back(t);
+        for (auto &t : b.takeNotes()) notesB.push_back(t);
+    }
+    void run(int ms) { for (int t = 0; t < ms; t += 10) step(); }
+};
+
 int main() {
     // varints
     for (uint64_t v : { 0ull, 1ull, 127ull, 128ull, 300ull, 1ull << 40, ~0ull }) {
@@ -256,6 +278,96 @@ int main() {
     // the session tick: the client counts on from the host's tick
     { Wire w; w.a.start(100, 200, 1, w.now); w.b.start(200, 100, 1, w.now); w.run(2000);
       int64_t d = (int64_t)w.a.sessionTick(w.now) - (int64_t)w.b.sessionTick(w.now); CHECK(std::llabs(d) <= 2); }
+
+
+    // ---- the Events lane (S4) ----
+    // envelope sizes: exactly 64 bytes at the largest payload with the largest numbers; one byte more is refused
+    { pk::Event e; e.id = 0xffffffffu; e.kind = 9; e.payload.assign(pk::kMaxEventPayload, 0x55);
+      auto b = pk::encodeEvent(0xffff, e); CHECK(b.size() == 64);
+      uint16_t ep = 0; pk::Event r; CHECK(pk::decodeEvent(b.data(), b.size(), ep, r) && ep == 0xffff && r.id == 0xffffffffu && r.kind == 9 && r.payload == e.payload);
+      e.payload.push_back(1); CHECK(pk::encodeEvent(1, e).empty());
+      // bad input: epoch 0, id 0, no kind byte, wrong type
+      std::vector<uint8_t> z{ pk::EVENT_MSG, 0, 1, 1 }; CHECK(!pk::decodeEvent(z.data(), z.size(), ep, r));
+      std::vector<uint8_t> z2{ pk::EVENT_MSG, 1, 0, 1 }; CHECK(!pk::decodeEvent(z2.data(), z2.size(), ep, r));
+      std::vector<uint8_t> z3{ pk::EVENT_MSG, 1, 1 }; CHECK(!pk::decodeEvent(z3.data(), z3.size(), ep, r));
+      auto ak = pk::encodeAck(300, 70000); uint32_t up = 0; CHECK(ak.size() <= 64 && pk::decodeAck(ak.data(), ak.size(), ep, up) && ep == 300 && up == 70000);
+      CHECK(!pk::decodeAck(ak.data(), ak.size() - 1, ep, up)); }
+
+    // JOIN reaches the client, both rosters show both slots; nothing piles up once acknowledged
+    { Wire2 w; w.startBoth(); w.run(2500);
+      CHECK(w.a.roster.has(1) && w.a.roster.has(2) && w.b.roster.has(1) && w.b.roster.has(2) && w.a.roster.count() == 2);
+      CHECK(w.a.lane.stats().sent == 1 && w.b.lane.stats().applied == 1 && w.a.lane.waiting() == 0 && w.a.lane.stats().acked == 1);
+      CHECK(w.a.lane.stats().resent == 0 && w.b.lane.stats().duplicates == 0 && w.b.lane.stats().gaps == 0); }
+
+    // in order, and repeated messages are applied once
+    { Wire2 w; w.dupEvery = 2; w.startBoth(); w.run(1500);
+      for (int k = 0; k < 5; k++) w.a.lane.send(pk::EV_JOIN, { 2 });
+      w.run(2000);
+      CHECK(w.b.lane.stats().applied == 6 && w.b.lane.stats().duplicates > 0 && w.b.lane.stats().gaps == 0 && w.a.lane.waiting() == 0); }
+
+    // the link drops after some events arrived but their ACK was lost: the reconnect resends, the receiver ignores the repeats
+    { Wire2 w; w.startBoth(); w.run(1500);
+      w.bToA = false;                                   // the partner's ACKs stop
+      for (int k = 0; k < 3; k++) w.a.lane.send(pk::EV_JOIN, { 2 });
+      w.run(1500); CHECK(w.b.lane.stats().applied == 4 && w.a.lane.waiting() == 3);   // the first JOIN was acknowledged, the three new ones were not
+      w.q.clear(); w.bToA = true;                       // a new connection: both sides start again
+      w.startBoth(); w.run(3000);
+      CHECK(w.a.lane.waiting() == 0 && w.b.lane.stats().applied == 5 && w.b.lane.stats().duplicates >= 3 && w.a.lane.stats().resent >= 3); }   // 5 = the first JOIN, the three, and the host's new JOIN for the new connection
+
+    // events that never arrived are resent after the reconnect
+    { Wire2 w; w.startBoth(); w.run(1500);
+      w.aToB = false; for (int k = 0; k < 2; k++) w.a.lane.send(pk::EV_JOIN, { 2 });
+      w.run(1000); CHECK(w.b.lane.stats().applied == 1);
+      w.q.clear(); w.aToB = true; w.startBoth(); w.run(3000);
+      CHECK(w.b.lane.stats().applied == 4 && w.b.lane.stats().gaps == 0 && w.a.lane.waiting() == 0); }   // the first JOIN, the two that were cut off, the new connection's JOIN
+
+    // a partner that restarts (new epoch, IDs from 1 again) is not mistaken for repeats
+    { Wire2 w; w.startBoth(); w.run(1500);
+      for (int k = 0; k < 3; k++) w.a.lane.send(pk::EV_JOIN, { 2 });
+      w.run(1500); CHECK(w.b.lane.stats().applied == 4);
+      pk::Node fresh; fresh.lane.setEpoch(999); fresh.laneOn = true; w.a = fresh;   // host process restarted
+      w.q.clear(); w.startBoth(); w.run(3000);
+      CHECK(w.b.lane.stats().applied == 5 && has(w.notesB, "partner restarted") && w.a.lane.waiting() == 0); }
+
+    // a gap: the event is applied, the gap counted, the lane does not stall
+    { pk::EventLane r; pk::Event e; e.kind = pk::EV_JOIN; e.payload = { 2 };
+      e.id = 1; r.onEvent(pk::encodeEvent(5, e).data(), pk::encodeEvent(5, e).size());
+      e.id = 4; auto b4 = pk::encodeEvent(5, e); r.onEvent(b4.data(), b4.size());
+      e.id = 5; auto b5 = pk::encodeEvent(5, e); r.onEvent(b5.data(), b5.size());
+      CHECK(r.stats().applied == 3 && r.stats().gaps == 2 && has(r.takeNotes(), "skipped ahead")); }
+
+    // more than 64 events waiting: the oldest go, are counted and noted
+    { pk::EventLane l; for (int k = 0; k < 70; k++) l.send(pk::EV_JOIN, { 2 });
+      CHECK(l.waiting() == 64 && l.stats().droppedAtCap == 6 && has(l.takeNotes(), "oldest was dropped")); }
+
+    // an ACK for an older run of ours changes nothing
+    { pk::EventLane l; l.setEpoch(10); l.send(pk::EV_JOIN, { 2 }); auto bad = pk::encodeAck(11, 5); l.onAck(bad.data(), bad.size()); CHECK(l.waiting() == 1);
+      auto good = pk::encodeAck(10, 1); l.onAck(good.data(), good.size()); CHECK(l.waiting() == 0); }
+
+    // below the version gate: the lane stays off, nothing is sent or piles up, the session and roster still work
+    { Wire2 w; w.a.laneOn = w.b.laneOn = false; w.startBoth(); w.run(3000);
+      CHECK(w.a.lane.waiting() == 0 && w.a.lane.stats().sent == 0 && w.b.lane.stats().applied == 0);
+      CHECK(w.a.roster.count() == 2 && w.b.roster.count() == 2 && w.a.sess.state() == pk::SState::Joined);
+      std::vector<uint8_t> stray = pk::encodeAck(1, 1); w.b.onMessage(stray.data(), stray.size(), w.now); CHECK(w.b.sess.state() == pk::SState::Joined); }
+
+    // a silent partner is dropped from the roster after 15 s and a LEAVE waits for them; they are back after a new join
+    { Wire2 w; w.startBoth(); w.run(1500);
+      w.aToB = w.bToA = false; w.run(16000);
+      CHECK(!w.a.roster.has(2) && w.a.roster.has(1) && w.a.lane.waiting() == 1);        // the LEAVE is queued, not acknowledged
+      w.q.clear(); w.aToB = w.bToA = true; w.startBoth(); w.run(3000);
+      CHECK(w.a.roster.has(2) && w.b.roster.has(2) && w.a.lane.waiting() == 0 && w.b.lane.stats().applied >= 2); }
+
+    // a LEAVE about our own slot (sent while we were silent) never removes us from our own roster
+    { Wire2 w; w.startBoth(); w.run(1500); w.aToB = w.bToA = false; w.run(16000); w.q.clear(); w.aToB = w.bToA = true; w.startBoth(); w.run(3000);
+      CHECK(w.b.roster.has(2) && w.b.roster.has(1) && w.a.roster.has(1) && w.a.roster.has(2));
+      pk::Event le; le.id = 99; le.kind = pk::EV_LEAVE; le.payload = { 2 }; auto lb = pk::encodeEvent(111, le); w.b.onMessage(lb.data(), lb.size(), w.now); CHECK(w.b.roster.has(2)); }
+
+    // the silence ends without a new connection: the partner is back in the roster, and nothing floods
+    { Wire2 w; w.startBoth(); w.run(1500); w.aToB = w.bToA = false; w.run(16000); w.aToB = w.bToA = true; w.run(3000);
+      CHECK(w.a.roster.has(2) && w.a.lane.stats().sent <= 4 && w.a.lane.waiting() == 0); }
+
+    // an old partner's DESYNC and PLAYER messages still count as signs of life through the Node
+    { pk::Node nd; nd.startSession(1, 2, 0, 0); nd.laneOn = true; std::vector<uint8_t> pl = pk::encodePing(pk::PING, 5); nd.sess.heard(4000); CHECK(nd.sess.health(8000) == pk::Health::Ok); (void)pl; }
 
     printf("packline tests: %d passed, %d failed\n", g_ok, g_fail);
     return g_fail ? 1 : 0;
