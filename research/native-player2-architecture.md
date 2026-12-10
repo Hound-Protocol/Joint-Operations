@@ -226,6 +226,7 @@ This establishes a Lua-side helicopter entry path in the inspected source. It do
 - [Launch and second player](launch-and-second-player.md) — launch/session context and original R2/R3 framing.
 - [MGO3 and FOB network facts](mgo-and-fob-network.md) — separate executable and online-mode research.
 - [Prior-art study: Dynamite](prior-art/dynamite.md) — third-party behavior and limitations, kept separate from JO implementation.
+- [DDT implementation audit](prior-art/diamond-dogs-together-implementation-audit.md) — native partner-puppet architecture, input isolation and limits of its experimental multi-slot work.
 - [Reserve-soldier system](reserve-soldier-pool.md) — IH reserve object pool and its limits.
 - [Player2 input and identity](player2-input-and-identity.md) — Quark/TppPlayerPad chain and unresolved ownership.
 - Internal evidence artifacts reviewed: JO-INV-03 through JO-INV-07, JO-INV-10, JO-INV-11, FoxRE hash dumps, and the 2026-12-09 research handoff. No raw game binary or extracted asset is included in this repository.
