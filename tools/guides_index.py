@@ -56,7 +56,7 @@ SUMMARY = {  # one line for the Guides page
     "HP-GDE-017": "Not sure you can help? Five questions to find where you fit, what is open now, and your first step.",
     "HP-GDE-019": "The contribution guidelines: getting ready, taking a contract, the rules, and what you get.",
     "HP-GDE-018": "Using Claude, ChatGPT or Gemini well: a working loop, checking the output, and submitting AI-assisted work.",
-    "HP-SOP-010": "Turning planned contracts into GitHub issues when contracts open at 0.1.",
+    "HP-SOP-010": "Turning planned contracts into GitHub issues after the first playable Bronze release.",
     "HP-POL-009": "Infractions for careless work and duty breaches, three suspend, clearing by good work, appeals. No time limits.",
     "HP-SOP-011": "Handling broken main, issuing infractions fairly, recording clean work and deciding appeals.",
     "HP-SOP-012": "Banning an account (LV0) across GitHub, Discord and Steam, new-account checks, and lifting a ban.",
