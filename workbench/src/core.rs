@@ -1374,19 +1374,18 @@ pub fn set_guide_seen() {
         let _ = fs::write(p.with_file_name(format!("guide-{}", tier_slug())), b"");
     }
 }
-/// The probe's guide: the notes' "How to test" list, plain text, for the card before launch
-pub const PROBE_NOTES: &str = include_str!(concat!("../probes/", "7-0A", ".md"));
+/// The build's guide: the "How to help" list in the release notes, plain text, for the card before launch
+pub const BUILD_NOTES: &str = include_str!("../probes/bronze-1.md");
 pub fn guide_steps() -> Vec<String> {
-    let t = PROBE_NOTES;
-    let Some(i) = t.find("**How to test**") else { return Vec::new() };
+    let Some(i) = BUILD_NOTES.find("**How to help**") else { return Vec::new() };
     let mut out: Vec<String> = Vec::new();
-    for l in t[i..].lines().skip(1) {
+    for l in BUILD_NOTES[i..].lines().skip(1) {
         let l = l.trim();
         if l.is_empty() {
             break;
         }
-        match l.split_once(". ").filter(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())) {
-            Some((_, rest)) => out.push(rest.replace("**", "")),
+        match l.strip_prefix("- ") {
+            Some(rest) => out.push(rest.replace("**", "")),
             None => {
                 if let Some(last) = out.last_mut() {
                     last.push(' ');
@@ -1423,20 +1422,10 @@ pub fn save_tester(name: &str) {
 
 // ---------- newer probe check ----------
 
-/// "3-0B" or "probe-3-0b" → (3, 0, 'b'). Letter optional (sorts before 'a').
-pub fn parse_probe(s: &str) -> Option<(u32, u32, char)> {
-    let s = s.trim().to_ascii_lowercase();
-    let s = s.strip_prefix("probe-").unwrap_or(&s);
-    let (n, rest) = s.split_once('-')?;
-    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
-    let letter = rest[digits.len()..].chars().next().unwrap_or('`');
-    Some((n.parse().ok()?, digits.parse().ok()?, letter))
-}
-
 /// A published kit, as the update check sees it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Release {
-    /// What testers read: "5-0C", or "5-0C · Workbench 0.8.1" for a fixed build of the same probe
+    /// What testers read: "Bronze 1", or "Bronze 1 · Workbench 0.27.1" for a fixed build of the same tier
     pub name: String,
     pub tag: String,
     pub url: String,
@@ -1448,9 +1437,6 @@ pub fn parse_version(v: &str) -> Option<(u32, u32, u32)> {
     Some((it.next()??, it.next()??, it.next().flatten().unwrap_or(0)))
 }
 
-/// Kit versioning: a probe's first build is tagged `probe-5-0c`; a later build of the same probe (fixes, no new test)
-/// is tagged `probe-5-0c-v0.8.1` with its Workbench version. Kits sort by probe first, then by Workbench version
-/// (a plain tag counts as version 0.0.0).
 /// A tier name such as `Bronze 1` or the tag `bronze-1a` (ADR 0028): stage, version, then a hotfix letter.
 /// Returns (version, hotfix rank) where rank 0 means no hotfix and `a` is 1.
 pub fn parse_tier(s: &str) -> Option<(u32, u32)> {
@@ -1473,24 +1459,14 @@ pub fn parse_tier_tag(tag: &str) -> Option<((u32, u32), (u32, u32, u32))> {
     Some((parse_tier(&tier)?, ver))
 }
 
-pub fn parse_release_tag(tag: &str) -> Option<((u32, u32, char), (u32, u32, u32))> {
-    let t = tag.trim().to_ascii_lowercase();
-    let t = t.strip_prefix("probe-")?;
-    let (probe, ver) = match t.split_once("-v") {
-        Some((p, v)) => (p.to_string(), parse_version(v)?),
-        None => (t.to_string(), (0, 0, 0)),
-    };
-    Some((parse_probe(&probe)?, ver))
-}
-
 /// Asks GitHub (read only, nothing about the tester is sent) for the newest published kit, and returns it when it
 /// is newer than this one. Off with JO_NO_UPDATE_CHECK=1.
-pub fn newer_probe() -> Option<Release> {
+pub fn newer_build() -> Option<Release> {
     if std::env::var_os("JO_NO_UPDATE_CHECK").is_some() {
         return None;
     }
     if let Ok(name) = std::env::var("JO_TEST_NEWER") {
-        return Some(Release { tag: format!("probe-{}", name.to_lowercase()), name, url: RELEASES_PAGE.into() }); // for screenshots and tests
+        return Some(Release { tag: name.to_lowercase().replace(' ', "-"), name, url: RELEASES_PAGE.into() }); // for screenshots and tests
     }
     let body = ureq::get(RELEASES_API)
         .set("User-Agent", concat!("JO_Workbench/", env!("CARGO_PKG_VERSION")))
@@ -1599,14 +1575,6 @@ pub fn summary(g: Option<&GameInstall>, tester: &str) -> String {
             if let Some(c) = last_session_check(g) {
                 s += &format!("last game: {c}\n");
             }
-            // Probe 6: where the exe loaded, this session and the one before (same address every start or not)
-            let addr = |f: &str| fs::read_to_string(g.dir.join("JointOps").join(f)).ok().and_then(|t| {
-                t.lines().find(|l| l.contains("probe6: load address ")).and_then(|l| l.split("probe6: load address ").nth(1)).and_then(|x| x.split(',').next()).map(str::to_string)
-            });
-            if let Some(a) = addr("jointops.log") {
-                let prev = addr("jointops.previous.log");
-                s += &format!("exe load address: {a}{}\n", match prev { Some(p) if p == a => " (same as the previous session)".to_string(), Some(p) => format!(" (previous session {p})"), None => String::new() });
-            }
             if let Some(ended) = last_session_closed(g) {
                 s += &format!("last game session ended cleanly: {ended}\n");
             }
@@ -1663,102 +1631,28 @@ pub fn session_check(log: &str) -> Option<String> {
     parts.push(format!("{crashes} crash{}", if crashes == 1 { "" } else { "es" }));
     parts.push(if t.contains("game closing") { "ended cleanly".into() } else { "did NOT end cleanly".into() });
     parts.push(format!("{mins} min"));
-    // Probe 6 highlights: the game rhythm, and saves
+    // the game's rhythm (the controller counter) and saves
     let rates: Vec<f64> = t.lines().filter(|l| l.contains("rhythm (")).filter_map(|l| l.split(" read ").nth(1)?.split(' ').next()?.parse().ok()).collect();
     if !rates.is_empty() {
         let mut r = rates.clone();
         r.sort_by(|a, b| a.partial_cmp(b).unwrap());
         parts.push(format!("rhythm {:.0}/s", r[r.len() / 2]));
     }
-    if let Some(l) = t.lines().rev().find(|l| l.contains("probe6: prove: done, ")) {
-        if let Some(x) = l.split("done, ").nth(1).and_then(|x| x.split(" steps").next()) {
-            parts.push(format!("routine {}", x.replace(" of ", "/")));
-        }
+    // Packline: the movement lane and the desync check (log lines of jo_pkglue.h)
+    if t.contains("packline: on") {
+        let bad = t.lines().rev().find(|l| l.contains("desync (cumulative):")).and_then(|l| l.split(", ").find(|x| x.ends_with(" mismatches") || x.contains(" mismatches ")))
+            .and_then(|x| x.split(' ').next()).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
+        parts.push(if t.contains("desync: FIRST MISMATCH") || bad > 0 { format!("desync: {bad} mismatch{}", if bad == 1 { "" } else { "es" }) } else { "packline on, no desync".to_string() });
     }
-    if let Some(l) = t.lines().find(|l| l.contains("probe6: verdict position 1:")) {
-        if let Some(x) = l.split(" passed ").nth(1).and_then(|x| x.split(':').next()) {
-            parts.push(format!("position found {}", x.replace(" of ", "/")));
-        }
-    } else if t.contains("probe6: verdict position: no candidate") {
-        parts.push("position not found".into());
-    }
-    // 6-2A: the writer watch (hits and places from "probe6: verdict writer: N hits in S s from K places")
-    let watch = |kind: &str| -> Option<(u64, u64)> {
-        let l = t.lines().find(|l| l.contains(&format!("probe6: verdict {kind}: ")) && l.contains(" hits in "))?;
-        let hits = l.split(&format!("verdict {kind}: ")).nth(1)?.split(' ').next()?.parse().ok()?;
-        let places = l.split(" from ").nth(1)?.split(' ').next()?.parse().ok()?;
-        Some((hits, places))
-    };
-    if t.contains("processor watch was not taken") {
-        parts.push("watch not taken".into());
-    } else if let Some((h, p)) = watch("writer") {
-        let mut w = if h > 0 { format!("writer found ({p} place{})", if p == 1 { "" } else { "s" }) } else { "writer not seen".to_string() };
-        if let Some((rh, rp)) = watch("reader") {
-            w.push_str(&if rh > 0 { format!(", {rp} reader{}", if rp == 1 { "" } else { "s" }) } else { ", no readers".to_string() });
-        }
-        parts.push(w);
-    }
-    // 6-2B: the game's position code, and whether both PCs used the same field
-    if let Some(l) = t.lines().find(|l| l.contains("probe6: verdict code watch (")) {
-        let runs: u64 = l.split("): ").nth(1).and_then(|x| x.split(' ').next()).and_then(|x| x.parse().ok()).unwrap_or(0);
-        parts.push(if runs > 0 { format!("position code runs ({runs})") } else { "position code not seen".to_string() });
-    }
-    if let Some(l) = t.lines().rev().find(|l| l.contains("probe6: partner field:")) {
-        parts.push(if l.contains("the same field") { "same field as partner".into() } else { "different field from partner".into() });
-    }
-    // 6-2C: the player object, the facing check, chat
-    if t.contains("probe6: verdict player object:") {
-        parts.push(if t.lines().any(|l| l.contains("probe6: verdict player object:") && (l.contains(" points at it ") || l.contains("taken from the fixed pointer"))) { "player object found".into() } else { "player object not found".to_string() });
-    }
-    if let Some(l) = t.lines().rev().find(|l| l.contains("probe6: verdict facing (player object")) {
-        parts.push(if l.contains("it follows Snake") { "facing follows Snake".into() } else { "facing not confirmed".to_string() });
-    }
-    if t.lines().any(|l| l.contains("probe6: verdict pointer: ") && (l.contains(" holds the player object") || l.contains(" is the player object"))) {
-        parts.push("fixed pointer found".into());
-    }
-    // 6-2E: the object scan: camera or Snake?
-    if let Some(l) = t.lines().rev().find(|l| l.contains("probe6: scan: verdict: the position at")) {
-        parts.push(if l.contains("follows the CAMERA") { "position follows the camera".into() } else if l.contains("follows Snake") { "position follows Snake's body".into() } else { "position not judged".to_string() });
-    }
-    if t.lines().any(|l| l.contains("probe6: scan: camera check:") && !l.contains("too few")) {
-        parts.push("camera check done".into());
-    }
-    if t.lines().any(|l| l.contains("marker: test marker dropped")) {
-        parts.push("test marker used".into());
-    }
-    if t.lines().any(|l| l.contains("marker: partner at")) {
-        parts.push("partner marker shown".into());
-    }
-    if t.lines().any(|l| l.contains("probe6: scan: verdict: Snake's body position at") && l.contains("confirmed")) {
-        parts.push("body position confirmed".into());
-    }
-    if t.lines().any(|l| l.contains("probe6: scan: verdict: Snake's body position taken")) {
-        parts.push("body position taken for the link".into());
-    }
-    if t.lines().any(|l| l.contains("probe6: scan: Snake's body candidate")) {
-        parts.push("body position candidates found".into());
-    }
-    // 6-2D: the object taken from the fixed pointer, the three paces, how the chat opened
-    if t.contains("probe6: verdict player object: taken from the fixed pointer") {
-        parts.push("player object from the fixed pointer".into());
-    }
-    if t.contains("probe6: verdict movement state (three paces): ") && t.lines().any(|l| l.contains("(three paces):") && l.contains(" jogging, ")) {
-        parts.push("three paces told apart".into());
+    if t.contains("route scan: done") {
+        parts.push("route scan written".into());
     }
     if let Some(l) = t.lines().rev().find(|l| l.contains("chat: sent ")) {
         let n = |k: &str| -> u64 { l.split(k).nth(1).and_then(|x| x.trim_start().split(|c: char| !c.is_ascii_digit()).next()).and_then(|x| x.parse().ok()).unwrap_or(0) };
-        let before = |k: &str| -> u64 { l.split(k).next().and_then(|x| x.trim_end().rsplit(' ').next()).and_then(|x| x.parse().ok()).unwrap_or(0) };
-        let (blanked, typed) = (before(" raw inputs blanked"), before(" keys typed by polling"));
-        if blanked > 0 { parts.push(format!("input blocked {blanked} times")); }
-        if typed > 0 { parts.push(format!("{typed} keys typed by polling")); }
-        let polled = n("times,");
-        parts.push(if polled > 0 { format!("chat {} sent, {} received ({} opened by polling)", n("sent"), n("received"), polled) } else { format!("chat {} sent, {} received", n("sent"), n("received")) });
+        parts.push(format!("chat {} sent, {} received", n("sent"), n("received")));
     }
     if t.lines().any(|l| l.contains("link: QUALITY cut short")) {
         parts.push("a link test was cut short".into());
-    }
-    if t.contains("probe6: verdict same spot:") {
-        parts.push("same spot confirmed".into());
     }
     let saves = t.lines().filter(|l| l.contains("  SAVE ")).count();
     if saves > 0 {
@@ -1861,7 +1755,7 @@ mod tests {
         // loader-only releases: only newer than both the built-in and the installed loader, and only with all files
         let j = r#"[{"tag_name":"loader-v9.9.9","draft":false,"assets":[{"name":"dinput8.dll"},{"name":"SHA256SUMS.txt"}]},
                     {"tag_name":"loader-v9.1.0","draft":false,"assets":[{"name":"dinput8.dll"},{"name":"xinput1_3.dll"},{"name":"SHA256SUMS.txt"}]},
-                    {"tag_name":"probe-9-0a","draft":false,"assets":[]}]"#;
+                    {"tag_name":"bronze-9","draft":false,"assets":[]}]"#;
         assert_eq!(newest_loader_from_json(j, None).map(|x| x.1), Some("9.1.0".to_string()));
         assert_eq!(newest_loader_from_json(j, Some("9.2.0")), None);
         let l = parse_link_status("source=game\nstate=done-ok\nping=152\nrelayed=1\npop=mad\nquality_received=2990\nloss=0.7\njitter=6\npartner_version=0.1.0\n");
@@ -1869,27 +1763,12 @@ mod tests {
         let hl = "2026-12-05 20:00:00.000  Joint Operations loader 0.3.0 started (pid 1)\n2026-12-05 20:00:10.000  rhythm (10 s): controller (XInput) read 59.9 times a second (2400 calls)\n\
                   2026-12-05 20:00:20.000  rhythm (20 s): controller (XInput) read 60.1 times a second (2400 calls)\n2026-12-05 20:01:00.000  SAVE 1: TPP_GAME_DATA (311340) (auto)\n2026-12-05 20:02:00.000  game closing\n";
         assert_eq!(session_check(hl).unwrap(), "no link test · 0 crashes · ended cleanly · 2 min · rhythm 60/s · 1 save");
-        let pv = hl.replace("game closing", "probe6: prove: done, 17 of 18 steps measured, 1 redone, 40960 fields watched\n2026-12-05 20:01:30.000  probe6: verdict position 1: +0x2bb0040 (3 floats) passed 4 of 4: x\n2026-12-05 20:02:40.000  game closing");
-        assert_eq!(session_check(&pv).unwrap(), "no link test · 0 crashes · ended cleanly · 2 min · rhythm 60/s · routine 17/18 · position found 4/4 · 1 save");
-        let ww = pv.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:01:41.000  probe6: verdict writer: 612 hits in 10.0 s from 2 places (own live view 0)\n2026-12-05 20:01:52.000  probe6: verdict reader: 9100 hits in 10.0 s from 14 places (own live view 3)\n2026-12-05 20:02:40.000  game closing");
-        assert_eq!(session_check(&ww).unwrap(), "no link test · 0 crashes · ended cleanly · 2 min · rhythm 60/s · routine 17/18 · position found 4/4 · writer found (2 places), 14 readers · 1 save");
-        let nt = pv.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:01:41.000  probe6: verdict writer: 0 hits in 10.0 s from 0 places (own live view 0)\n2026-12-05 20:01:41.001  probe6: verdict writer: the processor watch was not taken by any thread (this system may not allow it)\n2026-12-05 20:02:40.000  game closing");
-        assert!(session_check(&nt).unwrap().contains("watch not taken"));
-        let cw = pv.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:02:00.000  probe6: verdict code watch (+0x9122a2): 598 runs in 10.0 s (59.8 a second), processor watch taken by 40 of 40 threads\n2026-12-05 20:02:10.000  probe6: partner field: yours +0x2bf3550, partner's +0x2bf3550: the same field, distance counts\n2026-12-05 20:02:40.000  game closing");
-        let c = session_check(&cw).unwrap();
-        assert!(c.contains("position code runs (598)") && c.contains("same field as partner"), "{c}");
-        let pl = cw.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:02:01.000  probe6: verdict player object: rax points at it on 6 of 6 hits; position at +0xf0 (1680.65, -9.60, 1539.98, 1.000)\n2026-12-05 20:02:15.000  probe6: verdict facing (player object +0x110): turned 410 degrees in 10 s over 100 looks: it follows Snake's turning\n2026-12-05 20:02:20.000  link: QUALITY cut short after 40 s at 25 Hz, 128 bytes: sent 1000, received 990 of 1000 (1.0% lost)\n2026-12-05 20:02:39.000  chat: sent 3, received 4, not delivered 0, opened 5 times (text is not logged)\n2026-12-05 20:02:40.000  game closing");
-        let c2 = session_check(&pl).unwrap();
-        assert!(c2.contains("player object found") && c2.contains("facing follows Snake") && c2.contains("chat 3 sent, 4 received") && c2.contains("cut short"), "{c2}");
-        let p3 = pl.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:02:05.000  probe6: verdict player object: taken from the fixed pointer +0x2ba04a8: position at +0x60 (1.00, 2.00, 3.00), direction at +0x50\n2026-12-05 20:02:06.000  probe6: verdict movement state (three paces): +0x2b98020 = 0 still, 1 walking slowly, 2 jogging, 3 sprinting\n2026-12-05 20:02:39.500  chat: sent 3, received 4, not delivered 0, opened 5 times, 2 by polling, key hook events 90 (text is not logged)\n2026-12-05 20:02:40.000  game closing");
-        let c3 = session_check(&p3).unwrap();
-        assert!(c3.contains("player object from the fixed pointer") && c3.contains("three paces told apart") && c3.contains("2 opened by polling"), "{c3}");
-        let p4 = p3.replace("2026-12-05 20:02:40.000  game closing", "2026-12-05 20:02:10.000  probe6: scan: verdict: the position at +0x60 follows the CAMERA (it moved with Snake standing still)\n2026-12-05 20:02:10.001  probe6: scan: Snake's body candidate +0x1c0: moved 20.0 jogging\n2026-12-05 20:02:39.600  chat: sent 3, received 4, not delivered 0, opened 5 times, 0 by polling, key hook events 90, hook delay up to 12 ms (0 over 200 ms), 7 keys typed by polling, 41 raw inputs blanked (text is not logged)\n2026-12-05 20:02:40.000  game closing");
-        let c4 = session_check(&p4).unwrap();
-        assert!(c4.contains("position follows the camera") && c4.contains("body position candidates found") && c4.contains("input blocked 41 times") && c4.contains("7 keys typed by polling"), "{c4}");
+        let ch = hl.replace("2026-12-05 20:02:00.000  game closing", "2026-12-05 20:01:30.000  link: QUALITY cut short after 40 s at 25 Hz, 128 bytes: sent 1000, received 990 of 1000 (1.0% lost)\n2026-12-05 20:01:39.000  chat: sent 3, received 4, not delivered 0, opened 5 times (text is not logged)\n2026-12-05 20:02:00.000  game closing");
+        let c2 = session_check(&ch).unwrap();
+        assert!(c2.contains("chat 3 sent, 4 received") && c2.contains("cut short"), "{c2}");
         let g = guide_steps();
-        assert_eq!(g.len(), 7, "{g:?}");
-        assert!(g[0].contains("UPDATE NOW") && g[0].contains("Install") && !g[0].contains("**"));
+        assert_eq!(g.len(), 3, "{g:?}");
+        assert!(g[0].contains("Install") && g[0].contains("partner") && !g[0].contains("**"));
     }
 
     #[test]
@@ -1901,6 +1780,14 @@ mod tests {
                    2026-12-05 20:08:00.000  link: RESULT x NOT CONNECTED\n2026-12-05 20:09:00.000  crash: UNHANDLED exception\n";
         assert_eq!(session_check(bad).unwrap(), "link NOT confirmed · link lost 1× · 1 crash · did NOT end cleanly · 9 min");
         assert!(session_check("").is_none());
+        // Bronze: Packline, the desync check, the route scan and chat
+        let b = "2026-12-09 20:00:00.000  Joint Operations loader 0.18.2 started (pid 1)\n2026-12-09 20:00:01.000  packline: on (movement lane)\n\
+                 2026-12-09 20:01:00.000  route scan: done, written to route-scan.log\n2026-12-09 20:02:00.000  desync (cumulative): 10 reports sent, 9 checked ok, 1 mismatches (first at session second shown above), 0 unknown\n\
+                 2026-12-09 20:03:00.000  game closing\n";
+        let c = session_check(b).unwrap();
+        assert!(c.contains("packline: desync: 1 mismatch") || c.contains("desync: 1 mismatch"), "{c}");
+        assert!(c.contains("route scan written") && c.contains("ended cleanly"), "{c}");
+        assert!(session_check(&b.replace("1 mismatches", "0 mismatches")).unwrap().contains("packline on, no desync"));
     }
 
     #[test]
@@ -2012,10 +1899,6 @@ mod tests {
 
     #[test]
     fn probe_order_and_newest() {
-        assert!(parse_probe("probe-3-0b") > parse_probe("3-0A"));
-        assert!(parse_probe("3-1") > parse_probe("3-0Z"));
-        assert!(parse_probe("4-0") > parse_probe("3-9C"));
-        assert!(parse_probe("3-0") < parse_probe("3-0A"));
         // tiers (ADR 0028): a hotfix is newer than its version; probe tags never count
         assert!(parse_tier("Bronze 1") < parse_tier("bronze-1a"));
         assert!(parse_tier("bronze-1b") > parse_tier("bronze-1a"));
@@ -2029,7 +1912,8 @@ mod tests {
         // a fixed build of this tier, with a higher Workbench version, is newer
         let r = newest_from_json(r#"[{"tag_name":"bronze-1-v99.0.0","draft":false,"html_url":"https://e/f"}]"#).unwrap();
         assert!(r.name.ends_with("Workbench 99.0.0") && r.tag.ends_with("-v99.0.0"));
-        assert!(parse_release_tag("probe-5-0c-v0.8.1") > parse_release_tag("probe-5-0c"));
+        assert!(parse_tier_tag("bronze-1-v0.27.1") > parse_tier_tag("bronze-1"));
+        assert_eq!(parse_tier_tag("probe-5-0c-v0.8.1"), None);
     }
 
     #[cfg(not(windows))]
@@ -2098,6 +1982,8 @@ mod tests {
         // logs and report
         fs::write(game.join("JointOps/jointops.log"), format!("path {}\n", dirs::home_dir().unwrap().display())).unwrap();
         fs::write(game.join("JointOps/crash-1.dmp"), b"dump").unwrap();
+        // the route scan's log (S5a) travels with the report, with Steam IDs masked
+        fs::write(game.join("JointOps/route-scan.log"), "route scan: partner 76561198000001234 counts only\n").unwrap();
         let r = make_report(Some(&g), false, &base, "Test Er!").unwrap();
         assert!(r.file_name().unwrap().to_string_lossy().starts_with(&format!("JO-Report_{}_Test_Er_", tier_slug())));
         let mut z = zip::ZipArchive::new(fs::File::open(&r).unwrap()).unwrap();
@@ -2111,6 +1997,10 @@ mod tests {
         let mut log = String::new();
         z.by_name("JointOps/jointops.log").unwrap().read_to_string(&mut log).unwrap();
         assert!(log.contains("path ~"), "home folder scrubbed: {log}");
+        assert!(names.contains(&"JointOps/route-scan.log".to_string()), "route-scan.log is packed: {names:?}");
+        let mut rs = String::new();
+        z.by_name("JointOps/route-scan.log").unwrap().read_to_string(&mut rs).unwrap();
+        assert!(rs.contains("7656...1234") && !rs.contains("76561198000001234"), "Steam ID masked: {rs}");
 
         remove(&g, false).unwrap();
         assert_eq!(fs::read(game.join("dinput8.dll")).unwrap(), b"ihhook");

@@ -2119,6 +2119,28 @@
    "completed": "2026-12-10"
   },
   {
+   "id": "F71",
+   "title": "Bronze S3: Workbench reshape",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Workbench keeps only install, update, launch, link test and report for Bronze 1",
+   "deliverable": "Workbench 0.27.0 PR",
+   "acceptance": [
+    "cargo test and Windows build pass; report carries route-scan.log with masked IDs; lead checks the window"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
+  },
+  {
    "id": "F70",
    "title": "Bronze S4: Packline session handshake and slots",
    "module": "net",

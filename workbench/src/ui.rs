@@ -342,14 +342,14 @@ impl App {
         if !in_app_menu() {
             a.say(DIM, "Tip: ADD TO APP MENU (below the Proton panel) puts the Workbench in your app menu with its icon.");
         }
-        a.say(DIM, format!("JO_Workbench v{} · Probe {PROBE} · loader {LOADER_VERSION}", env!("CARGO_PKG_VERSION")));
+        a.say(DIM, format!("JO_Workbench v{} · {PROBE} · loader {LOADER_VERSION}", env!("CARGO_PKG_VERSION")));
         if let Ok(from) = std::env::var("JO_UPDATED_FROM") {
-            a.say(OK, format!("Updated from Probe {from} to Probe {PROBE}."));
+            a.say(OK, format!("Updated from {from} to {PROBE}."));
         }
         let (tx, rx) = mpsc::channel();
         let ctx = cc.egui_ctx.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(newer_probe());
+            let _ = tx.send(newer_build());
             ctx.request_repaint();
         });
         a.newer_rx = Some(rx);
@@ -662,7 +662,7 @@ impl App {
             Ok(p) => {
                 sound::play(Snd::Done);
                 let who = { let c = clean_name(&self.tester); if c.is_empty() { "anonymous".to_string() } else { c } };
-                let summary = format!("Probe {PROBE} · {who} · {}", self.check.clone().unwrap_or_else(|| "no game log".into()));
+                let summary = format!("{PROBE} · {who} · {}", self.check.clone().unwrap_or_else(|| "no game log".into()));
                 self.say(OK, format!("Report made by itself: {}", p.display()));
                 self.last_report = Some(p.clone());
                 self.report_ready = Some((p, summary));
@@ -709,14 +709,14 @@ impl App {
             p.galley(Pos2::new(rect.left() + 50.0, rect.center().y - 15.0), g, FG);
             p.galley(Pos2::new(rect.left() + 50.0, rect.center().y + 3.0), g2, DIM);
 
-            // probe badge, after the whole title block, with room on both sides
+            // build badge, after the whole title block, with room on both sides
             let x = rect.left() + 50.0 + title_w + 20.0;
-            let label = format!("PROBE {PROBE}");
+            let label = format!("{}", PROBE.to_uppercase());
             let bg = ui.fonts(|f| f.layout_job(spaced(&label, mono_b(11.0), AMB, 1.5)));
             let br = Rect::from_min_size(Pos2::new(x, rect.center().y - (bg.size().y + 8.0) / 2.0), bg.size() + Vec2::new(16.0, 8.0));
             p.rect(br, CornerRadius::same(2), AMB.linear_multiply(0.08), Stroke::new(1.0_f32, AMB.linear_multiply(0.7)), StrokeKind::Inside);
             p.galley(br.min + Vec2::new(8.0, 4.0), bg, AMB);
-            // the software's own versions, stacked to the right of the probe it tests
+            // the software's own versions, stacked to the right of the build it tests
             let v1 = ui.fonts(|f| f.layout_job(spaced(&format!("WORKBENCH v{}", env!("CARGO_PKG_VERSION")), mono(9.5), DIM, 1.4)));
             let v2 = ui.fonts(|f| f.layout_job(spaced(&format!("LOADER {}", self.loader_now), mono(9.5), DIM, 1.4)));
             p.galley(Pos2::new(br.right() + 14.0, rect.center().y - 13.0), v1, DIM);
@@ -847,7 +847,7 @@ impl eframe::App for App {
             if let Ok(n) = rx.try_recv() {
                 if let Some(r) = &n {
                     sound::play(Snd::Notify);
-                    self.log.push((WARN, format!("Probe {} is out. This kit is Probe {PROBE} (Workbench {}): update before testing.", r.name, env!("CARGO_PKG_VERSION"))));
+                    self.log.push((WARN, format!("{} is out. This build is {PROBE} (Workbench {}): update before testing.", r.name, env!("CARGO_PKG_VERSION"))));
                 }
                 self.newer = n;
                 self.newer_rx = None;
@@ -911,7 +911,7 @@ impl eframe::App for App {
                     let secs = self.update_started.map(|t| t.elapsed().as_secs_f32()).unwrap_or(0.0);
                     let mb = self.update_progress.as_ref().map(|p| p.done.load(std::sync::atomic::Ordering::Relaxed) as f32 / 1048576.0).unwrap_or(0.0);
                     let to = self.newer.as_ref().map(|n| n.name.clone()).unwrap_or_default();
-                    self.say(OK, format!("Downloaded {mb:.1} MB in {secs:.0} s; checksum verified. Probe {PROBE} (v{}) → {to}. Restarting…", env!("CARGO_PKG_VERSION")));
+                    self.say(OK, format!("Downloaded {mb:.1} MB in {secs:.0} s; checksum verified. {PROBE} (v{}) → {to}. Restarting…", env!("CARGO_PKG_VERSION")));
                 }
                 self.update_progress = None;
                 let done = r.and_then(|bytes| {
@@ -938,7 +938,7 @@ impl eframe::App for App {
         if let Some(Release { name, url, tag }) = self.newer.clone() {
             egui::TopBottomPanel::top("newer").exact_height(36.0).frame(egui::Frame::new().fill(AMB.linear_multiply(0.14)).inner_margin(Margin::symmetric(22, 4))).show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
-                    ui.label(spaced(&format!("PROBE {name} IS OUT"), mono_b(11.0), AMB, 1.6));
+                    ui.label(spaced(&format!("{} IS OUT", name.to_uppercase()), mono_b(11.0), AMB, 1.6));
                     ui.label(egui::RichText::new(format!("You have {PROBE} (v{}).", env!("CARGO_PKG_VERSION"))).font(body(14.0)).color(FG2));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if button(ui, "GET IT", Kind::Secondary, true, Vec2::new(80.0, 26.0)).clicked() {
@@ -965,7 +965,7 @@ impl eframe::App for App {
                                 self.update_rx = Some(rx);
                                 self.update_progress = Some(pr);
                                 self.update_started = Some(std::time::Instant::now());
-                                self.say(DIM, format!("Downloading Probe {name} from the project's GitHub releases…"));
+                                self.say(DIM, format!("Downloading {name} from the project's GitHub releases…"));
                             }
                         }
                     });
@@ -1008,7 +1008,7 @@ impl eframe::App for App {
         self.activity(ctx);
 
         egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(Margin { left: 22, right: 22, top: 16, bottom: 12 })).show(ctx, |ui| {
-          // scrolls only when something (the newer-probe banner, a small screen) takes the room it needs
+          // scrolls only when something (the newer-build banner, a small screen) takes the room it needs
           egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             let full = ui.available_width() - 10.0;
 
@@ -1247,8 +1247,8 @@ impl eframe::App for App {
             let sw = (full - 2.0 * 10.0) / 3.0;
             let steps: [(&str, &str, &str, bool, bool); 3] = [
                 ("01", "INSTALL", "Puts the logger in the game folder. Any dinput8.dll you had is backed up.", installed, have),
-                ("02", "LAUNCH", "Starts MGSV through Steam. The link test starts by itself (F9 restarts it); F10 drops an analysis marker where something looks odd. Quit fully.", self.launched, true),
-                ("03", "REPORT", "Packs the logs into one zip on your Desktop, named with the probe and your name. Send it back.", self.last_report.is_some(), !clean_name(&self.tester).is_empty()),
+                ("02", "LAUNCH", "Starts MGSV through Steam. The game links to your partner by itself (F9 restarts it); F10 drops an analysis marker where something looks odd. Quit fully.", self.launched, true),
+                ("03", "REPORT", "Packs the logs into one zip on your Desktop, named with the build and your name. Send it back.", self.last_report.is_some(), !clean_name(&self.tester).is_empty()),
             ];
             let mut clicked = None;
             ui.horizontal(|ui| {
@@ -1360,7 +1360,7 @@ impl eframe::App for App {
             let mut go = false;
             let r = m.show(ctx, |ui| {
                 ui.set_width(520.0);
-                ui.label(spaced(&format!("PROBE {PROBE} · WHAT YOU'LL DO"), mono_b(13.0), AMB, 2.0));
+                ui.label(spaced(&format!("{} · WHAT YOU'LL DO", PROBE.to_uppercase()), mono_b(13.0), AMB, 2.0));
                 ui.add_space(6.0);
                 for (n, t) in guide_steps().iter().enumerate() {
                     ui.horizontal_top(|ui| {
@@ -1370,7 +1370,7 @@ impl eframe::App for App {
                     ui.add_space(2.0);
                 }
                 ui.add_space(4.0);
-                ui.label(egui::RichText::new("Keys in the game: F11 routine (or Back + Start) · F8 live position · F9 link · F10 analysis marker").font(mono(11.0)).color(DIM));
+                ui.label(egui::RichText::new("Keys in the game: F9 restart or cancel the link search · T chat · F10 analysis marker · F7 hide the HUD").font(mono(11.0)).color(DIM));
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
                     if button(ui, "GOT IT · LAUNCH", Kind::Primary, true, Vec2::new(180.0, 30.0)).clicked() {
