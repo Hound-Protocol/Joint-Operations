@@ -8,7 +8,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | You want to | Read |
 |---|---|
 | Know what Joint Operations is | [README](../README.md), the website's About page |
-| Play it (from 0.1) | [Player Guide](guides/HP-GDE-001-player-guide.md), [Linux and Proton](guides/HP-GDE-002-linux-proton.md) |
+| Play it (when the first playable Bronze release is available) | [Player Guide](guides/HP-GDE-001-player-guide.md), [Linux and Proton](guides/HP-GDE-002-linux-proton.md) |
 | Find your way on the website | [Using the Website and Documentation](guides/HP-GDE-015-using-the-website.md) |
 | Join the community | [Discord Member Guide](guides/HP-GDE-008-discord-members.md) |
 | Use GitHub for the first time | [GitHub Basics](guides/HP-GDE-014-github-basics.md) |
@@ -28,8 +28,8 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | News, decisions and milestones | [Dev Log](devlog.md) |
 | Short answers to common questions | [Frequently Asked Questions](faq.md) |
 | Risks and how we handle them | [Risk register](risk-register.md) |
-| Staying quiet until 0.1 | [ADR 0014](decisions/0014-quiet-until-0-1.md) |
-| Money: no donations before 0.1, then a fiscal host | [ADR 0010](decisions/0010-funding.md), [funding research](../research/funding-and-distribution.md) |
+| Staying quiet until the first playable release | [ADR 0014](decisions/0014-quiet-until-0-1.md) |
+| Money: no donations before the first playable release, then a fiscal host | [ADR 0010](decisions/0010-funding.md), [funding research](../research/funding-and-distribution.md) |
 
 ## Organization and people
 | Topic | Document |
@@ -46,7 +46,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | Infractions, suspensions and appeals | [HP-POL-009](guides/HP-POL-009-accountability.md), [HP-SOP-011](guides/HP-SOP-011-infractions-and-appeals.md), [ADR 0016](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/decisions/0016-accountability.md) |
 | AI agents as tools, and how they are credited | [HP-POL-002](guides/HP-POL-002-ai-use-policy.md), [ADR 0015](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/decisions/0015-ai-agents-and-attribution.md) |
 | Using Claude, ChatGPT or Gemini well, and submitting the work | [HP-GDE-018](guides/HP-GDE-018-working-with-ai-assistants.md) |
-| Recruiting texts and where to post (after 0.1) | [Recruiting kit](recruiting.md) |
+| Recruiting texts and where to post (after the first playable Bronze release) | [Recruiting kit](recruiting.md) |
 | Running the organization | [Administration Handbook](guides/HP-GDE-006-admin-handbook.md) |
 
 ## Contributing and quality
@@ -59,7 +59,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | Definition of done, release gates, bug severity | [HP-POL-006](guides/HP-POL-006-quality-policy.md) |
 | Testing and test reports | [HP-GDE-004](guides/HP-GDE-004-quality-testing.md), [HP-GDE-020](guides/HP-GDE-020-testers-field-manual.md), [HP-SOP-005](guides/HP-SOP-005-bug-triage.md) |
 | Versions and releases | [HP-SOP-003](guides/HP-SOP-003-release.md) |
-| Opening contracts on GitHub (at 0.1) | [HP-SOP-010](guides/HP-SOP-010-publishing-contracts.md) |
+| Opening contracts on GitHub (after the first playable Bronze release) | [HP-SOP-010](guides/HP-SOP-010-publishing-contracts.md) |
 | How work flows, from issue to release | [Development process](development-process.md) |
 | Writing documents and research notes | [HP-GDE-005](guides/HP-GDE-005-documentation-style.md), [HP-GDE-013](guides/HP-GDE-013-research-notes.md) |
 
@@ -133,8 +133,8 @@ Topics we know we need, with when they become useful:
 | Topic | When |
 |---|---|
 | Reproducible Windows and Proton test environment record (contracts C01, C02) | Bronze two-PC acceptance and wider platform testing |
-| Installing and troubleshooting Joint Operations | With 0.1 |
-| Hosting a good session (performance, settings, etiquette) | With 0.1 |
+| Installing and troubleshooting Joint Operations | With the first playable Bronze release |
+| Hosting a good session (performance, settings, etiquette) | With the first playable Bronze release |
 | Native code style and review checklist (C++, Lua) | When code starts |
 | Mod API guide for mod authors | Phase 4 |
-| Funding report (where money goes) | When donations open after 0.1 |
+| Funding report (where money goes) | When donations open after the first playable Bronze release |
