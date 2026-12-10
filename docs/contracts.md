@@ -18,7 +18,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | C08 | State inventory and sync priorities | session | 🟡 Medium | C06 | planned | — |
 | C09 | Spike: GameNetworkingSockets, Steam Messages vs Sockets | net | 🔴 Hard | — | planned | — |
 | C10 | Simulate 16 clients and measure bandwidth | net | 🟡 Medium | C09 | planned | — |
-| C11 | Mock Steam DLL for one-PC testing | testing | 🔴 Hard | — | planned | — |
+| C11 | Partner simulator and UDP test transport for one-PC multiplayer tests | testing | 🔴 Hard | — | planned | — |
 | C12 | Bad-network test profiles (clumsy, tc netem) | testing | 🟢 Easy | — | planned | — |
 | C13 | Summarize networking playbook in our own words | docs | 🟢 Easy | — | done | — |
 | C14 | Draft Steam App ID and rights position | legal | 🟡 Medium | — | planned | — |
@@ -265,17 +265,17 @@ Module: net · Difficulty: 🟡 Medium · Skills: C++, tooling · Depends on: C0
 Background: [R9](phase1-research-plan.md)
 
 ## C11
-**Mock Steam DLL for one-PC testing**  
+**Partner simulator and UDP test transport for one-PC multiplayer tests**  
 Module: testing · Difficulty: 🔴 Hard · Skills: C++
 
-**Goal.** Test multiplayer on one PC without real Steam accounts.
+**Goal.** Exercise the JO session and event protocol on one PC without a second Steam account or a mock Steam DLL.
 
-**Deliverable.** tools/mocksteam/ and research/test-harness.md
+**Deliverable.** `tools/harness/partner-simulator/` and `research/test-harness-plan.md`
 
 **Acceptance criteria**
-- Mock DLL answers the Steam calls our code uses, written from public docs only
-- Two game instances can talk through it on one machine
-- Clear warning that it is for development only, never shipped
+- A partner simulator exchanges the current Packline handshake, movement and event messages through the harness UDP test transport.
+- Tests cover join, leave, timeout, reconnect, event acknowledgement and loss without a second Steam account.
+- The simulator and UDP test path are harness/development-only and never enter player releases.
 
 Background: [R8](phase1-research-plan.md)
 
