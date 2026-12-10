@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A multiplayer mod in development for Metal Gear Solid V: The Phantom Pain. Long-term target: up to 16 players in open-world sessions.</strong><br>
-  Probe builds tested on Windows and Linux via Proton · No playable release yet · Unofficial fan project
+  Windows and Proton probe-tested · No playable build yet · Unofficial fan project
 </p>
 
 <p align="center">
@@ -31,23 +31,23 @@
 
 It is a **multiplayer mod**. Hound Protocol and Joint Operations are an independent fan project: Konami has no part in it and no connection to it.
 
-> **Status: Bronze 1-A in development.** Nothing is playable yet. Earlier probes verified that the loader runs on Windows and through Proton and that Steam networking can be reached from inside the game. Those tests do not prove a playable second character or release-level platform support. The first playable build, **0.1**, targets two players in open free roam. Findings: [research/test-runs](research/test-runs/).
+> **Status: Bronze 1 (ALPHA) in development.** Nothing is playable yet. Earlier probes verified that the loader runs on Windows and through Proton and that Steam Networking Messages can connect two game processes. The current Bronze work has added a tested-in-memory Packline movement/session/events layer, but no live two-PC movement acceptance or working second character is proven. Windows and Proton playable support remain unverified. Bronze 1 targets two players in open free roam. Findings: [research/test-runs](research/test-runs/).
 
 ## Highlights
 | Feature | Status | What that means |
 |---|---|---|
 | **Up to 16 players** | Long-term target | One host and up to 15 clients; capacity in JO free roam is not yet demonstrated |
-| **Two-player free roam** | Bronze 1-A goal | First playable milestone; not playable yet |
-| **Windows and Linux** | Probe-tested only | Loader and connection probes ran on Windows and Linux via Proton; playable support remains unverified |
+| **Two-player free roam** | Bronze 1 goal | First playable milestone; no working second character or live two-PC acceptance yet |
+| **Windows and Linux** | Probe-tested only | Loader and connection tests ran on Windows and Linux via Proton; playable support remains unverified |
 | **One-click join** | Planned | Website session search and in-game deployment ([ADR 0008](docs/decisions/0008-browser-launch.md)) |
 | **Built in the open** | Current | Decisions, risks and research notes are published |
 
 ## Roadmap
 | Phase | Goal | Status |
 |---|---|---|
-| 0 · Foundation | Organization, docs, website, research | Nearly complete |
-| 1 · Research | Engine sessions, Steam networking, loading, state to sync | Bronze 1-A development; S4 incomplete and S5 route scan gated |
-| 2 · Version 0.1 | Two players; Windows first, Proton support to be verified | Planned |
+| 0 · Foundation | Organization, docs, website, research | Substantially complete; remaining environment and governance checks are tracked in ROADMAP.md |
+| 1 · Research and feasibility | Engine sessions, Steam interfaces, Player2 route, state to sync | Desk research is extensive; runtime Player2 and transport questions remain open |
+| 2 · Bronze 1 (ALPHA) | Two players in open free roam | Active: Packline slices are implemented; Player2, live two-PC validation, HUD and soak gates remain |
 | 3 · Scale | 4, 8, then 16 players | Planned |
 | 4 · Experience | Seamless join and leave, mod API, server browser | Planned |
 
@@ -66,7 +66,7 @@ Hound Protocol is a non-commercial, community-focused organization. We build amb
 Access works like keycards, from **LV1** (visitor) to **LV7** (owner), and every staff member has a verifiable **Hound ID**. Sign in on the website with GitHub to see your keycard and the restricted documents your clearance opens. Every completed contract earns a signed record that anyone can check on the website. See [departments and grades](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/departments.md), [keycard access](docs/decisions/0011-keycard-access.md) and [sign-in](docs/decisions/0017-hound-id-sign-in.md).
 
 ## Get involved
-- **Play:** follow the [Player Guide](docs/guides/HP-GDE-001-player-guide.md) when 0.1 is released.
+- **Play:** follow the [Player Guide](docs/guides/HP-GDE-001-player-guide.md) when a playable Bronze build is released.
 - **Test:** testers on Windows and Linux are welcome now. Join the [Discord](https://discord.gg/N4QdnMubgM) ([how](docs/guides/HP-GDE-008-discord-members.md)) and read the [Quality Guide](docs/guides/HP-GDE-004-quality-testing.md) and the [Tester's Field Manual](docs/guides/HP-GDE-020-testers-field-manual.md).
 - **New to GitHub?** [GitHub Basics](docs/guides/HP-GDE-014-github-basics.md) takes you from no account to your first pull request.
 - **Build:** contracts open after 0.1. Start with the [Contributor Quick Start](docs/guides/HP-GDE-003-contributor-quick-start.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
