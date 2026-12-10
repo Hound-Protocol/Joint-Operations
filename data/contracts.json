@@ -228,7 +228,7 @@
       "skills": "C++",
       "depends": [],
       "goal": "Exercise the JO session and event protocol on one PC without a second Steam account or a mock Steam DLL.",
-      "deliverable": "tools/harness/partner-simulator/ and research/test-harness-plan.md",
+      "deliverable": "tools/harness/partner-simulator/",
       "acceptance": [
         "A partner simulator exchanges the current Packline handshake, movement and event messages through the harness UDP test transport.",
         "Tests cover join, leave, timeout, reconnect, event acknowledgement and loss without a second Steam account.",
