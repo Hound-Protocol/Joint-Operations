@@ -29,9 +29,9 @@ Go down the list. Every "yes" is a way in.
 Not on the list? Design (made by people, no AI art), community help, translation, organizing tests, and explaining the project to newcomers all count too. Say what you like doing on Discord and we will find the place.
 
 ## 3. What is open right now
-Version 0.1 (the first playable build) is being built by the project lead. Until then:
+The first playable Bronze build is being built by the project lead. Bronze 1 (ALPHA) is in development; no playable build exists yet. Until that release:
 - **Open now:** Windows testers, Proton testers, reviewers, and help with documents and research.
-- **After 0.1:** contracts on the board open to everyone. You can already read them and pick the one you would like.
+- **After the first playable Bronze release:** contracts on the board open to everyone. You can already read them and pick the one you would like.
 - **After the playable prototype:** staff seats (technical lead, moderators, Discord admins, release signers). See [Governance](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/governance.md).
 
 ## 4. Common worries
