@@ -270,7 +270,7 @@ Module: testing · Difficulty: 🔴 Hard · Skills: C++
 
 **Goal.** Exercise the JO session and event protocol on one PC without a second Steam account or a mock Steam DLL.
 
-**Deliverable.** `tools/harness/partner-simulator/` and `research/test-harness-plan.md`
+**Deliverable.** `tools/harness/partner-simulator/`
 
 **Acceptance criteria**
 - A partner simulator exchanges the current Packline handshake, movement and event messages through the harness UDP test transport.
