@@ -28,6 +28,10 @@ Findings are written in our own words. Sources are recorded with URL and date. N
 | [prior-art/diamond-dogs-together.md](prior-art/diamond-dogs-together.md) | DDT two-player co-op overview and prior-art findings | Desk research |
 | [prior-art/diamond-dogs-together-implementation-audit.md](prior-art/diamond-dogs-together-implementation-audit.md) | Native Player2 partner puppet, input isolation, job scheduling, world sync and four-player evidence limits | Source audit complete; JO runtime proof open |
 
+
+| [fox2-player2-structural-investigation.md](fox2-player2-structural-investigation.md) | JO-INV-12: retail FOX2 byte-to-property decode and runtime package-load trace; separates retail assets from mod supplementation | Open; structural field mapping required |
+| [quark-player2-ownership.md](quark-player2-ownership.md) | JO-INV-13: Quark registration, TppPlayerPad implementation and per-Player2 input ownership | Open; static and runtime ownership proof required |
+
 ## Template for new notes
 Full guide: [HP-GDE-013 Writing Research Notes](../docs/guides/HP-GDE-013-research-notes.md).
 ```
