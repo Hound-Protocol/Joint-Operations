@@ -5,8 +5,8 @@
 <h1 align="center">MGSV: Joint Operations</h1>
 
 <p align="center">
-  <strong>A multiplayer mod for Metal Gear Solid V: The Phantom Pain. Up to 16 players in the open world.</strong><br>
-  Windows and Linux (Proton) · Open source · Unofficial fan project
+  <strong>A multiplayer mod in development for Metal Gear Solid V: The Phantom Pain. Long-term target: up to 16 players in open-world sessions.</strong><br>
+  Probe builds tested on Windows and Linux via Proton · No playable release yet · Unofficial fan project
 </p>
 
 <p align="center">
@@ -27,11 +27,11 @@
 ---
 
 ## About
-**Joint Operations** brings the game's online functionality into the single-player world. One player is the **host**: they run the session and command it from the helicopter, the Command Center and Mother Base. Up to 15 **clients** join the host's session and deploy into the same world. Players arrive and leave through the game's own mechanics.
+**Joint Operations** aims to bring the game's online functionality into the single-player world. The long-term session design has one **host** and up to 15 **clients**, with the host commanding the session from the helicopter, the Command Center and Mother Base. Seamless arrivals and departures through the game's own mechanics are a design goal, not a demonstrated feature.
 
 It is a **multiplayer mod**. Hound Protocol and Joint Operations are an independent fan project: Konami has no part in it and no connection to it.
 
-> **Status: probing phase.** Nothing is playable yet. Testers run small test kits (*Probes*, from the website's Download page) that show how the game behaves: so far the loader runs on Windows and Proton, Steam's networking is reachable from inside the game, and the first two-PC link test is under way. Findings: [research/test-runs](research/test-runs/). The first playable build is **0.1** (two players).
+> **Status: Bronze 1-A in development.** Nothing is playable yet. Earlier probes verified that the loader runs on Windows and through Proton and that Steam networking can be reached from inside the game. Those tests do not prove a playable second character or release-level platform support. The first playable build, **0.1**, targets two players in open free roam. Findings: [research/test-runs](research/test-runs/).
 
 ## Highlights
 | | |
@@ -99,7 +99,7 @@ The website lives in its own repository, [joint-operations-web](https://github.c
 
 ## Requirements and rules
 - Your own legal copy of MGSV on Steam. This project does not distribute the game or any of its files.
-- No game files, no copied mod code: see the [Clean-Room and IP Policy](docs/guides/HP-POL-003-clean-room-and-ip.md).
+- No game files or third-party mod code are included in JO releases. Public projects may be studied for documented facts and prior art; sources and clean-room boundaries are recorded in [research](research/README.md) and the [Clean-Room and IP Policy](docs/guides/HP-POL-003-clean-room-and-ip.md).
 
 ## License
 Code is **GPL-3.0-only**, with a permission to run inside MGSV and link with the Steamworks SDK. Documentation is **CC BY-SA 4.0**. The Hound Protocol and Joint Operations names and logos are reserved. Forks are welcome; they must stay open, keep the credits and use their own name. Details: [LICENSING.md](LICENSING.md) and [ADR 0005](docs/decisions/0005-license.md).
