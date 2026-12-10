@@ -16,11 +16,11 @@ No. Hound Protocol and Joint Operations are an independent fan project: Konami h
 
 ## How many players?
 
-The long-term target is up to 16 per session (one host and up to 15 clients). The current Bronze 1-A milestone targets two players in open free roam. No playable build exists yet.
+The long-term target is up to 16 per session (one host and up to 15 clients). The current Bronze 1 (ALPHA) milestone targets two players in open free roam. No playable build exists yet.
 
 ## When can I play?
 
-From version 0.1, the first playable release. Follow the [roadmap](../ROADMAP.md) and the [Dev Log](devlog.md) to see where we are.
+Bronze 1 is the first playable milestone, but no playable build exists yet. Follow the [roadmap](../ROADMAP.md) and the [Dev Log](devlog.md) to see where we are.
 
 ## Does it work on Linux or Steam Deck?
 
@@ -28,7 +28,7 @@ The loader and connection probes have run on Windows and Linux via Proton. Playa
 
 ## What happens if the host leaves?
 
-The session ends for everyone. Moving the session to another player (host migration) is planned after 0.1.
+The session ends for everyone. Moving the session to another player (host migration) is a later-phase feature, not part of Bronze 1.
 
 ## How is detection intended to work?
 
