@@ -7,7 +7,7 @@ These settings cannot be changed from automated sessions, so an owner applies th
 ## 1. Done
 - [x] First pull request merged, repository public, GitHub Pages live (deploys on every push to `main`).
 - [x] Private document repositories set up; the old sign-in app is retired ([signin.md](signin.md)).
-- [ ] Branch protection (step 4): still to do.
+- [x] Basic branch protection on `main`: pull requests required and CI must pass. Confirm the full required-check list in Settings → Rulesets before changing it.
 
 ## 2. Repository details
 Repository page → gear icon next to **About**:
