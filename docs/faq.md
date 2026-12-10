@@ -16,7 +16,7 @@ No. Hound Protocol and Joint Operations are an independent fan project: Konami h
 
 ## How many players?
 
-Up to 16 per session: one host and up to 15 clients.
+The long-term target is up to 16 per session (one host and up to 15 clients). The current Bronze 1-A milestone targets two players in open free roam. No playable build exists yet.
 
 ## When can I play?
 
@@ -24,7 +24,7 @@ From version 0.1, the first playable release. Follow the [roadmap](../ROADMAP.md
 
 ## Does it work on Linux or Steam Deck?
 
-Yes, through Proton. The [Linux and Proton Guide](guides/HP-GDE-002-linux-proton.md) covers the one launch option you need, including Bazzite.
+The loader and connection probes have run on Windows and Linux via Proton. Playable-mod compatibility for Linux or Steam Deck has not yet been established. See the [Linux and Proton Guide](guides/HP-GDE-002-linux-proton.md) for probe setup.
 
 ## What happens if the host leaves?
 
