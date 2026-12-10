@@ -1,6 +1,6 @@
 # Packline: the networking layer
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-12-10 · Status: **Draft for review**. The first movement-lane slice is implemented in the Bronze loader; the full session protocol, Events lane, Sockets path and live two-PC acceptance test remain incomplete. The 16-player figures below are design estimates, not measured capacity.
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-10 · Status: **Draft for review**. The movement lane and the session handshake (HELLO, WELCOME, REFUSE, PING, PONG, host-assigned slots) are implemented in the Bronze loader (0.19.0); the Events lane, the Sockets path and the live two-PC acceptance test remain incomplete. The 16-player figures below are design estimates, not measured capacity.
 
 Packline is how the players' games in one Joint Operations session talk to each other. This document sets out the intended shape, messages and rules for the Bronze implementation and its later scaling work. It builds on [ADR 0003](decisions/0003-transport.md) (transport), [ADR 0007](decisions/0007-host-authority.md) (host authority), [ADR 0012](decisions/0012-shared-alert.md) (one detection status), [ADR 0018](decisions/0018-steam-networking-sockets.md) (Steam Networking Sockets), the [state inventory](../research/state-inventory.md) and the [netcode summary](../research/networking-playbook-summary.md).
 
@@ -39,6 +39,14 @@ Every message starts with one byte: its **type**. Then its fields, numbers as va
 
 ### Time
 The host runs a **session tick** at 30 a second. Clients learn the offset to the host clock from PING/PONG. Every snapshot carries its tick, so a receiver places it in time correctly, however late it arrived.
+
+### Session (built in loader 0.19.0)
+- **Who hosts:** the player with the **lower Steam ID** is the host (slot 1); the other is slot 2. This one rule lives in `pk::Session::start` and stands in for a lobby until Silver.
+- **Handshake:** the client sends HELLO (protocol, game build state, Steam ID) every 2 s until it gets WELCOME (slot, session tick, host protocol, player count). A repeated HELLO gets the same WELCOME. Everything in the session is sent reliably; the link keeps reliable messages to one partner on one channel in order.
+- **Movement never waits:** PLAYER keeps flowing with the slot the rule gives, which is the slot the host assigns.
+- **Old partners:** the handshake runs only with a partner on loader 0.19.0 or newer. If no answer comes in 8 s, both sides carry on with the standard slots and try again every 10 s.
+- **REFUSE:** a protocol mismatch gets a plain reason (cut at 60 bytes, so it fits the link's 64-byte limit); the refused side sends no movement. A different game build is only logged.
+- **Keep-alive:** PING each second from both sides; the PONG carries the sender's clock, so round trip and clock offset are known. No message of any kind for 5 s is "connection trouble", 15 s is a drop. A new connection (first, after a loss, or a restarted partner) starts the session again.
 
 ### First message set
 | Type | Lane | From → to | Meaning |
@@ -99,7 +107,7 @@ Packets stay under 1,200 bytes. When more is waiting than fits, a **priority** f
 - **Doors, alarms, mission flags:** host only.
 
 ## 8. Connection health
-- **Keep-alive:** PING every second. No message for 5 s: the player shows as "connection trouble"; 15 s: they are dropped and their character removed.
+- **Keep-alive:** PING every second. No message for 5 s: the player shows as "connection trouble"; 15 s: they are dropped and their character removed. *Built so far: the states and their log lines; removing the character comes with the second character (S5).*
 - **Quality on screen:** ping, loss and jitter per player, as the probe link already measures.
 - **Desync check:** once a second each game logs a short hash of what it believes (player positions rounded, CP phases, flags). A report from two PCs shows the first second they disagreed. Built first slice (S7): the check covers the partner snapshot itself (`DESYNC` message, FNV-1a hash of every field, compared against the sender's own log of the last 128 snapshots); world state hashes come with the Events lane.
 
@@ -124,7 +132,7 @@ Packets stay under 1,200 bytes. When more is waiting than fits, a **priority** f
 
 ## 12. Build order
 1. **Probe 7:** one stand-in moved to the partner's position (the first write into the game, needs its own green light).
-2. **Packline core:** HELLO/WELCOME, PING, PLAYER on the Movement lane, interpolation. Two players see each other walk.
+2. **Packline core:** HELLO/WELCOME, PING, PLAYER on the Movement lane, interpolation. Two players see each other walk. *Built: PLAYER and smoothing (loader 0.18.0), HELLO/WELCOME/REFUSE/PING/PONG and slots (0.19.0). Not built: the Events lane (event IDs, JOIN/LEAVE), the Sockets transport, the live two-PC test.*
 3. Events lane: EQUIP, SHOT, HIT_CLAIM/HIT.
 4. Enemies, STATUS and CP phases (host-owned AI).
 5. Late join, marks, mission flags; then scaling to 16 with interest management.

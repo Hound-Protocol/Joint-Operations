@@ -13,6 +13,30 @@ static pk::SentLog g_pkSent;
 static pk::DesyncCheck g_pkDesync;
 static ULONGLONG g_pkFirstMs = 0, g_pkLastReport = 0;
 static int g_pkReported = 0;
+// S4 session: handshake, host-assigned slots and keep-alive with a partner on loader 0.19.0 or newer (jo_packline.h, pk::Session).
+// Movement does not wait for it: PLAYER flows with the slot the host rule gives, which is the slot the host assigns.
+static pk::Session g_pkSess;
+static ULONGLONG g_pkConnSeen = 0;
+static std::vector<std::vector<uint8_t>> g_pkQueue;
+static const char *pkStateName(pk::SState s) { return s == pk::SState::Joined ? "joined" : s == pk::SState::Handshake ? "handshake" : s == pk::SState::Refused ? "refused" : s == pk::SState::Legacy ? "standard slots (partner did not answer)" : "off"; }
+static void pkLogNotes(const std::vector<std::string> &notes) { for (const std::string &n : notes) logf("packline: session: %s", n.c_str()); }
+// Called by the link up to 4 times a loop: a new connection starts a new session; then the timers and what waits to be sent.
+static bool pkMakeEvent(unsigned char *out, uint32 *n) {
+    ULONGLONG now = joMs(); std::vector<std::string> notes; bool have = false;
+    EnterCriticalSection(&g_pkLock);
+    // The host rule needs both Steam IDs: our own is read lazily by the link, so wait (movement keeps the old slot rule) until it is known.
+    if (g_link.connectedAt != g_pkConnSeen && g_link.me && g_link.partner) {   // every new connection (first, after a loss, partner restarted) starts again
+        g_pkConnSeen = g_link.connectedAt; g_pkQueue.clear();
+        g_pkSess.start(g_link.me, g_link.partner, (uint32_t)g_bootBuild, now);
+    }
+    g_pkSess.poll(now, g_pkQueue);
+    notes = g_pkSess.takeNotes();
+    if (!g_pkQueue.empty() && g_pkQueue.front().size() <= 64) { memcpy(out, g_pkQueue.front().data(), g_pkQueue.front().size()); *n = (uint32)g_pkQueue.front().size(); have = true; }
+    if (!g_pkQueue.empty()) g_pkQueue.erase(g_pkQueue.begin());
+    LeaveCriticalSection(&g_pkLock);
+    pkLogNotes(notes);
+    return have;
+}
 
 static bool pkMakeOut(unsigned char *out, uint32 *n, bool *reliable) {
     ULONGLONG now = joMs();
@@ -26,9 +50,12 @@ static bool pkMakeOut(unsigned char *out, uint32 *n, bool *reliable) {
         LeaveCriticalSection(&g_pkLock); return true;
     }
     LeaveCriticalSection(&g_pkLock);
+    EnterCriticalSection(&g_pkLock); bool allowed = !g_pkSess.started() || g_pkSess.movementAllowed(); LeaveCriticalSection(&g_pkLock);
+    if (!allowed) return false;                          // the partner refused our Packline version: no movement for it
     float p[3]; if (!pvLiveRead(0, p)) return false;
     float deg = 0; bool hf = plFacing(&deg, nullptr);
-    uint8_t slot = g_link.me && g_link.partner && g_link.me < g_link.partner ? 1 : 2;   // a stand-in rule until the host assigns slots
+    EnterCriticalSection(&g_pkLock); int ss = g_pkSess.started() ? g_pkSess.slot() : 0; LeaveCriticalSection(&g_pkLock);
+    uint8_t slot = ss ? (uint8_t)ss : (g_link.me && g_link.partner && g_link.me < g_link.partner ? 1 : 2);   // the host's slot; before the session starts, the same rule (lower Steam ID is slot 1)
     std::vector<uint8_t> b = pk::makePlayerBytes(slot, now, p, deg, hf);
     if (b.size() > 64) return false;
     pk::Player q;
@@ -38,6 +65,12 @@ static bool pkMakeOut(unsigned char *out, uint32 *n, bool *reliable) {
     memcpy(out, b.data(), b.size()); *n = (uint32)b.size(); *reliable = false; return true;
 }
 static void pkMessageIn(const unsigned char *p, uint32 n) {
+    if (n >= 1 && p[0] >= pk::HELLO && p[0] <= pk::PONG) {   // session messages
+        std::vector<std::string> notes;
+        EnterCriticalSection(&g_pkLock); g_pkSess.onMessage(p, n, joMs()); notes = g_pkSess.takeNotes(); LeaveCriticalSection(&g_pkLock);
+        pkLogNotes(notes); return;
+    }
+    EnterCriticalSection(&g_pkLock); g_pkSess.heard(joMs()); LeaveCriticalSection(&g_pkLock);   // movement and desync reports prove the partner is there
     if (n >= 1 && p[0] == pk::DESYNC) {                  // the partner's hash of a snapshot of ours: compare with what we sent
         uint8_t slot = 0; uint16_t tick = 0; uint32_t hash = 0;
         if (!pk::decodeDesync(p, n, slot, tick, hash)) return;
@@ -59,6 +92,8 @@ static void pkDesyncLog() {
     EnterCriticalSection(&g_pkLock);
     int ok = g_pkDesync.ok(), bad = g_pkDesync.mismatches(), unk = g_pkDesync.unknown(), rep = g_pkReported, fs = g_pkDesync.firstMismatchSecond();
     LeaveCriticalSection(&g_pkLock);
+    { EnterCriticalSection(&g_pkLock); pk::SState st = g_pkSess.state(); int sl = g_pkSess.slot(), rt = g_pkSess.rtt(); bool host = g_pkSess.isHost(); bool on = g_pkSess.started(); pk::Health h = g_pkSess.health(joMs()); LeaveCriticalSection(&g_pkLock);
+      if (on) logf("packline: session: %s, slot %d (%s), round trip %d ms, partner %s", pkStateName(st), sl, host ? "host" : "client", rt, h == pk::Health::Ok ? "answering" : h == pk::Health::Trouble ? "in connection trouble" : "dropped"); }
     logf("desync (cumulative): %d reports sent, %d checked ok, %d mismatches%s, %d unknown (tick no longer remembered)", rep, ok, bad, bad ? " (first at session second shown above)" : "", unk);
     (void)fs;
 }
@@ -78,6 +113,6 @@ static void pkStart(const wchar_t *ini) {
     InitializeCriticalSection(&g_pkLock);
     int mv = (int)GetPrivateProfileIntW(L"bronze", L"packline_min_ver", -1, ini);
     if (mv >= 0) g_link.pkMinVer = mv;
-    g_link.pkIn = pkMessageIn; g_link.pkMake = pkMakeOut; g_link.pkLogFn = pkDesyncLog;
-    logf("packline: on (movement lane, channel 11, 30 a second, sent only to a partner loader above version code %d)", g_link.pkMinVer);
+    g_link.pkIn = pkMessageIn; g_link.pkMake = pkMakeOut; g_link.pkLogFn = pkDesyncLog; g_link.pkEvt = pkMakeEvent;
+    logf("packline: on (movement lane, channel 11, 30 a second, sent only to a partner loader above version code %d; session handshake with partners on 0.19.0 or newer)", g_link.pkMinVer);
 }

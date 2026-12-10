@@ -107,6 +107,9 @@ struct JoLink {
     // second. We send only to a partner whose loader announced a version above pkMinVer (older loaders never read channel 11).
     void (*pkIn)(const unsigned char *, uint32) = nullptr; bool (*pkMake)(unsigned char *out, uint32 *n, bool *reliable) = nullptr;
     void (*pkLogFn)() = nullptr;   // S7: the desync counters, once a minute
+    // S4: reliable session messages (HELLO, WELCOME, REFUSE, PING, PONG) on channel 11, taken from pkEvt one at a time, up to 4 per
+    // loop. Used only with a partner whose loader is 0.19.0 or newer; older partners never answer, so they get movement only.
+    bool (*pkEvt)(unsigned char *out, uint32 *n) = nullptr;
     ULONGLONG lastPk = 0; int pkMinVer = 1702, pkSent = 0, pkGot = 0, pkFail = 0;
     ULONGLONG searchFor = 60000;         // how long to keep looking for the partner (auto link: longer)
     volatile int state = JL_IDLE; ULONGLONG start = 0, stateSince = 0, connectedAt = 0, failedAt = 0, endAt = 0, lastHello = 0, lastConn = 0, lastQ = 0, lastAsk = 0;
@@ -328,6 +331,13 @@ struct JoLink {
         if (state == JL_CONNECTED && posFn && now - lastPos >= 200) {
             lastPos = now; float p[3];
             if (posFn(p)) { unsigned char b[20]; memcpy(b, "JO7P", 4); memcpy(b + 4, p, 12); memcpy(b + 16, &posField, 4); sendTo(b, sizeof b, k_nSteamNetworkingSend_UnreliableNoNagle, 9); }
+        }
+        if (state == JL_CONNECTED && pkEvt && partnerVer[0] && joVer(partnerVer) >= 1900) {
+            for (int k = 0; k < 4; k++) {
+                unsigned char b[64]; uint32 n = 0;
+                if (!pkEvt(b, &n) || !n) break;
+                if (n <= sizeof b && sendTo(b, n, k_nSteamNetworkingSend_Reliable, 11) == k_EResultOK) pkSent++; else pkFail++;
+            }
         }
         if (state == JL_CONNECTED && pkMake && partnerVer[0] && joVer(partnerVer) > pkMinVer && now - lastPk >= 33) {
             lastPk = now; unsigned char b[64]; uint32 n = 0; bool rel = false;

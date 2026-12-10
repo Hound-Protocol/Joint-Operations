@@ -5,6 +5,30 @@
 static int g_fail = 0, g_ok = 0;
 #define CHECK(cond) do { if (cond) g_ok++; else { g_fail++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
 
+
+// Two sessions joined in memory: bytes one side polls are handed to the other after a delay, optionally dropped,
+// repeated or swapped. Stands in for the work order's localhost test until the live two-PC test.
+struct Wire {
+    pk::Session a, b; uint64_t now = 1000; int delay = 20; bool aToB = true, bToA = true; int dupEvery = 0, n = 0;
+    struct Msg { uint64_t at; bool toB; std::vector<uint8_t> d; };
+    std::vector<Msg> q;
+    std::vector<std::string> notesA, notesB;
+    void step(int ms = 10) {
+        now += ms;
+        std::vector<std::vector<uint8_t>> sa, sb; a.poll(now, sa); b.poll(now, sb);
+        for (auto &m : sa) { n++; if (aToB) q.push_back({ now + delay, true, m }); if (dupEvery && n % dupEvery == 0) q.push_back({ now + delay + 3, true, m }); }
+        for (auto &m : sb) { n++; if (bToA) q.push_back({ now + delay, false, m }); if (dupEvery && n % dupEvery == 0) q.push_back({ now + delay + 3, false, m }); }
+        for (size_t i = 0; i < q.size();) {
+            if (q[i].at <= now) { if (q[i].toB) b.onMessage(q[i].d.data(), q[i].d.size(), now); else a.onMessage(q[i].d.data(), q[i].d.size(), now); q.erase(q.begin() + i); }
+            else i++;
+        }
+        for (auto &t : a.takeNotes()) notesA.push_back(t);
+        for (auto &t : b.takeNotes()) notesB.push_back(t);
+    }
+    void run(int ms) { for (int t = 0; t < ms; t += 10) step(); }
+};
+static bool has(const std::vector<std::string> &v, const char *what) { for (auto &s : v) if (s.find(what) != std::string::npos) return true; return false; }
+
 int main() {
     // varints
     for (uint64_t v : { 0ull, 1ull, 127ull, 128ull, 300ull, 1ull << 40, ~0ull }) {
@@ -143,6 +167,95 @@ int main() {
     // sent log ring: old ticks fall out after 128 snapshots
     { pk::SentLog sent; for (int i = 0; i < 200; i++) { pk::Player q; q.slot = 1; q.tick = (uint16_t)i; sent.record(q); }
       CHECK(sent.find(199) && sent.find(72) && !sent.find(71) && !sent.find(0)); }
+
+
+    // ---- the session (S4): handshake, slots, keep-alive ----
+    // message sizes: everything fits the link's 64-byte limit, REFUSE at its cut
+    { auto r = pk::encodeRefuse("x"); CHECK(r.size() <= 64);
+      std::string longr(300, 'a'); auto r2 = pk::encodeRefuse(longr.c_str()); CHECK(r2.size() == 62); std::string back; CHECK(pk::decodeRefuse(r2.data(), r2.size(), back) && back.size() == 60);
+      pk::Hello h; h.buildSum = 0xffffffffu; h.steamId = ~0ull; CHECK(pk::encodeHello(h).size() <= 64);
+      pk::Welcome w; w.slot = 16; w.tick = 0xffffffffu; CHECK(pk::encodeWelcome(w).size() <= 64);
+      CHECK(pk::encodePong(~0ull, ~0ull).size() <= 64);
+      // an old WELCOME that stops after the tick still decodes, with defaults
+      std::vector<uint8_t> old{ pk::WELCOME, 2, 5 }; pk::Welcome o; CHECK(pk::decodeWelcome(old.data(), old.size(), o) && o.slot == 2 && o.protocol == pk::kProtocol && o.players == 2);
+      uint64_t e = 0, m = 0; auto pg = pk::encodePong(123, 456); CHECK(pk::decodePong(pg.data(), pg.size(), e, m) && e == 123 && m == 456);
+      // the old one-value reader still reads the echo
+      CHECK(pk::decodePing(pg.data(), pg.size(), pk::PONG, e) && e == 123); }
+
+    // a clean join: the lower Steam ID hosts (slot 1), the other is slot 2
+    { Wire w; w.a.start(100, 200, 1, w.now); w.b.start(200, 100, 1, w.now);
+      CHECK(w.a.isHost() && !w.b.isHost() && w.a.slot() == 1 && w.b.slot() == 2);
+      w.run(1000);
+      CHECK(w.a.state() == pk::SState::Joined && w.b.state() == pk::SState::Joined && w.b.slot() == 2 && w.a.slot() == 1);
+      CHECK(w.b.rtt() >= 40 && w.b.rtt() <= 60 && w.a.rtt() >= 40 && w.a.rtt() <= 60);
+      CHECK(std::llabs(w.b.clockOffset()) <= 5);      // same clock in this test
+      CHECK(has(w.notesA, "partner joined") && has(w.notesB, "joined the host as slot 2"));
+      CHECK(w.a.health(w.now) == pk::Health::Ok && w.b.health(w.now) == pk::Health::Ok); }
+
+    // the host is decided by the Steam IDs alone, whichever side starts first
+    { Wire w; w.b.start(200, 100, 1, w.now); w.run(3000); w.a.start(100, 200, 1, w.now); w.run(2500); CHECK(w.a.state() == pk::SState::Joined && w.b.state() == pk::SState::Joined && w.b.slot() == 2); }
+
+    // a lost first HELLO and a lost WELCOME: the client asks again every 2 s
+    { Wire w; w.a.start(100, 200, 1, w.now); w.b.start(200, 100, 1, w.now);
+      w.bToA = false; w.run(3000); CHECK(w.b.state() == pk::SState::Handshake && w.a.state() == pk::SState::Handshake);
+      w.bToA = true; w.run(3000); CHECK(w.a.state() == pk::SState::Joined && w.b.state() == pk::SState::Joined);
+      Wire v; v.a.start(100, 200, 1, v.now); v.b.start(200, 100, 1, v.now); v.aToB = false; v.run(2500); v.aToB = true; v.run(3000);
+      CHECK(v.b.state() == pk::SState::Joined); }
+
+    // repeated and reordered messages change nothing: a second HELLO is answered with the same slot, a late WELCOME is harmless
+    { Wire w; w.dupEvery = 2; w.a.start(100, 200, 1, w.now); w.b.start(200, 100, 1, w.now); w.run(2000);
+      CHECK(w.a.state() == pk::SState::Joined && w.b.state() == pk::SState::Joined && w.b.slot() == 2);
+      int joined = 0; for (auto &t : w.notesB) if (t.find("joined the host") != std::string::npos) joined++; CHECK(joined == 1);
+      std::vector<uint8_t> wl = pk::encodeWelcome(pk::Welcome{ 2, 0, pk::kProtocol, 2 }); w.b.onMessage(wl.data(), wl.size(), w.now); CHECK(w.b.slot() == 2);
+      std::vector<uint8_t> junk{ 0xee, 1, 2 }; w.b.onMessage(junk.data(), junk.size(), w.now); CHECK(w.b.state() == pk::SState::Joined);
+      std::vector<uint8_t> cut{ pk::HELLO }; w.a.onMessage(cut.data(), cut.size(), w.now); CHECK(w.a.state() == pk::SState::Joined); }
+
+    // a protocol mismatch: the host refuses, in words; the client stops its movement
+    { Wire w; w.a.start(100, 200, 1, w.now); w.b.start(200, 100, 1, w.now);
+      pk::Hello h; h.protocol = 9; h.steamId = 200; auto hb = pk::encodeHello(h);
+      std::vector<std::vector<uint8_t>> out; w.a.onMessage(hb.data(), hb.size(), w.now); w.a.poll(w.now, out);
+      bool refused = false; for (auto &m : out) if (m[0] == pk::REFUSE) { refused = true; w.b.onMessage(m.data(), m.size(), w.now); }
+      CHECK(refused && w.a.state() == pk::SState::Refused && w.b.state() == pk::SState::Refused && !w.b.movementAllowed());
+      CHECK(has(w.b.takeNotes(), "host runs Packline 1, you run 9: update")); }
+
+    // a different game build is logged, not refused
+    { Wire w; w.a.start(100, 200, 1, w.now); w.b.start(200, 100, 2, w.now); w.run(1000);
+      CHECK(w.a.state() == pk::SState::Joined && w.b.state() == pk::SState::Joined && has(w.notesA, "build state differs")); }
+
+    // an old partner never answers: after 8 s both fall back to the standard slots, and keep trying slowly
+    { Wire w; w.a.start(100, 200, 1, w.now); w.b.start(200, 100, 1, w.now); w.aToB = w.bToA = false; w.run(9000);
+      CHECK(w.a.state() == pk::SState::Legacy && w.b.state() == pk::SState::Legacy && w.a.slot() == 1 && w.b.slot() == 2 && w.b.movementAllowed());
+      CHECK(has(w.notesB, "no WELCOME") && has(w.notesA, "no HELLO"));
+      w.aToB = w.bToA = true; w.run(12000);                 // the partner turns out to speak it after all
+      CHECK(w.a.state() == pk::SState::Joined && w.b.state() == pk::SState::Joined); }
+
+    // both believe they are the host (a Steam ID that is not known on one side): no join, no crash, WELCOME ignored
+    { Wire w; w.a.start(0, 200, 1, w.now); w.b.start(0, 100, 1, w.now);  // both: me (0) < partner
+      CHECK(w.a.isHost() && w.b.isHost());
+      w.run(10000); CHECK(w.a.state() == pk::SState::Legacy && w.b.state() == pk::SState::Legacy && w.a.slot() == 1 && w.b.slot() == 1);
+      std::vector<uint8_t> wl = pk::encodeWelcome(pk::Welcome{ 2, 0, pk::kProtocol, 2 }); w.a.onMessage(wl.data(), wl.size(), w.now);
+      CHECK(w.a.slot() == 1 && w.a.state() == pk::SState::Legacy && has(w.a.takeNotes(), "both PCs think they host"));
+      // and two clients: neither hosts, neither joins
+      Wire v; v.a.start(300, 200, 1, v.now); v.b.start(400, 100, 1, v.now); CHECK(!v.a.isHost() && !v.b.isHost());
+      v.run(10000); CHECK(v.a.state() == pk::SState::Legacy && v.b.state() == pk::SState::Legacy && has(v.notesA, "both PCs wait")); }
+
+    // keep-alive: 5 s of silence is trouble, 15 s a drop; any message brings the partner back
+    { Wire w; w.a.start(100, 200, 1, w.now); w.b.start(200, 100, 1, w.now); w.run(1000);
+      w.aToB = w.bToA = false; w.run(5200); CHECK(w.a.health(w.now) == pk::Health::Trouble && has(w.notesA, "connection trouble"));
+      w.run(10200); CHECK(w.a.health(w.now) == pk::Health::Dropped && has(w.notesA, "dropped"));
+      w.aToB = w.bToA = true; w.run(1500); CHECK(w.a.health(w.now) == pk::Health::Ok && has(w.notesA, "partner is back"));
+      // a PLAYER message counts as a sign of life without a PING
+      pk::Session s; s.start(1, 2, 0, 0); std::vector<std::vector<uint8_t>> o; s.poll(0, o); s.heard(4000); CHECK(s.health(8000) == pk::Health::Ok && s.health(9100) == pk::Health::Trouble); }
+
+    // a lost link and a partner who restarts: start() again, a fresh handshake, same slots
+    { Wire w; w.a.start(100, 200, 1, w.now); w.b.start(200, 100, 1, w.now); w.run(1000); CHECK(w.b.state() == pk::SState::Joined);
+      w.b.start(200, 100, 1, w.now); CHECK(w.b.state() == pk::SState::Handshake && w.a.state() == pk::SState::Joined);   // the client restarts
+      w.run(1500); CHECK(w.b.state() == pk::SState::Joined && w.b.slot() == 2 && w.a.slot() == 1);
+      w.a.start(100, 200, 1, w.now); w.b.start(200, 100, 1, w.now); w.run(3000); CHECK(w.a.state() == pk::SState::Joined && w.b.state() == pk::SState::Joined); }   // the host restarts: the link drops, so both sides start again (the glue does this on every new connection)
+
+    // the session tick: the client counts on from the host's tick
+    { Wire w; w.a.start(100, 200, 1, w.now); w.b.start(200, 100, 1, w.now); w.run(2000);
+      int64_t d = (int64_t)w.a.sessionTick(w.now) - (int64_t)w.b.sessionTick(w.now); CHECK(std::llabs(d) <= 2); }
 
     printf("packline tests: %d passed, %d failed\n", g_ok, g_fail);
     return g_fail ? 1 : 0;
