@@ -1,105 +1,84 @@
-JO_WORKBENCH - MGSV: Joint Operations test kit
-=============================================
-Each test kit is a Probe, named N-MX: N a new test, M a deeper pass of the same test,
-X a small targeted variant. The Probe name is shown at the top of the window, next to the
-Workbench's own version and the loader's version.
+JO_WORKBENCH - MGSV: Joint Operations test kit (Bronze 1, ALPHA)
+================================================================
+Bronze 1 is the first build of the Bronze tier. The goal is two players in one game. The name of the
+build is shown at the top of the window, next to the Workbench's own version and the loader's version.
 
-Thank you for testing. This kit adds a small logger to Metal Gear Solid V: The Phantom Pain.
-It watches the game and writes what it sees (and any crash) to a log. It changes nothing in the
-game, and it contains no game files.
+Thank you for testing. This kit adds a small loader to Metal Gear Solid V: The Phantom Pain. It links
+your game to your partner's, shows where your partner is, and writes a log (and any crash) for the
+report. It does not put a second character into the game yet. It contains no game files.
 
-Needs: MGSV: The Phantom Pain on Steam (PC), Windows 10/11 or Linux (Proton).
+Needs: MGSV: The Phantom Pain on Steam (PC, build 1.0.15.4), Windows 10/11 or Linux (Proton).
+You and your partner both need the kit.
 
 WINDOWS
   1. Run JO_Workbench.exe (one file; keep it in a folder of your own, for example Documents).
-     Windows may warn ("Windows protected your PC"): this test build is not code-signed yet.
+     Windows may warn ("Windows protected your PC"): this build is not code-signed yet.
      Click "More info" > "Run anyway". Your antivirus may also ask.
   2. Type your name in the Tester box (top left). It goes into the report's name.
   3. Press Install.  4. Press Launch game, play what you were asked to test, quit the game fully.
-  5. Press Make report. A JO-Report_Probe-<probe>_<your name>_<date>_<time>Z.zip appears on your
-     Desktop. Post it in #probe-reports on our Discord (https://discord.gg/QTpJ89kMCM).
+  5. Press Make report. A JO-Report_bronze-1_<your name>_<date>_<time>Z.zip appears on your Desktop.
+     Post it in #probe-reports on our Discord (https://discord.gg/QTpJ89kMCM).
 
 LINUX (Steam Deck desktop mode, Bazzite, other distros)
   1. Run jo-workbench (one file; chmod +x jo-workbench if needed). ADD TO APP MENU puts it in your
      app menu with its icon.
   2. Type your name in the Tester box, then press Install.
   3. In the Workbench, press Copy next to "Linux launch option". In Steam: MGSV > Properties >
-     Launch Options, paste it (replace what is there). Without it, Proton ignores the logger.
-  4. Launch, play, quit, Make report, post the zip in #probe-reports on Discord (https://discord.gg/QTpJ89kMCM).
+     Launch Options, paste it (replace what is there). Without it, Proton ignores the loader.
+  4. Launch, play, quit, Make report, post the zip in #probe-reports on Discord.
 
-TWO-PLAYER LINK TEST (Probe 5)
+LINKING WITH YOUR PARTNER
   1. FRIENDS: pick your partner from your Steam friends (or paste their Steam ID). They pick you.
-  2. Optional: both press TEST CONNECTION (Windows, and Linux through Proton). The light turns
-     green (CONNECTED) or red with the reason. For that minute Steam shows you as playing MGSV.
-  3. In the game the link test starts by itself about a minute in and looks for your partner for
-     5 minutes, then measures the link for 2 minutes. F9 restarts it. The panel at the top of the screen shows the link
-     (LINK TEST); sounds: sonar ping = searching, rising tone = connected, low tone = failed. F9 cancels a search.
-     PASTE next to the partner field takes a Steam ID from the clipboard (handy on Steam Deck).
-  Only small test messages, only to the partner you chose. No IP address is recorded.
+     PASTE takes a Steam ID from the clipboard (handy on Steam Deck).
+  2. Optional: both press TEST CONNECTION before the game (Windows, and Linux through Proton). The light
+     turns green (CONNECTED) or red with the reason. For that minute Steam shows you as playing MGSV.
+  3. In the game the loader links by itself a minute or so after the game starts. F9 starts the search
+     again, or cancels it. Only small test messages go to the partner you chose. No IP address is recorded.
 
-THE IN-GAME HUD (loader 0.6.0)
-  When the game opens: a short splash, then a banner at the top checks the loader, the game build, Steam,
-  the probe plan and the display mode, then folds away (READY · F11 TO START). A wrong game build stays red.
-  The keys are always on the right. While a probe runs: what to do at the top, steps and verdicts on the left,
-  and the last few events under the verdicts. F7 hides it (one line stays: Show HUD F7). F6 resets the
-  in-game tests; F9 during a link search cancels it. It never takes clicks or focus.
-  Chat (from 6-2C): T opens it, Enter sends, Esc closes (twice: clears the line), Up recalls your last message,
-  Ctrl+V pastes, the mouse wheel or Page Up/Down scrolls back. While it is open, keys go to the chat, not the game.
-  Chat text is never written to the report. [chat] enabled=0 in JointOps\jointops.ini switches chat off.
-  Use borderless or windowed display mode if you don't see it (exclusive fullscreen can hide it).
-  In JointOps\jointops.ini, [overlay]: show=0 switches it off, sound=0 mutes it, hud_motion=0 stops the
-  animation, hud_opacity=55 sets the panels' backing (percent), hud_hide_key=F7 picks another key.
+IN THE GAME (the HUD)
+  - A marker on your screen shows where your partner is, with a compass strip along the top.
+  - Your position is sent to your partner 30 times a second, so the marker should move smoothly.
+    Tell us if it lags, jumps or points the wrong way.
+  - Chat: T opens it, Enter sends, Esc closes, Up recalls your last message. While it is open, keys go
+    to the chat, not the game. Chat text is never written to the report.
+  - F7 hides the HUD. F6 resets the in-game tests. F10 drops an analysis marker where something looks
+    odd (not with Ctrl or Alt held; on Linux Ctrl+Alt+F1 to F12 switch terminals, so avoid them).
+  - Some keys and panels from older test kits may still show until the HUD is reworked. Ignore them.
+  - Use borderless or windowed display mode if you don't see the HUD (exclusive fullscreen can hide it).
+  - In JointOps\jointops.ini: [overlay] show=0 switches the HUD off, sound=0 mutes it; [chat] enabled=0
+    switches chat off.
 
-CAMERA HUNT AND POSE STEPS (Probe 7-1A)
-  Ctrl+Alt+R starts the routine (again stops it). First the kit scans the game's memory once, in the
-  background, for copies of the camera; then it asks you to pan left and right, and to stand, crouch,
-  crawl, walk, run and aim a few seconds each. Ctrl+Alt+C counts the game's objects by class.
-  It only reads. The scan can cost a short dip in frame rate; tell us if it is bad. The key list on
-  the right is always complete, and panels stay on screen as invisible windows, so the game no longer
-  pulls focus when a panel empties ([hud] hide_mode=hide brings the old behaviour back).
-  Fixed build (0.24.1): the left panel lists every action by name and number. F10 alone drops a mark;
-  with Ctrl or Alt held it is ignored. LINUX: Ctrl+Alt+F1 to F12 switch virtual terminals (your screen
-  can freeze or the game lose focus): do not press them in game. Use F10 alone, or Ctrl+Alt+M.
+ROUTE SCAN (off by default)
+  The loader can look, read only, for the game's own second player object. It runs only if you put
+  [bronze] route_scan=1 in JointOps\jointops.ini. It then writes JointOps\route-scan.log (counts and
+  field names only), and the report carries that file. Do this only when the project lead asks.
 
-NEWER PROBES AND UPDATES
-  At start the Workbench asks GitHub once whether a newer Probe is out, and shows a banner if so.
+NEWER BUILDS AND UPDATES
+  At start the Workbench asks GitHub once whether a newer Bronze build is out, and shows a banner if so.
   Nothing about you or your PC is sent. Press UPDATE NOW: it downloads the new Workbench from the
   project's GitHub releases, checks it against the release's checksums, restarts, and updates the
-  loader in your game folder. Quit the game first. GET IT opens the release page instead. Latest kit and steps: https://hound-protocol.github.io/joint-operations-web/#/download
+  loader in your game folder. Quit the game first. GET IT opens the release page instead.
+  Latest build and steps: https://hound-protocol.github.io/joint-operations-web/#/download
 
 REMOVING IT
-  Press Remove. Your game folder goes back to how it was, including any dinput8.dll you had
-  before (for example Infinite Heaven's IHHook, whose in-game menu is off while our logger is in).
+  Press Remove. Your game folder goes back to how it was, including any dinput8.dll you had before
+  (for example Infinite Heaven's IHHook, whose in-game menu is off while our loader is in).
   On Linux, also clear the launch option in Steam.
 
 WHAT A REPORT CONTAINS
-  summary.txt (report format, Probe, the name you typed, OS, game folder, a fingerprint (SHA-256) of
-  the game's exe, crash-dump names), the JointOps logs of this and the previous game session, and on Linux the Proton log. Your home folder and user name are replaced
-  with ~ and <user>. Crash dumps are only added if you tick the box: they contain game memory.
+  summary.txt (report format, build, the name you typed, OS, game folder, a fingerprint (SHA-256) of the
+  game's exe, crash-dump names), the JointOps logs of this and the previous game session (including
+  route-scan.log when it exists), and on Linux the Proton log. Your home folder, user name and Steam IDs
+  are replaced with ~, <user> and 7656...1234. Crash dumps are only added if you tick the box: they
+  contain game memory.
+
+THE SECOND FILE
+  The loader comes with a second small file, xinput1_3.dll. It counts how often the game asks for the
+  controller (the game's rhythm). [probe] rhythm=0 in JointOps\jointops.ini switches that counting off.
+  Linux: the launch option loads both files: COPY it again in the Workbench if it changed.
 
 COMMAND LINE (no window)
   jo-workbench status | install | remove | report | launch   [--game <folder>]
 
-UNDER THE HOOD (Probe 6)
-  One player is enough. The kit reads how the game's code is laid out, whether it changes while you
-  play, how often the game reads your input (its rhythm), which threads are busy, and when it saves.
-  It only reads: nothing is written into the game. Press F10 at each step you were asked to mark.
-  F11 (or Back + Start held 2 s on a controller) starts the guided routine: follow the panel at the top
-  of the screen step by step. DO IT AGAIN repeats a step; alt-tab pauses it; F11 skips an optional step. F8 then shows the
-  found position live. From 6-2A the routine then asks you to KEEP WALKING AROUND for 20 s while the
-  processor watches which part of the game writes and reads the position. From 6-2B it adds 10 s more on the
-  game's own position code (30 s in all), and the partner distance shows only when both PCs found the same field
-  (otherwise PARTNER ON ANOTHER FIELD). From 6-2C the position comes from the game's player object (found by itself
-  about 15 s after the first load), and the routine ends with TURN AROUND ON THE SPOT (10 s).
-  Plug in a controller if you have one. When the game closes, the Workbench makes the report and offers a summary to copy.
-  The kit adds a second small file, xinput1_3.dll, that counts how often the game asks for the controller.
-  [probe] rhythm=0 in JointOps\jointops.ini switches that counting off.
-  Linux: from Probe 6-0B the launch option loads both files: COPY it again in the Workbench.
-
 Source code: https://github.com/Hound-Protocol/Joint-Operations (workbench/, native/loader/ and native/linktest/)
 License: GPL-3.0-or-later. Not affiliated with or endorsed by Konami.
-
-PROBE 7 KEYS (loader 0.16.0)
-  Ctrl+Alt+B test partner on/off (no link); Ctrl+Alt+N freezes it 20 units ahead; Ctrl+Alt+V real lens or
-  manual angle; Ctrl+Alt+K memory diff (press, change ONE thing in the game, wait 2 s, press again).
-  Reads only: the kit writes nothing into the game. The diff goes to jointops-diff.log in the report.

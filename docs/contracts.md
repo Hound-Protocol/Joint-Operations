@@ -104,6 +104,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F67 | Research note: MGO3 and FOB network facts | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F68 | Static read of mgsvmgo.exe: facts into research | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F69 | Web API and identity draft (ADR 0029) and test harness plan (ADR 0030) | docs | 🟡 Medium | — | done | JDevWebb (with Claude) |
+| F71 | Bronze S3: Workbench reshape | launcher | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F70 | Bronze S4: Packline session handshake and slots | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 
 ## C01
@@ -1283,6 +1284,17 @@ Module: docs · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Docs only; links check; nothing built or deployed
+
+## F71
+**Bronze S3: Workbench reshape**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Workbench keeps only install, update, launch, link test and report for Bronze 1
+
+**Deliverable.** Workbench 0.27.0 PR
+
+**Acceptance criteria**
+- cargo test and Windows build pass; report carries route-scan.log with masked IDs; lead checks the window
 
 ## F70
 **Bronze S4: Packline session handshake and slots**  
