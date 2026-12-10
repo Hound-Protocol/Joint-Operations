@@ -1,6 +1,6 @@
 # Diamond Dogs Together: native second-player implementation audit
 
-Author: Joint Operations research · Date: 2026-12-10 · Target game: MGSV: The Phantom Pain PC 1.0.15.4 · Status: Source audit complete; JO implementation remains gated
+Author: TrueMan, with ChatGPT (AI agent) · Date: 2026-12-10 · Target game: MGSV: The Phantom Pain PC 1.0.15.4 · Status: Source audit complete; JO implementation remains gated
 
 ## Question
 
