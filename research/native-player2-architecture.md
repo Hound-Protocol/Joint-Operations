@@ -230,3 +230,29 @@ This establishes a Lua-side helicopter entry path in the inspected source. It do
 - [Reserve-soldier system](reserve-soldier-pool.md) — IH reserve object pool and its limits.
 - [Player2 input and identity](player2-input-and-identity.md) — Quark/TppPlayerPad chain and unresolved ownership.
 - Internal evidence artifacts reviewed: JO-INV-03 through JO-INV-07, JO-INV-10, JO-INV-11, FoxRE hash dumps, and the 2026-12-09 research handoff. No raw game binary or extracted asset is included in this repository.
+
+
+## 11. FOX2 decode status and next evidence (JO-INV-12)
+
+The retail two-player FOX2 has **not** yet been structurally decoded in the reviewed repository evidence. The 12 byte differences are established, but no offset-to-property mapping is established. The readable strings `realizedCount` and `totalCount` do not prove that offsets 0x220 or 0x250 represent those fields.
+
+The public wiki adds two useful leads: FoxTool/FoxKit conversion of FOX2 to XML, and `Fox.ExportSerializeInfo()` for serialized type metadata. See [JO-INV-12](fox2-player2-structural-investigation.md). Its required output is a normalized property-level diff, explicit mapping/confidence for all 12 offsets, and a runtime package-selection trace. No raw extracted asset or generated game-derived XML belongs in Git.
+
+The Dynamite audit's `two_player2_instances.fox2.xml` is mod-side supplementation referencing the retail-named two-player package. Keep it separate from the two retail FOX2 files; it is prior art, not proof of retail provenance or a required JO implementation.
+
+## 12. Quark ownership status (JO-INV-13)
+
+The wiki describes Quark as a global registry initialized during game startup. JO's Player2 trace obtains a `TppPlayerPad` interface through a Quark descriptor and stores the pointer on the Player2 GameObject. This does not resolve interface ownership. See [JO-INV-13](quark-player2-ownership.md) for the concrete implementation/vtable trace and runtime isolation plan.
+
+## 13. Engineering handoff
+
+For the current two-player Bronze gate, the immediate critical path is:
+1. Read-only baseline and exact executable pin.
+2. FOX2 structural decode and package dependency audit.
+3. Runtime package-selection and native creation call-chain trace.
+4. Only then, a reversible local Player2 activation experiment under the existing approval gate.
+5. Actor visibility/lifecycle.
+6. Quark/TppPlayerPad ownership and synthetic input isolation.
+7. Only after these pass, connect the already host-tested Packline path to the native actor.
+
+The project is not blocked on more general desk research. It is blocked on specific structural and runtime proof. Do not start remote input or networking ahead of these gates.
