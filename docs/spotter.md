@@ -1,6 +1,6 @@
 # Spotter: cinematic tools
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Status: **Design, built after 0.1** ([ADR 0024](decisions/0024-spotter-cinematic-tools.md))
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Status: **Design, built after the first playable Bronze release** ([ADR 0024](decisions/0024-spotter-cinematic-tools.md))
 
 Spotter lets players film and photograph MGSV: a free camera, control over time and weather, smooth camera moves, and replays of whole multiplayer sessions. A sniper's spotter watches the field and frames the shot; this is that role for video makers.
 
