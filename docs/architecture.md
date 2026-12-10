@@ -29,7 +29,7 @@ Bronze 1 is a native C++ implementation using Packline, with no JO Lua layer (AD
 - Each player owns their own movement and camera. The host owns AI, mission state, world objects, time and weather.
 - **One shared detection status** ([ADR 0012](decisions/0012-shared-alert.md)): the session is Hidden, Searching or Detected. Players who are spotted join the status and are hunted; everyone else stays hidden until they are spotted too.
 - Late joiners receive a full snapshot, then updates.
-- If the host leaves, the session ends for 0.1. Host migration comes later.
+- If the host leaves, the session ends in Bronze 1. Host migration is a later-phase feature.
 - Joint Operations uses its own save files, separate from the player's normal saves.
 
 ## 5. Sync priorities
