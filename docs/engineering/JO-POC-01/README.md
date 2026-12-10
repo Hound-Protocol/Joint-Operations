@@ -146,3 +146,26 @@ Initial implementation authorisation is limited to POC-01 through POC-04:
 4. Implement the smallest local activation experiment.
 
 Do not start networking or remote-input injection until the relevant gates have passed. Return evidence and blockers rather than working around unknown engine behaviour.
+
+
+## 11. Updated research inputs for the next build session
+
+The following investigations are now explicit prerequisites for the native actor gate:
+
+- [JO-INV-12 — FOX2 structure and load path](../../../research/fox2-player2-structural-investigation.md): decode both retail resources to a structural representation, map changed properties without guessing, and trace the package selected by free roam.
+- [JO-INV-13 — Quark ownership and input isolation](../../../research/quark-player2-ownership.md): map the concrete TppPlayerPad implementation and ownership. This is required before synthetic input adapter work.
+- [MGSV Modding Wiki prior-art comparison](../../../research/prior-art/mgsv-modding-wiki.md): public reference context for Quark, serialization metadata, GameObject creation and network synchronizers. All addresses must be revalidated in 1.0.15.4.
+
+### Updated task order
+
+1. **POC-01:** clean baseline, exact game build/hash, rollback.
+2. **POC-02 / JO-INV-12:** FOX2 structural decode, package manifest comparison, offset/property map.
+3. **POC-03:** runtime resource selection and full Player2 creation call chain.
+4. **POC-04:** only after evidence review and explicit approval, smallest reversible local activation experiment.
+5. **POC-05/06:** visible actor, animation, safe lifecycle and repeatability.
+6. **POC-07 / JO-INV-13:** Quark/TppPlayerPad ownership and PlayerInfo identity.
+7. **POC-08:** synthetic input isolation only after ownership and update safety are established.
+8. **POC-09:** Packline work can continue in isolation; do not connect remote input until POC-08 passes.
+9. **POC-10 onward:** two-PC actor control, movement quality and soak.
+
+The two new investigations are research work packages, not evidence that the underlying questions have been solved.
