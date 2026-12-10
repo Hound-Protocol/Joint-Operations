@@ -386,6 +386,24 @@
       "path": "research/exe-analysis.md"
     },
     {
+      "id": "r-player2-native",
+      "title": "Native Player2 Architecture",
+      "group": "Research",
+      "path": "research/native-player2-architecture.md"
+    },
+    {
+      "id": "r-player2-input",
+      "title": "Player2 Input and Identity",
+      "group": "Research",
+      "path": "research/player2-input-and-identity.md"
+    },
+    {
+      "id": "r-reserve-soldiers",
+      "title": "Reserve-Soldier Pool",
+      "group": "Research",
+      "path": "research/reserve-soldier-pool.md"
+    },
+    {
       "id": "r-mgo-network",
       "title": "MGO3 and FOB Network Facts",
       "group": "Research",

@@ -7,6 +7,9 @@ Findings are written in our own words. Sources are recorded with URL and date. N
 |---|---|---|
 | [game-and-engine.md](game-and-engine.md) | MGSV build, Fox Engine, Lua, engine multiplayer capability | Desk research |
 | [launch-and-second-player.md](launch-and-second-player.md) | How the game starts, where our code runs, where a second player can come in (R2, R3 desk part) | Desk research, rig tests planned |
+| [native-player2-architecture.md](native-player2-architecture.md) | Retail TPP Player2 subsystem, FOX2 variants, native lifecycle, session/camera leads and unresolved capacity | Static analysis consolidated; runtime proof open |
+| [player2-input-and-identity.md](player2-input-and-identity.md) | TppPlayerPad / Quark adapter chain, PlayerInfo identity and independent input questions | Static analysis consolidated; independent input unproven |
+| [reserve-soldier-pool.md](reserve-soldier-pool.md) | Infinite Heaven reserve soldier counts, locator resources, CP reuse and online guard | IH archive analysis; clean-retail comparison open |
 | [state-inventory.md](state-inventory.md) | What a session must keep in sync, by owner and priority (R4 draft) | Draft |
 | [modding-ecosystem.md](modding-ecosystem.md) | Infinite Heaven, IHHook, SnakeBite, loading native code | Desk research |
 | [steam-networking.md](steam-networking.md) | Steam networking APIs, relay, lobbies, App ID, matchmaking | Desk research |
