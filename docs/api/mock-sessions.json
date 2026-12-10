@@ -1,0 +1,66 @@
+{
+ "note": "MOCK for contract C24. Made-up sessions, no real accounts. Shape of GET /v1/sessions in docs/api/openapi.json (draft, ADR 0029).",
+ "sessions": [
+  {
+   "id": "k7Qm2XaP",
+   "name": "Hound Kennel EU",
+   "host_name": "Kestrel",
+   "region": "eu",
+   "mode": "free_roam",
+   "mission": null,
+   "players": 3,
+   "max_players": 16,
+   "mod_version": "0.1.0",
+   "game_build": "1.0.15.4",
+   "password": false,
+   "status": "open",
+   "created_at": "2027-01-10T18:02:11Z"
+  },
+  {
+   "id": "Wb93LcRt",
+   "name": "Oceania night ops",
+   "host_name": null,
+   "region": "oceania",
+   "mode": "mission",
+   "mission": "Mission 6",
+   "players": 16,
+   "max_players": 16,
+   "mod_version": "0.1.0",
+   "game_build": "1.0.15.4",
+   "password": false,
+   "status": "full",
+   "created_at": "2027-01-10T17:40:50Z"
+  },
+  {
+   "id": "Zt4nH8vE",
+   "name": "Friends only",
+   "host_name": "Raven",
+   "region": "na",
+   "mode": "free_roam",
+   "mission": null,
+   "players": 2,
+   "max_players": 16,
+   "mod_version": "0.1.0",
+   "game_build": "1.0.15.4",
+   "password": true,
+   "status": "open",
+   "created_at": "2027-01-10T18:15:03Z"
+  },
+  {
+   "id": "Pd5uY1sG",
+   "name": "Afghanistan patrol",
+   "host_name": null,
+   "region": "eu",
+   "mode": "mission",
+   "mission": "Mission 2",
+   "players": 5,
+   "max_players": 16,
+   "mod_version": "0.0.9",
+   "game_build": "1.0.15.4",
+   "password": false,
+   "status": "in_progress",
+   "created_at": "2027-01-10T16:58:27Z"
+  }
+ ],
+ "next_cursor": null
+}

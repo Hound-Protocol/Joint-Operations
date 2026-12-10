@@ -10,7 +10,7 @@ The project lead wants access levels on the website like the keycards in Metal G
 |---|---|---|
 | **LV0** | Banned | Nothing beyond the public site; refused at sign-in ([ADR 0019](0019-bans-across-accounts.md)) |
 | **LV1** | Visitor | Read the public site |
-| **LV2** | Member (any GitHub account) | Profile, report content, follow sessions |
+| **LV2** | Member (any signed-in GitHub or Steam account) | Profile, report content, follow sessions |
 | **LV3** | Contractor | Claim contracts, upload mods for review |
 | **LV4** | Quality | Review queue, approve or reject mods, triage bugs |
 | **LV5** | Development | Edit contract and site data, manage sessions and the registry |

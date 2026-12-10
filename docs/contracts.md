@@ -103,6 +103,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F66 | Route scan step 3 (loader 0.18.2) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F67 | Research note: MGO3 and FOB network facts | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F68 | Static read of mgsvmgo.exe: facts into research | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F69 | Web API and identity draft (ADR 0029) and test harness plan (ADR 0030) | docs | 🟡 Medium | — | done | JDevWebb (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1270,3 +1271,14 @@ Module: docs · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Facts only, own words, no code or dumps, links check
+
+## F69
+**Web API and identity draft (ADR 0029) and test harness plan (ADR 0030)**  
+Module: docs · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Record the draft session registry API, the identity rules and the test harness plan for the lead's review
+
+**Deliverable.** docs/decisions/0029-web-api-and-identity.md, docs/decisions/0030-test-harness.md, docs/api/openapi.json
+
+**Acceptance criteria**
+- Docs only; links check; nothing built or deployed

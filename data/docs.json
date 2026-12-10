@@ -254,6 +254,18 @@
       "path": "docs/decisions/0028-stage-labels-and-version-rule.md"
     },
     {
+      "id": "adr-0029",
+      "title": "0029 Web API and Identity",
+      "group": "Decisions",
+      "path": "docs/decisions/0029-web-api-and-identity.md"
+    },
+    {
+      "id": "adr-0030",
+      "title": "0030 Test Harness",
+      "group": "Decisions",
+      "path": "docs/decisions/0030-test-harness.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",

@@ -1,0 +1,1222 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Joint Operations session registry",
+  "version": "0.1.0-draft",
+  "description": "DRAFT for review (ADR 0029, amending ADR 0008). Nothing here is decided or built. Identity comes from hp-auth passes (ADR 0022); the registry never sees a provider token."
+ },
+ "servers": [
+  {
+   "url": "https://hp-registry.example.workers.dev/v1",
+   "description": "Placeholder. The provider and address are not chosen (ADR 0029 question G)"
+  }
+ ],
+ "tags": [
+  {
+   "name": "sessions"
+  },
+  {
+   "name": "me"
+  }
+ ],
+ "paths": {
+  "/sessions": {
+   "get": {
+    "tags": [
+     "sessions"
+    ],
+    "operationId": "listSessions",
+    "summary": "List sessions (signed in: Steam or GitHub)",
+    "description": "Lead decision (ADR 0029 question F): the list is open only to registered users, with a pass from GitHub or Steam. Discord alone does not count.",
+    "security": [
+     {
+      "passBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "region",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "mode",
+      "in": "query",
+      "schema": {
+       "enum": [
+        "free_roam",
+        "mission"
+       ]
+      }
+     },
+     {
+      "name": "free_slots",
+      "in": "query",
+      "description": "Only sessions with at least this many free slots",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 15
+      }
+     },
+     {
+      "name": "mod_version",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "password",
+      "in": "query",
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 50
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "One page of sessions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionList"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No pass, or the pass is expired or not signed by hp-auth (code unauthorized)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Banned or not allowed (code banned or forbidden)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Rate limited (code rate_limited)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "description": "Seconds to wait before trying again",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "sessions"
+    ],
+    "operationId": "registerSession",
+    "summary": "Register a session (host plugin)",
+    "description": "Redeems the one-time code from POST /sessions/prepare. Returns the private host key once.",
+    "security": [
+     {}
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Registered",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Registered"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "invalid",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No pass, or the pass is expired or not signed by hp-auth (code unauthorized)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Rate limited (code rate_limited)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "description": "Seconds to wait before trying again",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/sessions/prepare": {
+   "post": {
+    "tags": [
+     "sessions"
+    ],
+    "operationId": "prepareSession",
+    "summary": "Make a one-time host code (website, signed in)",
+    "description": "Needs LV2 and a linked Steam account. The host must opt in to public listing. The code is valid for 10 minutes.",
+    "security": [
+     {
+      "passBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PrepareRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Host code made",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HostCode"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No pass, or the pass is expired or not signed by hp-auth (code unauthorized)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Banned or not allowed (code banned or forbidden)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Rate limited (code rate_limited)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "description": "Seconds to wait before trying again",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/sessions/{id}": {
+   "parameters": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]{8,32}$"
+     }
+    }
+   ],
+   "get": {
+    "tags": [
+     "sessions"
+    ],
+    "operationId": "getSession",
+    "summary": "One session (signed in: Steam or GitHub)",
+    "security": [
+     {
+      "passBearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Session"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No pass, or the pass is expired or not signed by hp-auth (code unauthorized)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Banned or not allowed (code banned or forbidden)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "sessions"
+    ],
+    "operationId": "heartbeat",
+    "summary": "Heartbeat (host plugin)",
+    "description": "Every 30 seconds. A session with no heartbeat for 90 seconds is removed.",
+    "security": [
+     {
+      "hostKey": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Heartbeat"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Accepted"
+     },
+     "401": {
+      "description": "No pass, or the pass is expired or not signed by hp-auth (code unauthorized)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "sessions"
+    ],
+    "operationId": "endSession",
+    "summary": "End the session (host plugin)",
+    "security": [
+     {
+      "hostKey": []
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Ended"
+     },
+     "401": {
+      "description": "No pass, or the pass is expired or not signed by hp-auth (code unauthorized)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/sessions/{id}/reserve": {
+   "parameters": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]{8,32}$"
+     }
+    }
+   ],
+   "post": {
+    "tags": [
+     "sessions"
+    ],
+    "operationId": "reserveSlot",
+    "summary": "Reserve a slot and get a join ticket (website, signed in)",
+    "description": "Needs LV2 and a linked Steam account. One open ticket per account. The ticket is valid for 2 minutes.",
+    "security": [
+     {
+      "passBearer": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Ticket",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ticket"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No pass, or the pass is expired or not signed by hp-auth (code unauthorized)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Banned or not allowed (code banned or forbidden)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "session_full or ticket already open",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Rate limited (code rate_limited)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "description": "Seconds to wait before trying again",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/sessions/{id}/redeem": {
+   "parameters": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]{8,32}$"
+     }
+    }
+   ],
+   "post": {
+    "tags": [
+     "sessions"
+    ],
+    "operationId": "redeemTicket",
+    "x-proposed": "Gap in ADR 0008: it says only the launcher receives the lobby ID with a valid ticket, but lists no call for it.",
+    "summary": "Launcher trades a ticket for the Steam lobby ID",
+    "security": [
+     {}
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "ticket"
+        ],
+        "properties": {
+         "ticket": {
+          "$ref": "#/components/schemas/TicketValue"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Lobby to join",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Lobby"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "410": {
+      "description": "ticket_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/sessions/{id}/tickets": {
+   "parameters": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]{8,32}$"
+     }
+    }
+   ],
+   "get": {
+    "tags": [
+     "sessions"
+    ],
+    "operationId": "pendingTickets",
+    "summary": "Pending tickets, to check joiners (host plugin)",
+    "security": [
+     {
+      "hostKey": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Pending tickets",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "tickets"
+         ],
+         "properties": {
+          "tickets": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/PendingTicket"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No pass, or the pass is expired or not signed by hp-auth (code unauthorized)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/sessions/{id}/report": {
+   "parameters": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]{8,32}$"
+     }
+    }
+   ],
+   "post": {
+    "tags": [
+     "sessions"
+    ],
+    "operationId": "reportSession",
+    "summary": "Report a server",
+    "security": [
+     {
+      "passBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "reason"
+        ],
+        "properties": {
+         "reason": {
+          "type": "string",
+          "maxLength": 500
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Report received"
+     },
+     "401": {
+      "description": "No pass, or the pass is expired or not signed by hp-auth (code unauthorized)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Rate limited (code rate_limited)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "headers": {
+       "Retry-After": {
+        "description": "Seconds to wait before trying again",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/me": {
+   "get": {
+    "tags": [
+     "me"
+    ],
+    "operationId": "getMe",
+    "summary": "Who the pass says you are, and your keycard",
+    "security": [
+     {
+      "passBearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Account",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Me"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No pass, or the pass is expired or not signed by hp-auth (code unauthorized)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Banned or not allowed (code banned or forbidden)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/me/links/steam": {
+   "post": {
+    "tags": [
+     "me"
+    ],
+    "operationId": "linkSteam",
+    "summary": "Link a Steam account to the GitHub account",
+    "description": "Send the GitHub pass as the bearer token and the Steam pass in the body. One Steam account links to one GitHub account.",
+    "security": [
+     {
+      "passBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "steam_pass"
+        ],
+        "properties": {
+         "steam_pass": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Linked"
+     },
+     "401": {
+      "description": "No pass, or the pass is expired or not signed by hp-auth (code unauthorized)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Banned or not allowed (code banned or forbidden)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "That Steam account is already linked",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "passBearer": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "An hp-auth pass: base64url(JSON) '.' base64url(Ed25519 signature). Checked against signin.auth.passKey and its exp field. The tab number (n) is not checked."
+   },
+   "hostKey": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X-Host-Key",
+    "description": "Private key returned once by POST /sessions"
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "required": [
+     "error"
+    ],
+    "properties": {
+     "error": {
+      "type": "object",
+      "required": [
+       "code",
+       "message"
+      ],
+      "properties": {
+       "code": {
+        "enum": [
+         "unauthorized",
+         "banned",
+         "forbidden",
+         "not_found",
+         "rate_limited",
+         "session_full",
+         "ticket_expired",
+         "invalid"
+        ]
+       },
+       "message": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   "Session": {
+    "type": "object",
+    "description": "Public fields only. Never: lobby ID, Steam IDs, IP addresses.",
+    "required": [
+     "id",
+     "name",
+     "region",
+     "mode",
+     "players",
+     "max_players",
+     "mod_version",
+     "game_build",
+     "password",
+     "status",
+     "created_at"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]{8,32}$"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 60
+     },
+     "host_name": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "maxLength": 40,
+      "description": "Opt-in"
+     },
+     "region": {
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "free_roam",
+       "mission"
+      ]
+     },
+     "mission": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Null in free roam"
+     },
+     "players": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16
+     },
+     "max_players": {
+      "type": "integer",
+      "const": 16
+     },
+     "mod_version": {
+      "type": "string"
+     },
+     "game_build": {
+      "type": "string"
+     },
+     "password": {
+      "type": "boolean"
+     },
+     "status": {
+      "enum": [
+       "open",
+       "full",
+       "in_progress"
+      ]
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "SessionList": {
+    "type": "object",
+    "required": [
+     "sessions",
+     "next_cursor"
+    ],
+    "properties": {
+     "sessions": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Session"
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   },
+   "PrepareRequest": {
+    "type": "object",
+    "required": [
+     "name",
+     "region",
+     "mode",
+     "list_publicly"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 60
+     },
+     "region": {
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "free_roam",
+       "mission"
+      ]
+     },
+     "show_host_name": {
+      "type": "boolean",
+      "default": false
+     },
+     "password": {
+      "type": "boolean",
+      "default": false
+     },
+     "list_publicly": {
+      "type": "boolean",
+      "description": "Must be true: public listing is opt-in"
+     }
+    }
+   },
+   "HostCode": {
+    "type": "object",
+    "required": [
+     "code",
+     "expires_at"
+    ],
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "RegisterRequest": {
+    "type": "object",
+    "required": [
+     "code",
+     "mod_version",
+     "game_build",
+     "lobby_id"
+    ],
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "mod_version": {
+      "type": "string"
+     },
+     "game_build": {
+      "type": "string"
+     },
+     "lobby_id": {
+      "type": "string",
+      "description": "Steam lobby ID. Private: stored, never listed"
+     }
+    }
+   },
+   "Registered": {
+    "type": "object",
+    "required": [
+     "id",
+     "host_key"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "host_key": {
+      "type": "string",
+      "description": "Shown once"
+     }
+    }
+   },
+   "Heartbeat": {
+    "type": "object",
+    "required": [
+     "players",
+     "status"
+    ],
+    "properties": {
+     "players": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16
+     },
+     "status": {
+      "enum": [
+       "open",
+       "full",
+       "in_progress"
+      ]
+     },
+     "mission": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   },
+   "TicketValue": {
+    "type": "string",
+    "pattern": "^[A-Za-z0-9_-]{16,64}$"
+   },
+   "Ticket": {
+    "type": "object",
+    "required": [
+     "ticket",
+     "expires_at",
+     "launch_url"
+    ],
+    "properties": {
+     "ticket": {
+      "$ref": "#/components/schemas/TicketValue"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "launch_url": {
+      "type": "string",
+      "description": "jointops://join/<session id>?t=<ticket>"
+     }
+    }
+   },
+   "PendingTicket": {
+    "type": "object",
+    "required": [
+     "ticket",
+     "expires_at"
+    ],
+    "properties": {
+     "ticket": {
+      "$ref": "#/components/schemas/TicketValue"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "Lobby": {
+    "type": "object",
+    "required": [
+     "lobby_id"
+    ],
+    "properties": {
+     "lobby_id": {
+      "type": "string"
+     }
+    }
+   },
+   "Me": {
+    "type": "object",
+    "required": [
+     "provider",
+     "id",
+     "keycard",
+     "links"
+    ],
+    "properties": {
+     "provider": {
+      "enum": [
+       "github",
+       "discord",
+       "steam"
+      ]
+     },
+     "id": {
+      "type": "string"
+     },
+     "keycard": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 7,
+      "description": "0 = banned (LV0) ... 7 = owner (LV7)"
+     },
+     "links": {
+      "type": "object",
+      "properties": {
+       "steam": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
