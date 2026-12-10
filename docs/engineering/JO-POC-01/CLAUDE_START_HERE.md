@@ -13,7 +13,7 @@ Read these documents before modifying code:
 3. [Test protocol](TEST_PROTOCOL.md)
 4. [Risk register](RISK_REGISTER.md)
 5. [ADR 0027 — Bronze 1-A scope](../../decisions/0027-bronze-scope-and-native-build.md)
-6. [Player2 input and identity research](../../research/player2-input-and-identity.md)
+6. [Player2 input and identity research](../../../research/player2-input-and-identity.md)
 7. [Packline design](../../packline.md)
 
 ## Authorised tasks
