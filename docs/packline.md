@@ -107,7 +107,7 @@ Packets stay under 1,200 bytes. When more is waiting than fits, a **priority** f
 - **Doors, alarms, mission flags:** host only.
 
 ## 8. Connection health
-- **Keep-alive:** PING every second. No message for 5 s: the player shows as "connection trouble"; 15 s: they are dropped and their character removed.
+- **Keep-alive:** PING every second. No message for 5 s: the player shows as "connection trouble"; 15 s: they are dropped and their character removed. *Built so far: the states and their log lines; removing the character comes with the second character (S5).*
 - **Quality on screen:** ping, loss and jitter per player, as the probe link already measures.
 - **Desync check:** once a second each game logs a short hash of what it believes (player positions rounded, CP phases, flags). A report from two PCs shows the first second they disagreed. Built first slice (S7): the check covers the partner snapshot itself (`DESYNC` message, FNV-1a hash of every field, compared against the sender's own log of the last 128 snapshots); world state hashes come with the Events lane.
 

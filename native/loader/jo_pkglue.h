@@ -24,7 +24,8 @@ static void pkLogNotes(const std::vector<std::string> &notes) { for (const std::
 static bool pkMakeEvent(unsigned char *out, uint32 *n) {
     ULONGLONG now = joMs(); std::vector<std::string> notes; bool have = false;
     EnterCriticalSection(&g_pkLock);
-    if (g_link.connectedAt != g_pkConnSeen) {            // every new connection (first, after a loss, partner restarted) starts again
+    // The host rule needs both Steam IDs: our own is read lazily by the link, so wait (movement keeps the old slot rule) until it is known.
+    if (g_link.connectedAt != g_pkConnSeen && g_link.me && g_link.partner) {   // every new connection (first, after a loss, partner restarted) starts again
         g_pkConnSeen = g_link.connectedAt; g_pkQueue.clear();
         g_pkSess.start(g_link.me, g_link.partner, (uint32_t)g_bootBuild, now);
     }
