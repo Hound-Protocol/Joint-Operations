@@ -67,18 +67,18 @@ fn cli(args: &[String]) -> i32 {
     let cmd = cmd.unwrap_or_else(|| "help".into());
     if cmd == "help" {
         println!(
-            "JO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION})  (run with no arguments for the window)\n\n\
+            "JO_Workbench {PROBE} (app {WORKBENCH_VERSION})  (run with no arguments for the window)\n\n\
              jo-workbench status|install|remove|report|launch|version [--game <folder>] [--tester <name>] [--partner <steam id>] [--with-dumps] [--delete-logs]\n\n\
              status   where the game is and whether the loader is installed\n\
              install  back up any dinput8.dll and install loader {LOADER_VERSION}\n\
              remove   remove the loader and restore the backup (--delete-logs also deletes JointOps)\n\
-             report   write JO-Report_Probe-<probe>_<tester>_<time>.zip to the Desktop (--with-dumps adds crash dumps)\n\
+             report   write JO-Report_<build>_<tester>_<time>.zip to the Desktop (--with-dumps adds crash dumps)\n\
              launch   ask Steam to start MGSV"
         );
         return 0;
     }
     if cmd == "version" {
-        println!("JO_Workbench Probe {PROBE} (app {WORKBENCH_VERSION}), loader {LOADER_VERSION} sha256 {}", loader_sha());
+        println!("JO_Workbench {PROBE} (app {WORKBENCH_VERSION}), loader {LOADER_VERSION} sha256 {}", loader_sha());
         return 0;
     }
     if cmd == "launch" {

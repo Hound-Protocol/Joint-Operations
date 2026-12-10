@@ -46,7 +46,7 @@ Update this table at the end of each step. Add the date and the PR link.
 | G1 | Lead's go on this plan | G0 | lead said "build as much as you can"; S1 and S2 are the first go |
 | S1 | Version, labels and tags (ADR 0028) | G1 | done in code: tier tags, `--tier` in `release.py`, Download page reads tier tags (PR #179, web PR #14). First real publish run is the test |
 | S2 | ADR 0025 follow-ups (CLAUDE.md rule 1, HP-POL-003 section 2) | G1 | PR #167 open |
-| S3 | Workbench reshape | S1 | not started |
+| S3 | Workbench reshape | S1 | done in code 2026-12-10 (Workbench 0.27.0; PR #192). Lead still checks that the window starts and shows only the kept functions |
 | S4 | Packline core: two clients see each other | S3 + lead's go | first slice merged (#176): PLAYER movement lane on channel 11 of the working Steam Messages link, partner marker from the smoothed position. Not done: HELLO/WELCOME on the wire, host-assigned slots, Events lane, Sockets for 16. Live two-PC test not run |
 | S5 | Second character: route check, then pairing | S4 + lead's go | route check approved by the lead (see section 4); not run |
 | S5a | Route scan in the loader (read only, default off) | S4 + lead's go | merged (#174). Not run yet: needs `[bronze] route_scan=1` on the lead's PC and `route-scan.log` sent back |
