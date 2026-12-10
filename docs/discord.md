@@ -91,10 +91,10 @@ Keycard roles are shown separately in the member list, so the server reads like 
 **VOICE**
 - Lobby, Dev Standup (Development and contractors), Test Session (Quality, Development and contractors)
 
-## Probing phase
-Probes are public test kits (JO_Workbench, `workbench/README.md`) offered on the website's Download page. Reports arrive in **#probe-reports**; Quality (or the owner) reads them, records results in `research/test-runs/`, and gives the reporter the **Prober** role. Crash dumps in reports hold game memory: download them for analysis only, never repost or commit them.
+## Probe archive and current testing
+The old Probe release track is retired. Existing JO_Workbench reports remain historical evidence: keep them in **#probe-reports** and record findings in `research/test-runs/`. Do not announce or prepare new Probe kits. Current Bronze 1-A work follows [the work order](work-orders/bronze-1a.md); technical findings belong in **#reverse-engineering** and assigned test sessions in **#test-sessions**. Crash dumps in historical reports contain game memory: download them for analysis only, never repost or commit them.
 
-**Probe announcements (optional):** in #probe-briefing, Edit Channel → Integrations → **Webhooks** → New Webhook → Copy Webhook URL. On GitHub: Joint-Operations → Settings → Secrets and variables → Actions → **New repository secret**, name `DISCORD_PROBE_WEBHOOK`, paste the URL. The Workbench workflow then posts each new probe there. Treat the webhook URL like a password.
+The old `DISCORD_PROBE_WEBHOOK` workflow was for Probe announcements. Do not configure it for new Bronze builds; follow the current release process instead.
 
 ## Rules (post in #rules)
 1. MGSV: Joint Operations is an unofficial fan project by Hound Protocol. It is not affiliated with or endorsed by Konami.
