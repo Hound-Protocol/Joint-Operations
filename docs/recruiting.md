@@ -56,7 +56,7 @@ Use these as replies to "what could I do?" or as separate posts in specialist co
 |---|---|---|
 | **RE / hooks** | Find out how the game spawns the player and companions, and whether more controllable characters can exist. The core unknown of the project | C04, C06, C19 |
 | **Networking** | Prove the transport outside the game, then measure 16 players. Steamworks or GameNetworkingSockets experience helps | C09, C10, C20 |
-| **Proton tester** | Set up the Linux rig and confirm the mod loads under Proton. Bazzite, SteamOS or any distro with Steam | C02, C05, C21 |
+| **Proton tester** | Validate the loader and connection probes under Proton; help establish future playable-build compatibility. Bazzite, SteamOS or any distro with Steam | C02, C05, C21 |
 | **Windows tester** | Pin the game build and keep a clean, repeatable test rig | C01, C12 |
 | **Tooling** | A mock Steam DLL and bad-network profiles so we can test on one PC | C11, C12 |
 | **Docs and community** | Keep the docs readable and help with onboarding | C15, docs fixes |
@@ -78,7 +78,7 @@ Use these as replies to "what could I do?" or as separate posts in specialist co
 | r/metalgearsolid | Long | Check self-promotion rules. Post once, answer replies |
 | r/moddergearsolid | Long, technical angle | Lead with RE and research needs |
 | Nexus Mods forums (MGSV) | Long | No download yet. Say so clearly |
-| Linux gaming communities (r/linux_gaming, Bazzite and Universal Blue forums) | Role pitch: Proton tester | Linux support is a selling point |
+| Linux gaming communities (r/linux_gaming, Bazzite and Universal Blue forums) | Role pitch: Proton tester | Proton compatibility is an active test area, not a released feature |
 | Modding Discords | Short | Only where promotion is allowed, in the right channel |
 | Bluesky, X, Mastodon | Short | Add a screenshot of the website |
 
