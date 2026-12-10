@@ -79,6 +79,7 @@ Gates and sequence are in docs/pre-development.md.
 - [ ] Set up mock Steam DLL and bad-network test profiles (clumsy, tc netem)
 
 ## Phase 2: 0.1 (2 players)
+Execution plan: [JO-POC-01 — Open-World Two-Player Prototype](docs/engineering/JO-POC-01/README.md). Work is gated: prove local native Player2 creation and input isolation before beginning two-PC movement integration. See the linked test protocol and risk register for acceptance criteria.
 - [ ] Integration strategy decided (ADR 0002)
 - [ ] Two-player session on Windows
 - [ ] Same session under Proton on Linux
