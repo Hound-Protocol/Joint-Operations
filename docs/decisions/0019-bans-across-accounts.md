@@ -5,9 +5,9 @@ Status: Accepted · Date: 2026-10-23 · Deciders: project lead
 Hound Protocol needs a way to keep a person out who must not take part any more, even if they rename accounts, use a VPN or make new accounts. A static website cannot enforce anything by itself, and IP or device bans are both easy to get around and personal data under EU law.
 
 ## Decision
-1. **GitHub is the root identity.** Everything above LV1 needs a GitHub sign-in. Bans use the GitHub **account number**, which survives renames.
+1. **GitHub is the root identity for contributors.** Contributor work needs a GitHub sign-in. Bans use the GitHub **account number**, which survives renames. A Steam-only account is a standard member (LV2, [ADR 0011](0011-keycard-access.md)) and has no GitHub number, so it is banned by **Steam ID** in the private ban list (amended by [ADR 0029](0029-web-api-and-identity.md), 2026-12-07).
 2. **Sessions need Steam** (with the session browser, ADR 0008). The Steam account is linked to the GitHub account. A Steam ban is expensive to dodge: a new account must buy the game again.
-3. **One ban covers every linked account:** GitHub, Discord and Steam. The signed roster and the private ban record in `hp-admin` hold the links.
+3. **One ban covers every linked account:** GitHub, Discord and Steam. A linked account is banned under both its GitHub number and its Steam ID. The signed roster and the private ban record in `hp-admin` hold the links.
 4. **Enforced where it cannot be bypassed:** GitHub's organization block stops comments (and so `/claim`), issues and pull requests, and removing the account from its teams closes the restricted documents (since 2026-12-03 there is no website sign-in, [ADR 0021](0021-github-is-the-login.md)); Discord bans the linked user; the session registry and hosts refuse banned Steam IDs.
 5. **No IP bans and no device fingerprinting.**
 6. **New-account gate:** accounts younger than 30 days get nothing above LV2 without a check by Administration.
