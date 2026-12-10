@@ -278,6 +278,12 @@
       "path": "research/prior-art/diamond-dogs-together.md"
     },
     {
+      "id": "r-ddt-implementation-audit",
+      "title": "DDT Native Player2 Implementation Audit",
+      "group": "Research",
+      "path": "research/prior-art/diamond-dogs-together-implementation-audit.md"
+    },
+    {
       "id": "r-v-framework",
       "title": "V Framework (prior art)",
       "group": "Research",
