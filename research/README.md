@@ -10,11 +10,11 @@ Findings are written in our own words. Sources are recorded with URL and date. N
 | [native-player2-architecture.md](native-player2-architecture.md) | Retail TPP Player2 subsystem, FOX2 variants, native lifecycle, session/camera leads and unresolved capacity | Static analysis consolidated; runtime proof open |
 | [player2-input-and-identity.md](player2-input-and-identity.md) | TppPlayerPad / Quark adapter chain, PlayerInfo identity and independent input questions | Static analysis consolidated; independent input unproven |
 | [reserve-soldier-pool.md](reserve-soldier-pool.md) | Infinite Heaven reserve soldier counts, locator resources, CP reuse and online guard | IH archive analysis; clean-retail comparison open |
-| [state-inventory.md](state-inventory.md) | What a session must keep in sync, by owner and priority (R4 draft) | Draft |
+| [state-inventory.md](state-inventory.md) | What a session must keep in sync, by owner and priority (R4 draft) | Draft; runtime ownership and cost measurements open |
 | [modding-ecosystem.md](modding-ecosystem.md) | Infinite Heaven, IHHook, SnakeBite, loading native code | Desk research |
 | [steam-networking.md](steam-networking.md) | Steam networking APIs, relay, lobbies, App ID, matchmaking | Desk research |
-| [steam-networking-api.md](steam-networking-api.md) | Steam Networking Messages or Sockets for a host-authoritative session (R7 desk part), proposes ADR 0018 | Desk research, spike planned |
-| [steam-interfaces.md](steam-interfaces.md) | Reaching current Steam networking from the game's old Steam API (R13) | Desk research, rig test planned |
+| [steam-networking-api.md](steam-networking-api.md) | Steam Networking Messages or Sockets for a host-authoritative session (R7 desk part), informs ADR 0018 | Messages path used by Bronze; Sockets spike remains open |
+| [steam-interfaces.md](steam-interfaces.md) | Reaching current Steam networking from the game's old Steam API (R13) | Messages reachability proven in link tests; Sockets interface test remains open |
 | [proton.md](proton.md) | Loading the mod under Linux and Proton, Bazzite notes | Desk research |
 | [file-formats-and-tools.md](file-formats-and-tools.md) | Archives, formats, extraction tools, Lua knowns and unknowns | Desk research |
 | [legal-landscape.md](legal-landscape.md) | EU reverse-engineering law, Konami, license conflicts | Desk research, not legal advice |
