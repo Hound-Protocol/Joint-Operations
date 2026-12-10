@@ -1,7 +1,7 @@
 # Player Guide: Installing and Playing
 Code: HP-GDE-001 · Version 1.1 · Effective 2026-10-23 · Owner: Administration · For: players
 
-> **Status:** Joint Operations is in development; no playable release is available yet. Version **0.1** is planned as a two-player open-free-roam build. This guide describes the intended player experience and is updated with every release.
+> **Status:** Joint Operations is in development; no playable release is available yet. The first playable milestone is **Bronze 1 (ALPHA)**, targeting two-player open free roam. This guide describes the intended player experience and is updated with every release.
 
 ## What you need
 - Metal Gear Solid V: The Phantom Pain on Steam, your own copy, updated to the current version (1.0.15.4).
@@ -9,7 +9,7 @@ Code: HP-GDE-001 · Version 1.1 · Effective 2026-10-23 · Owner: Administration
 - The Steam client running and signed in.
 - A save made with the normal game, kept safe. Joint Operations uses its own saves.
 
-## Install (from 0.1)
+## Install (for the first playable Bronze release)
 1. Download the latest release from the website's **Download** page. Check the file against `SHA256SUMS` if you can.
 2. Follow the install notes in the release. The installer backs up your saves and checks your game version.
 3. **Linux only:** in Steam, right-click MGSV → Properties → Launch Options and enter:
