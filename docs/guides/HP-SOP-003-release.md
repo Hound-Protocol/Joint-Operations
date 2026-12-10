@@ -22,7 +22,7 @@ All work goes on the Contribute page's board, whoever does it: contractors, staf
 - **Starting something:** `python3 tools/work.py add --title "…" --module web` (new foundation item, ID `F…`), then `python3 tools/work.py start F05 --login <github-name> [--agent Claude]`.
 - **Finishing it:** `python3 tools/work.py done F05 --login <github-name> [--agent Claude]`, in the same pull request as the work.
 - **Stopping without finishing:** `python3 tools/work.py drop F05 --login <github-name>`.
-- After 0.1, contracts are GitHub issues and `/claim` does the same.
+- After the first playable Bronze release, contracts are GitHub issues and `/claim` does the same.
 
 ## Steps
 1. **Prepare.** Update `CHANGELOG.md` with a new section, `## Site X.Y.Z · Name · YYYY-MM-DD`, then the highlights. The release check fails if the version changes without its section.
