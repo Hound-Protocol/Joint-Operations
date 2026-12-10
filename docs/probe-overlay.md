@@ -1,6 +1,8 @@
 # Probe overlay: in-game HUD design
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Status: **Built in loader 0.6.0; tester feedback in 0.6.1** (code: `native/loader/jo_hud.h`, drawing; `loader.cpp`, windows and state)
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Status: Retired; historical reference only. Bronze 1 uses the current loader and Workbench design in the [Bronze work order](work-orders/bronze-1a.md). Do not build new Probe overlay features.
+
+Historical status: **Built in loader 0.6.0; tester feedback in 0.6.1** (code: `native/loader/jo_hud.h`, drawing; `loader.cpp`, windows and state)
 
 The probe overlay is what testers see on the game screen: a start-up banner when the game opens, then, while a probe runs, the current step, the verdicts, an event log and the controls. It replaced the link window in loader 0.6.0. It sits with MGSV's own HUD instead of on top of it. Our own shapes, colours, fonts and sounds; no game art, icons, fonts or logos.
 
