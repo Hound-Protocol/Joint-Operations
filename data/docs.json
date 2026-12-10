@@ -75,7 +75,7 @@
     },
     {
       "id": "probe-overlay",
-      "title": "Probe Overlay (In-game HUD)",
+      "title": "Historical Probe Overlay (Reference only)",
       "group": "Technical",
       "path": "docs/probe-overlay.md"
     },
@@ -738,6 +738,18 @@
       "title": "HP-SOP-012 Banning an Account (LV0)",
       "group": "Handbook",
       "path": "docs/guides/HP-SOP-012-bans.md"
+    },
+    {
+      "id": "bronze-work-order",
+      "title": "Bronze 1 Work Order",
+      "group": "Technical",
+      "path": "docs/work-orders/bronze-1a.md"
+    },
+    {
+      "id": "bronze-handoff",
+      "title": "Bronze 1 Engineering Handoff",
+      "group": "Technical",
+      "path": "docs/handoff.md"
     }
   ]
 }
