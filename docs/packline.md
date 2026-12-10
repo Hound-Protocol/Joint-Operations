@@ -51,7 +51,7 @@ The host runs a **session tick** at 30 a second. Clients learn the offset to the
 ### Events lane (built in loader 0.20.0)
 - **EVENT** (type 30): epoch, event ID, kind, payload (up to 54 bytes, so a message is at most 64). **ACK** (type 31): epoch and the highest ID applied. Both ride the link's reliable channel 11.
 - **IDs and epoch:** each sender numbers its events 1, 2, 3, ... inside an *epoch*, a number picked at process start. A receiver applies an ID once and ignores repeats. A new epoch means the partner restarted, so the receiver counts from 1 again.
-- **ACK and resend:** the receiver acknowledges about once a second (and answers repeats at once). The sender keeps unacknowledged events (at most 64; the oldest is dropped and counted beyond that) and sends them again after every new connection, and after 5 s without an ACK.
+- **ACK and resend:** the receiver acknowledges about once a second; a repeat it ignores also makes the next ACK go out, so the sender stops resending. The sender keeps unacknowledged events (at most 64; the oldest is dropped and counted beyond that) and sends them again after every new connection, and after 5 s without an ACK.
 - **Gaps:** if an ID skips ahead the event is still applied; the gap is counted and logged once. Events are never held back.
 - **Version gate:** only a partner on loader 0.20.0 or newer gets EVENT and ACK. The protocol number stays 1, so a 0.19 partner is not refused.
 - **JOIN and LEAVE** are the first two event kinds (payload: one slot byte). The host sends JOIN when a partner joins and LEAVE when it has been silent for 15 s. Each game keeps a **roster** of the slots present; this is the hook for removing a character in S5. EQUIP, SHOT, HIT and the rest need the second character and come later.

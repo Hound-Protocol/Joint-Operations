@@ -357,6 +357,11 @@ int main() {
       w.q.clear(); w.aToB = w.bToA = true; w.startBoth(); w.run(3000);
       CHECK(w.a.roster.has(2) && w.b.roster.has(2) && w.a.lane.waiting() == 0 && w.b.lane.stats().applied >= 2); }
 
+    // a LEAVE about our own slot (sent while we were silent) never removes us from our own roster
+    { Wire2 w; w.startBoth(); w.run(1500); w.aToB = w.bToA = false; w.run(16000); w.q.clear(); w.aToB = w.bToA = true; w.startBoth(); w.run(3000);
+      CHECK(w.b.roster.has(2) && w.b.roster.has(1) && w.a.roster.has(1) && w.a.roster.has(2));
+      pk::Event le; le.id = 99; le.kind = pk::EV_LEAVE; le.payload = { 2 }; auto lb = pk::encodeEvent(111, le); w.b.onMessage(lb.data(), lb.size(), w.now); CHECK(w.b.roster.has(2)); }
+
     // the silence ends without a new connection: the partner is back in the roster, and nothing floods
     { Wire2 w; w.startBoth(); w.run(1500); w.aToB = w.bToA = false; w.run(16000); w.aToB = w.bToA = true; w.run(3000);
       CHECK(w.a.roster.has(2) && w.a.lane.stats().sent <= 4 && w.a.lane.waiting() == 0); }

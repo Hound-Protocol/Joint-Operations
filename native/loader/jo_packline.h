@@ -557,7 +557,8 @@ public:
         if (p[0] == EVENT_MSG || p[0] == ACK_MSG) {
             sess.heard(now);
             if (!laneOn) return;                           // a partner below the gate never sends these; ignore stray ones
-            if (p[0] == EVENT_MSG) { lane.onEvent(p, n); for (const Event &e : lane.takeApplied()) { roster.apply(e); char b[64]; snprintf(b, sizeof b, "event %d from the partner (slot %d)", (int)e.kind, e.payload.empty() ? 0 : (int)e.payload[0]); notes_.push_back(b); } }
+            // an event about our own slot (a LEAVE sent for us earlier) never removes us from our own roster
+            if (p[0] == EVENT_MSG) { lane.onEvent(p, n); for (const Event &e : lane.takeApplied()) { if (!(e.payload.size() == 1 && e.payload[0] == sess.slot())) roster.apply(e); char b[64]; snprintf(b, sizeof b, "event %d from the partner (slot %d)", (int)e.kind, e.payload.empty() ? 0 : (int)e.payload[0]); notes_.push_back(b); } }
             else lane.onAck(p, n);
             return;
         }
