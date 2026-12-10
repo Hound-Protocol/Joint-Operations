@@ -73,6 +73,6 @@ Out of scope (ADR 0024): posing characters, choosing animations, placing soldier
 ## 7. Build order
 1. **Now:** Packline keeps the stream recordable (done in the spec, section 9).
 2. **During the probes:** find the camera (6-2A), the time speed, the HUD switch, the weather and clock controls (Ghidra).
-3. **After 0.1, Tier 1:** hide HUD, free camera, field of view, time and weather.
+3. **After the first playable Bronze release, Tier 1:** hide HUD, free camera, field of view, time and weather.
 4. **Tier 2:** camera paths, follow and orbit, slow motion and pause, depth of field.
 5. **Tier 3:** record, replay, director slot.
