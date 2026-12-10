@@ -11,7 +11,7 @@ These settings cannot be changed from automated sessions, so an owner applies th
 
 ## 2. Repository details
 Repository page → gear icon next to **About**:
-- **Description:** `MGSV: Joint Operations, an unofficial multiplayer mod bringing online play for up to 16 players into the single-player world of Metal Gear Solid V (PC). By Hound Protocol.`
+- **Description:** `MGSV: Joint Operations, an open-source MGSV multiplayer mod in development. Bronze target: two-player open free roam; long-term target: up to 16 players. By Hound Protocol.`
 - **Website:** `https://hound-protocol.github.io/joint-operations-web/`
 - **Topics:** `metal-gear-solid-v`, `mgsv`, `mod`, `multiplayer`, `game-modding`, `fox-engine`, `proton`, `steam`
 - Untick Releases and Packages until there is something to publish (optional).
