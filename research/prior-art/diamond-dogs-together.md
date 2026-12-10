@@ -32,3 +32,7 @@ Working 2-player co-op for MGSV 1.0.15.4, Windows 10/11, Steam running. Players 
 
 ## Licence and our rule
 Mixed. Dynamite-derived files: GPLv3 with Commons Clause. Project code: no stated licence. Treat its code as all rights reserved. We learn the mechanism only.
+
+## Source-level follow-up
+
+The source-level mechanism and its limits are now documented separately in [Diamond Dogs Together: native second-player implementation audit](diamond-dogs-together-implementation-audit.md). That audit covers Player2 instance 1, guarded remote-input injection, job deferral, local input isolation, the Link/world-sync model, experimental four-player allocation and the clean-room/licensing boundary for JO.
