@@ -1,6 +1,6 @@
 # Frequently Asked Questions
 
-Short answers to what people ask most. The details are in the [Overview](../README.md), the [Player Guide](guides/HP-GDE-001-player-guide.md) and the [Sessions Guide](guides/HP-GDE-007-sessions.md).
+Short answers to what people ask most. The details are in the [Overview](../README.md), the [Player Guide](guides/HP-GDE-001-player-guide.md) and the [Sessions Guide](guides/HP-GDE-007-sessions.md). The answers describe intended behavior; no playable release exists yet.
 
 ## Is it free?
 
@@ -30,7 +30,7 @@ The loader and connection probes have run on Windows and Linux via Proton. Playa
 
 The session ends for everyone. Moving the session to another player (host migration) is planned after 0.1.
 
-## How does detection work?
+## How is detection intended to work?
 
 The session has one detection status: Hidden, Searching or Detected. A player who is spotted joins it; everyone else stays Hidden unless they are spotted too.
 
