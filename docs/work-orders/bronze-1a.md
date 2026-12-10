@@ -1,6 +1,6 @@
 # Work order: Bronze 1 (ALPHA)
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-12-08 · Status: **Draft for the lead's review. Gates below apply.**
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-08 · Status: **Active work order.** Implementation status checked 2026-12-10; gates below apply.
 For: NexusX, or any agent that picks this up. Read section 0 first.
 
 Bronze 1-A is the old name for the first Bronze build. Under ADR 0028 it is now **Bronze 1** (ALPHA), and a fix to it is **Bronze 1-A**, **1-B** and so on. This document uses the new names.
@@ -44,14 +44,14 @@ Update this table at the end of each step. Add the date and the PR link.
 |---|---|---|---|
 | G0 | Setup and read | none | done (this session) |
 | G1 | Lead's go on this plan | G0 | lead said "build as much as you can"; S1 and S2 are the first go |
-| S1 | Version, labels and tags (ADR 0028) | G1 | done in code: tier tags, `--tier` in `release.py`, Download page reads tier tags (PR #179, web PR #14). First real publish run is the test |
-| S2 | ADR 0025 follow-ups (CLAUDE.md rule 1, HP-POL-003 section 2) | G1 | PR #167 open |
-| S3 | Workbench reshape | S1 | done in code 2026-12-10 (Workbench 0.27.0; PR #192). Lead still checks that the window starts and shows only the kept functions |
-| S4 | Packline core: two clients see each other | S3 + lead's go | first slice merged (#176): PLAYER movement lane on channel 11 of the working Steam Messages link, partner marker from the smoothed position. Second slice (loader 0.19.0, PR #193): HELLO/WELCOME/REFUSE/PING/PONG on the wire, host-assigned slots, keep-alive. Third slice (loader 0.20.0, PR #194): numbered, acknowledged events and JOIN/LEAVE with a roster. Not done: game events, Sockets transport, live two-PC test |
-| S5 | Second character: route check, then pairing | S4 + lead's go | route check approved by the lead (see section 4); not run |
-| S5a | Route scan in the loader (read only, default off) | S4 + lead's go | merged (#174). Not run yet: needs `[bronze] route_scan=1` on the lead's PC and `route-scan.log` sent back |
+| S1 | Version, labels and tags (ADR 0028) | G1 | implementation merged (source PR #179; website PR #14). Tier publishing is wired, but the latest releases list still has no `bronze-1` tier release; first tier publish remains to be verified |
+| S2 | ADR 0025 follow-ups (CLAUDE.md rule 1, HP-POL-003 section 2) | G1 | merged (#167, 2026-12-08) |
+| S3 | Workbench reshape | S1 | merged (#192, Workbench 0.27.0); Workbench has since advanced to 0.29.0. Lead's hands-on check that the window starts and shows only the kept functions remains outstanding |
+| S4 | Packline core: two clients see each other | S3 + lead's go | implementation slices merged (#176, #193, #194): PLAYER movement/smoothing, HELLO/WELCOME/REFUSE/PING/PONG, host-assigned slots, keep-alive, numbered/acknowledged Events and JOIN/LEAVE roster. Host-side tests exist. Not complete: live two-PC acceptance, second-character movement through Player2, game events, Sockets transport |
+| S5 | Second character: route check, then pairing | S4 + lead's go | blocked on a reviewed route-scan result and lead's go before the first game-memory write; native Player2 creation/input path remains unproven |
+| S5a | Route scan in the loader (read only, default off) | S4 + lead's go | implementation merged (#174). The new loader route-scan output from the lead's PC still needs to be collected and reviewed; earlier static/one-PC research does not prove a second live Player2 |
 | S6 | Bronze HUD in the loader, from the reference | S4 | not started |
-| S7 | Desync hash, logs, masking | S4 | first slice in PR #180: snapshot hash check, first mismatch logged once, counters every 60 s. World state hashes wait for the Events lane |
+| S7 | Desync hash, logs, masking | S4 | partner-snapshot hash check merged (#180), first mismatch logged once and counters every 60 s. World-state hashing and event comparison remain outstanding; the Events delivery layer alone does not complete them |
 | S8 | Test pass: loopback, bad networks, soak | S5, S6, S7 | not started |
 | G2 | Bronze complete: two machines, 60 minutes, lead passes | S8 | not started |
 
@@ -84,7 +84,7 @@ Rule: never start a step until its gate is passed. "Lead's go" means the lead wr
 
 | Fact | Source | Status |
 |---|---|---|
-| The game has a second player object type (TppPlayer2) | our own observation in earlier kits | confirmed on our copy (see research/partner-player-log.md) |
+| The executable contains a TppPlayer2 type name | our own read-only scans | confirmed as a name/type lead only; a second live object has not been demonstrated (see research/partner-player-log.md) |
 | A two-player test ran in Afghanistan | our test runs | confirmed; failure beyond two players was not diagnosed |
 | Reserve soldiers can be placed by reset and warp, with a 45-second retry and a 40-soldier cap | `research/prior-art/diamond-dogs-sandbox.md` (credit BFort2026) | lead; to test on our own copy |
 | Reserve soldier names sol_ih_0000 to sol_ih_0039 (for 30010 and 30020), sol_ih_0000 to sol_ih_0139 (for 30050, Mother Base) | a declaration only | not verified on a clean install |
@@ -115,9 +115,9 @@ Rule: we will find a way to two players. If a route fails, record why in `resear
 
 Each step: one branch from `main`, one PR, squash merge after the checks pass. Each step ends with a line under `## Unreleased` in `CHANGELOG.md`, and a contract: `python3 tools/work.py add|start|done … --login Forge77 --agent Claude`.
 
-### S1: Version, labels and tags
+### S1: Version, labels and tags (implementation complete)
 
-Follow ADR 0028.
+Implemented through source PR #179 and website PR #14. The steps below are retained as an audit trail; do not repeat them. The first public tier release still needs a successful publish run.
 - `CLAUDE.md`: replace the probe paragraph and the Probes section with the stage labels and the version rule. Keep the rest. The stash on `chore/bronze-1a-naming` has a first draft.
 - `workbench/Cargo.toml`: set the Workbench to `0.25.0`.
 - `workbench/src/core.rs`: `PROBE` becomes `"Bronze 1"`. Keep `LOADER_VERSION`. Old hashes keep their comments.
