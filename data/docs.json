@@ -50,6 +50,12 @@
       "path": "docs/risk-register.md"
     },
     {
+      "id": "jo-poc-01",
+      "title": "JO-POC-01 — Open-World Two-Player Prototype",
+      "group": "Technical",
+      "path": "docs/engineering/JO-POC-01/README.md"
+    },
+    {
       "id": "architecture",
       "title": "Architecture",
       "group": "Technical",
