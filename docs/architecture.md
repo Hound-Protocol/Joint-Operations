@@ -3,30 +3,26 @@
 Status: Draft design target; not an implemented or capacity-tested architecture · Updated: 2026-12-10
 
 ## 1. Overview
-Joint Operations is a multiplayer mod in development ([ADR 0001](decisions/0001-multiplayer-scope.md)). The long-term design target is up to 16 players, but this capacity has not been demonstrated in JO or established for ordinary TPP free roam. The current Bronze 1-A milestone targets two players in open free roam. The host-authoritative model below is a design, not a playable feature ([ADR 0007](decisions/0007-host-authority.md)).
+Joint Operations is a multiplayer mod in development ([ADR 0001](decisions/0001-multiplayer-scope.md)). The long-term design target is up to 16 players, but this capacity has not been demonstrated in JO or established for ordinary TPP free roam. The current Bronze 1 (ALPHA) milestone targets two players in open free roam. The host-authoritative model below is a design, not a playable feature ([ADR 0007](decisions/0007-host-authority.md)).
 
-## 2. Two candidate strategies
-Decided by the Phase 1 spike R12 ([ADR 0002](decisions/0002-integration-strategy.md)).
+## 2. Current Bronze direction
+Bronze 1 is a native C++ implementation using Packline, with no JO Lua layer (ADR 0027). It targets two players in open free roam. This is the accepted Bronze direction, not proof that the engine can create and control a second character.
 
-| | Strategy A: engine-native (preferred) | Strategy B: own netcode (fallback) |
-|---|---|---|
-| Idea | Start single-player missions and free roam as engine multiplayer sessions, as FOB and MGO do | Run our own host-authoritative sync; remote players are puppets driven by our data |
-| Engine does | Sessions, player replication, game messaging | Rendering and local simulation only |
-| We do | Lift single-player limits (player count, AI targeting, markers, damage rules, missions, vehicles), session join and leave, matchmaking without Konami | All replication, interpolation, AI and mission sync |
-| Main risk | Sessions beyond 2 players failed in prior work | Very large amount of sync work for 16 players |
+- **Current working transport:** Steam Networking Messages inside the game process, on channel 11 for Packline. Earlier two-PC link tests demonstrated the Messages link; the newer Packline movement, session and event layers have host-side tests.
+- **Not implemented or accepted for live play:** Steam Networking Sockets, the full native Player2 creation/input path, the complete game-event set, and the live two-PC Bronze acceptance test.
+- **Longer-term question:** the engine-native session route versus a wider host-authoritative replication layer remains a question for scale (ADR 0002, R12). It does not replace the accepted Bronze 1 implementation direction.
 
 ## 3. Components
-| # | Component | Language | Notes |
+| # | Component | Language | Current status |
 |---|---|---|---|
-| 1 | Installer and launcher | to be decided | Places files, backs up saves, checks game build and the Proton launch option. Proposed: handles `jointops://` join links from the website ([ADR 0008](decisions/0008-browser-launch.md)) |
-| 2 | Loader | C++ | IHHook plugin first, own `dinput8.dll` proxy fallback ([ADR 0004](decisions/0004-loader.md)); version check against build 1.0.15.4 |
-| 3 | Hook layer | C++ | Native hooks for systems Lua cannot reach (for example AI targeting). Address tables per game build. Isolated from networking |
-| 4 | Lua layer | Lua | Mission, player, marker and session logic in the game's own scripting |
-| 5 | Session layer | C++ / Lua | Player slots 1 to 16, join and leave, host authority, late-join snapshots |
-| 6 | Transport | C++ | Steam path through the game's Steam API; direct path through open-source GNS ([ADR 0003](decisions/0003-transport.md); Sockets proposed in [ADR 0018](decisions/0018-steam-networking-sockets.md)) |
-| 7 | Matchmaking | — | Steam lobbies and Steam invites. Never Konami's ([ADR 0006](decisions/0006-no-konami-services.md)). Proposed: a small session registry API so the website can list and join servers, with Steam lobby search as fallback ([ADR 0008](decisions/0008-browser-launch.md)) |
-| 8 | Config and mod API | Lua / data | Settings now; extension points in Phase 4 |
-| 9 | Apps and web | Web | Website now. Proposed: the Servers page becomes a live server browser with one-click join (ADR 0008). Outside the game process |
+| 1 | Workbench / installer | Rust | JO_Workbench 0.29.0 installs and updates the loader, launches the game, runs the connection test and collects reports. |
+| 2 | Loader and hooks | C++ | Native dinput8.dll proxy, loader 0.20.0; version/build checks and guarded game observation. Bronze runtime lives here. |
+| 3 | Player2 adapter | C++ | Not proven. Native Player2 creation, lifecycle and isolated remote input are the main Bronze runtime gates (JO-POC-01). |
+| 4 | Packline | C++ | Movement, session handshake, keep-alive and Events delivery/JOIN/LEAVE have host-tested implementations. Current live path is Steam Networking Messages channel 11. |
+| 5 | Transport alternatives | C++ | Steam Networking Sockets is proposed for normal play; open-source GNS over UDP is a future direct/test path. Neither is the current Bronze live path. |
+| 6 | Lua | Lua | No JO Lua layer in Bronze (ADR 0027). Reconsider only for a later mission-script requirement. |
+| 7 | Matchmaking / registry | Web / service | Not implemented. Website Sessions page is a mock-up; server registry and jointops:// join remain proposals under ADRs 0008 and 0029. |
+| 8 | Website | Web | Static GitHub Pages site, separate repository. It does not currently host a live session service. |
 
 ## 4. Session model
 - Slot 1 is the host, who runs the session: helicopter seat, Aerial Command Center, briefings, radio calls, cutscenes and Mother Base command all belong to the host. Slots 2 to 16 are clients, each playing a staff member from the host's Mother Base roster.
@@ -41,17 +37,17 @@ In order: player avatars; AI ownership and targeting; combat and damage; markers
 
 Netcode principles are summarized in [the playbook summary](../research/networking-playbook-summary.md): unreliable movement and reliable events, stable IDs, quantization and delta compression, interest management at 16 players, keep-alives.
 
-## 6. Open questions (Phase 1)
-1. Can 3 or more players share an engine session? (R12, blocking)
-2. Are current Steam networking interfaces reachable through the game's older Steam API? (R13. Desk research says likely; rig test planned, see [steam-interfaces.md](../research/steam-interfaces.md)). Proposed: Sockets rather than Messages ([ADR 0018](decisions/0018-steam-networking-sockets.md))
-3. Does IHHook's plugin interface give us what we need? (R2)
-4. Which single-player systems break with extra players, and how costly is each? (R4)
-5. Steam App ID position for a public release (R10, blocking for release)
-6. Bandwidth and CPU budget at 16 players (R9)
-7. Do join requests and launch arguments reach the game through Konami's launcher, and can we open Sortie Prep directly? (R14)
+## 6. Open questions and gates
+1. **Second character:** can the retail free-roam runtime create, keep alive and independently control a native Player2 actor? This blocks Bronze 1.
+2. **Steam transport:** Steam Networking Messages is proven for the existing link. Can Sockets be reached and used reliably through the game's older Steam API? (R13 / ADR 0018; proposed, not yet validated.)
+3. **Player2 input isolation:** can the native Player2 input/update path be driven without affecting local Snake? (JO-POC-01).
+4. **Runtime synchronization:** which player and world events must be sent beyond the current movement and JOIN/LEAVE slices?
+5. **Release legal gate:** what is the written position for use of App ID 287700? (R10; release blocker.)
+6. **Scale:** what CPU, memory and bandwidth budgets hold at 4, 8 and 16 players? Deferred until Bronze is accepted (R9).
+7. **Joining / matchmaking:** can launch links reach the game without depending on Konami online services? (R14 / ADR 0008; later phase.)
 
 ## 7. Testing
-See [development process](development-process.md): unit tests outside the game, a multi-client harness with a mock Steam layer and bad-network profiles, written in-game checklists for Windows and Proton, and soak tests with state-hash comparison.
+See [development process](development-process.md), the [Bronze work order](work-orders/bronze-1a.md), and [JO-POC-01 test protocol](engineering/JO-POC-01/TEST_PROTOCOL.md). Host-side tests cover protocol components; live two-PC tests on Windows and Proton, bad-network profiles and the 60-minute soak remain outstanding.
 
 ## 8. References
 - [Research index](../research/README.md)
