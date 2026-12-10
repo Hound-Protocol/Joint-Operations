@@ -25,6 +25,8 @@ Findings are written in our own words. Sources are recorded with URL and date. N
 | [exe-analysis.md](exe-analysis.md) | Facts from Ghidra on the 1.0.15.4 exe: sections, Lua session bindings, switched-off sync starts, leads by name (ADR 0023) | Ongoing |
 | [mgo-and-fob-network.md](mgo-and-fob-network.md) | MGO3 and FOB networking: public facts, the 2026 lobby flaw, and a static read of `mgsvmgo.exe` (sections, strings, who references them) | Desk research plus facts from Ghidra |
 | [prior-art/dynamite.md](prior-art/dynamite.md) | Study of Dynamite, an existing MGSV multiplayer mod | Done |
+| [prior-art/diamond-dogs-together.md](prior-art/diamond-dogs-together.md) | DDT two-player co-op overview and prior-art findings | Desk research |
+| [prior-art/diamond-dogs-together-implementation-audit.md](prior-art/diamond-dogs-together-implementation-audit.md) | Native Player2 partner puppet, input isolation, job scheduling, world sync and four-player evidence limits | Source audit complete; JO runtime proof open |
 
 ## Template for new notes
 Full guide: [HP-GDE-013 Writing Research Notes](../docs/guides/HP-GDE-013-research-notes.md).
