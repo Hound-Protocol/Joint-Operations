@@ -16,6 +16,14 @@ Repository page → gear icon next to **About**:
 - **Topics:** `metal-gear-solid-v`, `mgsv`, `mod`, `multiplayer`, `game-modding`, `fox-engine`, `proton`, `steam`
 - Untick Releases and Packages until there is something to publish (optional).
 
+## Website repository details
+
+In `Hound-Protocol/joint-operations-web`, set the About description to:
+
+`Public website for MGSV: Joint Operations by Hound Protocol. Site code and build tools; project documents and records are synced from Joint-Operations.`
+
+The website repository's JavaScript language label reflects its site implementation. The mod repository's language breakdown is generated automatically from all tracked source files, including its Python tooling; do not force a language override just for appearance.
+
 ## 3. Settings → General
 - **Features:** Wikis off (docs live in the repo). Issues on. Discussions off (Discord is the community space). Projects optional.
 - **Pull requests:** allow **squash merging only**. Untick merge commits and rebase merging. Default squash message: pull request title and description.
