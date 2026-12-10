@@ -1,7 +1,7 @@
 # Player Guide: Installing and Playing
 Code: HP-GDE-001 · Version 1.1 · Effective 2026-10-23 · Owner: Administration · For: players
 
-> **Status:** Joint Operations is in development. The first playable version is **0.1**. This guide describes how it will work and is updated with every release.
+> **Status:** Joint Operations is in development; no playable release is available yet. Version **0.1** is planned as a two-player open-free-roam build. This guide describes the intended player experience and is updated with every release.
 
 ## What you need
 - Metal Gear Solid V: The Phantom Pain on Steam, your own copy, updated to the current version (1.0.15.4).
@@ -21,7 +21,7 @@ Code: HP-GDE-001 · Version 1.1 · Effective 2026-10-23 · Owner: Administration
 ## Play
 - **Host:** start a session from the in-game menu. You run the session and command it: helicopter, Command Center, briefings, Mother Base.
 - **Join:** pick a session in the website's **Session Browser** or accept a Steam invite. You join as a client and deploy as staff from the host's Mother Base roster, after choosing your equipment.
-- Up to 16 players per session.
+- **Long-term target:** up to 16 players per session. The first playable milestone targets two players; neither milestone is currently playable.
 
 ## Stay safe
 - Joint Operations never touches Konami's servers, FOBs or anti-cheat. Don't use it with them.

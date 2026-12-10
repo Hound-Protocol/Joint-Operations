@@ -20,17 +20,17 @@ This kit has ready-to-post texts, one pitch per role, answers to the usual quest
 - [ ] Each venue's self-promotion rules read and followed
 
 ## Long post (Reddit, forums, Nexus)
-**MGSV: Joint Operations: a multiplayer mod for Metal Gear Solid V, for up to 16 players (PC, looking for contributors)**
+**MGSV: Joint Operations: a multiplayer mod in development for Metal Gear Solid V (PC, looking for contributors)**
 
-Hound Protocol is a community-focused organization that builds ambitious projects, one of them being **MGSV: Joint Operations**. It brings online play into the single-player world of The Phantom Pain: one player hosts the session and commands it from the helicopter, the Command Center and Mother Base, and up to 15 clients join and deploy into the same world. Players arrive and leave through the game's own mechanics, not pop-ins.
+Hound Protocol is developing **MGSV: Joint Operations**, an open-source multiplayer mod for The Phantom Pain. The long-term design target is up to 16 players in one session. The current Bronze 1-A milestone is a two-player open-free-roam prototype; nothing is playable yet. Seamless arrivals and departures through the game's own mechanics are a design goal, not a demonstrated feature.
 
 **What it is**
 - Unofficial, fan-made, non-commercial and open source.
-- For Windows, and Linux through Proton.
+- Probe builds have run on Windows and Linux via Proton; playable-mod support on either platform is not yet established.
 - Built in the open: roadmap, architecture and every decision are public.
 - Never touches Konami's online services, FOBs or anti-cheat.
 
-**Where we are:** early. Phase 0 (structure and documentation) is almost done, and Phase 1 desk research is under way. Nothing is playable yet, and we won't give a release date.
+**Where we are:** Bronze 1-A development. The loader and Steam connection have been tested, but no playable build exists. The first playable milestone targets two players in open free roam. The long-term target is 16 players; that capacity is not demonstrated. We won't give a release date.
 
 **How it works:** Hound Protocol has four departments: Administration, Development, Quality and Contractor. We run as a contract network. Every task is a contract with a clear goal and acceptance criteria. Take one, deliver it, leave whenever you like. Hand-written and AI-assisted work count the same: what matters is that it meets the criteria and passes review. Completed contracts earn a contractor grade, E to S++, and a signed contributor record.
 
@@ -44,10 +44,10 @@ Hound Protocol is a community-focused organization that builds ambitious project
 Discord: https://discord.gg/QTpJ89kMCM · Site: https://hound-protocol.github.io/joint-operations-web/
 
 ## Short post (Discord servers, Bluesky, X, Mastodon)
-Building MGSV: Joint Operations, an unofficial open-source multiplayer mod for Metal Gear Solid V (PC, Windows and Linux/Proton), for up to 16 players. Early stage. Looking for reverse engineers, netcode devs, Proton testers and docs writers. Contract-based: take a task, deliver it, leave any time. https://discord.gg/QTpJ89kMCM
+Building MGSV: Joint Operations, an unofficial open-source multiplayer mod in development for Metal Gear Solid V (PC). Bronze 1-A targets two-player open free roam; up to 16 players is the long-term target, not a demonstrated capability. Probe builds have run on Windows and Proton. Early stage. Looking for reverse engineers, netcode devs, Proton testers and docs writers. Contract-based: take a task, deliver it, leave any time. https://discord.gg/QTpJ89kMCM
 
 ## One-liner (bios, signatures)
-MGSV: Joint Operations · open-source 16-player multiplayer mod for The Phantom Pain · contributors wanted · discord.gg/QTpJ89kMCM
+MGSV: Joint Operations · open-source multiplayer mod in development · 2-player Bronze prototype target, 16-player long-term target · discord.gg/QTpJ89kMCM
 
 ## Role pitches
 Use these as replies to "what could I do?" or as separate posts in specialist communities.
@@ -56,7 +56,7 @@ Use these as replies to "what could I do?" or as separate posts in specialist co
 |---|---|---|
 | **RE / hooks** | Find out how the game spawns the player and companions, and whether more controllable characters can exist. The core unknown of the project | C04, C06, C19 |
 | **Networking** | Prove the transport outside the game, then measure 16 players. Steamworks or GameNetworkingSockets experience helps | C09, C10, C20 |
-| **Proton tester** | Set up the Linux rig and confirm the mod loads under Proton. Bazzite, SteamOS or any distro with Steam | C02, C05, C21 |
+| **Proton tester** | Validate the loader and connection probes under Proton; help establish future playable-build compatibility. Bazzite, SteamOS or any distro with Steam | C02, C05, C21 |
 | **Windows tester** | Pin the game build and keep a clean, repeatable test rig | C01, C12 |
 | **Tooling** | A mock Steam DLL and bad-network profiles so we can test on one PC | C11, C12 |
 | **Docs and community** | Keep the docs readable and help with onboarding | C15, docs fixes |
@@ -65,7 +65,7 @@ Use these as replies to "what could I do?" or as separate posts in specialist co
 ## Answers to the usual questions
 - **Is this approved by Konami?** No. It is an unofficial fan project, not affiliated with or endorsed by Konami.
 - **Will it get me banned?** We never touch FOBs, Konami's servers or anti-cheat. Our sessions are separate from the game's online mode. Each build will say exactly what it changes.
-- **Is it co-op?** It's a multiplayer mod. It brings online functionality into the single-player world, with one host who runs the session and up to 15 clients.
+- **Is it co-op?** It's a multiplayer mod in development. The long-term design is one host and up to 15 clients; the current Bronze prototype targets two players and is not playable yet.
 - **When is it out?** No date. The roadmap shows the phases and what is done.
 - **Do I get paid?** Not now. Every completed contract earns a public, signed contributor record. If donations open later, they go to hosting and development, are reported openly, and any payouts follow the published rules.
 - **Can I use AI tools?** Yes, for code, docs and operating tools like Canva. Hand-written and AI-assisted work are reviewed and counted the same way, and you are responsible for what you submit. Generative AI art, music and voices are not accepted.
@@ -78,7 +78,7 @@ Use these as replies to "what could I do?" or as separate posts in specialist co
 | r/metalgearsolid | Long | Check self-promotion rules. Post once, answer replies |
 | r/moddergearsolid | Long, technical angle | Lead with RE and research needs |
 | Nexus Mods forums (MGSV) | Long | No download yet. Say so clearly |
-| Linux gaming communities (r/linux_gaming, Bazzite and Universal Blue forums) | Role pitch: Proton tester | Linux support is a selling point |
+| Linux gaming communities (r/linux_gaming, Bazzite and Universal Blue forums) | Role pitch: Proton tester | Proton compatibility is an active test area, not a released feature |
 | Modding Discords | Short | Only where promotion is allowed, in the right channel |
 | Bluesky, X, Mastodon | Short | Add a screenshot of the website |
 

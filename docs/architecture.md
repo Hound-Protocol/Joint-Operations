@@ -1,9 +1,9 @@
 # Architecture
 
-Status: Draft until the Phase 1 spike settles ADR 0002 · Updated: 2026-10-23
+Status: Draft design target; not an implemented or capacity-tested architecture · Updated: 2026-12-10
 
 ## 1. Overview
-Joint Operations is a multiplayer mod ([ADR 0001](decisions/0001-multiplayer-scope.md)). It brings the game's online multiplayer functionality into the single-player world for up to 16 players. The host runs the session and is authoritative; other players join as clients ([ADR 0007](decisions/0007-host-authority.md)).
+Joint Operations is a multiplayer mod in development ([ADR 0001](decisions/0001-multiplayer-scope.md)). The long-term design target is up to 16 players, but this capacity has not been demonstrated in JO or established for ordinary TPP free roam. The current Bronze 1-A milestone targets two players in open free roam. The host-authoritative model below is a design, not a playable feature ([ADR 0007](decisions/0007-host-authority.md)).
 
 ## 2. Two candidate strategies
 Decided by the Phase 1 spike R12 ([ADR 0002](decisions/0002-integration-strategy.md)).
