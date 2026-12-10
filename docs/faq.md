@@ -42,7 +42,9 @@ Not to play. Discord is where the community talks and helps; GitHub is where you
 
 Testers and reviewers are welcome now. Open Contribute, or say hello on Discord.
 
-## How does a session work?
+## How is a session intended to work?
+
+The following describes the planned design, not a feature available in a playable build.
 
 1. **The host runs the session.** The host is the absolute authority of the session (**host-authoritative** architecture). For now the host is always a player running MGS V; a dedicated server is a research topic for later, because the game itself has to run. The host makes the decisions, progresses missions and sets the direction of the in-game flow. Mission state, enemies and the world are then synchronized with every client.
 2. **Clients share the session.** Clients run the same mission in their own game and receive the host's state: enemies, the detection status, events and the other players. Their game is kept in line with the host, so the scene matches on every screen. Each client controls their own character and camera, which respond instantly, and the host confirms the result.
