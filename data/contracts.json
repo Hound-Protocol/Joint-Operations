@@ -2117,6 +2117,28 @@
     "JDevWebb"
    ],
    "completed": "2026-12-10"
+  },
+  {
+   "id": "F70",
+   "title": "Bronze S4: Packline session handshake and slots",
+   "module": "net",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Two games agree who hosts and which slot each has, and notice a silent partner",
+   "deliverable": "Loader 0.19.0 PR",
+   "acceptance": [
+    "Host tests pass for join, loss, mismatch, old partner, two hosts and reconnect; lead runs the live two-PC test"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-10"

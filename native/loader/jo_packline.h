@@ -1,4 +1,4 @@
-// Packline core (S4, first slice): message framing, the first message set and the movement smoothing rules, as plain
+// Packline core (S4): message framing, the first message set, the session (handshake, slots, keep-alive) and the movement smoothing rules, as plain
 // code with no Steam, no game memory and no network calls. The transport comes later (ADR 0003, ADR 0018). This part is
 // tested on any PC by native/loader/test/packline_test.cpp.
 // Rules from docs/packline.md: one type byte per message; numbers as variable-length integers when small; movement is
@@ -10,6 +10,8 @@
 #include <cstring>
 #include <cmath>
 #include <vector>
+#include <string>
+#include <cstdio>
 
 namespace pk {
 
@@ -53,31 +55,49 @@ inline bool decodeHello(const uint8_t *p, size_t n, Hello &h) {
     h.buildSum = (uint32_t)a; h.steamId = c; return true;
 }
 
-// REFUSE carries a plain reason in words; the receiver shows it as is.
+// REFUSE carries a plain reason in words; the receiver shows it as is. The link passes only messages of 64 bytes or less
+// (jo_link.h), so the reason is cut at 60 bytes: the type byte, a length byte and 60 characters make 62.
+constexpr size_t kReasonMax = 60;
 inline std::vector<uint8_t> encodeRefuse(const char *reason) {
-    std::vector<uint8_t> b{ REFUSE }; size_t n = strlen(reason); if (n > 200) n = 200;
+    std::vector<uint8_t> b{ REFUSE }; size_t n = strlen(reason); if (n > kReasonMax) n = kReasonMax;
     putVar(b, n); b.insert(b.end(), reason, reason + n); return b;
 }
+inline bool decodeRefuse(const uint8_t *p, size_t n, std::string &reason) {
+    if (n < 2 || p[0] != REFUSE) return false;
+    size_t at = 1; uint64_t len;
+    if (!getVar(p, n, at, len) || len > kReasonMax || at + len != n) return false;
+    reason.assign((const char *)p + at, (size_t)len); return true;
+}
 
-// WELCOME: slot (1 to 16), session tick, the host's protocol.
-struct Welcome { uint8_t slot = 0; uint32_t tick = 0; };
+// WELCOME: slot (1 to 16), session tick, then (from 0.19.0) the host's protocol and the number of players. Older senders
+// stop after the tick; the receiver then takes the defaults.
+struct Welcome { uint8_t slot = 0; uint32_t tick = 0; uint8_t protocol = kProtocol; uint8_t players = 2; };
 inline std::vector<uint8_t> encodeWelcome(const Welcome &w) {
-    std::vector<uint8_t> b{ WELCOME, w.slot }; putVar(b, w.tick); return b;
+    std::vector<uint8_t> b{ WELCOME, w.slot }; putVar(b, w.tick); b.push_back(w.protocol); b.push_back(w.players); return b;
 }
 inline bool decodeWelcome(const uint8_t *p, size_t n, Welcome &w) {
     if (n < 3 || p[0] != WELCOME) return false;
     size_t at = 2; uint64_t t;
     if (!getVar(p, n, at, t)) return false;
-    w.slot = p[1]; w.tick = (uint32_t)t; return w.slot >= 1 && w.slot <= 16;
+    w.slot = p[1]; w.tick = (uint32_t)t;
+    w.protocol = at < n ? p[at++] : kProtocol; w.players = at < n ? p[at++] : 2;
+    return w.slot >= 1 && w.slot <= 16;
 }
 
-// PING / PONG: the sender's clock in ms; the answer echoes it so the round trip can be measured.
+// PING / PONG: the sender's clock in ms; the answer echoes it (round trip) and adds the answerer's own clock (offset).
 inline std::vector<uint8_t> encodePing(uint8_t type, uint64_t ms) {
     std::vector<uint8_t> b{ type }; putVar(b, ms); return b;
 }
 inline bool decodePing(const uint8_t *p, size_t n, uint8_t type, uint64_t &ms) {
     if (n < 2 || p[0] != type) return false;
     size_t at = 1; return getVar(p, n, at, ms);
+}
+inline std::vector<uint8_t> encodePong(uint64_t echoMs, uint64_t mineMs) {
+    std::vector<uint8_t> b{ PONG }; putVar(b, echoMs); putVar(b, mineMs); return b;
+}
+inline bool decodePong(const uint8_t *p, size_t n, uint64_t &echoMs, uint64_t &mineMs) {
+    if (n < 3 || p[0] != PONG) return false;
+    size_t at = 1; return getVar(p, n, at, echoMs) && getVar(p, n, at, mineMs);
 }
 
 // ---- PLAYER: one player's movement snapshot (docs/packline.md section 4) ----
@@ -299,6 +319,121 @@ public:
     int firstMismatchTick() const { return firstBadTick_; }
 private:
     int ok_ = 0, bad_ = 0, unknown_ = 0, firstBadSecond_ = -1, firstBadTick_ = -1;
+};
+
+// ---- the session between two games (S4): handshake, host-assigned slots, keep-alive ----
+// Plain code: no Steam, no game memory. The glue (jo_pkglue.h) feeds it the bytes that arrive and sends what poll() returns.
+// Host rule (the only place it is decided): the player with the LOWER Steam ID is the host and has slot 1; the other
+// is slot 2. This stands in for a lobby, which comes with Silver. Everything here is sent reliably (the link's channel 11 keeps
+// reliable messages to one partner in order). Movement never waits for the handshake: PLAYER keeps flowing with the slot the
+// rule gives, which is the slot the host will assign.
+enum class SState : uint8_t { Off, Handshake, Joined, Refused, Legacy };
+enum class Health : uint8_t { Ok, Trouble, Dropped };
+constexpr uint64_t kPingEveryMs = 1000, kTroubleMs = 5000, kDropMs = 15000, kHandshakeMs = 8000, kHelloEveryMs = 2000, kHelloSlowMs = 10000;
+
+class Session {
+public:
+    // Begin (or begin again after the link was lost, or the partner restarted): forget what was agreed.
+    void start(uint64_t myId, uint64_t partnerId, uint32_t buildSum, uint64_t nowMs) {
+        me_ = myId; partner_ = partnerId; build_ = buildSum;
+        host_ = me_ < partner_;                    // THE host rule
+        slot_ = host_ ? 1 : 2; state_ = SState::Handshake; startedAt_ = lastHeard_ = nowMs; lastHello_ = lastPing_ = 0; welcomeTick_ = 0; welcomeAt_ = nowMs;
+        refusedNoted_ = trouble_ = dropped_ = conflictNoted_ = buildNoted_ = false; rtt_ = -1; minRtt_ = -1; offset_ = 0; pongs_ = 0; out_.clear(); notes_.clear();
+        started_ = true;
+    }
+    bool started() const { return started_; }
+    bool isHost() const { return host_; }
+    int slot() const { return slot_; }
+    SState state() const { return state_; }
+    bool movementAllowed() const { return state_ != SState::Refused; }   // a refused partner is not sent movement
+    int rtt() const { return (int)rtt_; }               // ms, -1 until the first PONG
+    int64_t clockOffset() const { return offset_; }     // partner's clock minus ours, ms
+    Health health(uint64_t now) const {
+        if (!started_ || now < lastHeard_) return Health::Ok;
+        uint64_t q = now - lastHeard_; return q >= kDropMs ? Health::Dropped : q >= kTroubleMs ? Health::Trouble : Health::Ok;
+    }
+    // Any message from the partner counts as proof of life (PLAYER and DESYNC too).
+    void heard(uint64_t now) { if (now > lastHeard_) lastHeard_ = now; }
+    // The session tick: counted by the host from the start, by the client from the tick in WELCOME.
+    uint32_t sessionTick(uint64_t now) const {
+        uint64_t base = host_ ? startedAt_ : welcomeAt_; uint32_t t0 = host_ ? 0 : welcomeTick_;
+        return t0 + (uint32_t)((now > base ? now - base : 0) * kTickHz / 1000);
+    }
+
+    void onMessage(const uint8_t *p, size_t n, uint64_t now) {
+        if (!started_ || n < 1) return;
+        heard(now);
+        switch (p[0]) {
+        case HELLO: onHello(p, n, now); break;
+        case WELCOME: onWelcome(p, n, now); break;
+        case REFUSE: { std::string r; if (decodeRefuse(p, n, r) && state_ != SState::Refused) { state_ = SState::Refused; note("refused by the partner: " + r); } break; }
+        case PING: { uint64_t ms; if (decodePing(p, n, PING, ms)) out_.push_back(encodePong(ms, now)); break; }
+        case PONG: onPong(p, n, now); break;
+        default: break;                           // PLAYER and DESYNC are the glue's business
+        }
+    }
+
+    // Timers: the HELLO of a client, the PING of both, the fall back to the old slot rule, the health notes. Returns what to send.
+    void poll(uint64_t now, std::vector<std::vector<uint8_t>> &send) {
+        if (started_) {
+            if (!host_ && state_ != SState::Joined && state_ != SState::Refused) {
+                uint64_t every = state_ == SState::Legacy ? kHelloSlowMs : kHelloEveryMs;
+                if (!lastHello_ || now - lastHello_ >= every) { lastHello_ = now; Hello h; h.buildSum = build_; h.steamId = me_; out_.push_back(encodeHello(h)); }
+            }
+            if (state_ == SState::Handshake && now - startedAt_ >= kHandshakeMs) {
+                state_ = SState::Legacy; note(host_ ? "no HELLO from the partner after 8 s: carrying on with the standard slots (slot 1 for the lower Steam ID)" : "no WELCOME from the partner after 8 s: carrying on with the standard slots (slot 2)");
+            }
+            if (state_ != SState::Refused && (!lastPing_ || now - lastPing_ >= kPingEveryMs)) { lastPing_ = now; out_.push_back(encodePing(PING, now)); }
+            Health h = health(now);
+            if (h == Health::Dropped && !dropped_) { dropped_ = true; note("no message from the partner for 15 s: dropped"); }
+            else if (h == Health::Trouble && !trouble_ && !dropped_) { trouble_ = true; note("no message from the partner for 5 s: connection trouble"); }
+            else if (h == Health::Ok && (trouble_ || dropped_)) { trouble_ = dropped_ = false; note("the partner is back"); }
+        }
+        for (auto &m : out_) send.push_back(std::move(m));
+        out_.clear();
+    }
+    // Lines for the log, taken once (the glue logs them outside its lock).
+    std::vector<std::string> takeNotes() { std::vector<std::string> n; n.swap(notes_); return n; }
+
+private:
+    void note(const std::string &s) { notes_.push_back(s); }
+    void onHello(const uint8_t *p, size_t n, uint64_t now) {
+        Hello h; if (!decodeHello(p, n, h)) return;
+        if (!host_) {                              // two clients: each waits for the other to host
+            if (!conflictNoted_) { conflictNoted_ = true; note("the partner also says HELLO, so both PCs wait for the other to host; the Steam IDs disagree"); }
+            return;
+        }
+        if (h.protocol != kProtocol) {
+            char r[96]; snprintf(r, sizeof r, "host runs Packline %d, you run %d: update", (int)kProtocol, (int)h.protocol);
+            out_.push_back(encodeRefuse(r)); state_ = SState::Refused;
+            if (!refusedNoted_) { refusedNoted_ = true; note(std::string("refused the partner: ") + r); }
+            return;
+        }
+        if (h.buildSum != build_ && !buildNoted_) { buildNoted_ = true; note("the partner's game build state differs from ours (logged only, the session goes on)"); }
+        Welcome w; w.slot = 2; w.tick = sessionTick(now); out_.push_back(encodeWelcome(w));
+        if (state_ != SState::Joined) { state_ = SState::Joined; slot_ = 1; note("partner joined: we are the host (slot 1), the partner is slot 2"); }
+    }
+    void onWelcome(const uint8_t *p, size_t n, uint64_t now) {
+        Welcome w; if (!decodeWelcome(p, n, w)) return;
+        if (host_) {                               // a host never asks to join: the partner thinks it hosts too
+            if (!conflictNoted_) { conflictNoted_ = true; note("the partner sent WELCOME, so both PCs think they host; ignored, standard slots stay"); }
+            return;
+        }
+        if (w.protocol != kProtocol) { state_ = SState::Refused; note("the host runs another Packline version: update both PCs"); return; }
+        welcomeTick_ = w.tick; welcomeAt_ = now;
+        if (state_ != SState::Joined) { state_ = SState::Joined; slot_ = w.slot; char b[64]; snprintf(b, sizeof b, "joined the host as slot %d", (int)w.slot); note(b); }
+    }
+    void onPong(const uint8_t *p, size_t n, uint64_t now) {
+        uint64_t echo, mine; if (!decodePong(p, n, echo, mine) || echo > now) return;
+        int64_t rtt = (int64_t)(now - echo); rtt_ = rtt; if (minRtt_ < 0 || rtt < minRtt_) minRtt_ = rtt;
+        offset_ = (int64_t)mine + rtt / 2 - (int64_t)now; pongs_++;
+        if (pongs_ == 1) { char b[80]; snprintf(b, sizeof b, "first round trip %d ms", (int)rtt); note(b); }
+    }
+    bool started_ = false, host_ = false, refusedNoted_ = false, trouble_ = false, dropped_ = false, conflictNoted_ = false, buildNoted_ = false;
+    uint64_t me_ = 0, partner_ = 0, startedAt_ = 0, lastHeard_ = 0, lastHello_ = 0, lastPing_ = 0, welcomeAt_ = 0;
+    uint32_t build_ = 0, welcomeTick_ = 0; int slot_ = 0, pongs_ = 0; int64_t rtt_ = -1, minRtt_ = -1, offset_ = 0;
+    SState state_ = SState::Off;
+    std::vector<std::vector<uint8_t>> out_; std::vector<std::string> notes_;
 };
 
 }  // namespace pk
