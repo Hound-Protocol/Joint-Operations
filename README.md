@@ -46,8 +46,8 @@ It is a **multiplayer mod**. Hound Protocol and Joint Operations are an independ
 | Phase | Goal | Status |
 |---|---|---|
 | 0 · Foundation | Organization, docs, website, research | Nearly complete |
-| 1 · Research | Engine sessions, Steam networking, loading, state to sync | Probing with testers (Probe 5: two-PC link) |
-| 2 · Version 0.1 | Two players on Windows and Proton | Planned |
+| 1 · Research | Engine sessions, Steam networking, loading, state to sync | Bronze 1-A development; S4 incomplete and S5 route scan gated |
+| 2 · Version 0.1 | Two players; Windows first, Proton support to be verified | Planned |
 | 3 · Scale | 4, 8, then 16 players | Planned |
 | 4 · Experience | Seamless join and leave, mod API, server browser | Planned |
 
