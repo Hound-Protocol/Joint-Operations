@@ -2,7 +2,7 @@
 
 Status: Current · Updated with every release ([HP-SOP-003](docs/guides/HP-SOP-003-release.md), step 2)
 
-## Phase 0: Foundation (current)
+## Phase 0: Foundation (substantially complete)
 Gates and sequence are in docs/pre-development.md.
 - [x] Repository created (public) and website built
 - [x] Core docs written: team, legal, architecture, governance, process, decisions, research
@@ -57,7 +57,8 @@ Gates and sequence are in docs/pre-development.md.
 - [ ] Branch protection requires the Checks and Contributor standing checks
 - [ ] Proton test environment defined (contract C02)
 
-## Phase 1: Research (see docs/phase1-research-plan.md)
+## Phase 1: Research and feasibility (see docs/phase1-research-plan.md)
+Desk research and initial probes are complete in many areas. Runtime questions that affect Bronze remain open and are carried into the Bronze work order; broad scale questions are deferred until the two-player gate passes.
 - [x] Summarize networking playbook into research/ in our own words
 - [x] Desk research: Steam interfaces (R13), file formats and tools, Proton on Bazzite
 - [x] Desk research: how the enemy AI notices, reports and hunts (research/ai-system.md)
@@ -70,25 +71,32 @@ Gates and sequence are in docs/pre-development.md.
 - [x] Consolidated static research on native Player2 architecture, retail single/two-player FOX2 variants, input-adapter ownership and IH reserve soldiers (research/); runtime capability remains unproven
 - [x] Audited DDT's native Player2 partner-puppet, input-isolation and experimental allocation architecture (research/prior-art/diamond-dogs-together-implementation-audit.md); JO runtime proof remains open
 - [ ] Decode the retail Player2 FOX2 variants structurally and trace their runtime loader/instance path (JO-INV-12 onward)
-- [ ] Engine session spike: 3 or more players in one session (R12)
-- [ ] Steam interfaces reachable from the game process (R13)
-- [ ] Document how MGSV launches and how a second player can be introduced
-- [ ] Identify game state that must be synced
+- [ ] Engine session spike: 3 or more players in one session (R12; deferred until the two-player Bronze gate is passed)
+- [x] Steam Networking Messages reachable from the game process and used for two-PC link tests (R13); Steam Networking Sockets rig test remains open
+- [x] Desk research on launch and second-player routes published; native Player2 runtime route remains unproven
+- [x] Draft state inventory published (research/state-inventory.md); runtime ownership and cost measurements remain open
 - [ ] Enemy AI on a rig: perception of several players, CP phases, search targets (C28)
-- [ ] Decide Steam API: Networking Messages vs Networking Sockets
-- [ ] Set up mock Steam DLL and bad-network test profiles (clumsy, tc netem)
+- [ ] Decide and validate the long-term Steam transport: current Bronze implementation uses Networking Messages; Sockets remain proposed (ADR 0018)
+- [ ] Implement/validate the approved harness and partner simulator, then run controlled bad-network profiles; see ADR 0030 (proposed) and docs/test-harness-plan.md
 
-## Phase 2: 0.1 (2 players)
-Execution plan: [JO-POC-01 — Open-World Two-Player Prototype](docs/engineering/JO-POC-01/README.md). Work is gated: prove local native Player2 creation and input isolation before beginning two-PC movement integration. See the linked test protocol and risk register for acceptance criteria.
-- [ ] Integration strategy decided (ADR 0002)
-- [ ] Two-player session on Windows
-- [ ] Same session under Proton on Linux
-- [ ] Basic host-to-client state sync
-- [ ] Shared detection status working for 2 players (ADR 0012)
-- [ ] Direct IP path working
-- [ ] GATE: Steam App ID and rights resolved before any player-facing build
-- [ ] Critical seats filled once a playable prototype exists: technical lead, second GitHub owner, Discord admins, moderators
-- [ ] Public launch: release, announcement, contracts open (ADR 0014)
+## Phase 2: Bronze 1 (ALPHA) — two-player prototype
+Active execution plan: [Bronze work order](docs/work-orders/bronze-1a.md) and [JO-POC-01](docs/engineering/JO-POC-01/README.md). Bronze is native C++ with Packline and no Lua layer (ADR 0027). Merged networking code is not proof of a playable two-player session.
+- [x] Bronze scope and native build accepted (ADR 0027)
+- [x] Stage naming and tier tags implemented (ADR 0028; S1)
+- [x] Workbench reshaped for Bronze (PR #192); current Workbench is 0.29.0
+- [x] Packline movement lane and smoothing implemented (loader 0.18.0; host-tested)
+- [x] Packline HELLO/WELCOME/REFUSE/PING/PONG session handshake and slot assignment implemented (loader 0.19.0; host-tested)
+- [x] Packline Events delivery layer and JOIN/LEAVE roster implemented (loader 0.20.0; host-tested)
+- [ ] Review the read-only route scan output from the lead's PC (S5a)
+- [ ] Prove native Player2 creation, lifecycle and isolated remote input
+- [ ] Complete the missing game events (EQUIP, SHOT, HIT, detection/AI and world-state events as scoped)
+- [ ] Validate the transport decision; Sockets is proposed, not implemented (ADR 0018)
+- [ ] Finish Bronze HUD and world-state desync reporting
+- [ ] Complete live two-PC Steam tests on Windows and Proton
+- [ ] Complete loopback, bad-network and 60-minute soak tests
+- [ ] GATE: Steam App ID and rights resolved before any player-facing release
+- [ ] Critical seats filled when the playable prototype is accepted
+- [ ] Public launch under the release procedure (HP-SOP-003, ADR 0014)
 
 ## Phase 3: Scale to 16
 - [ ] 4, 8, then 16 players with stable sync
@@ -107,4 +115,4 @@ Execution plan: [JO-POC-01 — Open-World Two-Player Prototype](docs/engineering
 - Infraction records: public with names, or names private with a public summary.
 
 ## Rule
-No phase starts until the previous checklist is complete or explicitly deferred by the project lead. This file is updated in every release pull request.
+No phase starts until the previous checklist is complete or explicitly deferred by the project lead. Bronze 1 is the active phase; Silver and later work remain gated on its acceptance. This file is updated in every release pull request.

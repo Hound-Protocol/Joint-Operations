@@ -1,11 +1,11 @@
-# 0027: Bronze 1-A scope and native build
+# 0027: Bronze 1 scope and native build
 Status: Accepted · Date: 2026-12-08 · Deciders: project lead
 
 ## Context
-ADR 0026 sets the tiers. Bronze is where two players work. The project needs one agreed scope and one architecture before the build starts. Packline (docs/packline.md) is the networking design we build on.
+ADR 0026 sets the tiers. ADR 0028 names the first Bronze version **Bronze 1 (ALPHA)**; **Bronze 1-A** is a hotfix, not the initial build name. Bronze is where two players work. The project needs one agreed scope and one architecture before the build starts. Packline (docs/packline.md) is the networking design we build on.
 
 ## Decision
-1. **Bronze 1-A goal:** two players in open free roam, each with a character the other can see and move, everything synchronised and working reliably. Silver (more players) does not start until this passes.
+1. **Bronze 1 goal:** two players in open free roam, each with a character the other can see and move, everything synchronised and working reliably. Silver (more players) does not start until this passes.
 2. **Mission order:** open free roam first, then missions.
 3. **Pairing:** a player taps F9 to connect to a linked Steam ID. The second character then appears at the known coordinates.
 4. **Native build, no Lua layer in Bronze.** The loader owns the hooks, the transport (Packline), the HUD and the logs. A Lua layer is only added later if a mission script needs one.

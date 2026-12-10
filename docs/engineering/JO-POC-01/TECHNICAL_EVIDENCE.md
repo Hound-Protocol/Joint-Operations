@@ -139,7 +139,7 @@ Runtime tests must observe:
 - [Native Player2 architecture](../../../research/native-player2-architecture.md)
 - [Player2 input and identity](../../../research/player2-input-and-identity.md)
 - [Diamond Dogs Together implementation audit](../../../research/prior-art/diamond-dogs-together-implementation-audit.md)
-- [ADR 0027 — Bronze 1-A scope and native build](../../decisions/0027-bronze-scope-and-native-build.md)
+- [ADR 0027 — Bronze 1 scope and native build](../../decisions/0027-bronze-scope-and-native-build.md)
 - [Packline networking design](../../packline.md)
 - [ADR 0025 — local game-derived build policy](../../decisions/0025-ddt-style-local-build.md)
 

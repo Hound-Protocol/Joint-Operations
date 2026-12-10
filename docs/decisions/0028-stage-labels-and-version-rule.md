@@ -16,9 +16,9 @@ ADR 0026 named the tiers and used a `Tier N-X` format, where `X` was a sub-step.
 5. **Old probe releases** (`probe-…`) are history. They never count as newer than a tier release. Workbenches offer only tier releases as updates.
 
 ## Consequences
-- This amends ADR 0026 point 3 (sub-steps) and point 5 (letters). The tier names and the order stay as ADR 0026 set them.
-- The Workbench rename (`PROBE` in `workbench/src/core.rs`) and the release tooling follow this record (work order step S1).
-- The Workbench update check reads tier tags. Until S1 lands, the update check does not offer updates.
+- This amends ADR 0026 points 3 and 5: letters are hotfixes, not development sub-steps. The tier names and their order remain unchanged.
+- The tier-tag release tooling and Workbench update check are implemented; S1 is recorded as complete in the [Bronze work order](../work-orders/bronze-1a.md).
+- Old probe tags remain available as history and are not offered as newer tier releases.
 
 ## Alternatives considered
 - **Keep `1-A` as a sub-step of version 1:** rejected by the lead. Letters are for fixes only.

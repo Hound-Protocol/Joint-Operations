@@ -1,6 +1,6 @@
 # Knowledge map
 
-Status: Current · Updated: 2026-10-23 · Owner: Administration
+Status: Current · Updated: 2026-12-10 · Owner: Administration
 
 Everything the project knows, and the one document that holds it. If a topic is not here, it is not written down yet: add it to **Not written yet** below, or write the document. Each fact lives in one place; other documents link to it ([HP-GDE-005](guides/HP-GDE-005-documentation-style.md)).
 
@@ -8,7 +8,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | You want to | Read |
 |---|---|
 | Know what Joint Operations is | [README](../README.md), the website's About page |
-| Play it (from 0.1) | [Player Guide](guides/HP-GDE-001-player-guide.md), [Linux and Proton](guides/HP-GDE-002-linux-proton.md) |
+| Play it (when the first playable Bronze release is available) | [Player Guide](guides/HP-GDE-001-player-guide.md), [Linux and Proton](guides/HP-GDE-002-linux-proton.md) |
 | Find your way on the website | [Using the Website and Documentation](guides/HP-GDE-015-using-the-website.md) |
 | Join the community | [Discord Member Guide](guides/HP-GDE-008-discord-members.md) |
 | Use GitHub for the first time | [GitHub Basics](guides/HP-GDE-014-github-basics.md) |
@@ -22,13 +22,14 @@ Everything the project knows, and the one document that holds it. If a topic is 
 |---|---|
 | Scope: a multiplayer mod for up to 16 players | [ADR 0001](decisions/0001-multiplayer-scope.md) |
 | Phases, progress and what comes next | [ROADMAP](../ROADMAP.md) (drawn as Joint Operations Motherbase on the website) |
-| What must be in place before 0.1, and the gates | [Pre-development plan](pre-development.md) |
+| Foundation gates and release blockers | [Pre-development plan](pre-development.md), [Risk register](risk-register.md) |
+| Active Bronze 1 sequence and implementation status | [Bronze work order](work-orders/bronze-1a.md), [Engineering handoff](handoff.md) |
 | Every release and what changed | [CHANGELOG](../CHANGELOG.md) |
 | News, decisions and milestones | [Dev Log](devlog.md) |
 | Short answers to common questions | [Frequently Asked Questions](faq.md) |
 | Risks and how we handle them | [Risk register](risk-register.md) |
-| Staying quiet until 0.1 | [ADR 0014](decisions/0014-quiet-until-0-1.md) |
-| Money: no donations before 0.1, then a fiscal host | [ADR 0010](decisions/0010-funding.md), [funding research](../research/funding-and-distribution.md) |
+| Staying quiet until the first playable release | [ADR 0014](decisions/0014-quiet-until-0-1.md) |
+| Money: no donations before the first playable release, then a fiscal host | [ADR 0010](decisions/0010-funding.md), [funding research](../research/funding-and-distribution.md) |
 
 ## Organization and people
 | Topic | Document |
@@ -45,7 +46,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | Infractions, suspensions and appeals | [HP-POL-009](guides/HP-POL-009-accountability.md), [HP-SOP-011](guides/HP-SOP-011-infractions-and-appeals.md), [ADR 0016](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/decisions/0016-accountability.md) |
 | AI agents as tools, and how they are credited | [HP-POL-002](guides/HP-POL-002-ai-use-policy.md), [ADR 0015](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/decisions/0015-ai-agents-and-attribution.md) |
 | Using Claude, ChatGPT or Gemini well, and submitting the work | [HP-GDE-018](guides/HP-GDE-018-working-with-ai-assistants.md) |
-| Recruiting texts and where to post (after 0.1) | [Recruiting kit](recruiting.md) |
+| Recruiting texts and where to post (after the first playable Bronze release) | [Recruiting kit](recruiting.md) |
 | Running the organization | [Administration Handbook](guides/HP-GDE-006-admin-handbook.md) |
 
 ## Contributing and quality
@@ -58,7 +59,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | Definition of done, release gates, bug severity | [HP-POL-006](guides/HP-POL-006-quality-policy.md) |
 | Testing and test reports | [HP-GDE-004](guides/HP-GDE-004-quality-testing.md), [HP-GDE-020](guides/HP-GDE-020-testers-field-manual.md), [HP-SOP-005](guides/HP-SOP-005-bug-triage.md) |
 | Versions and releases | [HP-SOP-003](guides/HP-SOP-003-release.md) |
-| Opening contracts on GitHub (at 0.1) | [HP-SOP-010](guides/HP-SOP-010-publishing-contracts.md) |
+| Opening contracts on GitHub (after the first playable Bronze release) | [HP-SOP-010](guides/HP-SOP-010-publishing-contracts.md) |
 | How work flows, from issue to release | [Development process](development-process.md) |
 | Writing documents and research notes | [HP-GDE-005](guides/HP-GDE-005-documentation-style.md), [HP-GDE-013](guides/HP-GDE-013-research-notes.md) |
 
@@ -90,10 +91,12 @@ Everything the project knows, and the one document that holds it. If a topic is 
 ## How Joint Operations works (technical)
 | Topic | Document |
 |---|---|
-| Components, session model, sync priorities, open questions | [Architecture](architecture.md) |
+| Bronze implementation direction, components, session model and open gates | [Architecture](architecture.md) |
+| Current implementation and next gated task | [Bronze work order](work-orders/bronze-1a.md), [Engineering handoff](handoff.md) |
+| Native Player2 creation, lifecycle, input isolation and two-PC proof | [JO-POC-01](engineering/JO-POC-01/README.md), [test protocol](engineering/JO-POC-01/TEST_PROTOCOL.md), [risk register](engineering/JO-POC-01/RISK_REGISTER.md) |
 | The host is authoritative | [ADR 0007](decisions/0007-host-authority.md) |
-| Engine multiplayer first, own netcode as fallback | [ADR 0002](decisions/0002-integration-strategy.md) (proposed) |
-| Transport: Steam networking and GNS | [ADR 0003](decisions/0003-transport.md) (proposed) |
+| Longer-term integration strategy for scaling beyond Bronze | [ADR 0002](decisions/0002-integration-strategy.md) (proposed); Bronze direction is set by [ADR 0027](decisions/0027-bronze-scope-and-native-build.md) |
+| Current Bronze transport and future alternatives | [Packline](packline.md); [ADR 0003](decisions/0003-transport.md) and [ADR 0018](decisions/0018-steam-networking-sockets.md) (Sockets remains proposed) |
 | Steam Networking Sockets rather than Messages | [ADR 0018](decisions/0018-steam-networking-sockets.md) (proposed), [comparison](../research/steam-networking-api.md) |
 | Loading our code: IHHook plugin or proxy DLL | [ADR 0004](decisions/0004-loader.md) (proposed) |
 | One shared detection status | [ADR 0012](decisions/0012-shared-alert.md) |
@@ -129,9 +132,9 @@ Everything the project knows, and the one document that holds it. If a topic is 
 Topics we know we need, with when they become useful:
 | Topic | When |
 |---|---|
-| Test rig setup for Windows and Proton (contracts C01, C02) | Phase 1, with the rigs |
-| Installing and troubleshooting Joint Operations | With 0.1 |
-| Hosting a good session (performance, settings, etiquette) | With 0.1 |
+| Reproducible Windows and Proton test environment record (contracts C01, C02) | Bronze two-PC acceptance and wider platform testing |
+| Installing and troubleshooting Joint Operations | With the first playable Bronze release |
+| Hosting a good session (performance, settings, etiquette) | With the first playable Bronze release |
 | Native code style and review checklist (C++, Lua) | When code starts |
 | Mod API guide for mod authors | Phase 4 |
-| Funding report (where money goes) | When donations open after 0.1 |
+| Funding report (where money goes) | When donations open after the first playable Bronze release |

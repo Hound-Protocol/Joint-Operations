@@ -1,6 +1,6 @@
 # Second character and 16 players: research log
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-12-07 · Status: running log. Each entry says what is known, how sure we are, and where it came from. Nothing here is a finding from our own probes unless marked "tested".
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-07 · Status: running log; evidence last updated 2026-12-08. The Bronze 1 route-scan implementation merged in PR #174, but the current lead-PC route-scan output is still pending review. Each entry says what is known, how sure we are, and where it came from. Nothing here is a finding from our own probes unless marked "tested".
 
 ## Known (confidence in brackets)
 | # | Fact | Confidence | Source |
@@ -59,6 +59,9 @@ FoxRe (https://wannabecoderluc.github.io/foxre-wiki/, runtime analysis of build 
 - An actor ID is 16 bits: type in the top 7, instance in the low 9. Instances come from a bitmap allocator. 512 is an encoding ceiling, not a proven limit.
 - It gives the manager's pointer at exe offset +0x2c389a0 and its class table at +0x23073c0. These are what the next scan run tests.
 - A per-type "maximum instances" value, an instance vector at slot +0x20 and an active list at +0x38 were claimed in a summary we received, but we did not find them on the pages we read. They are open questions, to be checked by the scan.
+
+## Current gate (2026-12-10)
+The loader-side S5a route scan is implemented and merged (#174), read-only and off by default. It still needs to be run on the lead's PC and its route-scan.log reviewed. The earlier scans recorded in this note do not demonstrate a second live Player2 instance. Do not start the first write experiment until that evidence has been reviewed and the lead has explicitly approved it.
 
 ## Sources
 - research/prior-art/diamond-dogs-sandbox.md

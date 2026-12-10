@@ -1,7 +1,7 @@
 # Tester's Field Manual
 Code: HP-GDE-020 · Version 1.4 · Effective 2026-12-03 · Owner: Quality · For: testers and anyone asked to test a feature
 
-This is the hands-on manual for testing: what to click, what to try to break, and how to measure. It works for the website now and for the game from version 0.1. You do not need to code.
+This is the hands-on manual for testing: what to click, what to try to break, and how to measure. It works for the website now and for the game from the first playable Bronze release. You do not need to code.
 
 **Where it fits:**
 - The [Quality Guide](HP-GDE-004-quality-testing.md) has your test rig, the kinds of tests and the bug report template.

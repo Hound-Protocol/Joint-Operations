@@ -6,8 +6,8 @@ These are the contribution guidelines: how contributing works from the first loo
 **Not sure you can contribute?** Start with [Can I Contribute?](HP-GDE-017-can-i-contribute.md). Almost everyone can, and it shows you where you fit in five questions.
 
 ## 1. What you can do now
-- **Before 0.1:** version 0.1 is being built by the project lead. Testers, reviewers, and help with documents and research are welcome now; ask on the [Discord](HP-GDE-008-discord-members.md).
-- **After 0.1:** contracts on the board open to everyone. You can already read them on the website's **Contribute** page.
+- **Before the first playable Bronze release:** Bronze 1 (ALPHA) is being built by the project lead. Testers, reviewers, and help with documents and research are welcome now; ask on the [Discord](HP-GDE-008-discord-members.md).
+- **After the first playable Bronze release:** contracts on the board open to everyone. You can already read them on the website's **Contribute** page.
 
 ## 2. Get ready (once)
 1. A GitHub account with two-factor turned on ([GitHub Basics](HP-GDE-014-github-basics.md), [Account Security](HP-GDE-010-account-security.md)).

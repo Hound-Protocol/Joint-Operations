@@ -11,27 +11,18 @@ Our version numbers are split across several lines: the mod's `0.x` and `1.0` (H
    - **Silver:** more players.
    - **Platinum:** polish the game until it fully works. Beta.
    - **Release:** complete.
-3. **Name format: `Tier N-X`.** `N` is the main action. `X` is a sub-step: a variant or adjustment within that action.
-   - The next Workbench is **Bronze 1-A**.
+3. **Name format and hotfix rules:** as amended by [ADR 0028](0028-stage-labels-and-version-rule.md), the first Bronze version is **Bronze 1** and a letter suffix denotes a tested hotfix (`Bronze 1-A`, `Bronze 1-B`). Letters are not sub-steps.
 4. **A higher number means features were added.** When `N` goes up, the build adds a feature or a set of features.
-5. **Letters mean hotfixes or adjustments.** A letter suffix on the same number is a fix to that build, for example `Bronze 1-A-a`. A letter alone does not add a feature.
+5. **Hotfix letters do not add a feature set.** Their exact use and tag format are defined by ADR 0028.
 6. **The word "probe" is retired** as the name for a test build. Tier names replace it in new releases, tools and documents.
 
 ## Consequences
-- Once accepted, these need updating in one pass: CLAUDE.md (probe naming and kit versioning), HP-SOP-003 (mod version line and release steps), `workbench/Cargo.toml` and `core.rs` (version and `PROBE` naming), `tools/release.py`, and the Workbench release tags.
-- Until accepted, the existing rules stay in force. Bronze 1-A is the name of the next Workbench in plans, not yet a release tag.
-- Existing builds keep their current names. The tiers apply from Bronze 1-A on.
-- A feature set that must ship as one step gets one `N`. Sub-steps use letters.
+- ADR 0028 amended the name format and hotfix rule. The current implementation uses tier tags, the Workbench's tier-aware update check and the release tooling; see [the Bronze work order](../work-orders/bronze-1a.md) for implementation status.
+- Existing `probe-*` and `7-1A` builds remain unchanged as history. Tier tags apply to new releases.
+- Bronze completion is defined by ADR 0027: two machines, 60 minutes of free roam, no unexplained desync, passed by the project lead.
 
-## Follow-up (to do after acceptance)
-- Update CLAUDE.md, HP-SOP-003, `workbench/Cargo.toml`, `core.rs`, `tools/release.py` and the Workbench release tags to the tier names.
-- Decide the open questions below; they are not blocking Bronze 1-A.
-
-## Open questions for the lead
-- Does Platinum always precede Release, or can a Release follow Silver directly?
-- Is Bronze complete when two players work, or when a stated test passes?
-- Is the first public tag `Release 1.0`, or a plain `Release`?
-- Are the existing `7-1A` builds renamed, or kept as history only?
+## Resolved questions
+The stage order, Bronze completion gate, release tag convention and treatment of old probe builds are recorded in ADR 0028 and HP-SOP-003. This older record is retained as the original versioning decision.
 
 ## Alternatives considered
 - **Keep `0.x` and probe names:** familiar, but does not say how far the game works.

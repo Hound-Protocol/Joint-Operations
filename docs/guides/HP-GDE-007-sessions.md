@@ -1,7 +1,7 @@
 # Sessions Guide: Hosting, Joining and Detection
 Code: HP-GDE-007 · Version 1.1 · Effective 2026-10-23 · Owner: Development · For: players
 
-This guide describes how sessions will work from version 0.1. Some details may still change during development; the decisions behind them are [ADR 0007](../decisions/0007-host-authority.md), [ADR 0008](../decisions/0008-browser-launch.md) and [ADR 0012](../decisions/0012-shared-alert.md).
+This guide describes how sessions will work from the first playable Bronze release. Some details may still change during development; the decisions behind them are [ADR 0007](../decisions/0007-host-authority.md), [ADR 0008](../decisions/0008-browser-launch.md) and [ADR 0012](../decisions/0012-shared-alert.md).
 
 ## Host and clients
 - One player is the **host**. The host's game runs the session: missions, enemies, the world and time. There is one version of events, so everyone sees the same thing.
