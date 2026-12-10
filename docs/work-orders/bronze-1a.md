@@ -47,7 +47,7 @@ Update this table at the end of each step. Add the date and the PR link.
 | S1 | Version, labels and tags (ADR 0028) | G1 | done in code: tier tags, `--tier` in `release.py`, Download page reads tier tags (PR #179, web PR #14). First real publish run is the test |
 | S2 | ADR 0025 follow-ups (CLAUDE.md rule 1, HP-POL-003 section 2) | G1 | PR #167 open |
 | S3 | Workbench reshape | S1 | not started |
-| S4 | Packline core: two clients see each other | S3 + lead's go | first slice merged (#176): PLAYER movement lane on channel 11 of the working Steam Messages link, partner marker from the smoothed position. Second slice (loader 0.19.0, PR #193): HELLO/WELCOME/REFUSE/PING/PONG on the wire, host-assigned slots, keep-alive. Not done: Events lane, Sockets transport, live two-PC test |
+| S4 | Packline core: two clients see each other | S3 + lead's go | first slice merged (#176): PLAYER movement lane on channel 11 of the working Steam Messages link, partner marker from the smoothed position. Second slice (loader 0.19.0, PR #193): HELLO/WELCOME/REFUSE/PING/PONG on the wire, host-assigned slots, keep-alive. Third slice (loader 0.20.0, PR #TBD): numbered, acknowledged events and JOIN/LEAVE with a roster. Not done: game events, Sockets transport, live two-PC test |
 | S5 | Second character: route check, then pairing | S4 + lead's go | route check approved by the lead (see section 4); not run |
 | S5a | Route scan in the loader (read only, default off) | S4 + lead's go | merged (#174). Not run yet: needs `[bronze] route_scan=1` on the lead's PC and `route-scan.log` sent back |
 | S6 | Bronze HUD in the loader, from the reference | S4 | not started |
