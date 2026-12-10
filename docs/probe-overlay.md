@@ -1,4 +1,4 @@
-# Probe overlay: in-game HUD design
+# Probe Overlay — Historical In-game HUD Reference
 
 Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Status: Retired; historical reference only. Bronze 1 uses the current loader and Workbench design in the [Bronze work order](work-orders/bronze-1a.md). Do not build new Probe overlay features.
 
