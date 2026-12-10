@@ -103,6 +103,7 @@ Version 0.1 is built by the project lead. These contracts open to contractors af
 | F66 | Route scan step 3 (loader 0.18.2) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F67 | Research note: MGO3 and FOB network facts | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F68 | Static read of mgsvmgo.exe: facts into research | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F69 | Bronze S3: Workbench reshape | launcher | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1270,3 +1271,14 @@ Module: docs · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Facts only, own words, no code or dumps, links check
+
+## F69
+**Bronze S3: Workbench reshape**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Workbench keeps only install, update, launch, link test and report for Bronze 1
+
+**Deliverable.** Workbench 0.27.0 PR
+
+**Acceptance criteria**
+- cargo test and Windows build pass; report carries route-scan.log with masked IDs; lead checks the window
