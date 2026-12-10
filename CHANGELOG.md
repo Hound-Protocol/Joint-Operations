@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the MGSV: Joint Operations mod. The mod starts at **0.1**, the first playable build ([HP-SOP-003](docs/guides/HP-SOP-003-release.md)).
+All notable changes to the MGSV: Joint Operations mod. The first playable tier is **Bronze 1 (ALPHA)** ([HP-SOP-003](docs/guides/HP-SOP-003-release.md)); older `0.x` and Probe entries below are historical.
 
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
