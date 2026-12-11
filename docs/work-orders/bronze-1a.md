@@ -96,6 +96,8 @@ Rule: never start a step until its gate is passed. "Lead's go" means the lead wr
 
 Do not use any Infinite Heaven code or data. The local Infinite Heaven clone is read-only, must not be used for Bronze, and should be deleted (rule 2). Its name numbers above come from notes; check them on our own copy.
 
+**FOX2 configuration evidence update (2026-12-11):** the supplied FoxKit report for the 2,224-byte retail pair and FoxKit exports for a separate 2,128-byte pair both show one serialized `PlayerGameObject` of type `TppPlayer2`, with `totalCount` and `realizedCount` changing from 1 to 2 while the listed player parameters remain unchanged. This is configuration-level evidence only. It does not prove that the engine realizes two players in free roam, that the two-player package is loaded there, or that input/identity/camera/HUD are independent. Keep both pairs' hashes and offsets separate. Full evidence: [JO-INV-12 update](../../research/fox2-player2-structural-investigation.md#8-evidence-update--2026-12-11-parser-backed-count-confirmation). Existing S5a and S5 gates remain in force.
+
 ### 4.2 Our route, in order
 
 1. **Route scan (S5a).** A read-only check in the Bronze loader. It counts the player-type objects, reads the second one's type and fields, and checks mission entries for a declared second player. It writes `route-scan.log`. It never writes to game memory. It is off by default (`[bronze] route_scan=1` turns it on).

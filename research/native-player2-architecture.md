@@ -63,13 +63,15 @@ Both files are 2,224 bytes and begin with `f2 62 6f 78 35` (`box5`).
 | `single_player_game_obj.fox2` | `ce69d9f9edfbccee541fe5385cc21f437d091dd0934aaaae14a9d0e73415b921` |
 | `two_players_game_obj.fox2` | `a3d6b12dc2bcb30e2e3a46966200fb7ca20ea1fadff4f5496f8b73add56b2876` |
 
-**CONFIRMED:** the files are distinct, and the byte-level comparison found exactly 12 differing byte positions: decimal offsets 50, 51, 248, 249, 274, 275, 544, 592, 674, 675, 1242 and 1243. At offsets 544 (`0x220`) and 592 (`0x250`), the single-player file contains `0x01` and the two-player file contains `0x02`.
+**CONFIRMED:** the original 2,224-byte pair is distinct and differs at 12 byte positions. The supplied 2026-12-11 FoxKit report confirms the `PlayerGameObject` Entity properties: `typeName=TppPlayer2`, `groupId=0`, `totalCount=1/2` and `realizedCount=1/2`. The linked player parameter values shown in that report are identical. Its raw-byte/decoder/FoxKit agreement is documented in [the JO-INV-12 structural investigation](fox2-player2-structural-investigation.md#8-evidence-update--2026-12-11-parser-backed-count-confirmation).
 
-Both resources contain readable identifiers including `TppPlayer2`, `TppPlayer2Parameter`, `PlayerGameObject`, `motionGraphFile`, `realizedCount`, `totalCount`, `partsType`, `owner` and `parameters`.
+A second, separately supplied 2,128-byte pair includes FoxKit `.asset` exports that directly show the same named property values. Its hashes and six differing byte offsets are recorded in the JO-INV-12 update. Do not mix the 2,128-byte pair's hashes/offsets with the 2,224-byte retail pair.
 
-**INFERRED:** the two-player package is a deliberate Player2 configuration variant and the two one-to-two byte changes may be count-related.
+**CONFIRMED AT CONFIGURATION LEVEL:** both supplied pairs configure one serialized `PlayerGameObject` of type `TppPlayer2`, with `totalCount` and `realizedCount` changing from 1 to 2. The listed player parameters remain unchanged.
 
-**UPDATED BY JO-INV-12 ADDENDUM (2026-12-11):** FoxKit exports for a separately supplied 2,128-byte pair explicitly map the two value locations to `totalCount` and `realizedCount` (1 → 2). The accompanying PDF also shows FoxKit Entity-window confirmation for the 2,224-byte pair. Keep the two pairs separate: the 2,128-byte pair has six changed bytes and no entity-ID changes; the 2,224-byte report pair has 12 changed bytes including three entity IDs. See [the count-evidence addendum](fox2-player2-count-evidence-addendum.md) for hashes, offsets and provenance. The field mapping is now confirmed for the supplied exports; engine semantics, runtime package selection and actual instance creation remain UNKNOWN.
+**INFERRED:** the two-player variant asks the GameObject system to realize two instances from the same `TppPlayer2` definition. This remains a configuration interpretation, not proof of engine runtime behavior.
+
+**UNKNOWN:** what the two count fields cause in the engine, which mode loads the two-player package, whether ordinary free roam uses it, whether two live instances are created, valid index range/maximum count, and whether identity, input, camera, HUD and lifecycle are independent. The 2,128-byte and 2,224-byte pairs are separate export/evidence sets; provenance for the additional 2,128-byte pair relative to the retail package pair is not established here.
 
 The two FPKD manifests each list their corresponding FOX2 file as the package entry and have empty `References` collections in the inspected manifest export. That does not identify which mission or mode loads either package.
 

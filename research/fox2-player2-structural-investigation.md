@@ -109,14 +109,16 @@ Use Ghidra static xrefs and decompiler first. Use runtime debugger breakpoints/t
 
 ## 5. Questions that must remain open until evidence exists
 
-- What exact properties differ between the retail FOX2 variants?
-- Does `0x220` or `0x250` encode a count? Which count, if any?
-- Does the two-player package configure one or multiple Player2 instances?
+The 2026-12-11 FoxKit evidence update resolves the named count-property mapping for both supplied pairs. The following questions remain open:
+
 - Which level/mode requests the two-player package?
-- Can the same package be loaded or its configuration instantiated in ordinary free roam?
+- Can the two-player package be loaded or its configuration instantiated in ordinary free roam?
+- What do `totalCount` and `realizedCount` cause operationally in the engine (allocation, realization, startup behavior or another lifecycle stage)?
+- Does the engine create two live Player2 objects from this configuration, and what are their runtime identities?
 - Is a second Player2 entry in level data sufficient, or are global settings, resource registration and lifecycle prerequisites also required?
 - What index values are valid? No maximum count is established.
-- Are the camera and pad-controller paths safe when the second instance is allocated?
+- Are the camera and pad-controller paths safe when a second instance is allocated?
+- Are the remaining ID/address/pointer changes in each export pair only serialization bookkeeping, and are both pairs accepted by the retail game?
 
 ## 6. Deliverables
 
@@ -140,3 +142,83 @@ Use Ghidra static xrefs and decompiler first. Use runtime debugger breakpoints/t
 - [MGSV Modding Wiki — EXE](https://mgsvmodding.wiki/EXE/)
 - [MGSV Modding Wiki — Export Symbols](https://mgsvmodding.wiki/Export_Symbols/)
 - [MGSV Modding Wiki — File Formats](https://mgsvmodding.wiki/File_Formats/)
+
+
+---
+
+## 8. Evidence update — 2026-12-11: parser-backed count confirmation
+
+New evidence supplied on 2026-12-11 adds a FoxKit property-level confirmation and a second, distinct FOX2 export pair. Keep the two binary pairs separate; do not combine their hashes, sizes, offsets or bookkeeping differences.
+
+### 8.1 Original retail pair — 2,224 bytes
+
+The accompanying *MGSV FOX2 Report: Single Player vs Two Players* (JO-INV-11/12 comparison) reports that both files were opened in FoxKit and the `PlayerGameObject` Entity window was inspected. The reported property table confirms:
+
+| Property | Single-player | Two-player |
+|---|---:|---:|
+| `typeName` | `TppPlayer2` | `TppPlayer2` |
+| `groupId` | 0 | 0 |
+| `totalCount` | 1 | 2 |
+| `realizedCount` | 1 | 2 |
+| `lifeMax` | 6000 | 6000 |
+| `lifeRecoveryPerSecond` | 1000 | 1000 |
+| `respawnTime` | 10 | 10 |
+| `clipCount` | 30 | 30 |
+| `fireInterval` | 0.1001 | 0.1001 |
+| `lifeRecoveryCooldownTimer` | 2 | 2 |
+
+The PDF reports that FoxKit's Entity window merges the linked `TppPlayer2Parameter` values into the `PlayerGameObject` view. It also reports agreement between raw-byte analysis, the standalone JO-INV-12 decoder and FoxKit. See the supplied report, pages 2–3.
+
+**Evidence correction:** the earlier statement in this document that no verified structural property mapping was available is superseded for this 2,224-byte pair by the supplied FoxKit report. The JO-INV-12 text/CSV alone still describes its own value-field mapping as positional inference and explicitly requests FoxKit confirmation. The PDF supplies that additional confirmation; preserve the distinction between the report's claims and the contents of the script output.
+
+### 8.2 Additional uploaded pair — 2,128 bytes
+
+The separately supplied `asset.zip` contains:
+
+- `single_player_game_obj.fox2` — 2,128 bytes; SHA-256 `42e57e6dc04b072d96b58838cc0a5b4127a6a09ce178562f050a0b31eee5dc24`
+- `two_players_game_obj.fox2` — 2,128 bytes; SHA-256 `1b18e67b131ac2efdee6dd89fcc44794294db4e7f3232a81f76bfa9e5d944d3c`
+- Corresponding FoxKit `.asset` exports for both files.
+
+The FoxKit exports directly name the properties and show the same `PlayerGameObject` configuration:
+
+| Property | Single-player export | Two-player export |
+|---|---:|---:|
+| `typeName` | `TppPlayer2` | `TppPlayer2` |
+| `groupId` | 0 | 0 |
+| `totalCount` | 1 | 2 |
+| `realizedCount` | 1 | 2 |
+| `lifeMax` | 6000 | 6000 |
+| `lifeRecoveryPerSecond` | 1000 | 1000 |
+| `respawnTime` | 10 | 10 |
+| `clipCount` | 30 | 30 |
+| `fireInterval` | 0.1001 | 0.1001 |
+| `lifeRecoveryCooldownTimer` | 2 | 2 |
+
+The raw 2,128-byte pair differs at six byte offsets only:
+
+| Offset | Single | Two-player | Interpretation |
+|---|---:|---:|---|
+| `0x0F8` | `00` | `50` | Pointer low byte to entity 4 |
+| `0x0F9` | `74` | `75` | Pointer next byte to entity 4 |
+| `0x220` | `01` | `02` | `totalCount` value |
+| `0x250` | `01` | `02` | `realizedCount` value |
+| `0x4CA` | `00` | `50` | Entity 4 address low byte |
+| `0x4CB` | `74` | `75` | Entity 4 address next byte |
+
+The entity IDs do not change in this pair. The DataSet pointer and entity 4 address both resolve to `0x03177400` in the single-player export and `0x03177550` in the two-player export. The FoxKit exports show different `DataSetGuid` values; treat these as export/dataset identity metadata, not player behavior.
+
+### 8.3 Combined conclusion and limits
+
+**CONFIRMED at the data/configuration level:** two separately supplied single-player/two-player FOX2 pairs both show a `TppPlayer2` `PlayerGameObject` whose `totalCount` and `realizedCount` values change from 1 to 2. The supplied FoxKit report confirms the named property mapping for the 2,224-byte pair; the accompanying FoxKit `.asset` exports directly show the named values for the 2,128-byte pair. Player parameter values listed above remain unchanged.
+
+**SUPPORTED INTERPRETATION:** the two-player variant configures two instances of the same `TppPlayer2` GameObject type from one serialized GameObject definition. This is a configuration-level interpretation, not a runtime observation.
+
+**STILL UNKNOWN:** what `totalCount` and `realizedCount` mean operationally in the engine; whether both instances are created at startup; which mission/mode loads either pair; whether free roam accepts/uses the two-player variant; valid instance indices and maximum count; independent identity, pad ownership, camera/HUD ownership, teardown and recreation; and whether a patched resource is accepted by the game.
+
+Do not infer runtime spawn behavior or 16-player capacity from these fields.
+
+### 8.4 Next investigation
+
+The next static task is to trace both named properties from FOX2/GameObject deserialization into the native registration/realization path, starting with the already identified `Player2InstanceSettings::RegisterSubEntity` and its callers/readers. Also trace the package selection path to establish whether the two-player resource is requested in ordinary free roam. This is separate from the existing JO-INV-13 Quark/input-ownership investigation; do not reuse that investigation ID.
+
+No game-memory write or resource patch is authorized by this evidence update. Preserve originals and obtain the lead's explicit go before any runtime modification.
