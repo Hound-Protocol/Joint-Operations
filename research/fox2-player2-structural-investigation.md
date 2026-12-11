@@ -107,14 +107,16 @@ Use Ghidra static xrefs and decompiler first. Use runtime debugger breakpoints/t
 
 ## 5. Questions that must remain open until evidence exists
 
-- What exact properties differ between the retail FOX2 variants?
-- Does `0x220` or `0x250` encode a count? Which count, if any?
-- Does the two-player package configure one or multiple Player2 instances?
+The 2026-12-11 FoxKit evidence update resolves the named count-property mapping for both supplied pairs. The following questions remain open:
+
 - Which level/mode requests the two-player package?
-- Can the same package be loaded or its configuration instantiated in ordinary free roam?
+- Can the two-player package be loaded or its configuration instantiated in ordinary free roam?
+- What do `totalCount` and `realizedCount` cause operationally in the engine (allocation, realization, startup behavior or another lifecycle stage)?
+- Does the engine create two live Player2 objects from this configuration, and what are their runtime identities?
 - Is a second Player2 entry in level data sufficient, or are global settings, resource registration and lifecycle prerequisites also required?
 - What index values are valid? No maximum count is established.
-- Are the camera and pad-controller paths safe when the second instance is allocated?
+- Are the camera and pad-controller paths safe when a second instance is allocated?
+- Are the remaining ID/address/pointer changes in each export pair only serialization bookkeeping, and are both pairs accepted by the retail game?
 
 ## 6. Deliverables
 
