@@ -26,6 +26,8 @@ struct HudSplash { HudAnim a; float progress = 0; char version[24] = ""; };
 // S6: the error strip under the session panel. Exact detail, never clipped (it wraps), so a screenshot is enough to report a problem.
 struct HudErr { char code[20] = "", what[100] = "", detail[160] = "", fix[100] = "", at[12] = ""; int tone = HT_RED; };
 struct HudErrs { HudAnim a; HudErr e[2]; int n = 0; };
+// S6: the idle hint. Not linked: one small window, "F9 TO LINK TO <partner>", and nothing else. SYNC and CONTROLS only show while linking or linked.
+struct HudHint { HudAnim a; char key[8] = "", what[40] = "", name[40] = ""; };
 struct HudStyle { float s = 1; float backing = .55f; bool motion = true; double clock = 0; };
 struct HudLogo { int w = 0, h = 0; const unsigned char *ga = nullptr; };   // grey and alpha pairs
 
@@ -341,6 +343,26 @@ static bool hudDrawErrors(OvCanvas &out, const HudErrs &es, const OvFont &hf, co
         if (e.fix[0]) { hudText(&flat, mf, 13 * s, pad, y + 14 * s, "TRY", HT_AMBER, ca * k, 1 * s, s); hudTextFit(&flat, hf, 15 * s, pad + 40 * s, y + 14 * s, e.fix, HT_AMBER, ca * k, .3f * s, s, W - 2 * pad - 40 * s); y += 20 * s; }
         y += 8 * s;
     }
+    hudCompose(out, flat, 0, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
+    return true;
+}
+
+
+static bool hudDrawHint(OvCanvas &out, const HudHint &h, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
+    HudFx fx; if (!h.what[0] || !hudFx(h.a, st, fx)) { out.reset(0, 0); return false; }
+    float s = st.s, pad = 13 * s, H = 38 * s, x = pad;
+    float kw = h.key[0] ? fmaxf(30 * s, hudWidth(mf, 14 * s, h.key, 0) + 10 * s) : 0;
+    float ww = hudWidth(hf, 17 * s, h.what, 1.5f * s), nw = h.name[0] ? hudWidth(hf, 19 * s, h.name, 1 * s) : 0;
+    float W = 2 * pad + (kw ? kw + 10 * s : 0) + ww + (nw ? 9 * s + nw : 0);
+    OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H)); hudBacking(flat, W, H, st.backing); hudBrackets(flat, W, H, s);
+    float ca = fx.content, ky = (H - 19 * s) / 2;
+    if (kw) {
+        ovBar(flat, x, ky, kw, 1 * s, ovHex(HUD_INK), .6f * ca); ovBar(flat, x, ky + 18 * s, kw, 1 * s, ovHex(HUD_INK), .6f * ca);
+        ovBar(flat, x, ky, 1 * s, 19 * s, ovHex(HUD_INK), .6f * ca); ovBar(flat, x + kw - 1 * s, ky, 1 * s, 19 * s, ovHex(HUD_INK), .6f * ca);
+        hudText(&flat, mf, 14 * s, x + (kw - hudWidth(mf, 14 * s, h.key, 0)) / 2, ky + 14 * s, h.key, HT_WHITE, ca, 0, s); x += kw + 10 * s;
+    }
+    hudText(&flat, hf, 17 * s, x, ky + 15 * s, h.what, HT_DIM, ca, 1.5f * s, s); x += ww;
+    if (nw) hudText(&flat, hf, 19 * s, x + 9 * s, ky + 15.5f * s, h.name, HT_AMBER, ca, 1 * s, s);
     hudCompose(out, flat, 0, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
     return true;
 }

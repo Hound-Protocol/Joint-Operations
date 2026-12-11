@@ -18,10 +18,10 @@ int main(int argc, char **argv) {
     HudLogo logo; if (lg.size() > 8) { memcpy(&logo.w, lg.data(), 4); memcpy(&logo.h, lg.data() + 4, 4); logo.ga = lg.data() + 8; }
     float W = (float)atof(argv[2]), Hh = (float)atof(argv[3]);
     HudStyle st; st.s = Hh / 1080.f; st.clock = 3.0;
-    const char *scenes[] = { "splash", "banner", "banner-fail", "banner-opening", "routine", "routine11", "watch", "verdicts", "link", "notice", "hidden", "long", "bronze-banner", "bronze-session", "bronze-trouble", "bronze-refused", "bronze-alone", "bronze-desync" };
+    const char *scenes[] = { "splash", "banner", "banner-fail", "banner-opening", "routine", "routine11", "watch", "verdicts", "link", "notice", "hidden", "long", "bronze-banner", "bronze-session", "bronze-trouble", "bronze-refused", "bronze-alone", "bronze-desync", "bronze-idle", "bronze-idle-nopartner" };
     for (const char *sc : scenes) {
         std::string n = sc;
-        HudBanner b; HudPrompt p; HudLeft l; HudRight r; HudSplash spl; HudErrs es; snprintf(spl.version, sizeof spl.version, "0.6.1");
+        HudBanner b; HudPrompt p; HudLeft l; HudRight r; HudSplash spl; HudErrs es; HudHint hint; snprintf(spl.version, sizeof spl.version, "0.6.1");
         b.a.close = p.a.close = l.a.close = r.a.close = spl.a.close = 0.5f;          // closed unless the scene opens it
         if (n == "splash") { spl.a = HudAnim(); spl.a.t = 2; spl.progress = .7f; }
         if (n.rfind("banner", 0) == 0 || n == "hidden") r.a = HudAnim();   // the controls stay up (0.6.1)
@@ -86,6 +86,11 @@ int main(int argc, char **argv) {
         }
         if (n.rfind("bronze", 0) == 0) {   // S6 design: the Bronze HUD, drawn by the same code with Bronze content
             r.a = HudAnim(); r.bronze = true;
+            if (n.rfind("bronze-idle", 0) == 0) {   // not linked: one small hint, no SYNC, no CONTROLS, no session window
+                hint.a = HudAnim(); r.a.close = p.a.close = l.a.close = b.a.close = 9;
+                if (n == "bronze-idle") { snprintf(hint.key, 8, "F9"); snprintf(hint.what, 40, "TO LINK TO"); snprintf(hint.name, 40, "SHAKNOVA"); }
+                else { snprintf(hint.what, 40, "NO PARTNER SET \xC2\xB7 SET ONE IN THE WORKBENCH"); }
+            } else
             if (n == "bronze-banner") {
                 b.a = HudAnim(); b.a.t = 9; const char *k[] = { "LOADER", "PACKLINE", "GAME BUILD", "STEAM", "PARTNER" }, *v[] = { "0.20.0", "PROTOCOL 1", "1.0.15.4", "READY", "SHAKNOVA" };
                 b.nrows = 5; for (int i = 0; i < 5; i++) { row(b.rows[i], k[i], v[i], HT_WHITE); b.rowAge[i] = 5; }
@@ -142,17 +147,17 @@ int main(int argc, char **argv) {
             snprintf(p.sub, sizeof p.sub, "set it in the Workbench, then F9 again"); r.compact = true;
             l.nlog = 1; l.panel = false; snprintf(l.log[0].txt, 80, "Link test: no partner set"); l.log[0].tone = HT_RED; l.log[0].age = 1;
         }
-        OvCanvas cb, cp, cl, cr, cs, ce, cg; hudDrawSplash(cs, spl, H, M, logo, st);
+        OvCanvas cb, cp, cl, cr, cs, ce, cg, ch; hudDrawSplash(cs, spl, H, M, logo, st);
         if (n.rfind("bronze", 0) == 0 && l.nlog) {   // Bronze: the log lines sit under the SESSION panel, not under SYNC
             HudLeft lg; lg.a = l.a; lg.panel = false; lg.nlog = l.nlog; for (int i = 0; i < l.nlog; i++) lg.log[i] = l.log[i];
             l.nlog = 0; hudDrawLeft(cg, lg, H, M, st);
         }
         hudDrawBanner(cb, b, H, M, logo, st); hudDrawPrompt(cp, p, H, M, logo, st); hudDrawLeft(cl, l, H, M, st); hudDrawRight(cr, r, H, M, st);
-        HudPlace pl = hudPlace(W, Hh, cb, cp, cr); hudDrawErrors(ce, es, H, M, st);
+        HudPlace pl = hudPlace(W, Hh, cb, cp, cr); hudDrawErrors(ce, es, H, M, st); hudDrawHint(ch, hint, H, M, st);
         std::string d = std::string(argv[1]) + "/" + n;
-        save(d + ".splash.rgba", cs); save(d + ".banner.rgba", cb); save(d + ".prompt.rgba", cp); save(d + ".left.rgba", cl); save(d + ".right.rgba", cr); save(d + ".errs.rgba", ce); save(d + ".log.rgba", cg);
+        save(d + ".splash.rgba", cs); save(d + ".banner.rgba", cb); save(d + ".prompt.rgba", cp); save(d + ".left.rgba", cl); save(d + ".right.rgba", cr); save(d + ".errs.rgba", ce); save(d + ".log.rgba", cg); save(d + ".hint.rgba", ch);
         FILE *f = fopen((d + ".place").c_str(), "w");
-        fprintf(f, "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", pl.bx, pl.by, pl.px, pl.py, pl.lx, pl.ly, pl.rx, pl.ry, W / 2 - cs.w / 2.f, Hh / 2 - cs.h / 2.f, pl.lx, 56 * st.s, pl.px, pl.py + cp.h + 8 * st.s); fclose(f);
+        fprintf(f, "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", pl.bx, pl.by, pl.px, pl.py, pl.lx, pl.ly, pl.rx, pl.ry, W / 2 - cs.w / 2.f, Hh / 2 - cs.h / 2.f, pl.lx, 56 * st.s, pl.px, pl.py + cp.h + 8 * st.s, W / 2 - ch.w / 2.f, 56 * st.s); fclose(f);
     }
     return 0;
 }

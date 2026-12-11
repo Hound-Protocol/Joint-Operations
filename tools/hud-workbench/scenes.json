@@ -27,6 +27,14 @@
         {
           "name": "bronze-desync",
           "text": "Desync: error strip under SESSION with code, session second, exact detail and what to try. Partner shown by name."
+        },
+        {
+          "name": "bronze-idle",
+          "text": "Not linked: one small window, F9 to link to the partner you selected (by name). No SYNC, no CONTROLS."
+        },
+        {
+          "name": "bronze-idle-nopartner",
+          "text": "Not linked and no partner selected: tells you to set one in the Workbench."
         }
       ]
     },

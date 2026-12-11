@@ -22,11 +22,16 @@ else:
     for i in range(0, W, 24): dr.line([(i, 0), (i - 200, H)], fill=(58, 72, 64), width=9)
 for place in sorted(glob.glob(f"{d}/*.place")):
     n = os.path.basename(place)[:-6]
-    vals = [int(float(v)) for v in open(place).read().split()]; bx, by, px_, py, lx, ly, rx, ry, sx, sy = vals[:10]; ex, ey = (vals[10], vals[11]) if len(vals) >= 12 else (0, 0); gx, gy = (vals[12], vals[13]) if len(vals) >= 14 else (0, 0)
+    vals = [int(float(v)) for v in open(place).read().split()]; bx, by, px_, py, lx, ly, rx, ry, sx, sy = vals[:10]; ex, ey = (vals[10], vals[11]) if len(vals) >= 12 else (0, 0); gx, gy = (vals[12], vals[13]) if len(vals) >= 14 else (0, 0); hx, hy = (vals[14], vals[15]) if len(vals) >= 16 else (0, 0)
     bg = bg0.copy().convert("RGBA")
-    for part, (x, y) in (("splash", (sx, sy)), ("banner", (bx, by)), ("prompt", (px_, py)), ("left", (lx, ly)), ("right", (rx, ry)), ("errs", (ex, ey)), ("log", (gx, gy))):
+    for part, (x, y) in (("splash", (sx, sy)), ("banner", (bx, by)), ("prompt", (px_, py)), ("left", (lx, ly)), ("right", (rx, ry)), ("errs", (ex, ey)), ("log", (gx, gy)), ("hint", (hx, hy))):
         im = load(f"{d}/{n}.{part}.rgba")
         if im: bg.alpha_composite(im, (x, y))
+    if n in ("bronze-session", "bronze-trouble", "bronze-desync"):   # linked or linking: the chat shows too
+        cp, cq = f"{d}/chat/chat-feed.chat.rgba", f"{d}/chat/chat-feed.place"
+        if os.path.exists(cp) and os.path.exists(cq):
+            cim = load(cp); cx, cy = [int(float(v)) for v in open(cq).read().split()[:2]]
+            if cim: bg.alpha_composite(cim, (cx, cy))
     bg.convert("RGB").save(f"{d}/hud-{n}.png")
     print(f"{d}/hud-{n}.png")
 # frames from marker_preview.cpp: the world markers, drawn full size, laid over the same backdrop
