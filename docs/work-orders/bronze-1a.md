@@ -50,7 +50,7 @@ Update this table at the end of each step. Add the date and the PR link.
 | S4 | Packline core: two clients see each other | S3 + lead's go | implementation slices merged (#176, #193, #194): PLAYER movement/smoothing, HELLO/WELCOME/REFUSE/PING/PONG, host-assigned slots, keep-alive, numbered/acknowledged Events and JOIN/LEAVE roster. Host-side tests exist. Not complete: live two-PC acceptance, second-character movement through Player2, game events, Sockets transport |
 | S5 | Second character: route check, then pairing | S4 + lead's go | blocked on a reviewed route-scan result and lead's go before the first game-memory write; native Player2 creation/input path remains unproven |
 | S5a | Route scan in the loader (read only, default off) | S4 + lead's go | implementation merged (#174). The new loader route-scan output from the lead's PC still needs to be collected and reviewed; earlier static/one-PC research does not prove a second live Player2 |
-| S6 | Bronze HUD in the loader, from the reference | S4 | not started |
+| S6 | Bronze HUD in the loader, from the reference | S4 | in progress: drawn behind `[hud] style=bronze` (PR 209); probe keys off in that mode; probe code not deleted yet |
 | S7 | Desync hash, logs, masking | S4 | partner-snapshot hash check merged (#180), first mismatch logged once and counters every 60 s. World-state hashing and event comparison remain outstanding; the Events delivery layer alone does not complete them |
 | S8 | Test pass: loopback, bad networks, soak | S5, S6, S7 | not started |
 | G2 | Bronze complete: two machines, 60 minutes, lead passes | S8 | not started |
@@ -193,7 +193,8 @@ Goal: two players see each other walk. Packline section 12, step 2.
 - Match the reference artifact: layout, look, sounds, animation.
 - Left column: SYNC readouts (LINK, PING, LOSS, JITTER, SNAPSHOTS, DESYNC, FRAME, PLAYERS). Prompt panel: session timer and the SNAP and LINK bars.
 - Controls: F9 pair and cancel, F10 analysis marker, F6 reset, F7 hide.
-- Remove the probe panels, partner marker, compass strip, and the probe keys (F11, F8, Ctrl+Alt). Not part of Bronze.
+- Probe panels and probe keys (F11, F8, controller Back+Start): off with `style=bronze`. The code is deleted after the first in-game check, not before. **The partner marker stays** (the lead decided on 2026-12-11). The compass strip stays for now; its removal is a separate decision.
+- Status: `jo_hudbronze.h` maps link state to panels (host test `hudbronze_test`); `loader.cpp` draws them. Default style is still the probe HUD until the lead has seen Bronze run.
 - Keep the game's HUD keep-out zones. Observation only.
 - Keep the preview harness working: `tools/overlay_preview/hud.sh`.
 - Design and review of the HUD happens in the [HUD Workbench](../../tools/hud-workbench/README.md) (`tools/hud-workbench/render.sh`).

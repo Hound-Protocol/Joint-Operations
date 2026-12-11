@@ -1264,10 +1264,10 @@ static DWORD WINAPI worker(LPVOID) {
         }
         if (p6SaveFlush()) p6Fingerprint("save");
         // F11 (or Back + Start held 2 s on a controller): the 6-1A routine; F11 during an optional step skips it
-        static bool f11Was = false; bool f11 = front && (GetAsyncKeyState(VK_F11) & 0x8000) != 0;
+        static bool f11Was = false; bool f11 = front && !g_hudBronze && (GetAsyncKeyState(VK_F11) & 0x8000) != 0;   // S6: no probe routine with the Bronze HUD
         static ULONGLONG padSince = 0; WORD pad = padButtons();
         bool padStart = false;
-        if ((pad & 0x0030) == 0x0030) { if (!padSince) padSince = GetTickCount64(); else if (GetTickCount64() - padSince >= 2000) { padStart = true; padSince = ~0ULL >> 1; } } else padSince = 0;
+        if (!g_hudBronze && (pad & 0x0030) == 0x0030) { if (!padSince) padSince = GetTickCount64(); else if (GetTickCount64() - padSince >= 2000) { padStart = true; padSince = ~0ULL >> 1; } } else padSince = 0;
         if ((f11 && !f11Was) || padStart) {
             if (g_pv.on) pvSkip();
             else if (g_ww.phase) {}   // the writer watch finishes first
@@ -1325,7 +1325,7 @@ static DWORD WINAPI worker(LPVOID) {
         p71Tick(front, g_dir, tick);   // 7-1A
         { LARGE_INTEGER q1, fq; QueryPerformanceCounter(&q1); QueryPerformanceFrequency(&fq); p7OverheadNote((double)(q1.QuadPart - p7q0.QuadPart) * 1e6 / (double)fq.QuadPart); }
         // F8: the live position view, cycling through the candidates
-        static bool f8Was = false; bool f8 = front && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
+        static bool f8Was = false; bool f8 = front && !g_hudBronze && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;   // S6: the probe position view is off with the Bronze HUD
         if (f8 && !f8Was) {
             if (!g_pvLiveN) { notice("NO POSITION YET", "run the F11 routine first", tick); sound(3); }
             else { startOverlay(); g_pvLiveShow = g_pvLiveShow >= g_pvLiveN ? 0 : g_pvLiveShow + 1; }
