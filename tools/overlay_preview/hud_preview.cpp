@@ -18,7 +18,7 @@ int main(int argc, char **argv) {
     HudLogo logo; if (lg.size() > 8) { memcpy(&logo.w, lg.data(), 4); memcpy(&logo.h, lg.data() + 4, 4); logo.ga = lg.data() + 8; }
     float W = (float)atof(argv[2]), Hh = (float)atof(argv[3]);
     HudStyle st; st.s = Hh / 1080.f; st.clock = 3.0;
-    const char *scenes[] = { "splash", "banner", "banner-fail", "banner-opening", "routine", "routine11", "watch", "verdicts", "link", "notice", "hidden", "long" };
+    const char *scenes[] = { "splash", "banner", "banner-fail", "banner-opening", "routine", "routine11", "watch", "verdicts", "link", "notice", "hidden", "long", "bronze-banner", "bronze-session", "bronze-trouble", "bronze-refused", "bronze-alone" };
     for (const char *sc : scenes) {
         std::string n = sc;
         HudBanner b; HudPrompt p; HudLeft l; HudRight r; HudSplash spl; snprintf(spl.version, sizeof spl.version, "0.6.1");
@@ -83,6 +83,46 @@ int main(int argc, char **argv) {
             l.a = HudAnim(); snprintf(l.tab, sizeof l.tab, "VERDICTS"); l.nrows = 2;
             row(l.rows[0], "POSITION", "FOUND", HT_WHITE); row(l.rows[1], "PARTNER FIELD", "DIFFERENT FIELD", HT_AMBER);
             l.nlog = 1; snprintf(l.log[0].txt, 80, "Partner found a different field \xC2\xB7 no distance until both match"); l.log[0].tone = HT_AMBER; l.log[0].age = 1;
+        }
+        if (n.rfind("bronze", 0) == 0) {   // S6 design: the Bronze HUD, drawn by the same code with Bronze content
+            r.a = HudAnim(); r.bronze = true;
+            if (n == "bronze-banner") {
+                b.a = HudAnim(); b.a.t = 9; const char *k[] = { "LOADER", "PACKLINE", "GAME BUILD", "STEAM", "PARTNER" }, *v[] = { "0.20.0", "PROTOCOL 1", "1.0.15.4", "READY", "7656...5116" };
+                b.nrows = 5; for (int i = 0; i < 5; i++) { row(b.rows[i], k[i], v[i], HT_WHITE); b.rowAge[i] = 5; }
+                snprintf(b.status, sizeof b.status, "READY \xC2\xB7 F9 TO PAIR"); b.statusTone = HT_GREEN; b.bar = 1;
+            } else {
+                p.a = HudAnim(); l.a = HudAnim(); snprintf(p.tab, sizeof p.tab, "SESSION"); snprintf(p.right, sizeof p.right, "PARTNER 7656...5116");
+                snprintf(p.timer, sizeof p.timer, "08:41"); p.nbars = 2; snprintf(p.barLab[0], 8, "SNAP"); snprintf(p.barLab[1], 8, "LINK");
+                snprintf(l.tab, sizeof l.tab, "SYNC");
+                const char *k[] = { "SLOT", "PROTOCOL", "LINK", "PING", "LOSS", "JITTER", "SNAPSHOTS", "DESYNC", "FRAME", "PLAYERS" };
+                const char *v[] = { "1 \xC2\xB7 HOST", "1 \xC2\xB7 MATCH", "JOINED", "86 ms", "0.4%", "3 ms", "15,204 IN", "0 \xC2\xB7 OK", "28 / s", "2 OF 2" };
+                int tn[10] = { HT_WHITE, HT_WHITE, HT_GREEN, HT_WHITE, HT_WHITE, HT_WHITE, HT_WHITE, HT_GREEN, HT_WHITE, HT_GREEN };
+                if (n == "bronze-session") {
+                    snprintf(p.head, sizeof p.head, "TWO PLAYERS"); p.headTone = HT_GREEN; snprintf(p.sub, sizeof p.sub, "host \xC2\xB7 slot 1 \xC2\xB7 relayed (fra) \xC2\xB7 0 mismatches");
+                    p.bar[0] = .96f; p.barTone[0] = HT_WHITE; p.bar[1] = 1; p.barTone[1] = HT_GREEN;
+                    l.nlog = 3; snprintf(l.log[0].txt, 80, "Partner joined (slot 2)"); l.log[0].tone = HT_GREEN; l.log[0].age = 1;
+                    snprintf(l.log[1].txt, 80, "Session started \xC2\xB7 host"); l.log[1].age = 20; snprintf(l.log[2].txt, 80, "Pairing with 7656...5116"); l.log[2].age = 30;
+                }
+                if (n == "bronze-trouble") {
+                    snprintf(p.head, sizeof p.head, "LINK TROUBLE"); p.headTone = HT_AMBER; snprintf(p.sub, sizeof p.sub, "nothing from the partner for 6 s \xC2\xB7 dropped at 15 s");
+                    p.bar[0] = .2f; p.barTone[0] = HT_AMBER; p.bar[1] = .4f; p.barTone[1] = HT_AMBER;
+                    v[2] = "TROUBLE"; tn[2] = HT_AMBER; v[3] = "-- ms"; tn[3] = HT_DIM; v[4] = "31%"; tn[4] = HT_AMBER; v[5] = "48 ms"; tn[5] = HT_AMBER; v[9] = "2 OF 2"; tn[9] = HT_AMBER;
+                    l.nlog = 2; snprintf(l.log[0].txt, 80, "No movement from the partner for 6 s"); l.log[0].tone = HT_AMBER; l.log[0].age = 1; snprintf(l.log[1].txt, 80, "Partner joined (slot 2)"); l.log[1].age = 400;
+                }
+                if (n == "bronze-refused") {
+                    snprintf(p.head, sizeof p.head, "REFUSED \xC2\xB7 UPDATE"); p.headTone = HT_RED; snprintf(p.sub, sizeof p.sub, "host runs Packline 2, you run 1: update the loader");
+                    p.bar[0] = 0; p.barTone[0] = HT_DIM; p.bar[1] = 0; p.barTone[1] = HT_RED;
+                    v[1] = "1 \xC2\xB7 HOST HAS 2"; tn[1] = HT_RED; v[2] = "REFUSED"; tn[2] = HT_RED; v[3] = "-- ms"; tn[3] = HT_DIM; v[4] = "--"; tn[4] = HT_DIM; v[5] = "--"; tn[5] = HT_DIM; v[6] = "0 IN"; tn[6] = HT_DIM; v[7] = "--"; tn[7] = HT_DIM; v[9] = "1 OF 2"; tn[9] = HT_RED;
+                    l.nlog = 1; snprintf(l.log[0].txt, 80, "Refused: update to Packline 2"); l.log[0].tone = HT_RED; l.log[0].age = 1;
+                }
+                if (n == "bronze-alone") {
+                    snprintf(p.head, sizeof p.head, "WAITING FOR PARTNER"); p.headTone = HT_AMBER; snprintf(p.sub, sizeof p.sub, "pairing with 7656...5116 \xC2\xB7 the partner must press F9 too");
+                    p.bar[0] = 0; p.barTone[0] = HT_DIM; p.bar[1] = .3f; p.barTone[1] = HT_AMBER; snprintf(p.timer, sizeof p.timer, "00:12");
+                    v[0] = "--"; tn[0] = HT_DIM; v[1] = "--"; tn[1] = HT_DIM; v[2] = "SEARCHING"; tn[2] = HT_AMBER; v[3] = "--"; tn[3] = HT_DIM; v[4] = "--"; tn[4] = HT_DIM; v[5] = "--"; tn[5] = HT_DIM; v[6] = "0 IN"; tn[6] = HT_DIM; v[7] = "--"; tn[7] = HT_DIM; v[9] = "1 OF 2"; tn[9] = HT_AMBER;
+                    l.nlog = 1; snprintf(l.log[0].txt, 80, "Pairing with 7656...5116"); l.log[0].tone = HT_AMBER; l.log[0].age = 1;
+                }
+                l.nrows = 10; for (int i = 0; i < 10; i++) row(l.rows[i], k[i], v[i], tn[i]);
+            }
         }
         if (n == "notice") {
             snprintf(p.tab, sizeof p.tab, "JOINT OPERATIONS"); snprintf(p.head, sizeof p.head, "NO PARTNER SET"); p.headTone = HT_RED;

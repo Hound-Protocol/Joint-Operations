@@ -21,7 +21,7 @@ struct HudPrompt {
 };
 static const int HUD_LEFT_MAX = 48;
 struct HudLeft { HudAnim a; char tab[16] = ""; HudRow rows[HUD_LEFT_MAX]; int nrows = 0; HudLine log[3]; int nlog = 0; bool panel = true; };
-struct HudRight { HudAnim a; bool compact = false; char hideKey[8] = "F7"; };   // compact: the HUD is hidden, one line says how to bring it back
+struct HudRight { HudAnim a; bool compact = false; bool bronze = false; char hideKey[8] = "F7"; };   // bronze: the short key list for Bronze tests (S6)   // compact: the HUD is hidden, one line says how to bring it back
 struct HudSplash { HudAnim a; float progress = 0; char version[24] = ""; };
 struct HudStyle { float s = 1; float backing = .55f; bool motion = true; double clock = 0; };
 struct HudLogo { int w = 0, h = 0; const unsigned char *ga = nullptr; };   // grey and alpha pairs
@@ -378,9 +378,14 @@ static const HudKeyRow kHudKeys[] = {
     { "MARKER", "", true }, { "Pin", "Y", false }, { "Partner in front now", "Ctrl+Alt+P", false }, { "Test partner", "Ctrl+Alt+B", false }, { "Freeze partner", "Ctrl+Alt+N", false }, { "Units check", "Ctrl+Alt+D", false },
     { "Field of view", "Ctrl+Alt+PgUp/Dn", false }, { "FOV at left, right edge", "Ctrl+Alt+Z / X", false }, { "Flip left and right", "Ctrl+Alt+F", false }, { "Picture model", "Ctrl+Alt+V", false },
     { "CHAT AND HUD", "", true }, { "Chat", "T", false }, { "Hide other panels", "@hide", false } };
+// S6: the Bronze key list. Only what a two-player test uses; the probe tools stay out of sight.
+static const HudKeyRow kHudKeysBronze[] = {
+    { "SESSION", "", true }, { "Pair with partner \xC2\xB7 cancel", "F9", false }, { "Analysis marker", "F10", false }, { "Reset counters", "F6", false },
+    { "CHAT AND HUD", "", true }, { "Pin", "Y", false }, { "Chat", "T", false }, { "Hide other panels", "@hide", false } };
 static bool hudDrawRight(OvCanvas &out, const HudRight &r, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
     HudFx fx; if (!hudFx(r.a, st, fx)) { out.reset(0, 0); return false; }
-    const int n = (int)(sizeof kHudKeys / sizeof kHudKeys[0]); int heads = 0; for (int i = 0; i < n; i++) if (kHudKeys[i].head) heads++;
+    const HudKeyRow *kHudKeys = r.bronze ? kHudKeysBronze : ::kHudKeys;
+    const int n = r.bronze ? (int)(sizeof kHudKeysBronze / sizeof kHudKeysBronze[0]) : (int)(sizeof ::kHudKeys / sizeof ::kHudKeys[0]); int heads = 0; for (int i = 0; i < n; i++) if (kHudKeys[i].head) heads++;
     float s = st.s, W = 340 * s, pad = 12 * s, rowH = 21 * s, headH = 19 * s;
     float H = 9 * s + 23 * s + 7 * s + (n - heads) * rowH + heads * headH + 6 * s;
     OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H));
