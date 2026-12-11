@@ -272,6 +272,12 @@
       "path": "docs/decisions/0030-test-harness.md"
     },
     {
+      "id": "adr-0031",
+      "title": "0031 Packline Versioning",
+      "group": "Decisions",
+      "path": "docs/decisions/0031-packline-versioning.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",
