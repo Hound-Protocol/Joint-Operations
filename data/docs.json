@@ -518,6 +518,12 @@
       "path": "docs/work-orders/bronze-1a.md"
     },
     {
+      "id": "two-player-display-work-order",
+      "title": "First two-player display: work order",
+      "group": "Technical",
+      "path": "docs/work-orders/two-player-display-day.md"
+    },
+    {
       "id": "bronze-handoff",
       "title": "Bronze 1 Engineering Handoff",
       "group": "Technical",
