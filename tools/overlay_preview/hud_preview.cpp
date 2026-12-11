@@ -142,13 +142,17 @@ int main(int argc, char **argv) {
             snprintf(p.sub, sizeof p.sub, "set it in the Workbench, then F9 again"); r.compact = true;
             l.nlog = 1; l.panel = false; snprintf(l.log[0].txt, 80, "Link test: no partner set"); l.log[0].tone = HT_RED; l.log[0].age = 1;
         }
-        OvCanvas cb, cp, cl, cr, cs, ce; hudDrawSplash(cs, spl, H, M, logo, st);
+        OvCanvas cb, cp, cl, cr, cs, ce, cg; hudDrawSplash(cs, spl, H, M, logo, st);
+        if (n.rfind("bronze", 0) == 0 && l.nlog) {   // Bronze: the log lines sit under the SESSION panel, not under SYNC
+            HudLeft lg; lg.a = l.a; lg.panel = false; lg.nlog = l.nlog; for (int i = 0; i < l.nlog; i++) lg.log[i] = l.log[i];
+            l.nlog = 0; hudDrawLeft(cg, lg, H, M, st);
+        }
         hudDrawBanner(cb, b, H, M, logo, st); hudDrawPrompt(cp, p, H, M, logo, st); hudDrawLeft(cl, l, H, M, st); hudDrawRight(cr, r, H, M, st);
         HudPlace pl = hudPlace(W, Hh, cb, cp, cr); hudDrawErrors(ce, es, H, M, st);
         std::string d = std::string(argv[1]) + "/" + n;
-        save(d + ".splash.rgba", cs); save(d + ".banner.rgba", cb); save(d + ".prompt.rgba", cp); save(d + ".left.rgba", cl); save(d + ".right.rgba", cr); save(d + ".errs.rgba", ce);
+        save(d + ".splash.rgba", cs); save(d + ".banner.rgba", cb); save(d + ".prompt.rgba", cp); save(d + ".left.rgba", cl); save(d + ".right.rgba", cr); save(d + ".errs.rgba", ce); save(d + ".log.rgba", cg);
         FILE *f = fopen((d + ".place").c_str(), "w");
-        fprintf(f, "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", pl.bx, pl.by, pl.px, pl.py, pl.lx, pl.ly, pl.rx, pl.ry, W / 2 - cs.w / 2.f, Hh / 2 - cs.h / 2.f, pl.lx, 56 * st.s); fclose(f);
+        fprintf(f, "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", pl.bx, pl.by, pl.px, pl.py, pl.lx, pl.ly, pl.rx, pl.ry, W / 2 - cs.w / 2.f, Hh / 2 - cs.h / 2.f, pl.lx, 56 * st.s, pl.px, pl.py + cp.h + 8 * st.s); fclose(f);
     }
     return 0;
 }
