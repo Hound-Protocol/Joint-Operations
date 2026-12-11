@@ -69,7 +69,7 @@ Both resources contain readable identifiers including `TppPlayer2`, `TppPlayer2P
 
 **INFERRED:** the two-player package is a deliberate Player2 configuration variant and the two one-to-two byte changes may be count-related.
 
-**UNKNOWN:** no completed FoxKit structural XML decode is present in the reviewed research artifacts. The offsets have not been mapped to `totalCount`, `realizedCount`, or any other named properties. Do not assign those meanings based on string-table proximity. The other changed values are also unmapped.
+**UPDATED BY JO-INV-12 ADDENDUM (2026-12-11):** FoxKit exports for a separately supplied 2,128-byte pair explicitly map the two value locations to `totalCount` and `realizedCount` (1 → 2). The accompanying PDF also shows FoxKit Entity-window confirmation for the 2,224-byte pair. Keep the two pairs separate: the 2,128-byte pair has six changed bytes and no entity-ID changes; the 2,224-byte report pair has 12 changed bytes including three entity IDs. See [the count-evidence addendum](fox2-player2-count-evidence-addendum.md) for hashes, offsets and provenance. The field mapping is now confirmed for the supplied exports; engine semantics, runtime package selection and actual instance creation remain UNKNOWN.
 
 The two FPKD manifests each list their corresponding FOX2 file as the package entry and have empty `References` collections in the inspected manifest export. That does not identify which mission or mode loads either package.
 
