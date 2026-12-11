@@ -1,2189 +1,2212 @@
 {
-  "note": "Planned contracts with difficulty (easy, medium, hard), goals and acceptance criteria. core: true marks 0.1 critical-path work for the Development Department only (docs/departments.md). Shown when no GitHub issues carry the contract label yet. docs/contracts.md is generated from this file by tools/contracts_md.py.",
-  "contracts": [
-    {
-      "id": "C01",
-      "title": "Pin game build and set up Windows test rig",
-      "module": "testing",
-      "difficulty": "easy",
-      "skills": "Windows, docs",
-      "depends": [],
-      "goal": "Have one Windows machine that runs the exact game build we target, set up the same way every time.",
-      "deliverable": "research/environment.md (Windows section)",
-      "acceptance": [
-        "Game build 1.0.15.4 confirmed: exe file version and SHA-256 of mgsvtpp.exe recorded",
-        "Steam auto-update risk noted, and how to stay on the pinned build",
-        "Clean setup steps from install to main menu, reproducible by a second person",
-        "No game files or extracted assets in the repository"
-      ],
-      "refs": [
-        "phase1:R1"
-      ]
-    },
-    {
-      "id": "C02",
-      "title": "Proton test rig and setup guide",
-      "module": "testing",
-      "difficulty": "medium",
-      "skills": "Linux, Proton",
-      "depends": [
-        "C01"
-      ],
-      "goal": "Have a Linux machine with Proton that runs the same build, with a setup guide.",
-      "deliverable": "research/environment.md (Proton section)",
-      "acceptance": [
-        "Distro, Steam client build and Proton version recorded",
-        "Rig checklist in research/proton.md completed, results written down",
-        "A dummy dinput8.dll writes a log line under Proton with the documented launch option",
-        "Proton Experimental and latest GE-Proton both tried, differences noted"
-      ],
-      "refs": [
-        "phase1:R1",
-        "r-proton"
-      ]
-    },
-    {
-      "id": "C03",
-      "title": "Survey public MGSV modding tools and docs",
-      "module": "hooks",
-      "difficulty": "medium",
-      "skills": "Research",
-      "depends": [],
-      "goal": "Confirm on a rig the tool list from desk research, and find the community docs we can learn from.",
-      "deliverable": "research/file-formats-and-tools.md (rig-verified)",
-      "acceptance": [
-        "Each listed tool opened on build 1.0.15.4, with tool version and result",
-        "License of each tool recorded (reuse allowed, use only, or unknown)",
-        "Locations of mission scripts and player-related Lua listed (archive paths only, no content)"
-      ],
-      "refs": [
-        "r-formats",
-        "r-modding"
-      ]
-    },
-    {
-      "id": "C04",
-      "title": "Document mod loading path (Windows)",
-      "module": "launcher",
-      "difficulty": "hard",
-      "core": true,
-      "skills": "Reverse engineering, C++",
-      "depends": [
-        "C03"
-      ],
-      "goal": "Know exactly how our native code gets into the game on Windows, alone and alongside IHHook.",
-      "deliverable": "research/loading.md",
-      "acceptance": [
-        "A test DLL loads as a dinput8 proxy and logs its start",
-        "A test plugin loads through IHHook's plugins folder (if the interface is suitable), or the reason it is not",
-        "Load order and timing relative to the game's Lua start recorded",
-        "Recommendation for ADR 0004 with evidence"
-      ],
-      "refs": [
-        "phase1:R2",
-        "adr-0004",
-        "r-launch"
-      ]
-    },
-    {
-      "id": "C05",
-      "title": "Document mod loading path (Proton)",
-      "module": "launcher",
-      "difficulty": "medium",
-      "core": true,
-      "skills": "Reverse engineering, Linux",
-      "depends": [
-        "C04"
-      ],
-      "goal": "The same loading path, confirmed under Proton.",
-      "deliverable": "research/loading.md (Proton section)",
-      "acceptance": [
-        "Both load paths from C04 tested under Proton",
-        "Any differences in timing, file paths or logging recorded",
-        "Exact launch options players need, ready to paste"
-      ],
-      "refs": [
-        "phase1:R2",
-        "r-proton",
-        "r-launch"
-      ]
-    },
-    {
-      "id": "C06",
-      "title": "Player and companion representation notes",
-      "module": "hooks",
-      "difficulty": "hard",
-      "core": true,
-      "skills": "Reverse engineering",
-      "depends": [
-        "C04"
-      ],
-      "goal": "Understand how the player character and companions are created and controlled, and whether more controllable characters can exist.",
-      "deliverable": "research/players.md",
-      "acceptance": [
-        "Lua and native entry points involved in player and buddy spawn listed (names and archive paths, no copied code)",
-        "Whether a second controllable character can exist in free roam: yes, no or unknown, with evidence",
-        "How FOB and MGO create additional players, as far as observable",
-        "Confidence marked for every claim"
-      ],
-      "refs": [
-        "phase1:R3",
-        "adr-0007",
-        "r-launch",
-        "r-state"
-      ]
-    },
-    {
-      "id": "C07",
-      "title": "Mother Base roster notes",
-      "module": "hooks",
-      "difficulty": "medium",
-      "skills": "Reverse engineering",
-      "depends": [
-        "C04"
-      ],
-      "goal": "Understand how Mother Base staff are stored and selected, so clients can join as roster staff.",
-      "deliverable": "research/roster.md",
-      "acceptance": [
-        "Where roster data lives at runtime and in the save, as far as observable",
-        "How a staff member is chosen for deployment and what defines their look and skills",
-        "Proposal for mapping client slots to roster staff"
-      ],
-      "refs": [
-        "phase1:R5",
-        "adr-0007"
-      ]
-    },
-    {
-      "id": "C08",
-      "title": "State inventory and sync priorities",
-      "module": "session",
-      "difficulty": "medium",
-      "skills": "Netcode, research",
-      "depends": [
-        "C06"
-      ],
-      "goal": "List every piece of state that must sync, ranked by cost and value.",
-      "deliverable": "research/state-inventory.md",
-      "acceptance": [
-        "Table of state items: owner (host or client), update rate, size estimate, priority",
-        "Covers players, enemies, vehicles, world objects, mission flags, time and weather, plus the shared detection status and who has joined it (ADR 0012)",
-        "Bandwidth estimate per player at 16 players",
-        "Reviewed by the networking module owner"
-      ],
-      "refs": [
-        "phase1:R4",
-        "r-netcode",
-        "r-state"
-      ]
-    },
-    {
-      "id": "C09",
-      "title": "Spike: GameNetworkingSockets, Steam Messages vs Sockets",
-      "module": "net",
-      "difficulty": "hard",
-      "skills": "C++, networking",
-      "depends": [],
-      "goal": "Prove the transport outside the game: open-source GameNetworkingSockets and Steam networking side by side.",
-      "deliverable": "tools/spikes/net/ and research/networking-spike.md",
-      "acceptance": [
-        "Builds on Windows and Linux from a clean checkout with written steps",
-        "Reliable and unreliable messages between two machines on both paths",
-        "Messages vs Sockets compared: API fit, NAT behavior, latency",
-        "Confirms or overturns the proposed ADR 0018 (Sockets) for ADR 0003"
-      ],
-      "refs": [
-        "phase1:R7",
-        "adr-0003",
-        "r-steam",
-        "r-steam-api",
-        "adr-0018"
-      ]
-    },
-    {
-      "id": "C10",
-      "title": "Simulate 16 clients and measure bandwidth",
-      "module": "net",
-      "difficulty": "medium",
-      "skills": "C++, tooling",
-      "depends": [
-        "C09"
-      ],
-      "goal": "Measure what 16 clients cost.",
-      "deliverable": "research/performance.md",
-      "acceptance": [
-        "Simulator runs 1 host and 15 clients on one machine",
-        "Bandwidth and CPU at 2, 4, 8 and 16 players, with the state model from C08",
-        "Results under the bad-network profiles from C12"
-      ],
-      "refs": [
-        "phase1:R9"
-      ]
-    },
-    {
-      "id": "C11",
-      "title": "Partner simulator and UDP test transport for one-PC multiplayer tests",
-      "module": "testing",
-      "difficulty": "hard",
-      "skills": "C++",
-      "depends": [],
-      "goal": "Exercise the JO session and event protocol on one PC without a second Steam account or a mock Steam DLL.",
-      "deliverable": "tools/harness/partner-simulator/",
-      "acceptance": [
-        "A partner simulator exchanges the current Packline handshake, movement and event messages through the harness UDP test transport.",
-        "Tests cover join, leave, timeout, reconnect, event acknowledgement and loss without a second Steam account.",
-        "The simulator and UDP test path are harness/development-only and never enter player releases."
-      ],
-      "refs": [
-        "phase1:R8"
-      ]
-    },
-    {
-      "id": "C12",
-      "title": "Bad-network test profiles (clumsy, tc netem)",
-      "module": "testing",
-      "difficulty": "easy",
-      "skills": "Tooling",
-      "depends": [],
-      "goal": "Repeatable bad-network conditions for testing.",
-      "deliverable": "tools/netprofiles/",
-      "acceptance": [
-        "Profiles for good, average and bad connections (latency, jitter, loss)",
-        "Scripts for clumsy (Windows) and tc netem (Linux)",
-        "One-line usage in research/test-harness.md"
-      ],
-      "refs": [
-        "phase1:R8"
-      ]
-    },
-    {
-      "id": "C13",
-      "title": "Summarize networking playbook in our own words",
-      "module": "docs",
-      "difficulty": "easy",
-      "skills": "Writing",
-      "depends": [],
-      "goal": "Summarize the networking playbook in our own words.",
-      "deliverable": "research/networking-playbook-summary.md",
-      "acceptance": [
-        "Done. Kept here as an example of a finished small contract"
-      ],
-      "refs": [
-        "r-netcode"
-      ],
-      "status": "done"
-    },
-    {
-      "id": "C14",
-      "title": "Draft Steam App ID and rights position",
-      "module": "legal",
-      "difficulty": "medium",
-      "skills": "Research",
-      "depends": [],
-      "goal": "A written position on using MGSV's Steam App ID, our license and donations.",
-      "deliverable": "docs/legal.md update",
-      "acceptance": [
-        "Position on App ID 287700 with sources, and the question drafted for Valve support",
-        "License recommendation matched to ADR 0005",
-        "Donation policy matched to the funding stance",
-        "Marked clearly as not legal advice"
-      ],
-      "refs": [
-        "phase1:R10",
-        "adr-0005",
-        "r-legal"
-      ]
-    },
-    {
-      "id": "C15",
-      "title": "Publish Phase 1 contracts as GitHub issues",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "GitHub",
-      "depends": [],
-      "goal": "Move the planned contracts onto GitHub so people can claim them.",
-      "deliverable": "GitHub issues with labels",
-      "acceptance": [
-        "One issue per contract with goal, deliverable and acceptance checklist",
-        "Labels contract, module:<name> and size:<S/M/L> set",
-        "Dependencies linked by issue number",
-        "The website board switches to live issues"
-      ],
-      "refs": [
-        "contributing"
-      ]
-    },
-    {
-      "id": "C16",
-      "title": "Lobby app wireframes",
-      "module": "lobby",
-      "difficulty": "medium",
-      "skills": "UI design",
-      "depends": [],
-      "goal": "Wireframes for the lobby and session screens.",
-      "deliverable": "docs/design/lobby/ (images plus notes)",
-      "acceptance": [
-        "Host flow: create session, invite, start",
-        "Player flow: join, gear selection, deploy",
-        "Fits ADR 0008 stage 1 (invite links)",
-        "Works with keyboard and gamepad"
-      ],
-      "refs": [
-        "adr-0008"
-      ]
-    },
-    {
-      "id": "C17",
-      "title": "Mod API draft v0",
-      "module": "modapi",
-      "difficulty": "hard",
-      "skills": "API design",
-      "depends": [
-        "C08"
-      ],
-      "goal": "First draft of the API other mods use to work with Joint Operations.",
-      "deliverable": "docs/modapi.md",
-      "acceptance": [
-        "Events, sync hooks and versioning rules drafted",
-        "Two example use cases written out",
-        "Compatibility stance on Infinite Heaven"
-      ],
-      "refs": [
-        "r-modding"
-      ]
-    },
-    {
-      "id": "C18",
-      "title": "Join and leave feasibility notes",
-      "module": "hooks",
-      "difficulty": "hard",
-      "skills": "Reverse engineering",
-      "depends": [
-        "C06"
-      ],
-      "goal": "Can players join and leave mid-session in a way that fits the game world?",
-      "deliverable": "research/join-leave.md",
-      "acceptance": [
-        "In-game arrival and departure mechanisms listed (helicopter, Fulton, others)",
-        "Feasibility for mid-mission join and leave, with known unknowns",
-        "What happens to a leaving client's staff member"
-      ],
-      "refs": [
-        "phase1:R6"
-      ]
-    },
-    {
-      "id": "C19",
-      "title": "Engine session spike: can 3+ players join?",
-      "module": "session",
-      "difficulty": "hard",
-      "core": true,
-      "skills": "Reverse engineering, networking",
-      "depends": [
-        "C04"
-      ],
-      "goal": "Find out whether the engine's own multiplayer layer can run a free-roam session with three or more players. This decides ADR 0002.",
-      "deliverable": "research/engine-session-spike.md",
-      "acceptance": [
-        "Time-boxed to two weeks, with a result either way",
-        "Whether a session with 3+ players starts: yes, no or partly, with logs",
-        "What blocks it, if anything",
-        "No Konami online services contacted at any point"
-      ],
-      "refs": [
-        "phase1:R12",
-        "adr-0002",
-        "r-engine",
-        "r-launch"
-      ]
-    },
-    {
-      "id": "C20",
-      "title": "Steam interfaces from inside the game (rig test)",
-      "module": "net",
-      "difficulty": "medium",
-      "core": true,
-      "skills": "C++, Steamworks",
-      "depends": [
-        "C04"
-      ],
-      "goal": "Run the R13 rig test: confirm that current Steam networking interfaces are reachable from inside the game on Windows and Proton.",
-      "deliverable": "research/steam-interfaces.md (results section)",
-      "acceptance": [
-        "All six test steps in the note run on Windows and Proton",
-        "Pass or fail recorded per step, with Steam client and Proton versions",
-        "Which callback approach works",
-        "ADR 0003 updated with the result"
-      ],
-      "refs": [
-        "phase1:R13",
-        "r-steam-interfaces",
-        "adr-0003",
-        "adr-0018"
-      ]
-    },
-    {
-      "id": "C21",
-      "title": "Join links: Steam lobby links and launch arguments",
-      "module": "launcher",
-      "difficulty": "medium",
-      "skills": "Testing, Linux",
-      "depends": [
-        "C20"
-      ],
-      "goal": "Run the R14 rig tests for joining from a website.",
-      "deliverable": "research/browser-launch.md (results section)",
-      "acceptance": [
-        "Whether launch arguments reach the game through Konami's launcher",
-        "steam:// and a dummy jointops:// link tested from native and Flatpak browsers on Linux",
-        "Results feed ADR 0008"
-      ],
-      "refs": [
-        "phase1:R14",
-        "r-browser-launch",
-        "adr-0008"
-      ]
-    },
-    {
-      "id": "C22",
-      "title": "Website accessibility pass",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "HTML, CSS, screen readers",
-      "depends": [],
-      "goal": "Make every page of the website usable by keyboard and screen reader, with readable contrast.",
-      "deliverable": "Pull request with fixes, and a short report in research/accessibility.md",
-      "acceptance": [
-        "Every page and control reachable and usable with the keyboard alone",
-        "Text contrast meets WCAG AA on all pages",
-        "Tested with one screen reader (NVDA, Orca or VoiceOver); findings written down",
-        "No visual regressions in the browser smoke test"
-      ],
-      "refs": [
-        "brand"
-      ]
-    },
-    {
-      "id": "C23",
-      "title": "HUD design for the detection status",
-      "module": "lobby",
-      "difficulty": "medium",
-      "skills": "UI design, MGSV",
-      "depends": [],
-      "goal": "Design how each player sees the one shared detection status and whether they are part of it.",
-      "deliverable": "Mockups (vector or hand-built, no generative AI art) and notes in docs/design/alert-hud.md",
-      "acceptance": [
-        "Shows Hidden, Searched for and Detected, and which players are in the alert",
-        "Fits the game's own HUD style without copying Konami assets",
-        "Readable at 1080p and on Steam Deck",
-        "Reviewed against ADR 0012"
-      ],
-      "refs": [
-        "adr-0012"
-      ]
-    },
-    {
-      "id": "C24",
-      "title": "Session Browser against a mock registry",
-      "module": "web",
-      "difficulty": "medium",
-      "skills": "JavaScript, JSON",
-      "depends": [],
-      "goal": "Make the website's Session Browser read sessions from a mock of the planned session registry API.",
-      "deliverable": "A mock registry JSON and the Session Browser changes, behind the existing data hook",
-      "acceptance": [
-        "Mock follows the registry sketch in ADR 0008",
-        "Search, region filter, sorting and Hide full work on mock data",
-        "Empty and error states stay calm and clear",
-        "Smoke test passes in all three engines"
-      ],
-      "refs": [
-        "adr-0008",
-        "r-browser-launch"
-      ]
-    },
-    {
-      "id": "C25",
-      "title": "Player FAQ",
-      "module": "docs",
-      "difficulty": "easy",
-      "skills": "Writing",
-      "depends": [],
-      "goal": "Answer the questions new players will ask, in plain words.",
-      "deliverable": "docs/faq.md, linked from the Player Guide",
-      "acceptance": [
-        "At least 15 questions: install, hosting, joining, saves, Linux, safety, Konami servers",
-        "Answers match the Player Guide and the ADRs",
-        "Follows the documentation style guide (HP-GDE-005)"
-      ],
-      "refs": [
-        "glossary"
-      ]
-    },
-    {
-      "id": "C26",
-      "title": "Engine terms glossary",
-      "module": "docs",
-      "difficulty": "medium",
-      "skills": "Research, writing",
-      "depends": [
-        "C03"
-      ],
-      "goal": "Explain the Fox Engine and MGSV terms the project uses, in our own words.",
-      "deliverable": "New section in docs/glossary.md",
-      "acceptance": [
-        "Covers file formats, mission phases, Mother Base units and the terms used in research notes",
-        "Every entry written in our own words, sources linked",
-        "No copied text from other projects"
-      ],
-      "refs": [
-        "r-engine",
-        "r-formats"
-      ]
-    },
-    {
-      "id": "C27",
-      "title": "Steam Deck and Bazzite test checklist",
-      "module": "testing",
-      "difficulty": "medium",
-      "skills": "Linux, Steam Deck",
-      "depends": [
-        "C02"
-      ],
-      "goal": "A repeatable checklist for testing on Steam Deck and Bazzite.",
-      "deliverable": "Section in docs/guides/HP-GDE-004 (Quality and Testing Guide)",
-      "acceptance": [
-        "Covers install, launch option, controller, performance overlay and suspend/resume",
-        "Run once on real hardware, results recorded",
-        "Known issues listed with workarounds"
-      ],
-      "refs": [
-        "r-proton"
-      ]
-    },
-    {
-      "id": "C28",
-      "title": "Alert phases and enemy perception notes",
-      "module": "hooks",
-      "difficulty": "hard",
-      "skills": "Reverse engineering, Lua",
-      "depends": [
-        "C03"
-      ],
-      "goal": "Find how the game's alert phases and enemy perception work, and whether they can be driven per player.",
-      "deliverable": "research/alert-system.md",
-      "acceptance": [
-        "Describes how alert phases change and what triggers them",
-        "Finds where enemy perception picks its target",
-        "States whether per-player targeting with one shared detection status (ADR 0012) looks possible, with evidence",
-        "Clean-room: notes in our own words, no game files"
-      ],
-      "refs": [
-        "r-ai",
-        "adr-0012",
-        "phase1:R3",
-        "phase1:R4"
-      ]
-    },
-    {
-      "id": "C29",
-      "title": "Mission flow and checkpoint notes",
-      "module": "hooks",
-      "difficulty": "medium",
-      "skills": "Reverse engineering, MGSV",
-      "depends": [
-        "C03"
-      ],
-      "goal": "Map how a mission starts, checkpoints, fails and ends, so the host can drive it for everyone.",
-      "deliverable": "research/mission-flow.md",
-      "acceptance": [
-        "Covers deploy, checkpoints, mission fail, extraction and results screen",
-        "Notes which steps a client must follow and which only the host runs",
-        "Clean-room: own words, no game files"
-      ],
-      "refs": [
-        "adr-0007",
-        "r-engine"
-      ]
-    },
-    {
-      "id": "C30",
-      "title": "Third-party notices",
-      "module": "legal",
-      "difficulty": "easy",
-      "skills": "Licenses",
-      "depends": [],
-      "goal": "List every third-party component we ship and its license.",
-      "deliverable": "THIRD_PARTY_NOTICES.md",
-      "acceptance": [
-        "Covers fonts, libraries and tools that end up in releases or on the website",
-        "Each entry has name, version, license and link",
-        "Checked against the project license decision (ADR 0005)"
-      ],
-      "refs": [
-        "adr-0005",
-        "legal"
-      ]
-    },
-    {
-      "id": "F01",
-      "title": "Bans (LV0) across linked accounts and the public roster",
-      "module": "web",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Keep banned people out by GitHub account number across GitHub, Discord and Steam, and list every signed card by clearance.",
-      "deliverable": "HP-SOP-012, ADR 0019, relay ban check, Team roster",
-      "acceptance": [
-        "Relay refuses banned GitHub accounts",
-        "Roster lists signed cards by clearance"
-      ],
-      "refs": [],
-      "kind": "work",
-      "by": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F02",
-      "title": "Handbook folders and button previews",
-      "module": "web",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Colour-coded folders for guides, policies and procedures, and a small preview on every button that opens a Handbook document.",
-      "deliverable": "Handbook and site-wide previews",
-      "acceptance": [
-        "Sheets fly between folder and grid",
-        "Preview as wide as the button"
-      ],
-      "refs": [],
-      "kind": "work",
-      "by": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F03",
-      "title": "Contribution guidelines in the Handbook",
-      "module": "docs",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "One guide that explains exactly how to contribute, linking to Can I Contribute first.",
-      "deliverable": "HP-GDE-019",
-      "acceptance": [
-        "Linked from How it works on Contribute"
-      ],
-      "refs": [],
-      "kind": "work",
-      "by": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F04",
-      "title": "Link previews with their own thumbnail for every page",
-      "module": "web",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Every shared link shows its own title, description and a thumbnail drawn by code from our brand.",
-      "deliverable": "Share pages and generated thumbnails at build time",
-      "acceptance": [
-        "Each section, guide and document has a share link with its own preview",
-        "Restricted documents get a neutral preview"
-      ],
-      "refs": [],
-      "kind": "work",
-      "working": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "claimed"
-    },
-    {
-      "id": "F05",
-      "title": "Profile page entrance animation",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Opening the Profile animates its parts in, not only right after signing in.",
-      "deliverable": "Profile view",
-      "acceptance": [
-        "No pop-in when opening the Profile"
-      ],
-      "refs": [],
-      "kind": "work",
-      "working": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "claimed"
-    },
-    {
-      "id": "F06",
-      "title": "Records key and the owner's signed card",
-      "module": "legal",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Create the project's records signing key on the owner's computer and issue the first signed card (HND-0001).",
-      "deliverable": "records-key.json and staff.json",
-      "acceptance": [
-        "Key made and kept offline",
-        "HND-0001 verifies on the website"
-      ],
-      "refs": [],
-      "kind": "work",
-      "working": [
-        "Forge77"
-      ],
-      "status": "claimed"
-    },
-    {
-      "id": "F07",
-      "title": "Branch protection on main",
-      "module": "legal",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Nobody pushes straight to main; checks and review are required.",
-      "deliverable": "GitHub settings (github-setup.md)",
-      "acceptance": [
-        "Checks, Browsers and Contributor standing required, no bypass"
-      ],
-      "refs": [],
-      "kind": "work",
-      "working": [
-        "Forge77"
-      ],
-      "status": "claimed"
-    },
-    {
-      "id": "F08",
-      "title": "Steam sign-in for sessions, linked to the Hound ID",
-      "module": "lobby",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Joining a session needs a Steam sign-in linked to the person's GitHub account, so bans reach Steam too.",
-      "deliverable": "Session registry sign-in (ADR 0008, ADR 0019)",
-      "acceptance": [
-        "Steam ID linked to the GitHub account",
-        "Banned Steam IDs refused"
-      ],
-      "refs": [],
-      "kind": "work"
-    },
-    {
-      "id": "F09",
-      "title": "Handbook wording: Policies are Rules & Standards",
-      "module": "docs",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "The Policies folder reads Rules & Standards.",
-      "deliverable": "",
-      "acceptance": [
-        "Folder description updated"
-      ],
-      "refs": [],
-      "kind": "work",
-      "by": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F10",
-      "title": "Guest pass list for every LV7: active, expired, revoked, delete",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "All LV7 profiles list their guest passes by status and can delete expired ones.",
-      "deliverable": "",
-      "acceptance": [
-        "Org owners can manage passes",
-        "Expired passes can be deleted"
-      ],
-      "refs": [],
-      "kind": "work",
-      "by": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F11",
-      "title": "Certificates of service",
-      "module": "web",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "A signed, printable summary of a person's work that anyone can check.",
-      "deliverable": "records.py certify, #/verify/HPC-NNNN, ADR 0020",
-      "acceptance": [
-        "Signature and every record checked in the browser",
-        "Tampering breaks the check"
-      ],
-      "refs": [],
-      "kind": "work",
-      "by": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F12",
-      "title": "Hotfix: contract board fits the frame, headers aligned, smaller sign-in window",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "The five fields fit side by side with aligned headers; the GitHub window is as small as GitHub allows.",
-      "deliverable": "",
-      "acceptance": [
-        "No board column cut off at 1280px and up",
-        "Header bottom lines aligned"
-      ],
-      "refs": [],
-      "kind": "work",
-      "by": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F13",
-      "title": "Handbook open animation, owner on the roster",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Opening a sheet animates from the Handbook into the reading view; every card holder, the owner included, is on the roster.",
-      "deliverable": "",
-      "acceptance": [
-        "Others fade, the sheet centers, pause, zoom in",
-        "Owner's LV7 card on the Team roster"
-      ],
-      "refs": [],
-      "kind": "work",
-      "by": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F14",
-      "title": "Deploy without the package mirror; incidents close themselves",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "The website deploys reliably and broken-main incidents close once main is green.",
-      "deliverable": "pages.yml builds Handbook PDFs in Playwright's image; broken-main.yml closes incidents on success.",
-      "acceptance": [
-        "A release deploys to the website",
-        "Open broken-main incidents close when Checks pass on main"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F15",
-      "title": "Tester's Field Manual",
-      "module": "docs",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Anyone asked to test knows what to click, what to try to break and how to measure.",
-      "deliverable": "HP-GDE-020, linked from the Quality Guide and Reporting a Problem.",
-      "acceptance": [
-        "Covers the website and the game from 0.1",
-        "Benchmark methods with a baseline and recorded numbers"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F16",
-      "title": "Dev Log inside Documentation; Access Credential cards",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "One place for all documentation, and cleaner cards.",
-      "deliverable": "Dev Log as a Documentation zone; cards without chip, renamed, stronger logo.",
-      "acceptance": [
-        "No Dev Log tab; the Docs tab shows three zones",
-        "Cards read Access Credential"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F17",
-      "title": "Steady drawers; Docs and Handbook open on their overview",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Documentation always starts in the same place and nothing shifts size.",
-      "deliverable": "Drawer frame fixed; Docs → Overview; Handbook folders first; 1 s sheet opening.",
-      "acceptance": [
-        "Open and closed drawers have the same frame",
-        "Handbook shows folders first with a hint"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F18",
-      "title": "Classification stamps; the Dev Log as a document",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Readers see at a glance how a Library document is classified; the Dev Log is a plain document.",
-      "deliverable": "Stamp and warning in the dossier header; docs/devlog.md; Dev Log zone removed.",
-      "acceptance": [
-        "Not classified / low / high clearance stamps with colours",
-        "Old #/devlog links open the document"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F19",
-      "title": "LV1 for visitors, guest pass requests, messages",
-      "module": "web",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Visitors know their clearance; known people can ask for a guest pass; everyone sees what changed for them.",
-      "deliverable": "Gate and welcome window, request flow with LV7 approval, messages and profile details in the top bar, 24 h sign-in, relay routes.",
-      "acceptance": [
-        "LV1 sees No access on gated sections",
-        "A named request can be approved and opens by itself",
-        "Sign-in ends after 24 hours"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F20",
-      "title": "About: Start here triangle; FAQ as a document",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "About gets people to the right place fast.",
-      "deliverable": "Pyramid of four buttons; docs/faq.md.",
-      "acceptance": [
-        "Overview on top, three guides beneath",
-        "FAQ in the Library"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F21",
-      "title": "Messages clear themselves; one clearance message",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Messages stay tidy and say only what is true.",
-      "deliverable": "Timer bar and auto-clear; settled-clearance check; old-relay message.",
-      "acceptance": [
-        "A message clears 20 s after the menu shows it",
-        "Signing in as owner announces only LV7"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-23"
-    },
-    {
-      "id": "F22",
-      "title": "Site 1.0.0: two version lines, security policy, accessibility, relay health",
-      "module": "web",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Version numbers say what they mean; the site is safer, more accessible and checks its relay.",
-      "deliverable": "Site X.Y.Z line and tags, CSP, a11y fixes, /health, relay and screenshot tests, phone top bar, View Profile.",
-      "acceptance": [
-        "Release site-v1.0.0 published, not Latest",
-        "No CSP violations on any section",
-        "Relay tests run in Checks"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-24"
-    },
-    {
-      "id": "F23",
-      "title": "Every section readable at LV1; acting asks for LV2",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Visitors see the whole public site; authority stays with sign-in for actions.",
-      "deliverable": "LV1_OPEN covers all sections; LV2 needed window for claims and downloads.",
-      "acceptance": [
-        "No No-access window on any section at LV1",
-        "Downloading or claiming at LV1 asks for LV2"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-24"
-    },
-    {
-      "id": "F24",
-      "title": "Keep me signed in on this device (opt-in, 24 h)",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Signed-in people keep their session across tabs when they choose to.",
-      "deliverable": "Opt-in box in the sign-in window; local storage with the 24 h cap; sign-out in every tab.",
-      "acceptance": [
-        "Off by default",
-        "Signing out in one tab signs out all tabs"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-24"
-    },
-    {
-      "id": "F25",
-      "title": "Guest Pass 2.0: short GC links, four clearances, one device, extensions, history",
-      "module": "web",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Guest passes that are short to send, claimed once by name, bound to one device, extendable by LV7, with a full history.",
-      "deliverable": "Relay version 4 and the website's claim window, LV7 desk and history.",
-      "acceptance": [
-        "A second device is told the pass is in use, and by whom",
-        "Only LV7 approves an extension, one at a time",
-        "Every pass stays in the history"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-24"
-    },
-    {
-      "id": "F26",
-      "title": "Site 1.3.1: clearer clearance windows and firewall help",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Fix the clearance window wording and buttons, explain blocked relays, open sign-in to every GitHub account",
-      "deliverable": "",
-      "acceptance": [
-        "Wording fixed; buttons in two rows; blocked relay named with the address to allow; handbook lists addresses; sign-in guide says Any account"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-24"
-    },
-    {
-      "id": "F27",
-      "title": "Site 1.4.0: Docs opens on a choice of zones, distinct zone buttons",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Make the Library and Handbook buttons hard to overlook, and ask users to pick one first",
-      "deliverable": "",
-      "acceptance": [
-        "Docs opens on two large zone buttons with icons and textures; zone buttons inside are raised with Switch labels; deep links still work; phone layout stacks"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-24"
-    },
-    {
-      "id": "F28",
-      "title": "Site 1.5.0: position marker beside the right ruler",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Show where you are on long pages, since the scrollbar is hard to see",
-      "deliverable": "",
-      "acceptance": [
-        "Marker beside the right ruler, never over its lines, corners or content; hides when the page fits, on phones and narrow screens"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-24"
-    },
-    {
-      "id": "F29",
-      "title": "Site 1.6.0: Join Discord button in Discord documents",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "A clear, animated Join Discord button under the opening of every Discord document",
-      "deliverable": "",
-      "acceptance": [
-        "Button about 30% wide, centred, Discord blurple, own animated icon; in HP-GDE-008, HP-SOP-008, HP-POL-005 and the Discord Blueprint; print shows the address"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-24"
-    },
-    {
-      "id": "F30",
-      "title": "Site 1.7.0: Hound Protocol's projects on the Team page",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Describe Hound Protocol's two mods and announce its first video game, briefly",
-      "deliverable": "",
-      "acceptance": [
-        "Team page lists the game (coming soon, name classified), Joint Operations and Lost Planet 2; description updated on the menu, README, team doc and org profile guide"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-24"
-    },
-    {
-      "id": "F31",
-      "title": "Site 1.7.1: move the projects section to the Hound Protocol website",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Keep this site about Joint Operations; projects belong on the Hound Protocol website",
-      "deliverable": "",
-      "acceptance": [
-        "Team page, menu, README, team doc and org guide back to the 1.6.0 wording; Hound Protocol website shows the game and two mods"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-10-25"
-    },
-    {
-      "id": "F32",
-      "title": "Site 2.2.0: Probe section on the Download page",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "JavaScript, CSS",
-      "depends": [],
-      "goal": "Testers find, download and run the newest probe from the website, with steps and a way to send reports.",
-      "deliverable": "joint-operations-web Download page: probe panel fed by the newest probe-* GitHub pre-release",
-      "acceptance": [
-        "Panel shows the newest probe-* pre-release with Windows and Linux files and its steps",
-        "No release: panel says so, links Discord; page design unchanged otherwise"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-03"
-    },
-    {
-      "id": "F33",
-      "title": "Site 2.2.1: probe reports go to #probe-reports",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "JavaScript",
-      "depends": [],
-      "goal": "Testers know exactly where to post probe reports.",
-      "deliverable": "Download page probe steps name #probe-reports",
-      "acceptance": [
-        "Both probe step lists name #probe-reports"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-03"
-    },
-    {
-      "id": "F34",
-      "title": "Site 2.4.0: sign in with GitHub, Steam or Discord (ADR 0022)",
-      "module": "web",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Visitors can sign in; GitHub is the Hound ID, Steam and Discord are player identities",
-      "deliverable": "hp-auth Worker, sign-in page, ADR 0022, docs",
-      "acceptance": [],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-04"
-    },
-    {
-      "id": "F35",
-      "title": "Probe 5-0B: link light and connection test before the game",
-      "module": "testing",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Show testers whether the Steam link works, before and during the game, and record why when it does not",
-      "deliverable": "loader 0.0.9, jo-linktest, Workbench 0.7.0, test run 7 record",
-      "acceptance": [],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-04"
-    },
-    {
-      "id": "F36",
-      "title": "Probe 5-0C: one-click updates, kit versioning, new link window and sounds, loader hardening",
-      "module": "testing",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Testers update with one click; the link window is clear on every display; the loader is safer in a crash",
-      "deliverable": "loader 0.0.10, Workbench 0.8.0, overlay preview tool",
-      "acceptance": [],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-04"
-    },
-    {
-      "id": "F37",
-      "title": "Site 2.4.1: Download page reads versioned probe tags and mentions Update now",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "The Download page shows fixed builds of a probe and points kit owners to one-click updates",
-      "deliverable": "13-download.js, browser test",
-      "acceptance": [],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-04"
-    },
-    {
-      "id": "F38",
-      "title": "Probe 5-1A: link quality test, automatic link, partner picker, mistake catchers, single-file kit",
-      "module": "testing",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Measure game-like traffic between two players and make the link test work without coordination",
-      "deliverable": "loader 0.1.0, Workbench 0.9.0, linktest via Proton, site Download buttons",
-      "acceptance": [],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-04"
-    },
-    {
-      "id": "F39",
-      "title": "Site 2.4.2: Download page offers one-file kits",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Testers download one file per system, no unzipping",
-      "deliverable": "13-download.js, browser test",
-      "acceptance": [],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-04"
-    },
-    {
-      "id": "F40",
-      "title": "Probe 5-1A fixed build 0.9.1: dropped-link re-search, Proton exit, F9 notice, last-game check",
-      "module": "testing",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Fix what test run 12 found and show testers what their report says",
-      "deliverable": "Workbench 0.9.1 and loader 0.1.1, published as probe-5-1a-v0.9.1",
-      "acceptance": [
-        "Builds reproducible, Workbench tests pass, pre-release published"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-05"
-    },
-    {
-      "id": "F41",
-      "title": "Probe 6-0A: under the hood (code layout, fingerprint, wrapper, rhythm, load address, threads, runtime code, Lua, saves)",
-      "module": "testing",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Learn how the game's code is built and behaves before any change to it",
-      "deliverable": "Loader 0.2.0 and Workbench 0.10.0, published as probe-6-0a",
-      "acceptance": [
-        "Builds reproducible, tests pass, a solo dry run by the lead"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-05"
-    },
-    {
-      "id": "F42",
-      "title": "Site 2.4.3: Download page keeps a probe open next to the newest",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Testers can still get Probe 5-1A while Probe 6-0A is newest",
-      "deliverable": "probesOpen in config.json, Still open panel, smoke test",
-      "acceptance": [
-        "Smoke test passes in three engines"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-05"
-    },
-    {
-      "id": "F43",
-      "title": "Probe 6-0B: rhythm via XInput, still-and-move routine, page-level fingerprint, Proton saves, Workbench 0.11.0",
-      "module": "testing",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Find what changes when the player moves, measure the frame rhythm, and fix what test run 13 found",
-      "deliverable": "Loader 0.3.0, xinput1_3 stand-in, Workbench 0.11.0, published as probe-6-0b",
-      "acceptance": [
-        "Reproducible builds, Workbench tests, publish"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-05"
-    },
-    {
-      "id": "F44",
-      "title": "Probe 6-1A: prove it (guided routine, verdicts, live position, partner distance, auto report)",
-      "module": "testing",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Find and prove where the player's position and state live, with tests that must agree",
-      "deliverable": "Loader 0.4.0, Workbench 0.12.0, published as probe-6-1a",
-      "acceptance": [
-        "Reproducible builds, tests, publish"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-05"
-    },
-    {
-      "id": "F45",
-      "title": "Probe 6-2A: who writes the position",
-      "module": "testing",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Find the game instruction that writes and reads the player's position, and test the camera and local-player places from the exe analysis",
-      "deliverable": "Loader 0.5.0 with a processor watch on the found position, named camera/local-player places, Workbench 0.13.0",
-      "acceptance": [
-        "A run logs writer and reader verdict lines, or says plainly why the watch was not taken"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-05"
-    },
-    {
-      "id": "F46",
-      "title": "Site 2.4.4: retire Probe 5-1A from the Download page",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Offer only the newest probe now that 6-2A is out",
-      "deliverable": "probesOpen emptied, Site 2.4.4",
-      "acceptance": [
-        "The Download page shows no Still open section"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-05"
-    },
-    {
-      "id": "F47",
-      "title": "Probe overlay: in-game HUD design",
-      "module": "docs",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Design the probe overlay so it sits with MGSV's own HUD",
-      "deliverable": "docs/probe-overlay.md",
-      "acceptance": [
-        "Design doc merged and listed on the website"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-05"
-    },
-    {
-      "id": "F48",
-      "title": "Loader 0.6.0: the probe HUD",
-      "module": "testing",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Replace the link window with the in-game HUD from docs/probe-overlay.md",
-      "deliverable": "native/loader/jo_hud.h, loader 0.6.0, loader-v0.6.0 release",
-      "acceptance": [
-        "Builds reproducibly; preview matches the design; published as loader-v0.6.0"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-05"
-    },
-    {
-      "id": "F49",
-      "title": "Loader 0.6.1 / Workbench 0.13.2: HUD feedback from the first tests",
-      "module": "testing",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Splash, steady controls with a way back, F6 reset, F9 cancel, steady partner distance, 60 fps, PASTE for Steam IDs",
-      "deliverable": "loader 0.6.1, Workbench 0.13.2",
-      "acceptance": [
-        "Builds reproducibly, tests pass, previews checked"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-06"
-    },
-    {
-      "id": "F50",
-      "title": "Probe 6-2B: same field, same spot (loader 0.7.0, Workbench 0.14.0)",
-      "module": "testing",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Every PC picks the same position field; partner distance only on the same field; watch the game's position code on every PC",
-      "deliverable": "Loader 0.7.0, Workbench 0.14.0, probe notes and sitrep",
-      "acceptance": [],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-06"
-    },
-    {
-      "id": "F51",
-      "title": "Probe 6-2C: the player object and chat (loader 0.8.0, Workbench 0.15.0)",
-      "module": "testing",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Read the position from the game's player object on every PC; check facing; search for a fixed pointer; in-game partner chat; text that fits",
-      "deliverable": "Loader 0.8.0, Workbench 0.15.0, probe notes, chat preview",
-      "acceptance": [],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-06"
-    },
-    {
-      "id": "F52",
-      "title": "Probe 7: camera maths, read-only look-around, memory diff",
-      "module": "testing",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Marker on the game's real focal length; read-only address check and data diff",
-      "deliverable": "Probe 7-0A pre-release",
-      "acceptance": [
-        "Tests pass, loader build reproducible, pre-release published"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-06"
-    },
-    {
-      "id": "F53",
-      "title": "Probe 7-1A: camera hunt, class census, pose and clock (read-only)",
-      "module": "hooks",
-      "difficulty": "hard",
-      "skills": "",
-      "depends": [],
-      "goal": "Find the game's real render camera and measure its lag; count objects by class; find stance, speed, clock and mission numbers",
-      "deliverable": "Probe 7-1A pre-release (loader 0.17.0, Workbench 0.24.0)",
-      "acceptance": [
-        "Builds reproducible; host test passes; health check green; pre-release published"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-07"
-    },
-    {
-      "id": "F54",
-      "title": "HUD: complete controls list and panel-vanish fix",
-      "module": "launcher",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Controls always fully visible; empty panels no longer take focus from the game",
-      "deliverable": "Shipped in loader 0.17.0",
-      "acceptance": [
-        "No 'game in the background' event after a panel empties in the 7-1A reports"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-07"
-    },
-    {
-      "id": "F55",
-      "title": "Probe 7-1A fixed build: named routine panel, Saira HUD, F10 and frame fixes",
-      "module": "launcher",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Fix what the first 7-1A reports showed and make the HUD list every action",
-      "deliverable": "Loader 0.17.1, Workbench 0.24.1, published as probe-7-1a-v0.24.1",
-      "acceptance": [
-        "Panel lists every action; Ctrl+Alt+F10 ignored; host tests, builds and checks pass"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-07"
-    },
-    {
-      "id": "F57",
-      "title": "Packline core, first slice: framing, first messages, smoothing (host tests)",
-      "module": "net",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Two players' messages and smoothing, tested without Steam or the game",
-      "deliverable": "native/loader/jo_packline.h, native/loader/test/packline_test.cpp",
-      "acceptance": [
-        "34 host tests pass; no game memory, no network calls"
-      ],
-      "refs": [],
-      "kind": "work"
-    },
-    {
-      "id": "F56",
-      "title": "Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers",
-      "module": "launcher",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Know whether the game's second player object is there before any write",
-      "deliverable": "native/loader/jo_route.h, route-scan.log when [bronze] route_scan=1",
-      "acceptance": [
-        "Off by default; writes nothing into the game; log holds counts and offsets only; both native builds pass"
-      ],
-      "refs": [],
-      "kind": "work"
-    },
-    {
-      "id": "F58",
-      "title": "Fix CodeQL format-argument alerts 22 and 23",
-      "module": "hooks",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Clear two High CodeQL alerts in loader code",
-      "deliverable": "Casts in loader.cpp and jo_probe6.h",
-      "acceptance": [
-        "Loader builds; alerts close on the next CodeQL run"
-      ],
-      "refs": [],
-      "kind": "work",
-      "by": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "completed": "2026-12-08"
-    },
-    {
-      "id": "F59",
-      "title": "Site 2.5.0: fix CodeQL alerts in the website code (router, markdown filter, esc)",
-      "module": "web",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Clear the six High CodeQL alerts about the site's JavaScript",
-      "deliverable": "Hound-Protocol/joint-operations-web fix/codeql-js-alerts, Site 2.5.0",
-      "acceptance": [
-        "Smoke tests pass; unknown routes show the menu; esc output unchanged"
-      ],
-      "refs": [],
-      "kind": "work",
-      "by": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "completed": "2026-12-08"
-    },
-    {
-      "id": "F60",
-      "title": "Fix dependency advisories (zip 9, serde_json 1.0.157), Workbench 0.25.1",
-      "module": "launcher",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Clear the Dependabot alerts on the Workbench lockfile",
-      "deliverable": "Cargo.toml, Cargo.lock, one test fix",
-      "acceptance": [
-        "cargo audit shows no vulnerabilities; 14 tests pass; Windows build passes"
-      ],
-      "refs": [],
-      "kind": "work",
-      "by": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "completed": "2026-12-08"
-    },
-    {
-      "id": "F64",
-      "title": "Loader 0.18.0 and Workbench 0.26.0 (Bronze 1)",
-      "module": "launcher",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Give the Packline, desync and route-scan loader its own version so it can be told from 0.17.1",
-      "deliverable": "JO_VERSION, LT_VERSION, LOADER_VERSION, KNOWN_JO_LOADERS, Workbench 0.26.0",
-      "acceptance": [
-        "All three native builds and the Workbench tests pass"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-08"
-    },
-    {
-      "id": "F65",
-      "title": "Route scan step 2 (loader 0.18.1)",
-      "module": "launcher",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Find out whether a second live player object can exist, read only",
-      "deliverable": "jo_route.h step 2, jo_routeutil.h, host tests, research log entry",
-      "acceptance": [
-        "Host tests pass, loader builds, log holds only offsets and kinds"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-08"
-    },
-    {
-      "id": "F66",
-      "title": "Route scan step 3 (loader 0.18.2)",
-      "module": "launcher",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Tell player objects from other references to the player class table, read only",
-      "deliverable": "rsHits, rsNameContext, rsFindRefs32 in jo_route.h; research log entry",
-      "acceptance": [
-        "Builds, host tests pass, log holds counts only"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-08"
-    },
-    {
-      "id": "F67",
-      "title": "Research note: MGO3 and FOB network facts",
-      "module": "docs",
-      "difficulty": "easy",
-      "skills": "",
-      "depends": [],
-      "goal": "Record public facts on MGO3/FOB networking and the Ghidra question",
-      "deliverable": "research/mgo-and-fob-network.md",
-      "acceptance": [
-        "Own words, sourced, links check"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-08"
-    },
-    {
-      "id": "F68",
-      "title": "Static read of mgsvmgo.exe: facts into research",
-      "module": "docs",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Record sections, function counts, grouped strings and key references from the lead's Ghidra read of mgsvmgo.exe",
-      "deliverable": "research/mgo-and-fob-network.md",
-      "acceptance": [
-        "Facts only, own words, no code or dumps, links check"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "Forge77"
-      ],
-      "completed": "2026-12-08"
-    },
-    {
-      "id": "F69",
-      "title": "Web API and identity draft (ADR 0029) and test harness plan (ADR 0030)",
-      "module": "docs",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Record the draft session registry API, the identity rules and the test harness plan for the lead's review",
-      "deliverable": "docs/decisions/0029-web-api-and-identity.md, docs/decisions/0030-test-harness.md, docs/api/openapi.json",
-      "acceptance": [
-        "Docs only; links check; nothing built or deployed"
-      ],
-      "refs": [],
-      "kind": "work",
-      "agents": [
-        "Claude"
-      ],
-      "status": "done",
-      "by": [
-        "JDevWebb"
-      ],
-      "completed": "2026-12-10"
-    },
-    {
-      "id": "F71",
-      "title": "Bronze S3: Workbench reshape",
-      "module": "launcher",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Workbench keeps only install, update, launch, link test and report for Bronze 1",
-      "deliverable": "Workbench 0.27.0 PR",
-      "acceptance": [
-        "cargo test and Windows build pass; report carries route-scan.log with masked IDs; lead checks the window"
-      ],
-      "refs": [],
-      "kind": "work",
-      "working": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "claimed"
-    },
-    {
-      "id": "F70",
-      "title": "Bronze S4: Packline session handshake and slots",
-      "module": "net",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Two games agree who hosts and which slot each has, and notice a silent partner",
-      "deliverable": "Loader 0.19.0 PR",
-      "acceptance": [
-        "Host tests pass for join, loss, mismatch, old partner, two hosts and reconnect; lead runs the live two-PC test"
-      ],
-      "refs": [],
-      "kind": "work",
-      "working": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "claimed"
-    },
-    {
-      "id": "F72",
-      "title": "Bronze S4: Packline Events lane (delivery, JOIN/LEAVE)",
-      "module": "net",
-      "difficulty": "medium",
-      "skills": "",
-      "depends": [],
-      "goal": "Events reach the partner once, in order, even across a reconnect",
-      "deliverable": "Loader 0.20.0 PR",
-      "acceptance": [
-        "Host tests pass; lead runs the live two-PC test"
-      ],
-      "refs": [],
-      "kind": "work",
-      "working": [
-        "Forge77"
-      ],
-      "agents": [
-        "Claude"
-      ],
-      "status": "claimed"
-    }
-  ],
-  "updated": "2026-12-10"
+ "note": "Planned contracts with difficulty (easy, medium, hard), goals and acceptance criteria. core: true marks 0.1 critical-path work for the Development Department only (docs/departments.md). Shown when no GitHub issues carry the contract label yet. docs/contracts.md is generated from this file by tools/contracts_md.py.",
+ "contracts": [
+  {
+   "id": "C01",
+   "title": "Pin game build and set up Windows test rig",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "Windows, docs",
+   "depends": [],
+   "goal": "Have one Windows machine that runs the exact game build we target, set up the same way every time.",
+   "deliverable": "research/environment.md (Windows section)",
+   "acceptance": [
+    "Game build 1.0.15.4 confirmed: exe file version and SHA-256 of mgsvtpp.exe recorded",
+    "Steam auto-update risk noted, and how to stay on the pinned build",
+    "Clean setup steps from install to main menu, reproducible by a second person",
+    "No game files or extracted assets in the repository"
+   ],
+   "refs": [
+    "phase1:R1"
+   ]
+  },
+  {
+   "id": "C02",
+   "title": "Proton test rig and setup guide",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "Linux, Proton",
+   "depends": [
+    "C01"
+   ],
+   "goal": "Have a Linux machine with Proton that runs the same build, with a setup guide.",
+   "deliverable": "research/environment.md (Proton section)",
+   "acceptance": [
+    "Distro, Steam client build and Proton version recorded",
+    "Rig checklist in research/proton.md completed, results written down",
+    "A dummy dinput8.dll writes a log line under Proton with the documented launch option",
+    "Proton Experimental and latest GE-Proton both tried, differences noted"
+   ],
+   "refs": [
+    "phase1:R1",
+    "r-proton"
+   ]
+  },
+  {
+   "id": "C03",
+   "title": "Survey public MGSV modding tools and docs",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "Research",
+   "depends": [],
+   "goal": "Confirm on a rig the tool list from desk research, and find the community docs we can learn from.",
+   "deliverable": "research/file-formats-and-tools.md (rig-verified)",
+   "acceptance": [
+    "Each listed tool opened on build 1.0.15.4, with tool version and result",
+    "License of each tool recorded (reuse allowed, use only, or unknown)",
+    "Locations of mission scripts and player-related Lua listed (archive paths only, no content)"
+   ],
+   "refs": [
+    "r-formats",
+    "r-modding"
+   ]
+  },
+  {
+   "id": "C04",
+   "title": "Document mod loading path (Windows)",
+   "module": "launcher",
+   "difficulty": "hard",
+   "core": true,
+   "skills": "Reverse engineering, C++",
+   "depends": [
+    "C03"
+   ],
+   "goal": "Know exactly how our native code gets into the game on Windows, alone and alongside IHHook.",
+   "deliverable": "research/loading.md",
+   "acceptance": [
+    "A test DLL loads as a dinput8 proxy and logs its start",
+    "A test plugin loads through IHHook's plugins folder (if the interface is suitable), or the reason it is not",
+    "Load order and timing relative to the game's Lua start recorded",
+    "Recommendation for ADR 0004 with evidence"
+   ],
+   "refs": [
+    "phase1:R2",
+    "adr-0004",
+    "r-launch"
+   ]
+  },
+  {
+   "id": "C05",
+   "title": "Document mod loading path (Proton)",
+   "module": "launcher",
+   "difficulty": "medium",
+   "core": true,
+   "skills": "Reverse engineering, Linux",
+   "depends": [
+    "C04"
+   ],
+   "goal": "The same loading path, confirmed under Proton.",
+   "deliverable": "research/loading.md (Proton section)",
+   "acceptance": [
+    "Both load paths from C04 tested under Proton",
+    "Any differences in timing, file paths or logging recorded",
+    "Exact launch options players need, ready to paste"
+   ],
+   "refs": [
+    "phase1:R2",
+    "r-proton",
+    "r-launch"
+   ]
+  },
+  {
+   "id": "C06",
+   "title": "Player and companion representation notes",
+   "module": "hooks",
+   "difficulty": "hard",
+   "core": true,
+   "skills": "Reverse engineering",
+   "depends": [
+    "C04"
+   ],
+   "goal": "Understand how the player character and companions are created and controlled, and whether more controllable characters can exist.",
+   "deliverable": "research/players.md",
+   "acceptance": [
+    "Lua and native entry points involved in player and buddy spawn listed (names and archive paths, no copied code)",
+    "Whether a second controllable character can exist in free roam: yes, no or unknown, with evidence",
+    "How FOB and MGO create additional players, as far as observable",
+    "Confidence marked for every claim"
+   ],
+   "refs": [
+    "phase1:R3",
+    "adr-0007",
+    "r-launch",
+    "r-state"
+   ]
+  },
+  {
+   "id": "C07",
+   "title": "Mother Base roster notes",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "Reverse engineering",
+   "depends": [
+    "C04"
+   ],
+   "goal": "Understand how Mother Base staff are stored and selected, so clients can join as roster staff.",
+   "deliverable": "research/roster.md",
+   "acceptance": [
+    "Where roster data lives at runtime and in the save, as far as observable",
+    "How a staff member is chosen for deployment and what defines their look and skills",
+    "Proposal for mapping client slots to roster staff"
+   ],
+   "refs": [
+    "phase1:R5",
+    "adr-0007"
+   ]
+  },
+  {
+   "id": "C08",
+   "title": "State inventory and sync priorities",
+   "module": "session",
+   "difficulty": "medium",
+   "skills": "Netcode, research",
+   "depends": [
+    "C06"
+   ],
+   "goal": "List every piece of state that must sync, ranked by cost and value.",
+   "deliverable": "research/state-inventory.md",
+   "acceptance": [
+    "Table of state items: owner (host or client), update rate, size estimate, priority",
+    "Covers players, enemies, vehicles, world objects, mission flags, time and weather, plus the shared detection status and who has joined it (ADR 0012)",
+    "Bandwidth estimate per player at 16 players",
+    "Reviewed by the networking module owner"
+   ],
+   "refs": [
+    "phase1:R4",
+    "r-netcode",
+    "r-state"
+   ]
+  },
+  {
+   "id": "C09",
+   "title": "Spike: GameNetworkingSockets, Steam Messages vs Sockets",
+   "module": "net",
+   "difficulty": "hard",
+   "skills": "C++, networking",
+   "depends": [],
+   "goal": "Prove the transport outside the game: open-source GameNetworkingSockets and Steam networking side by side.",
+   "deliverable": "tools/spikes/net/ and research/networking-spike.md",
+   "acceptance": [
+    "Builds on Windows and Linux from a clean checkout with written steps",
+    "Reliable and unreliable messages between two machines on both paths",
+    "Messages vs Sockets compared: API fit, NAT behavior, latency",
+    "Confirms or overturns the proposed ADR 0018 (Sockets) for ADR 0003"
+   ],
+   "refs": [
+    "phase1:R7",
+    "adr-0003",
+    "r-steam",
+    "r-steam-api",
+    "adr-0018"
+   ]
+  },
+  {
+   "id": "C10",
+   "title": "Simulate 16 clients and measure bandwidth",
+   "module": "net",
+   "difficulty": "medium",
+   "skills": "C++, tooling",
+   "depends": [
+    "C09"
+   ],
+   "goal": "Measure what 16 clients cost.",
+   "deliverable": "research/performance.md",
+   "acceptance": [
+    "Simulator runs 1 host and 15 clients on one machine",
+    "Bandwidth and CPU at 2, 4, 8 and 16 players, with the state model from C08",
+    "Results under the bad-network profiles from C12"
+   ],
+   "refs": [
+    "phase1:R9"
+   ]
+  },
+  {
+   "id": "C11",
+   "title": "Partner simulator and UDP test transport for one-PC multiplayer tests",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "C++",
+   "depends": [],
+   "goal": "Exercise the JO session and event protocol on one PC without a second Steam account or a mock Steam DLL.",
+   "deliverable": "tools/harness/partner-simulator/",
+   "acceptance": [
+    "A partner simulator exchanges the current Packline handshake, movement and event messages through the harness UDP test transport.",
+    "Tests cover join, leave, timeout, reconnect, event acknowledgement and loss without a second Steam account.",
+    "The simulator and UDP test path are harness/development-only and never enter player releases."
+   ],
+   "refs": [
+    "phase1:R8"
+   ]
+  },
+  {
+   "id": "C12",
+   "title": "Bad-network test profiles (clumsy, tc netem)",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "Tooling",
+   "depends": [],
+   "goal": "Repeatable bad-network conditions for testing.",
+   "deliverable": "tools/netprofiles/",
+   "acceptance": [
+    "Profiles for good, average and bad connections (latency, jitter, loss)",
+    "Scripts for clumsy (Windows) and tc netem (Linux)",
+    "One-line usage in research/test-harness.md"
+   ],
+   "refs": [
+    "phase1:R8"
+   ]
+  },
+  {
+   "id": "C13",
+   "title": "Summarize networking playbook in our own words",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "Writing",
+   "depends": [],
+   "goal": "Summarize the networking playbook in our own words.",
+   "deliverable": "research/networking-playbook-summary.md",
+   "acceptance": [
+    "Done. Kept here as an example of a finished small contract"
+   ],
+   "refs": [
+    "r-netcode"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "C14",
+   "title": "Draft Steam App ID and rights position",
+   "module": "legal",
+   "difficulty": "medium",
+   "skills": "Research",
+   "depends": [],
+   "goal": "A written position on using MGSV's Steam App ID, our license and donations.",
+   "deliverable": "docs/legal.md update",
+   "acceptance": [
+    "Position on App ID 287700 with sources, and the question drafted for Valve support",
+    "License recommendation matched to ADR 0005",
+    "Donation policy matched to the funding stance",
+    "Marked clearly as not legal advice"
+   ],
+   "refs": [
+    "phase1:R10",
+    "adr-0005",
+    "r-legal"
+   ]
+  },
+  {
+   "id": "C15",
+   "title": "Publish Phase 1 contracts as GitHub issues",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "GitHub",
+   "depends": [],
+   "goal": "Move the planned contracts onto GitHub so people can claim them.",
+   "deliverable": "GitHub issues with labels",
+   "acceptance": [
+    "One issue per contract with goal, deliverable and acceptance checklist",
+    "Labels contract, module:<name> and size:<S/M/L> set",
+    "Dependencies linked by issue number",
+    "The website board switches to live issues"
+   ],
+   "refs": [
+    "contributing"
+   ]
+  },
+  {
+   "id": "C16",
+   "title": "Lobby app wireframes",
+   "module": "lobby",
+   "difficulty": "medium",
+   "skills": "UI design",
+   "depends": [],
+   "goal": "Wireframes for the lobby and session screens.",
+   "deliverable": "docs/design/lobby/ (images plus notes)",
+   "acceptance": [
+    "Host flow: create session, invite, start",
+    "Player flow: join, gear selection, deploy",
+    "Fits ADR 0008 stage 1 (invite links)",
+    "Works with keyboard and gamepad"
+   ],
+   "refs": [
+    "adr-0008"
+   ]
+  },
+  {
+   "id": "C17",
+   "title": "Mod API draft v0",
+   "module": "modapi",
+   "difficulty": "hard",
+   "skills": "API design",
+   "depends": [
+    "C08"
+   ],
+   "goal": "First draft of the API other mods use to work with Joint Operations.",
+   "deliverable": "docs/modapi.md",
+   "acceptance": [
+    "Events, sync hooks and versioning rules drafted",
+    "Two example use cases written out",
+    "Compatibility stance on Infinite Heaven"
+   ],
+   "refs": [
+    "r-modding"
+   ]
+  },
+  {
+   "id": "C18",
+   "title": "Join and leave feasibility notes",
+   "module": "hooks",
+   "difficulty": "hard",
+   "skills": "Reverse engineering",
+   "depends": [
+    "C06"
+   ],
+   "goal": "Can players join and leave mid-session in a way that fits the game world?",
+   "deliverable": "research/join-leave.md",
+   "acceptance": [
+    "In-game arrival and departure mechanisms listed (helicopter, Fulton, others)",
+    "Feasibility for mid-mission join and leave, with known unknowns",
+    "What happens to a leaving client's staff member"
+   ],
+   "refs": [
+    "phase1:R6"
+   ]
+  },
+  {
+   "id": "C19",
+   "title": "Engine session spike: can 3+ players join?",
+   "module": "session",
+   "difficulty": "hard",
+   "core": true,
+   "skills": "Reverse engineering, networking",
+   "depends": [
+    "C04"
+   ],
+   "goal": "Find out whether the engine's own multiplayer layer can run a free-roam session with three or more players. This decides ADR 0002.",
+   "deliverable": "research/engine-session-spike.md",
+   "acceptance": [
+    "Time-boxed to two weeks, with a result either way",
+    "Whether a session with 3+ players starts: yes, no or partly, with logs",
+    "What blocks it, if anything",
+    "No Konami online services contacted at any point"
+   ],
+   "refs": [
+    "phase1:R12",
+    "adr-0002",
+    "r-engine",
+    "r-launch"
+   ]
+  },
+  {
+   "id": "C20",
+   "title": "Steam interfaces from inside the game (rig test)",
+   "module": "net",
+   "difficulty": "medium",
+   "core": true,
+   "skills": "C++, Steamworks",
+   "depends": [
+    "C04"
+   ],
+   "goal": "Run the R13 rig test: confirm that current Steam networking interfaces are reachable from inside the game on Windows and Proton.",
+   "deliverable": "research/steam-interfaces.md (results section)",
+   "acceptance": [
+    "All six test steps in the note run on Windows and Proton",
+    "Pass or fail recorded per step, with Steam client and Proton versions",
+    "Which callback approach works",
+    "ADR 0003 updated with the result"
+   ],
+   "refs": [
+    "phase1:R13",
+    "r-steam-interfaces",
+    "adr-0003",
+    "adr-0018"
+   ]
+  },
+  {
+   "id": "C21",
+   "title": "Join links: Steam lobby links and launch arguments",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "Testing, Linux",
+   "depends": [
+    "C20"
+   ],
+   "goal": "Run the R14 rig tests for joining from a website.",
+   "deliverable": "research/browser-launch.md (results section)",
+   "acceptance": [
+    "Whether launch arguments reach the game through Konami's launcher",
+    "steam:// and a dummy jointops:// link tested from native and Flatpak browsers on Linux",
+    "Results feed ADR 0008"
+   ],
+   "refs": [
+    "phase1:R14",
+    "r-browser-launch",
+    "adr-0008"
+   ]
+  },
+  {
+   "id": "C22",
+   "title": "Website accessibility pass",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "HTML, CSS, screen readers",
+   "depends": [],
+   "goal": "Make every page of the website usable by keyboard and screen reader, with readable contrast.",
+   "deliverable": "Pull request with fixes, and a short report in research/accessibility.md",
+   "acceptance": [
+    "Every page and control reachable and usable with the keyboard alone",
+    "Text contrast meets WCAG AA on all pages",
+    "Tested with one screen reader (NVDA, Orca or VoiceOver); findings written down",
+    "No visual regressions in the browser smoke test"
+   ],
+   "refs": [
+    "brand"
+   ]
+  },
+  {
+   "id": "C23",
+   "title": "HUD design for the detection status",
+   "module": "lobby",
+   "difficulty": "medium",
+   "skills": "UI design, MGSV",
+   "depends": [],
+   "goal": "Design how each player sees the one shared detection status and whether they are part of it.",
+   "deliverable": "Mockups (vector or hand-built, no generative AI art) and notes in docs/design/alert-hud.md",
+   "acceptance": [
+    "Shows Hidden, Searched for and Detected, and which players are in the alert",
+    "Fits the game's own HUD style without copying Konami assets",
+    "Readable at 1080p and on Steam Deck",
+    "Reviewed against ADR 0012"
+   ],
+   "refs": [
+    "adr-0012"
+   ]
+  },
+  {
+   "id": "C24",
+   "title": "Session Browser against a mock registry",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "JavaScript, JSON",
+   "depends": [],
+   "goal": "Make the website's Session Browser read sessions from a mock of the planned session registry API.",
+   "deliverable": "A mock registry JSON and the Session Browser changes, behind the existing data hook",
+   "acceptance": [
+    "Mock follows the registry sketch in ADR 0008",
+    "Search, region filter, sorting and Hide full work on mock data",
+    "Empty and error states stay calm and clear",
+    "Smoke test passes in all three engines"
+   ],
+   "refs": [
+    "adr-0008",
+    "r-browser-launch"
+   ]
+  },
+  {
+   "id": "C25",
+   "title": "Player FAQ",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "Writing",
+   "depends": [],
+   "goal": "Answer the questions new players will ask, in plain words.",
+   "deliverable": "docs/faq.md, linked from the Player Guide",
+   "acceptance": [
+    "At least 15 questions: install, hosting, joining, saves, Linux, safety, Konami servers",
+    "Answers match the Player Guide and the ADRs",
+    "Follows the documentation style guide (HP-GDE-005)"
+   ],
+   "refs": [
+    "glossary"
+   ]
+  },
+  {
+   "id": "C26",
+   "title": "Engine terms glossary",
+   "module": "docs",
+   "difficulty": "medium",
+   "skills": "Research, writing",
+   "depends": [
+    "C03"
+   ],
+   "goal": "Explain the Fox Engine and MGSV terms the project uses, in our own words.",
+   "deliverable": "New section in docs/glossary.md",
+   "acceptance": [
+    "Covers file formats, mission phases, Mother Base units and the terms used in research notes",
+    "Every entry written in our own words, sources linked",
+    "No copied text from other projects"
+   ],
+   "refs": [
+    "r-engine",
+    "r-formats"
+   ]
+  },
+  {
+   "id": "C27",
+   "title": "Steam Deck and Bazzite test checklist",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "Linux, Steam Deck",
+   "depends": [
+    "C02"
+   ],
+   "goal": "A repeatable checklist for testing on Steam Deck and Bazzite.",
+   "deliverable": "Section in docs/guides/HP-GDE-004 (Quality and Testing Guide)",
+   "acceptance": [
+    "Covers install, launch option, controller, performance overlay and suspend/resume",
+    "Run once on real hardware, results recorded",
+    "Known issues listed with workarounds"
+   ],
+   "refs": [
+    "r-proton"
+   ]
+  },
+  {
+   "id": "C28",
+   "title": "Alert phases and enemy perception notes",
+   "module": "hooks",
+   "difficulty": "hard",
+   "skills": "Reverse engineering, Lua",
+   "depends": [
+    "C03"
+   ],
+   "goal": "Find how the game's alert phases and enemy perception work, and whether they can be driven per player.",
+   "deliverable": "research/alert-system.md",
+   "acceptance": [
+    "Describes how alert phases change and what triggers them",
+    "Finds where enemy perception picks its target",
+    "States whether per-player targeting with one shared detection status (ADR 0012) looks possible, with evidence",
+    "Clean-room: notes in our own words, no game files"
+   ],
+   "refs": [
+    "r-ai",
+    "adr-0012",
+    "phase1:R3",
+    "phase1:R4"
+   ]
+  },
+  {
+   "id": "C29",
+   "title": "Mission flow and checkpoint notes",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "Reverse engineering, MGSV",
+   "depends": [
+    "C03"
+   ],
+   "goal": "Map how a mission starts, checkpoints, fails and ends, so the host can drive it for everyone.",
+   "deliverable": "research/mission-flow.md",
+   "acceptance": [
+    "Covers deploy, checkpoints, mission fail, extraction and results screen",
+    "Notes which steps a client must follow and which only the host runs",
+    "Clean-room: own words, no game files"
+   ],
+   "refs": [
+    "adr-0007",
+    "r-engine"
+   ]
+  },
+  {
+   "id": "C30",
+   "title": "Third-party notices",
+   "module": "legal",
+   "difficulty": "easy",
+   "skills": "Licenses",
+   "depends": [],
+   "goal": "List every third-party component we ship and its license.",
+   "deliverable": "THIRD_PARTY_NOTICES.md",
+   "acceptance": [
+    "Covers fonts, libraries and tools that end up in releases or on the website",
+    "Each entry has name, version, license and link",
+    "Checked against the project license decision (ADR 0005)"
+   ],
+   "refs": [
+    "adr-0005",
+    "legal"
+   ]
+  },
+  {
+   "id": "F01",
+   "title": "Bans (LV0) across linked accounts and the public roster",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Keep banned people out by GitHub account number across GitHub, Discord and Steam, and list every signed card by clearance.",
+   "deliverable": "HP-SOP-012, ADR 0019, relay ban check, Team roster",
+   "acceptance": [
+    "Relay refuses banned GitHub accounts",
+    "Roster lists signed cards by clearance"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F02",
+   "title": "Handbook folders and button previews",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Colour-coded folders for guides, policies and procedures, and a small preview on every button that opens a Handbook document.",
+   "deliverable": "Handbook and site-wide previews",
+   "acceptance": [
+    "Sheets fly between folder and grid",
+    "Preview as wide as the button"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F03",
+   "title": "Contribution guidelines in the Handbook",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "One guide that explains exactly how to contribute, linking to Can I Contribute first.",
+   "deliverable": "HP-GDE-019",
+   "acceptance": [
+    "Linked from How it works on Contribute"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F04",
+   "title": "Link previews with their own thumbnail for every page",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Every shared link shows its own title, description and a thumbnail drawn by code from our brand.",
+   "deliverable": "Share pages and generated thumbnails at build time",
+   "acceptance": [
+    "Each section, guide and document has a share link with its own preview",
+    "Restricted documents get a neutral preview"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
+  },
+  {
+   "id": "F05",
+   "title": "Profile page entrance animation",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Opening the Profile animates its parts in, not only right after signing in.",
+   "deliverable": "Profile view",
+   "acceptance": [
+    "No pop-in when opening the Profile"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
+  },
+  {
+   "id": "F06",
+   "title": "Records key and the owner's signed card",
+   "module": "legal",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Create the project's records signing key on the owner's computer and issue the first signed card (HND-0001).",
+   "deliverable": "records-key.json and staff.json",
+   "acceptance": [
+    "Key made and kept offline",
+    "HND-0001 verifies on the website"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "status": "claimed"
+  },
+  {
+   "id": "F07",
+   "title": "Branch protection on main",
+   "module": "legal",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Nobody pushes straight to main; checks and review are required.",
+   "deliverable": "GitHub settings (github-setup.md)",
+   "acceptance": [
+    "Checks, Browsers and Contributor standing required, no bypass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "status": "claimed"
+  },
+  {
+   "id": "F08",
+   "title": "Steam sign-in for sessions, linked to the Hound ID",
+   "module": "lobby",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Joining a session needs a Steam sign-in linked to the person's GitHub account, so bans reach Steam too.",
+   "deliverable": "Session registry sign-in (ADR 0008, ADR 0019)",
+   "acceptance": [
+    "Steam ID linked to the GitHub account",
+    "Banned Steam IDs refused"
+   ],
+   "refs": [],
+   "kind": "work"
+  },
+  {
+   "id": "F09",
+   "title": "Handbook wording: Policies are Rules & Standards",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "The Policies folder reads Rules & Standards.",
+   "deliverable": "",
+   "acceptance": [
+    "Folder description updated"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F10",
+   "title": "Guest pass list for every LV7: active, expired, revoked, delete",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "All LV7 profiles list their guest passes by status and can delete expired ones.",
+   "deliverable": "",
+   "acceptance": [
+    "Org owners can manage passes",
+    "Expired passes can be deleted"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F11",
+   "title": "Certificates of service",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "A signed, printable summary of a person's work that anyone can check.",
+   "deliverable": "records.py certify, #/verify/HPC-NNNN, ADR 0020",
+   "acceptance": [
+    "Signature and every record checked in the browser",
+    "Tampering breaks the check"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F12",
+   "title": "Hotfix: contract board fits the frame, headers aligned, smaller sign-in window",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "The five fields fit side by side with aligned headers; the GitHub window is as small as GitHub allows.",
+   "deliverable": "",
+   "acceptance": [
+    "No board column cut off at 1280px and up",
+    "Header bottom lines aligned"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F13",
+   "title": "Handbook open animation, owner on the roster",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Opening a sheet animates from the Handbook into the reading view; every card holder, the owner included, is on the roster.",
+   "deliverable": "",
+   "acceptance": [
+    "Others fade, the sheet centers, pause, zoom in",
+    "Owner's LV7 card on the Team roster"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F14",
+   "title": "Deploy without the package mirror; incidents close themselves",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "The website deploys reliably and broken-main incidents close once main is green.",
+   "deliverable": "pages.yml builds Handbook PDFs in Playwright's image; broken-main.yml closes incidents on success.",
+   "acceptance": [
+    "A release deploys to the website",
+    "Open broken-main incidents close when Checks pass on main"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F15",
+   "title": "Tester's Field Manual",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Anyone asked to test knows what to click, what to try to break and how to measure.",
+   "deliverable": "HP-GDE-020, linked from the Quality Guide and Reporting a Problem.",
+   "acceptance": [
+    "Covers the website and the game from 0.1",
+    "Benchmark methods with a baseline and recorded numbers"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F16",
+   "title": "Dev Log inside Documentation; Access Credential cards",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "One place for all documentation, and cleaner cards.",
+   "deliverable": "Dev Log as a Documentation zone; cards without chip, renamed, stronger logo.",
+   "acceptance": [
+    "No Dev Log tab; the Docs tab shows three zones",
+    "Cards read Access Credential"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F17",
+   "title": "Steady drawers; Docs and Handbook open on their overview",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Documentation always starts in the same place and nothing shifts size.",
+   "deliverable": "Drawer frame fixed; Docs → Overview; Handbook folders first; 1 s sheet opening.",
+   "acceptance": [
+    "Open and closed drawers have the same frame",
+    "Handbook shows folders first with a hint"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F18",
+   "title": "Classification stamps; the Dev Log as a document",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Readers see at a glance how a Library document is classified; the Dev Log is a plain document.",
+   "deliverable": "Stamp and warning in the dossier header; docs/devlog.md; Dev Log zone removed.",
+   "acceptance": [
+    "Not classified / low / high clearance stamps with colours",
+    "Old #/devlog links open the document"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F19",
+   "title": "LV1 for visitors, guest pass requests, messages",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Visitors know their clearance; known people can ask for a guest pass; everyone sees what changed for them.",
+   "deliverable": "Gate and welcome window, request flow with LV7 approval, messages and profile details in the top bar, 24 h sign-in, relay routes.",
+   "acceptance": [
+    "LV1 sees No access on gated sections",
+    "A named request can be approved and opens by itself",
+    "Sign-in ends after 24 hours"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F20",
+   "title": "About: Start here triangle; FAQ as a document",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "About gets people to the right place fast.",
+   "deliverable": "Pyramid of four buttons; docs/faq.md.",
+   "acceptance": [
+    "Overview on top, three guides beneath",
+    "FAQ in the Library"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F21",
+   "title": "Messages clear themselves; one clearance message",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Messages stay tidy and say only what is true.",
+   "deliverable": "Timer bar and auto-clear; settled-clearance check; old-relay message.",
+   "acceptance": [
+    "A message clears 20 s after the menu shows it",
+    "Signing in as owner announces only LV7"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-23"
+  },
+  {
+   "id": "F22",
+   "title": "Site 1.0.0: two version lines, security policy, accessibility, relay health",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Version numbers say what they mean; the site is safer, more accessible and checks its relay.",
+   "deliverable": "Site X.Y.Z line and tags, CSP, a11y fixes, /health, relay and screenshot tests, phone top bar, View Profile.",
+   "acceptance": [
+    "Release site-v1.0.0 published, not Latest",
+    "No CSP violations on any section",
+    "Relay tests run in Checks"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-24"
+  },
+  {
+   "id": "F23",
+   "title": "Every section readable at LV1; acting asks for LV2",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Visitors see the whole public site; authority stays with sign-in for actions.",
+   "deliverable": "LV1_OPEN covers all sections; LV2 needed window for claims and downloads.",
+   "acceptance": [
+    "No No-access window on any section at LV1",
+    "Downloading or claiming at LV1 asks for LV2"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-24"
+  },
+  {
+   "id": "F24",
+   "title": "Keep me signed in on this device (opt-in, 24 h)",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Signed-in people keep their session across tabs when they choose to.",
+   "deliverable": "Opt-in box in the sign-in window; local storage with the 24 h cap; sign-out in every tab.",
+   "acceptance": [
+    "Off by default",
+    "Signing out in one tab signs out all tabs"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-24"
+  },
+  {
+   "id": "F25",
+   "title": "Guest Pass 2.0: short GC links, four clearances, one device, extensions, history",
+   "module": "web",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Guest passes that are short to send, claimed once by name, bound to one device, extendable by LV7, with a full history.",
+   "deliverable": "Relay version 4 and the website's claim window, LV7 desk and history.",
+   "acceptance": [
+    "A second device is told the pass is in use, and by whom",
+    "Only LV7 approves an extension, one at a time",
+    "Every pass stays in the history"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-24"
+  },
+  {
+   "id": "F26",
+   "title": "Site 1.3.1: clearer clearance windows and firewall help",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Fix the clearance window wording and buttons, explain blocked relays, open sign-in to every GitHub account",
+   "deliverable": "",
+   "acceptance": [
+    "Wording fixed; buttons in two rows; blocked relay named with the address to allow; handbook lists addresses; sign-in guide says Any account"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-24"
+  },
+  {
+   "id": "F27",
+   "title": "Site 1.4.0: Docs opens on a choice of zones, distinct zone buttons",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Make the Library and Handbook buttons hard to overlook, and ask users to pick one first",
+   "deliverable": "",
+   "acceptance": [
+    "Docs opens on two large zone buttons with icons and textures; zone buttons inside are raised with Switch labels; deep links still work; phone layout stacks"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-24"
+  },
+  {
+   "id": "F28",
+   "title": "Site 1.5.0: position marker beside the right ruler",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Show where you are on long pages, since the scrollbar is hard to see",
+   "deliverable": "",
+   "acceptance": [
+    "Marker beside the right ruler, never over its lines, corners or content; hides when the page fits, on phones and narrow screens"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-24"
+  },
+  {
+   "id": "F29",
+   "title": "Site 1.6.0: Join Discord button in Discord documents",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "A clear, animated Join Discord button under the opening of every Discord document",
+   "deliverable": "",
+   "acceptance": [
+    "Button about 30% wide, centred, Discord blurple, own animated icon; in HP-GDE-008, HP-SOP-008, HP-POL-005 and the Discord Blueprint; print shows the address"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-24"
+  },
+  {
+   "id": "F30",
+   "title": "Site 1.7.0: Hound Protocol's projects on the Team page",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Describe Hound Protocol's two mods and announce its first video game, briefly",
+   "deliverable": "",
+   "acceptance": [
+    "Team page lists the game (coming soon, name classified), Joint Operations and Lost Planet 2; description updated on the menu, README, team doc and org profile guide"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-24"
+  },
+  {
+   "id": "F31",
+   "title": "Site 1.7.1: move the projects section to the Hound Protocol website",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Keep this site about Joint Operations; projects belong on the Hound Protocol website",
+   "deliverable": "",
+   "acceptance": [
+    "Team page, menu, README, team doc and org guide back to the 1.6.0 wording; Hound Protocol website shows the game and two mods"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-10-25"
+  },
+  {
+   "id": "F32",
+   "title": "Site 2.2.0: Probe section on the Download page",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "JavaScript, CSS",
+   "depends": [],
+   "goal": "Testers find, download and run the newest probe from the website, with steps and a way to send reports.",
+   "deliverable": "joint-operations-web Download page: probe panel fed by the newest probe-* GitHub pre-release",
+   "acceptance": [
+    "Panel shows the newest probe-* pre-release with Windows and Linux files and its steps",
+    "No release: panel says so, links Discord; page design unchanged otherwise"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-03"
+  },
+  {
+   "id": "F33",
+   "title": "Site 2.2.1: probe reports go to #probe-reports",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "JavaScript",
+   "depends": [],
+   "goal": "Testers know exactly where to post probe reports.",
+   "deliverable": "Download page probe steps name #probe-reports",
+   "acceptance": [
+    "Both probe step lists name #probe-reports"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-03"
+  },
+  {
+   "id": "F34",
+   "title": "Site 2.4.0: sign in with GitHub, Steam or Discord (ADR 0022)",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Visitors can sign in; GitHub is the Hound ID, Steam and Discord are player identities",
+   "deliverable": "hp-auth Worker, sign-in page, ADR 0022, docs",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
+  },
+  {
+   "id": "F35",
+   "title": "Probe 5-0B: link light and connection test before the game",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Show testers whether the Steam link works, before and during the game, and record why when it does not",
+   "deliverable": "loader 0.0.9, jo-linktest, Workbench 0.7.0, test run 7 record",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
+  },
+  {
+   "id": "F36",
+   "title": "Probe 5-0C: one-click updates, kit versioning, new link window and sounds, loader hardening",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Testers update with one click; the link window is clear on every display; the loader is safer in a crash",
+   "deliverable": "loader 0.0.10, Workbench 0.8.0, overlay preview tool",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
+  },
+  {
+   "id": "F37",
+   "title": "Site 2.4.1: Download page reads versioned probe tags and mentions Update now",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "The Download page shows fixed builds of a probe and points kit owners to one-click updates",
+   "deliverable": "13-download.js, browser test",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
+  },
+  {
+   "id": "F38",
+   "title": "Probe 5-1A: link quality test, automatic link, partner picker, mistake catchers, single-file kit",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Measure game-like traffic between two players and make the link test work without coordination",
+   "deliverable": "loader 0.1.0, Workbench 0.9.0, linktest via Proton, site Download buttons",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
+  },
+  {
+   "id": "F39",
+   "title": "Site 2.4.2: Download page offers one-file kits",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Testers download one file per system, no unzipping",
+   "deliverable": "13-download.js, browser test",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-04"
+  },
+  {
+   "id": "F40",
+   "title": "Probe 5-1A fixed build 0.9.1: dropped-link re-search, Proton exit, F9 notice, last-game check",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Fix what test run 12 found and show testers what their report says",
+   "deliverable": "Workbench 0.9.1 and loader 0.1.1, published as probe-5-1a-v0.9.1",
+   "acceptance": [
+    "Builds reproducible, Workbench tests pass, pre-release published"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
+  },
+  {
+   "id": "F41",
+   "title": "Probe 6-0A: under the hood (code layout, fingerprint, wrapper, rhythm, load address, threads, runtime code, Lua, saves)",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Learn how the game's code is built and behaves before any change to it",
+   "deliverable": "Loader 0.2.0 and Workbench 0.10.0, published as probe-6-0a",
+   "acceptance": [
+    "Builds reproducible, tests pass, a solo dry run by the lead"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
+  },
+  {
+   "id": "F42",
+   "title": "Site 2.4.3: Download page keeps a probe open next to the newest",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Testers can still get Probe 5-1A while Probe 6-0A is newest",
+   "deliverable": "probesOpen in config.json, Still open panel, smoke test",
+   "acceptance": [
+    "Smoke test passes in three engines"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
+  },
+  {
+   "id": "F43",
+   "title": "Probe 6-0B: rhythm via XInput, still-and-move routine, page-level fingerprint, Proton saves, Workbench 0.11.0",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Find what changes when the player moves, measure the frame rhythm, and fix what test run 13 found",
+   "deliverable": "Loader 0.3.0, xinput1_3 stand-in, Workbench 0.11.0, published as probe-6-0b",
+   "acceptance": [
+    "Reproducible builds, Workbench tests, publish"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
+  },
+  {
+   "id": "F44",
+   "title": "Probe 6-1A: prove it (guided routine, verdicts, live position, partner distance, auto report)",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Find and prove where the player's position and state live, with tests that must agree",
+   "deliverable": "Loader 0.4.0, Workbench 0.12.0, published as probe-6-1a",
+   "acceptance": [
+    "Reproducible builds, tests, publish"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
+  },
+  {
+   "id": "F45",
+   "title": "Probe 6-2A: who writes the position",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Find the game instruction that writes and reads the player's position, and test the camera and local-player places from the exe analysis",
+   "deliverable": "Loader 0.5.0 with a processor watch on the found position, named camera/local-player places, Workbench 0.13.0",
+   "acceptance": [
+    "A run logs writer and reader verdict lines, or says plainly why the watch was not taken"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
+  },
+  {
+   "id": "F46",
+   "title": "Site 2.4.4: retire Probe 5-1A from the Download page",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Offer only the newest probe now that 6-2A is out",
+   "deliverable": "probesOpen emptied, Site 2.4.4",
+   "acceptance": [
+    "The Download page shows no Still open section"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
+  },
+  {
+   "id": "F47",
+   "title": "Probe overlay: in-game HUD design",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Design the probe overlay so it sits with MGSV's own HUD",
+   "deliverable": "docs/probe-overlay.md",
+   "acceptance": [
+    "Design doc merged and listed on the website"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
+  },
+  {
+   "id": "F48",
+   "title": "Loader 0.6.0: the probe HUD",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Replace the link window with the in-game HUD from docs/probe-overlay.md",
+   "deliverable": "native/loader/jo_hud.h, loader 0.6.0, loader-v0.6.0 release",
+   "acceptance": [
+    "Builds reproducibly; preview matches the design; published as loader-v0.6.0"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-05"
+  },
+  {
+   "id": "F49",
+   "title": "Loader 0.6.1 / Workbench 0.13.2: HUD feedback from the first tests",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Splash, steady controls with a way back, F6 reset, F9 cancel, steady partner distance, 60 fps, PASTE for Steam IDs",
+   "deliverable": "loader 0.6.1, Workbench 0.13.2",
+   "acceptance": [
+    "Builds reproducibly, tests pass, previews checked"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-06"
+  },
+  {
+   "id": "F50",
+   "title": "Probe 6-2B: same field, same spot (loader 0.7.0, Workbench 0.14.0)",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Every PC picks the same position field; partner distance only on the same field; watch the game's position code on every PC",
+   "deliverable": "Loader 0.7.0, Workbench 0.14.0, probe notes and sitrep",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-06"
+  },
+  {
+   "id": "F51",
+   "title": "Probe 6-2C: the player object and chat (loader 0.8.0, Workbench 0.15.0)",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Read the position from the game's player object on every PC; check facing; search for a fixed pointer; in-game partner chat; text that fits",
+   "deliverable": "Loader 0.8.0, Workbench 0.15.0, probe notes, chat preview",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-06"
+  },
+  {
+   "id": "F52",
+   "title": "Probe 7: camera maths, read-only look-around, memory diff",
+   "module": "testing",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Marker on the game's real focal length; read-only address check and data diff",
+   "deliverable": "Probe 7-0A pre-release",
+   "acceptance": [
+    "Tests pass, loader build reproducible, pre-release published"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-06"
+  },
+  {
+   "id": "F53",
+   "title": "Probe 7-1A: camera hunt, class census, pose and clock (read-only)",
+   "module": "hooks",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "Find the game's real render camera and measure its lag; count objects by class; find stance, speed, clock and mission numbers",
+   "deliverable": "Probe 7-1A pre-release (loader 0.17.0, Workbench 0.24.0)",
+   "acceptance": [
+    "Builds reproducible; host test passes; health check green; pre-release published"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-07"
+  },
+  {
+   "id": "F54",
+   "title": "HUD: complete controls list and panel-vanish fix",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Controls always fully visible; empty panels no longer take focus from the game",
+   "deliverable": "Shipped in loader 0.17.0",
+   "acceptance": [
+    "No 'game in the background' event after a panel empties in the 7-1A reports"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-07"
+  },
+  {
+   "id": "F55",
+   "title": "Probe 7-1A fixed build: named routine panel, Saira HUD, F10 and frame fixes",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Fix what the first 7-1A reports showed and make the HUD list every action",
+   "deliverable": "Loader 0.17.1, Workbench 0.24.1, published as probe-7-1a-v0.24.1",
+   "acceptance": [
+    "Panel lists every action; Ctrl+Alt+F10 ignored; host tests, builds and checks pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-07"
+  },
+  {
+   "id": "F57",
+   "title": "Packline core, first slice: framing, first messages, smoothing (host tests)",
+   "module": "net",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Two players' messages and smoothing, tested without Steam or the game",
+   "deliverable": "native/loader/jo_packline.h, native/loader/test/packline_test.cpp",
+   "acceptance": [
+    "34 host tests pass; no game memory, no network calls"
+   ],
+   "refs": [],
+   "kind": "work"
+  },
+  {
+   "id": "F56",
+   "title": "Bronze route scan (S5a): read-only check of TppPlayer2 and fixed pointers",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Know whether the game's second player object is there before any write",
+   "deliverable": "native/loader/jo_route.h, route-scan.log when [bronze] route_scan=1",
+   "acceptance": [
+    "Off by default; writes nothing into the game; log holds counts and offsets only; both native builds pass"
+   ],
+   "refs": [],
+   "kind": "work"
+  },
+  {
+   "id": "F58",
+   "title": "Fix CodeQL format-argument alerts 22 and 23",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Clear two High CodeQL alerts in loader code",
+   "deliverable": "Casts in loader.cpp and jo_probe6.h",
+   "acceptance": [
+    "Loader builds; alerts close on the next CodeQL run"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-12-08"
+  },
+  {
+   "id": "F59",
+   "title": "Site 2.5.0: fix CodeQL alerts in the website code (router, markdown filter, esc)",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Clear the six High CodeQL alerts about the site's JavaScript",
+   "deliverable": "Hound-Protocol/joint-operations-web fix/codeql-js-alerts, Site 2.5.0",
+   "acceptance": [
+    "Smoke tests pass; unknown routes show the menu; esc output unchanged"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-12-08"
+  },
+  {
+   "id": "F60",
+   "title": "Fix dependency advisories (zip 9, serde_json 1.0.157), Workbench 0.25.1",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Clear the Dependabot alerts on the Workbench lockfile",
+   "deliverable": "Cargo.toml, Cargo.lock, one test fix",
+   "acceptance": [
+    "cargo audit shows no vulnerabilities; 14 tests pass; Windows build passes"
+   ],
+   "refs": [],
+   "kind": "work",
+   "by": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "completed": "2026-12-08"
+  },
+  {
+   "id": "F64",
+   "title": "Loader 0.18.0 and Workbench 0.26.0 (Bronze 1)",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Give the Packline, desync and route-scan loader its own version so it can be told from 0.17.1",
+   "deliverable": "JO_VERSION, LT_VERSION, LOADER_VERSION, KNOWN_JO_LOADERS, Workbench 0.26.0",
+   "acceptance": [
+    "All three native builds and the Workbench tests pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-08"
+  },
+  {
+   "id": "F65",
+   "title": "Route scan step 2 (loader 0.18.1)",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Find out whether a second live player object can exist, read only",
+   "deliverable": "jo_route.h step 2, jo_routeutil.h, host tests, research log entry",
+   "acceptance": [
+    "Host tests pass, loader builds, log holds only offsets and kinds"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-08"
+  },
+  {
+   "id": "F66",
+   "title": "Route scan step 3 (loader 0.18.2)",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Tell player objects from other references to the player class table, read only",
+   "deliverable": "rsHits, rsNameContext, rsFindRefs32 in jo_route.h; research log entry",
+   "acceptance": [
+    "Builds, host tests pass, log holds counts only"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-08"
+  },
+  {
+   "id": "F67",
+   "title": "Research note: MGO3 and FOB network facts",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record public facts on MGO3/FOB networking and the Ghidra question",
+   "deliverable": "research/mgo-and-fob-network.md",
+   "acceptance": [
+    "Own words, sourced, links check"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-08"
+  },
+  {
+   "id": "F68",
+   "title": "Static read of mgsvmgo.exe: facts into research",
+   "module": "docs",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Record sections, function counts, grouped strings and key references from the lead's Ghidra read of mgsvmgo.exe",
+   "deliverable": "research/mgo-and-fob-network.md",
+   "acceptance": [
+    "Facts only, own words, no code or dumps, links check"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-08"
+  },
+  {
+   "id": "F69",
+   "title": "Web API and identity draft (ADR 0029) and test harness plan (ADR 0030)",
+   "module": "docs",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Record the draft session registry API, the identity rules and the test harness plan for the lead's review",
+   "deliverable": "docs/decisions/0029-web-api-and-identity.md, docs/decisions/0030-test-harness.md, docs/api/openapi.json",
+   "acceptance": [
+    "Docs only; links check; nothing built or deployed"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "JDevWebb"
+   ],
+   "completed": "2026-12-10"
+  },
+  {
+   "id": "F71",
+   "title": "Bronze S3: Workbench reshape",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Workbench keeps only install, update, launch, link test and report for Bronze 1",
+   "deliverable": "Workbench 0.27.0 PR",
+   "acceptance": [
+    "cargo test and Windows build pass; report carries route-scan.log with masked IDs; lead checks the window"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
+  },
+  {
+   "id": "F70",
+   "title": "Bronze S4: Packline session handshake and slots",
+   "module": "net",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Two games agree who hosts and which slot each has, and notice a silent partner",
+   "deliverable": "Loader 0.19.0 PR",
+   "acceptance": [
+    "Host tests pass for join, loss, mismatch, old partner, two hosts and reconnect; lead runs the live two-PC test"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
+  },
+  {
+   "id": "F72",
+   "title": "Bronze S4: Packline Events lane (delivery, JOIN/LEAVE)",
+   "module": "net",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Events reach the partner once, in order, even across a reconnect",
+   "deliverable": "Loader 0.20.0 PR",
+   "acceptance": [
+    "Host tests pass; lead runs the live two-PC test"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
+  },
+  {
+   "id": "F74",
+   "title": "Packline: one snapshot per tick (false desync mismatch)",
+   "module": "net",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Stop two sends in the same tick from causing a false desync mismatch",
+   "deliverable": "pk::TickGate in jo_packline.h, glue use in jo_pkglue.h, host test",
+   "acceptance": [
+    "Host tests pass; wire format unchanged"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-11"
+  }
+ ],
+ "updated": "2026-12-11"
 }

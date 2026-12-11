@@ -10,6 +10,7 @@ static CRITICAL_SECTION g_pkLock;
 static bool g_pkOn = false;
 // S7 desync check: what we sent (to compare with the partner's hash of what arrived) and the running verdict.
 static pk::SentLog g_pkSent;
+static pk::TickGate g_pkGate;
 static pk::DesyncCheck g_pkDesync;
 static ULONGLONG g_pkFirstMs = 0, g_pkLastReport = 0;
 static int g_pkReported = 0;
@@ -59,10 +60,11 @@ static bool pkMakeOut(unsigned char *out, uint32 *n, bool *reliable) {
     uint8_t slot = ss ? (uint8_t)ss : (g_link.me && g_link.partner && g_link.me < g_link.partner ? 1 : 2);   // the host's slot; before the session starts, the same rule (lower Steam ID is slot 1)
     std::vector<uint8_t> b = pk::makePlayerBytes(slot, now, p, deg, hf);
     if (b.size() > 64) return false;
-    pk::Player q;
+    pk::Player q; bool again = false;
     EnterCriticalSection(&g_pkLock);
-    if (pk::decodePlayer(b.data(), b.size(), q)) { if (!g_pkFirstMs) g_pkFirstMs = now; g_pkSent.record(q); }
+    if (pk::decodePlayer(b.data(), b.size(), q)) { if (!g_pkGate.allow(q.tick)) again = true; else { if (!g_pkFirstMs) g_pkFirstMs = now; g_pkSent.record(q); } }
     LeaveCriticalSection(&g_pkLock);
+    if (again) return false;                             // same tick as the snapshot just sent: skip it (see TickGate)
     memcpy(out, b.data(), b.size()); *n = (uint32)b.size(); *reliable = false; return true;
 }
 static void pkMessageIn(const unsigned char *p, uint32 n) {
