@@ -2208,26 +2208,27 @@
    "completed": "2026-12-11"
   },
   {
-   "id": "F75",
-   "title": "Wire the Bronze HUD into the loader (S6)",
-   "module": "hooks",
-   "difficulty": "medium",
+   "id": "F76",
+   "title": "Draft ADR 0032 (Packline umbrella)",
+   "module": "docs",
+   "difficulty": "easy",
    "skills": "",
    "depends": [],
-   "goal": "Loader draws the Bronze HUD (hint, session, SYNC, CONTROLS, error strip, log) when [hud] style=bronze",
-   "deliverable": "jo_hudbronze.h, loader.cpp wiring, host test",
+   "goal": "Name the supplement parts under Packline",
+   "deliverable": "docs/decisions/0032",
    "acceptance": [
-    "host tests pass; build ok; default style unchanged"
+    "links resolve"
    ],
    "refs": [],
    "kind": "work",
-   "working": [
-    "Forge77"
-   ],
    "agents": [
     "Claude"
    ],
-   "status": "claimed"
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-11"
   }
  ],
  "updated": "2026-12-11"

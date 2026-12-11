@@ -108,7 +108,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F70 | Bronze S4: Packline session handshake and slots | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F72 | Bronze S4: Packline Events lane (delivery, JOIN/LEAVE) | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F74 | Packline: one snapshot per tick (false desync mismatch) | net | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F75 | Wire the Bronze HUD into the loader (S6) | hooks | 🟡 Medium | — | claimed | Forge77 (with Claude) |
+| F76 | Draft ADR 0032 (Packline umbrella) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1332,13 +1332,13 @@ Module: net · Difficulty: 🟢 Easy · Skills:
 **Acceptance criteria**
 - Host tests pass; wire format unchanged
 
-## F75
-**Wire the Bronze HUD into the loader (S6)**  
-Module: hooks · Difficulty: 🟡 Medium · Skills: 
+## F76
+**Draft ADR 0032 (Packline umbrella)**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
 
-**Goal.** Loader draws the Bronze HUD (hint, session, SYNC, CONTROLS, error strip, log) when [hud] style=bronze
+**Goal.** Name the supplement parts under Packline
 
-**Deliverable.** jo_hudbronze.h, loader.cpp wiring, host test
+**Deliverable.** `docs/decisions/0032`
 
 **Acceptance criteria**
-- host tests pass; build ok; default style unchanged
+- links resolve
