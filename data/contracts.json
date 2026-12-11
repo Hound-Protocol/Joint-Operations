@@ -2206,6 +2206,28 @@
     "Forge77"
    ],
    "completed": "2026-12-11"
+  },
+  {
+   "id": "F75",
+   "title": "Wire the Bronze HUD into the loader (S6)",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Loader draws the Bronze HUD (hint, session, SYNC, CONTROLS, error strip, log) when [hud] style=bronze",
+   "deliverable": "jo_hudbronze.h, loader.cpp wiring, host test",
+   "acceptance": [
+    "host tests pass; build ok; default style unchanged"
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-11"

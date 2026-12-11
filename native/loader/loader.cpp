@@ -522,6 +522,7 @@ static bool g_ovShow = true, g_ovSound = true, g_buildOk = true, g_autoLink = tr
 // ---- the probe HUD's settings and shared state (0.6.0, docs/probe-overlay.md) ----
 // [overlay] in jointops.ini: show=0 hides the HUD, sound=0 mutes it, hud_motion=0 stops its animation,
 // hud_opacity= the panels' backing in percent (55), hud_hide_key= the key that hides and shows it (F7).
+static bool g_hudBronze = false;   // [hud] style=bronze: the Bronze HUD (S6): hint when not linked, session, SYNC and CONTROLS while linked. Off by default.
 static bool g_hudMotion = true; static float g_hudBacking = .55f; static int g_hudHideVk = VK_F7; static char g_hudHideName[8] = "F7";
 static volatile bool g_hudHidden = false;
 static bool g_wmOn = true; static char g_wmCode[16] = "-";   // 6-2I: the faint line along the bottom, and the first 8 characters of the loader hash from workbench.txt
@@ -532,6 +533,7 @@ static void hudSettings(const wchar_t *ini) {
     { wchar_t wp[MAX_PATH]; wcsncpy(wp, ini, MAX_PATH - 1); wp[MAX_PATH - 1] = 0; wchar_t *sl = wcsrchr(wp, L'\\'); if (sl) { *sl = 0; wcscat(wp, L"\\workbench.txt");
         FILE *f = _wfopen(wp, L"rb"); if (f) { char ln[200]; while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "loader_sha256=", 14)) { snprintf(g_wmCode, sizeof g_wmCode, "%.8s", ln + 14); break; } fclose(f); } } }
     g_hudMotion = GetPrivateProfileIntW(L"overlay", L"hud_motion", 1, ini) != 0;
+    { wchar_t sty[16] = L""; GetPrivateProfileStringW(L"hud", L"style", L"probe", sty, 16, ini); g_hudBronze = !_wcsicmp(sty, L"bronze"); }
     int op = (int)GetPrivateProfileIntW(L"overlay", L"hud_opacity", 55, ini); g_hudBacking = (op < 0 ? 0 : op > 90 ? 90 : op) / 100.f;
     { wchar_t hm[16] = L""; GetPrivateProfileStringW(L"hud", L"hide_mode", L"transparent", hm, 16, ini); g_hudHideMode = !_wcsicmp(hm, L"hide") ? 1 : 0; }   // 7-1A
     wchar_t k[8] = L""; GetPrivateProfileStringW(L"overlay", L"hud_hide_key", L"F7", k, 8, ini);
@@ -841,7 +843,39 @@ static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
 #include "jo_probe71.h"  // 7-1A: the guided routine (camera hunt, class census, pose watch, clock, frame times, environment, area)
 #include "jo_chat.h"
 #include "jo_route.h"
+#include "jo_hudbronze.h"   // S6: what the Bronze HUD shows (pure, host-tested)
 #include "jo_pkglue.h"   // S4: Packline movement lane and the smoothed partner position   // S5a: Bronze route scan, read only, off unless [bronze] route_scan=1
+
+// S6: what the loader knows right now, for the Bronze HUD (jo_hudbronze.h turns it into panels). Read only.
+static ULONGLONG g_bzLinkAt = 0, g_bzOkAt = 0; static int g_bzNameCached = 0;
+static void bzSnapNow(BzSnap &s, ULONGLONG now) {
+    s.linking = g_link.running(); s.partnerSet = g_link.partner != 0;
+    // the partner's Steam name arrives with the link; it is kept in jointops.ini [names] (by masked ID, nothing else) so the hint can show it before the next link
+    static char cached[24] = ""; static uint64 cachedFor = 0;
+    if (s.partnerSet && cachedFor != g_link.partner) { cachedFor = g_link.partner; cached[0] = 0; wchar_t ini[MAX_PATH], key[24], val[40] = L""; char mk[24]; joMaskId(g_link.partner, mk, sizeof mk); swprintf(key, 24, L"%hs", mk);
+        swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); GetPrivateProfileStringW(L"names", key, L"", val, 40, ini); snprintf(cached, sizeof cached, "%ls", val); g_bzNameCached = 0; }
+    if (g_chat.partnerName[0] && !g_bzNameCached && s.partnerSet) { g_bzNameCached = 1; wchar_t ini[MAX_PATH], key[24], val[40]; char mk[24]; joMaskId(g_link.partner, mk, sizeof mk); swprintf(key, 24, L"%hs", mk); swprintf(val, 40, L"%hs", g_chat.partnerName);
+        swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); WritePrivateProfileStringW(L"names", key, val, ini); snprintf(cached, sizeof cached, "%s", g_chat.partnerName); }
+    if (g_chat.partnerName[0]) snprintf(s.partner, sizeof s.partner, "%s", g_chat.partnerName);
+    else if (cached[0]) snprintf(s.partner, sizeof s.partner, "%s", cached);
+    else if (s.partnerSet) joMaskId(g_link.partner, s.partner, sizeof s.partner);   // no name known yet: the masked ID
+    if (!s.linking) { g_bzLinkAt = 0; return; }
+    if (!g_bzLinkAt) { g_bzLinkAt = now; g_bzOkAt = now; }
+    s.sessSec = (now - g_bzLinkAt) / 1000.0; s.protoMine = pk::kProtocol;
+    if (g_pkOn) {
+        EnterCriticalSection(&g_pkLock);
+        pk::SState st = g_pkNode.sess.state(); bool on = g_pkNode.sess.started(); s.host = g_pkNode.sess.isHost(); s.slot = g_pkNode.sess.slot(); s.rtt = g_pkNode.sess.rtt();
+        pk::Health h = g_pkNode.sess.health(joMs()); s.snapshots = g_pkTrack.received(); s.checksOk = g_pkDesync.ok(); s.mismatches = g_pkDesync.mismatches();
+        s.firstBadSec = g_pkDesync.firstMismatchSecond(); s.firstBadTick = g_pkDesync.firstMismatchTick();
+        snprintf(s.refuse, sizeof s.refuse, "%.60s", g_pkNode.sess.refuseReason().c_str());
+        LeaveCriticalSection(&g_pkLock);
+        s.sess = !on ? 0 : st == pk::SState::Joined ? 2 : st == pk::SState::Handshake ? 1 : st == pk::SState::Refused ? 3 : st == pk::SState::Legacy ? 4 : 0;
+        s.health = h == pk::Health::Dropped ? 2 : h == pk::Health::Trouble ? 1 : 0;
+    } else { s.sess = g_link.state == JL_CONNECTED ? 4 : 0; s.slot = 0; }
+    s.relayed = g_link.relayed; s.players = s.sess == 2 || s.sess == 4 ? 2 : 1;
+    if (g_link.state == JL_CONNECTED) { if (s.rtt < 0) s.rtt = g_link.pingAvg(); double lp = g_link.lossPct(); s.loss = lp < 0 ? -1.f : (float)lp; s.jitter = (int)(g_link.qJitter + .5); }
+    if (s.health == 0) g_bzOkAt = now; s.silentSec = (now - g_bzOkAt) / 1000.0;
+}
 static const ULONGLONG Q_PANEL_MS = JoLink::Q_MS + 15000;
 static DWORD WINAPI overlayThread(LPVOID) {
     // Real pixels on scaled displays: this thread only, so the game's own windows are not affected (Windows 10 1607+)
@@ -852,7 +886,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
     HudLogo logo; memcpy(&logo.w, jo_logo, 4); memcpy(&logo.h, jo_logo + 4, 4); logo.ga = jo_logo + 8;
     WNDCLASSW wc = {}; wc.lpfnWndProc = ovProc; wc.hInstance = g_self; wc.lpszClassName = L"JointOpsHud";
     RegisterClassW(&wc);
-    HudWin win[11];   // banner, prompt, verdicts, controls, splash, chat (0.8.0), partner marker and test marker (0.12.1), partner's pin (6-2I)
+    HudWin win[14];   // banner, prompt, verdicts, controls, splash, chat (0.8.0), partner marker and test marker (0.12.1), partner's pin (6-2I)
     for (auto &w : win) w.h = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName,
                                               L"Joint Operations HUD", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_self, nullptr);
     for (int i = 0; i < 11; i++) g_p71hud[i] = win[i].h;   // 7-1A: for the stacking check
@@ -866,7 +900,8 @@ static DWORD WINAPI overlayThread(LPVOID) {
     HudLife lb, lp, ll, lr; char lastHead[48] = ""; ULONGLONG headAt = 0;
     int bannerStage = 0; ULONGLONG readyAt = 0; int bannerShown = 0; ULONGLONG rowAt[5] = {};
     int splashStage = 0; ULONGLONG splashAt = 0; HudLife ls; char lastKey[48] = "";
-    OvCanvas cb, cp, cl, cr, cs, cc, cm1, cm2, cm3, cc2, cw; static HudChatMsg chatBuf[CHAT_HIST];
+    OvCanvas cb, cp, cl, cr, cs, cc, cm1, cm2, cm3, cc2, cw, ch, ce, cg; static HudChatMsg chatBuf[CHAT_HIST];
+    HudLife lh, le; HudHint keepH; HudErrs keepE;   // S6 Bronze: the hint window and the error strip (windows 11 and 12; 13 is the log line under SESSION)
     HudBanner keepB; HudPrompt keepP; HudLeft keepL;   // a closing panel keeps its last words while it folds away
     for (;;) {
         MSG msg; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
@@ -891,6 +926,9 @@ static DWORD WINAPI overlayThread(LPVOID) {
         float gw = (float)cr0.right, gh = (float)cr0.bottom;
         HudStyle sty; sty.s = fmaxf(.5f, gh / 1080.f); sty.backing = g_hudBacking; sty.motion = g_hudMotion; sty.clock = (now - t0) / 1000.0;
         bool hidden = g_hudHidden || !g_ovShow, probe = g_pv.on || (g_ww.phase && !g_ww.quiet) || g_pf.on;
+        // S6: with [hud] style=bronze the probe panels are not used: what the player sees comes from jo_hudbronze.h
+        BzSnap bzs; BzView bz; const bool bronze = g_hudBronze;
+        if (bronze) { probe = false; bzSnapNow(bzs, now); bzBuild(bzs, hidden, bz); }
         // the splash (0.6.1): once, as soon as the game's window shows; 2.8 s, then the start-up banner
         HudSplash spl; snprintf(spl.version, sizeof spl.version, "%s", JO_VERSION);
         if (splashStage == 0 && gameSeen && g_ovShow) { splashStage = 1; splashAt = now; play(jo_snd_startup); }
@@ -903,12 +941,19 @@ static DWORD WINAPI overlayThread(LPVOID) {
         if (bannerStage == 0 && splashStage == 2 && !hidden) bannerStage = 1;
         if (bannerStage == 1 || bannerStage == 2) {
             const char *k[5] = { "LOADER", "GAME BUILD", "STEAM", "PROBE PLAN", "DISPLAY" };
+            if (bronze) { k[1] = "PACKLINE"; k[2] = "GAME BUILD"; k[3] = "STEAM"; k[4] = "PARTNER"; }
             char v[5][24]; int tone[5]; bool known[5];
             snprintf(v[0], 24, "%s", JO_VERSION); tone[0] = HT_WHITE; known[0] = true;
             int bb = g_bootBuild; known[1] = bb != 0; snprintf(v[1], 24, "%s", bb == 1 ? "1.0.15.4" : bb == 2 ? "WRONG BUILD" : "NOT CHECKED"); tone[1] = bb == 1 ? HT_WHITE : bb == 2 ? HT_RED : HT_AMBER;
             int ss = g_bootSteam; known[2] = ss != 0; snprintf(v[2], 24, "%s", ss == 1 ? "READY" : "NOT LOADED"); tone[2] = ss == 1 ? HT_WHITE : HT_AMBER;
             known[3] = g_p6PlanFile != 0; snprintf(v[3], 24, "%s%s", g_p6Name, g_p6PlanFile == 2 ? " BUILT-IN" : ""); tone[3] = HT_WHITE;
             known[4] = g_dispShort[0] != 0; snprintf(v[4], 24, "%s", g_dispShort); tone[4] = !strcmp(g_dispShort, "FULLSCREEN") ? HT_AMBER : HT_WHITE;
+            if (bronze) {   // S6: loader, Packline protocol, game build, Steam, partner
+                snprintf(v[1], 24, "PROTOCOL %d", (int)pk::kProtocol); known[1] = true; tone[1] = HT_WHITE;
+                snprintf(v[2], 24, "%s", bb == 1 ? "1.0.15.4" : bb == 2 ? "WRONG BUILD" : "NOT CHECKED"); known[2] = bb != 0; tone[2] = bb == 1 ? HT_WHITE : bb == 2 ? HT_RED : HT_AMBER;
+                snprintf(v[3], 24, "%s", ss == 1 ? "READY" : "NOT LOADED"); known[3] = ss != 0; tone[3] = ss == 1 ? HT_WHITE : HT_AMBER;
+                snprintf(v[4], 24, "%.20s", bzs.partnerSet ? bzs.partner : "NOT SET"); known[4] = true; tone[4] = bzs.partnerSet ? HT_WHITE : HT_AMBER;
+            }
             while (bannerShown < 5 && known[bannerShown] && (!g_hudMotion || (lb.openAt && (now - lb.openAt) / 1000.f >= .6f + .38f * bannerShown))) rowAt[bannerShown++] = now;
             b.nrows = bannerShown;
             for (int i = 0; i < bannerShown; i++) { snprintf(b.rows[i].k, 24, "%s", k[i]); snprintf(b.rows[i].v, 24, "%s", v[i]); b.rows[i].tone = tone[i]; b.rowAge[i] = (now - rowAt[i]) / 1000.f; }
@@ -918,7 +963,7 @@ static DWORD WINAPI overlayThread(LPVOID) {
                 logf("hud: start-up banner %s", stopped ? "stopped: not the pinned game build" : "ready"); }
             if (bannerStage == 2) {
                 if (stopped) { snprintf(b.status, sizeof b.status, "STOPPED"); b.statusTone = HT_RED; }
-                else { snprintf(b.status, sizeof b.status, "READY \xC2\xB7 F11 TO START"); b.statusTone = ss == 1 && bb != 2 ? HT_GREEN : HT_AMBER; }
+                else { snprintf(b.status, sizeof b.status, bronze ? "READY \xC2\xB7 F9 TO PAIR" : "READY \xC2\xB7 F11 TO START"); b.statusTone = ss == 1 && bb != 2 ? HT_GREEN : HT_AMBER; }
             } else { snprintf(b.status, sizeof b.status, "INITIALIZING"); b.statusTone = HT_AMBER; }
             bool late = bannerStage == 1 && lb.openAt && now - lb.openAt > 20000;   // a check that never comes (Steam slow): fold anyway
             if (late) logf("hud: start-up banner folded after 20 s with %d of 5 checks in", bannerShown);
@@ -933,7 +978,8 @@ static DWORD WINAPI overlayThread(LPVOID) {
         // itself may stay open for hours for chat
         bool linkPanel = g_link.running() && (st != JL_CONNECTED || (joMs() - g_link.connectedAt < Q_PANEL_MS) || (partnerSameField() && g_link.partnerPosAt && joMs() - g_link.partnerPosAt < 2000 && g_pvLiveN));
         HudPrompt p; bool promptWant = !hidden && (linkPanel || noticeOn() || probe || p71Active() || g_pvLiveShow || ((st == JL_DONE_OK || st == JL_DONE_FAIL) && joMs() - g_link.endAt < 15000));
-        if (promptWant) { hudPrompt(p); keepP = p; } else p = keepP;
+        if (bronze) promptWant = bz.sessionOn;
+        if (promptWant) { if (bronze) p = bz.prompt; else hudPrompt(p); keepP = p; } else p = keepP;
         // the headline decodes when its words change, not its numbers (PARTNER 12.3 AWAY counts down without scrambling)
         { char key[48]; size_t n = 0; for (const char *q = p.head; *q && n < sizeof key - 1; q++) if (!((*q >= '0' && *q <= '9') || *q == '.' || *q == '-')) key[n++] = *q; key[n] = 0;
           if (strcmp(key, lastKey)) { snprintf(lastKey, sizeof lastKey, "%s", key); headAt = now; }
@@ -942,14 +988,25 @@ static DWORD WINAPI overlayThread(LPVOID) {
         hudLife(lp, promptWant, now, p.a);
         HudRight r; snprintf(r.hideKey, sizeof r.hideKey, "%s", g_hudHideName);
         // the controls stay up whenever the HUD is (0.6.1); hidden, one line says how to bring it back
-        hudLife(lr, g_ovShow && gameSeen, now, r.a); r.compact = false;   // 7-1A: up from the first moment, complete, also while the HUD is hidden
+        if (bronze) { hudLife(lr, bz.controlsOn && g_ovShow && gameSeen, now, r.a); r.compact = bz.controls.compact; r.bronze = true; }
+        else { hudLife(lr, g_ovShow && gameSeen, now, r.a); r.compact = false; }   // 7-1A: up from the first moment, complete, also while the HUD is hidden
         // the verdict column and the event log
-        HudLeft l; bool rows = !hidden && hudLeftRows(l, now);
+        HudLeft l; bool rows = bronze ? bz.syncOn : (!hidden && hudLeftRows(l, now)); if (bronze && rows) l = bz.sync;
         if (rows) keepL = l; else { l = keepL; l.nlog = 0; }
         hudLife(ll, rows, now, l.a);
         EnterCriticalSection(&g_hudLock);
         for (int i = 0; i < 3; i++) if (g_hudEvt[i].txt[0] && now - g_hudEvt[i].at < 6000 && !hidden) { l.log[l.nlog] = { "", g_hudEvt[i].tone, (now - g_hudEvt[i].at) / 1000.f }; snprintf(l.log[l.nlog].txt, 80, "%s", g_hudEvt[i].txt); l.nlog++; }
         LeaveCriticalSection(&g_hudLock);
+        // S6 Bronze: the event lines sit under the SESSION panel (not under SYNC); the error strip and the hint have their own windows
+        HudLeft lgv; lgv.panel = false;
+        bool hintWant = false, errsWant = false; HudHint hh; HudErrs ee;
+        if (bronze) {
+            for (int i = 0; i < l.nlog; i++) if (strncmp(l.log[i].txt, "Link lost", 9) && strncmp(l.log[i].txt, "No link", 7)) lgv.log[lgv.nlog++] = l.log[i];   // the strip says these
+            l.nlog = 0;
+            hintWant = bz.hintOn && bannerStage >= 3 && g_ovShow && gameSeen; errsWant = bz.errsOn && g_ovShow && gameSeen;
+            if (hintWant) keepH = bz.hint; hh = keepH; if (errsWant) keepE = bz.errs; ee = keepE;
+            hudLife(lh, hintWant, now, hh.a); hudLife(le, errsWant, now, ee.a);
+        }
         // draw and place
         LARGE_INTEGER q0; QueryPerformanceCounter(&q0);
         // a panel is painted again only when what it shows changed (hudSigOf)
@@ -963,6 +1020,15 @@ static DWORD WINAPI overlayThread(LPVOID) {
         if ((k = hudSigOf(l, sty)) != sl || rl) { sl = k; g_hudRolling = 0; hudDrawLeft(cl, l, head, mono, sty); rl = g_hudRolling; fl = true; }
         if ((k = hudSigOf(r, sty)) != sr || rr) { sr = k; g_hudRolling = 0; hudDrawRight(cr, r, head, mono, sty); rr = g_hudRolling; fr = true; }
         HudPlace pl = hudPlace(gw, gh, cb, cp, cr);
+        if (bronze) {
+            static uint32_t sh = 0, se = 0, sg = 0; bool fh = false, fe = false, fg = false;
+            if ((k = hudSigOf(hh, sty)) != sh) { sh = k; hudDrawHint(ch, hh, head, mono, sty); fh = true; }
+            if ((k = hudSigOf(ee, sty)) != se) { se = k; hudDrawErrors(ce, ee, head, mono, sty); fe = true; }
+            if ((k = hudSigOf(lgv, sty)) != sg) { sg = k; hudDrawLeft(cg, lgv, head, mono, sty); fg = true; }
+            hudPut(win[11], screen, mem, ch, org.x + (int)(gw / 2 - ch.w / 2.f), org.y + (int)(56 * sty.s), fh);
+            hudPut(win[12], screen, mem, ce, org.x + (int)(48 * sty.s), org.y + (int)(56 * sty.s), fe);
+            hudPut(win[13], screen, mem, cg, org.x + (int)pl.px, org.y + (int)(pl.py + cp.h + 8 * sty.s), fg);
+        }
         hudPut(win[0], screen, mem, cb, org.x + (int)pl.bx, org.y + (int)pl.by, fb);
         hudPut(win[1], screen, mem, cp, org.x + (int)pl.px, org.y + (int)pl.py, fp);
         hudPut(win[2], screen, mem, cl, org.x + (int)pl.lx, org.y + (int)pl.ly, fl);

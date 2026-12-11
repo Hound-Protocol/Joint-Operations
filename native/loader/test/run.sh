@@ -13,3 +13,5 @@ g++ -std=c++17 -O1 -Wall -Wextra -o out/packline_test packline_test.cpp
 ./out/packline_test
 g++ -std=c++17 -O1 -Wall -Wextra -o out/route_test route_test.cpp
 ./out/route_test
+g++ -std=c++17 -O1 -Wall -Wextra -o out/hudbronze_test hudbronze_test.cpp
+./out/hudbronze_test | grep -E "FAIL|all ok|FAILED"
