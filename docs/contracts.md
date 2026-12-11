@@ -107,6 +107,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F71 | Bronze S3: Workbench reshape | launcher | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F70 | Bronze S4: Packline session handshake and slots | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F72 | Bronze S4: Packline Events lane (delivery, JOIN/LEAVE) | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
+| F73 | Site 2.5.3: preview cache fix (version in preview image URLs) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1318,3 +1319,10 @@ Module: net · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Host tests pass; lead runs the live two-PC test
+
+## F73
+**Site 2.5.3: preview cache fix (version in preview image URLs)**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Chat apps refetch link preview cards after a template change.
+
