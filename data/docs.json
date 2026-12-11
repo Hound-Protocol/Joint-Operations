@@ -422,6 +422,18 @@
       "path": "research/player2-input-and-identity.md"
     },
     {
+      "id": "r-player2-fox2",
+      "title": "JO-INV-12 — FOX2 Structure and Runtime Load Path",
+      "group": "Research",
+      "path": "research/fox2-player2-structural-investigation.md"
+    },
+    {
+      "id": "r-player2-quark",
+      "title": "JO-INV-13 — Quark Ownership and Player2 Input Isolation",
+      "group": "Research",
+      "path": "research/quark-player2-ownership.md"
+    },
+    {
       "id": "r-reserve-soldiers",
       "title": "Reserve-Soldier Pool",
       "group": "Research",

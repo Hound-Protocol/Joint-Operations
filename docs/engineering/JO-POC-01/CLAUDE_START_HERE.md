@@ -74,3 +74,43 @@ Do not hide failure, invent a workaround or proceed to the next gate without app
 Use the exact task report in [TEST_PROTOCOL.md](TEST_PROTOCOL.md). Label every statement CONFIRMED, OBSERVED, INFERRED, UNKNOWN, FAILED or BLOCKED as appropriate.
 
 The first objective remains: **reproducibly create and display Snake plus a second native Player2 actor in retail MGSV open free roam.**
+
+
+## Priority update for the next build session — read before starting
+
+The immediate critical path has been clarified by the wiki cross-reference. Start with **read-only FOX2 and resource-loader work**, not a speculative spawn patch.
+
+### Required reading added
+
+8. [JO-INV-12 — FOX2 structure and runtime load path](../../../research/fox2-player2-structural-investigation.md)
+9. [JO-INV-13 — Quark ownership and Player2 input isolation](../../../research/quark-player2-ownership.md)
+10. [MGSV Modding Wiki prior-art note](../../../research/prior-art/mgsv-modding-wiki.md)
+11. [File formats and tools](../../../research/file-formats-and-tools.md)
+12. [Native Player2 architecture](../../../research/native-player2-architecture.md)
+
+### Build-session order
+
+1. Verify the pinned retail 1.0.15.4 executable and produce a clean baseline/rollback record.
+2. Decode both retail FOX2 files locally with FoxTool/FoxKit; export and compare structural XML. Test `Fox.ExportSerializeInfo()` only as a local research aid if the approved environment already exposes a safe Lua call route. Do not add a Lua dependency to Bronze.
+3. Map each of the 12 changed offsets to a field only where the structural format evidence supports it. Leave unmapped offsets UNKNOWN.
+4. Trace the free-roam package consumer and the full runtime creation chain in the 1.0.15.4 Ghidra project. Separate editor-only callers from actual runtime callers.
+5. Compare the retail configuration with Dynamite's mod-side `two_player2_instances.fox2.xml` as prior art only. Do not copy/port its assets or code.
+6. Map Quark registration and the concrete `TppPlayerPad` implementation, but do not inject input yet.
+7. Submit the decode report, load-path call graph, unresolved questions and proposed reversible activation experiment for review.
+
+### Authorization boundary
+
+This priority update does **not** grant permission for game-memory writes, executable patching, resource replacement or input injection. Existing approval gates remain in force. Do not apply the wiki's 1.0.15.3 `Fox.ExportSymbols` patch to 1.0.15.4. Do not use the wiki's example Quark offsets as addresses in our executable.
+
+If a required tool or Lua export route is unavailable, report BLOCKED with exact tool/version/error and continue with read-only Ghidra/resource-manifest work. Do not invent a workaround.
+
+### Required handoff
+
+Return:
+- clean baseline and executable hash;
+- FOX2 tool/version and structural comparison;
+- 12-offset mapping table with confidence;
+- runtime package-load and Player2 creation call graph;
+- Quark/TppPlayerPad ownership findings;
+- unresolved blockers;
+- proposed next safe experiment and rollback.

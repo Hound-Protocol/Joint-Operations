@@ -146,3 +146,30 @@ Runtime tests must observe:
 ## 8. Evidence change log
 
 Update this file when new evidence changes a claim. Record the task ID, game build, evidence artifact and status. Do not silently promote an inference to confirmed.
+
+
+## 9. FOX2 and package evidence — JO-INV-12
+
+The two retail FOX2 variants are distinct and their exact hashes and 12 differing offsets are recorded in [JO-INV-12](../../../research/fox2-player2-structural-investigation.md).
+
+**Current status:** binary difference confirmed; semantic field mapping UNKNOWN. Do not label offsets 0x220/0x250 as counts or assume the two-player file creates exactly two instances. No verified structural XML decode is yet recorded.
+
+The wiki documents FOX2 conversion tooling and `Fox.ExportSerializeInfo()`. These are investigation methods, not completed JO evidence. The Dynamite `two_player2_instances.fox2.xml` is a separate mod-side definition and must not be presented as a retail file.
+
+## 10. Quark and TppPlayerPad — JO-INV-13
+
+The static trace identifies descriptor `0xff962577096f` as `TppPlayerPad` and records its pointer at Player2GameObjectImpl +0xD0. The public Quark reference describes a global subsystem registry. Neither fact proves whether the returned interface is unique per Player2.
+
+Before adapter implementation, the team must identify the concrete implementation, creator/collector lifetime, device-selection path, update context and PlayerInfo identity storage scope. See [JO-INV-13](../../../research/quark-player2-ownership.md).
+
+## 11. Runtime resource and creation chain still open
+
+The public wiki's level-data creation description is a lead. The 1.0.15.4 runtime path must be traced from the actual free-roam package request through FOX2 deserialization, block-controller data, Player2 request, instance construction, resource allocation, activation and teardown. A static editor callback caller is not sufficient proof of runtime invocation.
+
+## 12. Wiki-derived constraints
+
+- Wiki function addresses target 1.0.15.3 and must not be reused directly.
+- Wiki Quark offsets are examples and must not be transplanted.
+- FOB synchronizer behavior is not automatically available in free roam.
+- `Fox.ExportSerializeInfo()` is a local research aid, not a Bronze runtime dependency.
+- Use function-body matching, vtable/cross-reference corroboration and runtime stack evidence where available.

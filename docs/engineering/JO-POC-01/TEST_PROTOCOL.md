@@ -180,3 +180,43 @@ REVIEWER
 - **BLOCKED:** unsafe to proceed due to unresolved prerequisite.
 
 Every gate requires a written result. A failed gate is useful evidence; do not conceal it or silently bypass it.
+
+
+## 11. FOX2 structural decode acceptance (POC-02 / JO-INV-12)
+
+Before activation experiments, retain a local evidence bundle containing:
+- pinned executable version and SHA-256;
+- source package paths and original FOX2 hashes;
+- extraction/parser tool names and versions;
+- structural XML for both variants (local only; do not commit);
+- normalized property-level diff;
+- a table mapping all 12 changed offsets to named fields, or explicitly UNKNOWN where mapping is not defensible;
+- package consumer/load-path evidence;
+- reviewer and reproduction steps.
+
+**PASS:** both variants decode with a validated tool, structural differences are reproducible, every mapped field has evidence, and unknown fields remain explicitly unknown.
+
+**FAIL:** parser output is corrupt, a round-trip breaks the resource, or a proposed field mapping contradicts controlled evidence.
+
+**BLOCKED:** the required parser/schema/tool is unavailable or no safe local extraction path exists. Do not hand-edit binary fields to force a result.
+
+## 12. Quark and input ownership acceptance (POC-07 / JO-INV-13)
+
+Record:
+- Quark creator/collector registration for TppPlayerPad;
+- concrete implementation and vtable;
+- pointer lifetime and ownership classification;
+- physical device-selection path;
+- Player2 instance/local-player identity flow;
+- update/job thread context;
+- all writers/readers of PlayerInfoService local-player identity.
+
+**PASS:** the ownership and sampling model are sufficiently understood to design a reversible synthetic adapter, with no unresolved global-identity side effect.
+
+**BLOCKED:** interface ownership, update timing or identity scope remains ambiguous. No synthetic or remote input injection proceeds.
+
+## 13. Resource-load and creation-chain evidence
+
+A creation trace must distinguish editor-only configuration callbacks from runtime callers. It must identify the free-roam package request, FOX2 data registration/deserialization, block-controller creation request, instance construction, Player2 allocation/activation and teardown. Record caller/callee addresses only after revalidating them in the pinned 1.0.15.4 executable.
+
+A level-data creation model from public documentation is a hypothesis to verify, not a substitute for this evidence.

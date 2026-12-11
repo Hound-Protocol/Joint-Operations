@@ -49,6 +49,22 @@ Netcode principles are summarized in [the playbook summary](../research/networki
 ## 7. Testing
 See [development process](development-process.md), the [Bronze work order](work-orders/bronze-1a.md), and [JO-POC-01 test protocol](engineering/JO-POC-01/TEST_PROTOCOL.md). Host-side tests cover protocol components; live two-PC tests on Windows and Proton, bad-network profiles and the 60-minute soak remain outstanding.
 
-## 8. References
+
+## 8. Player2 resource and engine proof gates
+
+The two retail Player2 GameObject FOX2 variants are distinct, but their 12 changed byte offsets have not been mapped to serialized properties. The existence of `two_players_game_obj.fpkd` does not prove that ordinary free roam loads it or that it creates a second actor. See [JO-INV-12](../research/fox2-player2-structural-investigation.md).
+
+The Player2 input trace obtains a `TppPlayerPad` interface through Quark, but interface ownership and physical device selection remain unknown. See [JO-INV-13](../research/quark-player2-ownership.md).
+
+Bronze gates therefore require:
+1. Property-level FOX2 decode and runtime package-consumer trace.
+2. Verified 1.0.15.4 native creation and lifecycle path.
+3. Local Player2 activation and repeatability.
+4. Quark/TppPlayerPad ownership and local identity proof.
+5. Synthetic input isolation before any network-fed input.
+
+The public wiki's level-data and FOB networking descriptions are reference leads, not proof that those paths are available unchanged in open free roam. Wiki addresses and example Quark offsets must not be copied into our pinned executable.
+
+## 9. References
 - [Research index](../research/README.md)
 - [Decision records](decisions/README.md)

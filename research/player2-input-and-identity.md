@@ -167,3 +167,22 @@ The inspected third-party source includes pad proxy/input hooks and player-posit
 - [Exe analysis](exe-analysis.md)
 - [Prior-art study: Dynamite](prior-art/dynamite.md)
 - Internal evidence artifacts: JO-INV-03, JO-INV-04, JO-INV-05, JO-INV-06, FoxRE hash-dump archives, `player2-control-scan.txt` and `player2-control-trace.txt`.
+
+
+## 8. Quark architecture cross-reference (JO-INV-13)
+
+The MGSV Modding Wiki documents Quark as a global subsystem registry initialized through `QuarkInitialize` and `GameCoreModule::Init`. It shows creator/collector registration and later retrieval from a global table. This gives context for the descriptor lookup in our trace but does not tell us whether `TppPlayerPad` is a singleton, per-owner interface or proxy.
+
+The wiki's example offsets are not portable to our 1.0.15.4 build. The next task is to identify the actual creator, collector, concrete implementation and vtable in our Ghidra project. See [JO-INV-13](quark-player2-ownership.md).
+
+## 9. Required proof before input adapter work
+
+Do not implement synthetic or network-fed input until the following are known:
+- concrete `TppPlayerPad` implementation;
+- interface allocation and ownership scope;
+- physical device selection path;
+- relationship between Player2 instance index and local-player identity;
+- update/job thread and safe sample/injection point;
+- whether Player2 allocation changes a shared `PlayerInfoService` identity.
+
+The existence of a Player2-owned pointer is not proof of an independent input stream. A global Quark registry is not proof that the returned interface is shared. Both interpretations remain open until traced.

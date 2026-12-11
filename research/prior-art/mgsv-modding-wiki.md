@@ -39,3 +39,42 @@ Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Method: reading p
 
 ## Sources
 - [Network](https://mgsvmodding.wiki/Network/), [Ghidra tips](https://mgsvmodding.wiki/Ghidra_tips/), [Marker](https://mgsvmodding.wiki/Marker/), [Export Symbols](https://mgsvmodding.wiki/Export_Symbols/) (MGSV Modding Wiki)
+
+
+## Quark subsystem registry (Quark System)
+
+The wiki describes Quark as a global subsystem registry populated during startup by `tpp::gm::QuarkInitialize` and `tpp::gm::GameCoreModule::Init`. Its documented build reports 1,505 entries. The example registration flow obtains a creator by a hashed subsystem name, constructs an instance, stores it through a collector and initializes it. Later callers retrieve subsystem interfaces from the global QuarkSystemTable.
+
+**Relevance to JO:** our 1.0.15.4 Player2 trace obtains descriptor `0xff962577096f`, identified by our supplied FoxRE hash database as `TppPlayerPad`, and stores the returned interface pointer at Player2GameObjectImpl +0xD0. The wiki explains the registry model, but it does not prove whether this particular interface is singleton, per-player, per-controller or a proxy. See [JO-INV-13](../quark-player2-ownership.md).
+
+Do not transplant the wiki's illustrative structure offsets or example vtable offsets into 1.0.15.4. The wiki itself notes that some structure offsets and creator keys are undocumented.
+
+Source: https://mgsvmodding.wiki/Quark_System/
+
+## FOX serialization metadata
+
+The wiki documents `Fox.ExportSerializeInfo()` as a Lua-callable helper that writes serialized type metadata to `tmp/Tpp_edb_win64.xml` when a `tmp` directory exists beside the executable. It is documented as not requiring the executable patch used by `Fox.ExportSymbols`.
+
+**Relevance to JO:** this is a research-only opportunity to discover registered serialized types/properties that may help interpret the retail FOX2 variants. It is not proof that the XML maps every FOX2 binary offset, nor a runtime requirement for Bronze. Use only a safe, approved local research route; Bronze remains native C++ with no JO Lua dependency.
+
+The wiki's `Fox.ExportSymbols` patch instructions target 1.0.15.3 and must not be applied to our pinned 1.0.15.4 executable without separate verification and approval.
+
+Source: https://mgsvmodding.wiki/Export_Symbols/
+
+## Evidence and version discipline
+
+The wiki's public EXE index links to Ghidra tips, version tracking, network, Quark, GameObject types, memory tags and export helpers. Its Ghidra guide recommends matching function bodies using instruction patterns, then corroborating with vtable positions and cross-references; it warns that names/addresses and vtable ordering can differ between production/debug builds. JO should retain the same discipline: identify equivalent 1.0.15.4 code by verified body and call relationships, not by copying 1.0.15.3 addresses.
+
+Sources: https://mgsvmodding.wiki/EXE/ · https://mgsvmodding.wiki/Ghidra_tips/ · https://mgsvmodding.wiki/Ghidra_version_tracking/
+
+## FOX2 and package format implications
+
+The wiki's file-format reference identifies FOX2 as Fox Engine entity data, FPKD as associated package data, and describes FoxTool/FoxKit as relevant conversion tooling. This supports a property-level decode workflow for our two retail player GameObject resources. It does not replace a validated parser run or establish meanings for our 12 differing offsets.
+
+Source: https://mgsvmodding.wiki/File_Formats/
+
+## Corrections to interpretation
+
+- The wiki's statement that game objects are created from level data is a useful creation-path lead. It does not by itself prove that simply adding a second level-data entry is sufficient for ordinary free roam.
+- The wiki's FOB synchronizer descriptions are evidence about the game's documented FOB path, not proof that the same path is available or suitable in ordinary free roam.
+- The wiki's 1.0.15.3 function addresses and any debug-build symbol mappings are research clues only. Our pinned 1.0.15.4 Ghidra project remains authoritative for implementation.
