@@ -52,6 +52,16 @@ struct Wire2 {
 };
 
 int main() {
+    { // TickGate: one snapshot per tick. At a 33 ms send interval about 1 send in 100 shares a tick with the one before.
+      pk::TickGate g; int sent = 0, skipped = 0; uint16_t prev = 0; bool havePrev = false; bool dupOnWire = false;
+      for (uint64_t t = 1000; t < 1000 + 60000; t += 33) {
+          uint16_t tk = (uint16_t)((t * pk::kTickHz / 1000) & 0xffff);
+          if (g.allow(tk)) { if (havePrev && tk == prev) dupOnWire = true; prev = tk; havePrev = true; sent++; } else skipped++;
+      }
+      CHECK(skipped > 0 && !dupOnWire && sent + skipped == 1819);
+      pk::TickGate h; CHECK(h.allow(7) && !h.allow(7) && h.allow(8) && h.allow(7));   // only the immediate repeat is refused
+    }
+
     // varints
     for (uint64_t v : { 0ull, 1ull, 127ull, 128ull, 300ull, 1ull << 40, ~0ull }) {
         std::vector<uint8_t> b; pk::putVar(b, v);

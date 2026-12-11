@@ -107,6 +107,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F71 | Bronze S3: Workbench reshape | launcher | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F70 | Bronze S4: Packline session handshake and slots | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F72 | Bronze S4: Packline Events lane (delivery, JOIN/LEAVE) | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
+| F74 | Packline: one snapshot per tick (false desync mismatch) | net | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1318,3 +1319,14 @@ Module: net · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Host tests pass; lead runs the live two-PC test
+
+## F74
+**Packline: one snapshot per tick (false desync mismatch)**  
+Module: net · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Stop two sends in the same tick from causing a false desync mismatch
+
+**Deliverable.** pk::TickGate in jo_packline.h, glue use in jo_pkglue.h, host test
+
+**Acceptance criteria**
+- Host tests pass; wire format unchanged

@@ -260,6 +260,16 @@ private:
     Remote r_; bool have_ = false; int64_t newest_ = 0; uint64_t arrMs_ = 0; uint8_t slot_ = 0; uint16_t facing_ = 0; int count_ = 0;
 };
 
+// One snapshot per tick. The link sends every 33 ms and a tick lasts 33.3 ms, so now and then two sends fall in the same tick.
+// The receiver keeps the first and ignores the second, and the sender's log would then hold the second: a false desync
+// mismatch. So the sender skips a snapshot whose tick it has just sent.
+class TickGate {
+public:
+    bool allow(uint16_t tick) { if (have_ && tick == last_) return false; last_ = tick; have_ = true; return true; }
+private:
+    uint16_t last_ = 0; bool have_ = false;
+};
+
 // ---- desync check (S7): "do we both believe the same thing?" ----
 // Movement is sent unreliably, so a lost snapshot is not a desync. What can go wrong is a snapshot that arrives different
 // from what was sent (a bug in the framing, a corrupted field, a wrong slot). So once a second the receiver hashes its
