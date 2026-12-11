@@ -21,6 +21,14 @@ int main() {
         snprintf(m, sizeof m, "%d rows at %dx%d: width %d is within a third of %d", n, sz[0], sz[1], out.w, sz[0]); CHECK(out.w <= sz[0] / 3.0f + 1 || sz[0] < sz[1], m);
         HudLeftLay L = hudLeftLay(n, st.s); snprintf(m, sizeof m, "%d rows at %dx%d: %d shown in %d column(s)", n, sz[0], sz[1], L.shown, L.cols); CHECK(L.shown == n, m);
     }
+    // S6: the Bronze key list is shorter than the probe list and fits every size
+    for (auto &sz : sizes) {
+        HudStyle st; st.s = sz[1] / 1080.f; st.clock = 3; HudRight a, b; a.a = HudAnim(); b.a = HudAnim(); b.bronze = true;
+        OvCanvas oa, ob; bool k1 = hudDrawRight(oa, a, H, M, st), k2 = hudDrawRight(ob, b, H, M, st); char m[160];
+        snprintf(m, sizeof m, "controls at %dx%d: Bronze %d px is shorter than probe %d px", sz[0], sz[1], ob.h, oa.h); CHECK(k1 && k2 && ob.h > 0 && ob.h < oa.h, m);
+        snprintf(m, sizeof m, "controls at %dx%d: Bronze height %d is within 45%% of %d", sz[0], sz[1], ob.h, sz[1]); CHECK(ob.h <= sz[1] * 0.45f, m);
+        snprintf(m, sizeof m, "controls at %dx%d: Bronze width %d keeps the probe width %d", sz[0], sz[1], ob.w, oa.w); CHECK(ob.w == oa.w, m);
+    }
     if (fails) { printf("FAILED: %d failed\n", fails); return 1; }
     printf("all ok\n"); return 0;
 }

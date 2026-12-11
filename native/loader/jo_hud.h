@@ -21,8 +21,13 @@ struct HudPrompt {
 };
 static const int HUD_LEFT_MAX = 48;
 struct HudLeft { HudAnim a; char tab[16] = ""; HudRow rows[HUD_LEFT_MAX]; int nrows = 0; HudLine log[3]; int nlog = 0; bool panel = true; };
-struct HudRight { HudAnim a; bool compact = false; char hideKey[8] = "F7"; };   // compact: the HUD is hidden, one line says how to bring it back
+struct HudRight { HudAnim a; bool compact = false; bool bronze = false; char hideKey[8] = "F7"; };   // bronze: the short key list for Bronze tests (S6)   // compact: the HUD is hidden, one line says how to bring it back
 struct HudSplash { HudAnim a; float progress = 0; char version[24] = ""; };
+// S6: the error strip under the session panel. Exact detail, never clipped (it wraps), so a screenshot is enough to report a problem.
+struct HudErr { char code[20] = "", what[100] = "", detail[160] = "", fix[100] = "", at[12] = ""; int tone = HT_RED; };
+struct HudErrs { HudAnim a; HudErr e[2]; int n = 0; };
+// S6: the idle hint. Not linked: one small window, "F9 TO LINK TO <partner>", and nothing else. SYNC and CONTROLS only show while linking or linked.
+struct HudHint { HudAnim a; char key[8] = "", what[40] = "", name[40] = ""; };
 struct HudStyle { float s = 1; float backing = .55f; bool motion = true; double clock = 0; };
 struct HudLogo { int w = 0, h = 0; const unsigned char *ga = nullptr; };   // grey and alpha pairs
 
@@ -165,6 +170,8 @@ static float hudTab(OvCanvas &c, const OvFont &f, float x, float y, const char *
     ovBar(c, x + 2 * sc, y + h - 1 * sc, fmaxf(tw, 40 * sc), 1.5f * sc, ovHex(HUD_AMB), .75f * a);
     return h;
 }
+// x that centres a tab (text and underline) in a panel of width W
+static float hudTabCx(const OvFont &f, float W, float sc, const char *s) { return (W - fmaxf(hudWidth(f, 18 * sc, s, 2 * sc), 40 * sc)) / 2 - 2 * sc; }
 // A gauge of fine tick marks, like the game's ammo bar; fill 0..1
 static void hudTicks(OvCanvas &c, float x, float y, float w, float h, float fill, int tone, float s, float a) {
     OvRGB on = hudCol(tone), off = ovHex(HUD_INK);
@@ -255,7 +262,7 @@ static bool hudDrawBanner(OvCanvas &out, const HudBanner &b, const OvFont &hf, c
     float p = st.motion ? ovClamp((b.a.t - .28f) / .42f) : 1;
     hudScramble(tmp, sizeof tmp, "JOINT OPERATIONS", p, seed); float tabW = hudWidth(hf, 17 * s, tmp, 2 * s) + 14 * s; hudTab(flat, hf, pad, 10 * s, tmp, s, ca);
     hudScramble(tmp, sizeof tmp, b.status, p, seed + 7);
-    { float room = W - 2 * pad - tabW - 12 * s, sw = fminf(hudWidth(mf, 16 * s, tmp, 1 * s), room);
+    { float room = W / 2 - tabW / 2 - pad - 12 * s, sw = fminf(hudWidth(mf, 16 * s, tmp, 1 * s), room);
       hudTextFit(&flat, mf, 16 * s, W - pad - sw, 10 * s + 17 * s, tmp, b.statusTone, ca, 1 * s, s, room); }
     for (int i = 0; i < b.nrows && i < 5; i++) {
         float ra = st.motion ? ovClamp(b.rowAge[i] / .22f) : 1, y = 10 * s + 23 * s + 8 * s + (i + 1) * rowH - 7 * s, dx = -6 * s * (1 - ra);
@@ -280,7 +287,7 @@ static bool hudDrawPrompt(OvCanvas &out, const HudPrompt &p, const OvFont &hf, c
     hudBrackets(flat, W, H, s);
     float ca = fx.content; unsigned seed = (unsigned)(st.clock * 30); char tmp[96];
     float p0 = st.motion ? ovClamp((p.a.t - .28f) / .42f) : 1;
-    hudScramble(tmp, sizeof tmp, p.tab, p0, seed); float tabW = hudWidth(hf, 17 * s, tmp, 2 * s) + 14 * s; hudTab(flat, hf, pad, 9 * s, tmp, s, ca);
+    hudScramble(tmp, sizeof tmp, p.tab, p0, seed); float tabW = hudWidth(hf, 17 * s, tmp, 2 * s) + 14 * s; hudTab(flat, hf, hudTabCx(hf, W, s, tmp), 9 * s, tmp, s, ca);
     { float room = W - 2 * pad - tabW - 12 * s, rw = fminf(hudWidth(mf, 16 * s, p.right, 0), room);
       hudTextFit(&flat, mf, 16 * s, W - pad - rw, 9 * s + 17 * s, p.right, HT_DIM, ca, 0, s, room); }
     float y = 9 * s + 23 * s + 10 * s + 22 * s;
@@ -296,6 +303,66 @@ static bool hudDrawPrompt(OvCanvas &out, const HudPrompt &p, const OvFont &hf, c
         hudText(&flat, mf, 14 * s, pad, y, p.barLab[i], p.barTone[i] == HT_AMBER ? HT_AMBER : HT_DIM, ca, 0, s);
         hudTicks(flat, pad + 54 * s, y - 11 * s, W - 2 * pad - 54 * s, 11 * s, p.bar[i], p.barTone[i], s, ca);
     }
+    hudCompose(out, flat, 0, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
+    return true;
+}
+
+
+// Word wrap into at most two lines of the given width (the second line is cut with an ellipsis if it still does not fit)
+static int hudWrap2(const OvFont &f, float size, float track, const char *txt, float maxW, char l0[160], char l1[160]) {
+    l0[0] = l1[0] = 0; if (!txt[0]) return 0;
+    if (hudWidth(f, size, txt, track) <= maxW) { snprintf(l0, 160, "%s", txt); return 1; }
+    char buf[160]; snprintf(buf, sizeof buf, "%s", txt); int cut = -1;
+    for (int i = 0; buf[i]; i++) { if (buf[i] == ' ') { char sv = buf[i]; buf[i] = 0; float w = hudWidth(f, size, buf, track); buf[i] = sv; if (w <= maxW) cut = i; else break; } }
+    if (cut < 0) { snprintf(l0, 160, "%s", txt); return 1; }
+    snprintf(l0, 160, "%.*s", cut, txt); snprintf(l1, 160, "%s", txt + cut + 1);
+    while (strlen(l1) > 1 && hudWidth(f, size, l1, track) > maxW) { size_t n = strlen(l1); l1[n - 1] = 0; if (n > 4) { l1[n - 2] = '.'; l1[n - 3] = '.'; l1[n - 4] = '.'; l1[n - 1] = 0; } }
+    return 2;
+}
+// The error strip: one block per error, newest first: a code chip, the headline, the session second, the exact detail, what to try
+static float hudErrsHeight(const HudErrs &es, const OvFont &hf, float s) {
+    float W = 430 * s, pad = 14 * s, H = 8 * s; char a[160], b[160];
+    for (int i = 0; i < es.n && i < 2; i++) { int ln = hudWrap2(hf, 15 * s, .3f * s, es.e[i].detail, W - 2 * pad, a, b); H += 26 * s + ln * 18 * s + (es.e[i].fix[0] ? 20 * s : 0) + 8 * s; }
+    return H;
+}
+static bool hudDrawErrors(OvCanvas &out, const HudErrs &es, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
+    HudFx fx; if (es.n <= 0 || !hudFx(es.a, st, fx)) { out.reset(0, 0); return false; }
+    float s = st.s, W = 430 * s, pad = 14 * s, H = hudErrsHeight(es, hf, s);
+    OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H)); hudBacking(flat, W, H, st.backing); hudBrackets(flat, W, H, s);
+    float ca = fx.content, y = 8 * s; char a[160], b[160];
+    for (int i = 0; i < es.n && i < 2; i++) {
+        const HudErr &e = es.e[i]; float k = i == 0 ? 1.f : .72f;
+        hudTab(flat, hf, pad, y + 1 * s, e.code, s, ca * k); float cw = fmaxf(hudWidth(hf, 18 * s, e.code, 2 * s), 40 * s) + 6 * s;
+        float tw = e.at[0] ? hudWidth(mf, 13 * s, e.at, 0) : 0;
+        if (e.at[0]) hudText(&flat, mf, 13 * s, W - pad - tw, y + 17 * s, e.at, HT_DIM, ca * k, 0, s);
+        hudTextFit(&flat, hf, 19 * s, pad + cw + 8 * s, y + 18 * s, e.what, e.tone, ca * k, 1 * s, s, W - 2 * pad - cw - 16 * s - tw);
+        y += 26 * s; int ln = hudWrap2(hf, 15 * s, .3f * s, e.detail, W - 2 * pad, a, b);
+        if (ln >= 1) hudText(&flat, hf, 15 * s, pad, y + 12 * s, a, HT_WHITE, ca * .85f * k, .3f * s, s);
+        if (ln >= 2) hudText(&flat, hf, 15 * s, pad, y + 30 * s, b, HT_WHITE, ca * .85f * k, .3f * s, s);
+        y += ln * 18 * s;
+        if (e.fix[0]) { hudText(&flat, mf, 13 * s, pad, y + 14 * s, "TRY", HT_AMBER, ca * k, 1 * s, s); hudTextFit(&flat, hf, 15 * s, pad + 40 * s, y + 14 * s, e.fix, HT_AMBER, ca * k, .3f * s, s, W - 2 * pad - 40 * s); y += 20 * s; }
+        y += 8 * s;
+    }
+    hudCompose(out, flat, 0, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
+    return true;
+}
+
+
+static bool hudDrawHint(OvCanvas &out, const HudHint &h, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
+    HudFx fx; if (!h.what[0] || !hudFx(h.a, st, fx)) { out.reset(0, 0); return false; }
+    float s = st.s, pad = 13 * s, H = 38 * s, x = pad;
+    float kw = h.key[0] ? fmaxf(30 * s, hudWidth(mf, 14 * s, h.key, 0) + 10 * s) : 0;
+    float ww = hudWidth(hf, 17 * s, h.what, 1.5f * s), nw = h.name[0] ? hudWidth(hf, 19 * s, h.name, 1 * s) : 0;
+    float W = 2 * pad + (kw ? kw + 10 * s : 0) + ww + (nw ? 9 * s + nw : 0);
+    OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H)); hudBacking(flat, W, H, st.backing); hudBrackets(flat, W, H, s);
+    float ca = fx.content, ky = (H - 19 * s) / 2;
+    if (kw) {
+        ovBar(flat, x, ky, kw, 1 * s, ovHex(HUD_INK), .6f * ca); ovBar(flat, x, ky + 18 * s, kw, 1 * s, ovHex(HUD_INK), .6f * ca);
+        ovBar(flat, x, ky, 1 * s, 19 * s, ovHex(HUD_INK), .6f * ca); ovBar(flat, x + kw - 1 * s, ky, 1 * s, 19 * s, ovHex(HUD_INK), .6f * ca);
+        hudText(&flat, mf, 14 * s, x + (kw - hudWidth(mf, 14 * s, h.key, 0)) / 2, ky + 14 * s, h.key, HT_WHITE, ca, 0, s); x += kw + 10 * s;
+    }
+    hudText(&flat, hf, 17 * s, x, ky + 15 * s, h.what, HT_DIM, ca, 1.5f * s, s); x += ww;
+    if (nw) hudText(&flat, hf, 19 * s, x + 9 * s, ky + 15.5f * s, h.name, HT_AMBER, ca, 1 * s, s);
     hudCompose(out, flat, 0, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
     return true;
 }
@@ -334,7 +401,7 @@ static bool hudDrawLeft(OvCanvas &out, const HudLeft &l, const OvFont &hf, const
         OvCanvas pc; pc.reset((int)ceilf(W), (int)ceilf(PH));
         hudBacking(pc, W, PH, st.backing); hudBrackets(pc, W, PH, s);
         float ca = fx.content, p0 = st.motion ? ovClamp((l.a.t - .28f) / .42f) : 1;
-        hudScramble(tmp, sizeof tmp, l.tab, p0, seed); hudTab(pc, hf, pad, 9 * s, tmp, s, ca);
+        hudScramble(tmp, sizeof tmp, l.tab, p0, seed); hudTab(pc, hf, hudTabCx(hf, W, s, tmp), 9 * s, tmp, s, ca);
         for (int i = 0; i < L.shown; i++) {
             const HudRow &r = l.rows[i]; int col = i / L.per, ri = i % L.per;
             float x0 = col * (L.colW + 6 * s), y0 = L.top + ri * L.rowH, x1 = x0 + L.colW, cw = L.colW;
@@ -378,15 +445,20 @@ static const HudKeyRow kHudKeys[] = {
     { "MARKER", "", true }, { "Pin", "Y", false }, { "Partner in front now", "Ctrl+Alt+P", false }, { "Test partner", "Ctrl+Alt+B", false }, { "Freeze partner", "Ctrl+Alt+N", false }, { "Units check", "Ctrl+Alt+D", false },
     { "Field of view", "Ctrl+Alt+PgUp/Dn", false }, { "FOV at left, right edge", "Ctrl+Alt+Z / X", false }, { "Flip left and right", "Ctrl+Alt+F", false }, { "Picture model", "Ctrl+Alt+V", false },
     { "CHAT AND HUD", "", true }, { "Chat", "T", false }, { "Hide other panels", "@hide", false } };
+// S6: the Bronze key list. Only what a two-player test uses; the probe tools stay out of sight.
+static const HudKeyRow kHudKeysBronze[] = {
+    { "SESSION", "", true }, { "Pair with partner \xC2\xB7 cancel", "F9", false }, { "Analysis marker", "F10", false }, { "Reset counters", "F6", false },
+    { "CHAT AND HUD", "", true }, { "Pin", "Y", false }, { "Chat", "T", false }, { "Hide other panels", "@hide", false } };
 static bool hudDrawRight(OvCanvas &out, const HudRight &r, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
     HudFx fx; if (!hudFx(r.a, st, fx)) { out.reset(0, 0); return false; }
-    const int n = (int)(sizeof kHudKeys / sizeof kHudKeys[0]); int heads = 0; for (int i = 0; i < n; i++) if (kHudKeys[i].head) heads++;
+    const HudKeyRow *kHudKeys = r.bronze ? kHudKeysBronze : ::kHudKeys;
+    const int n = r.bronze ? (int)(sizeof kHudKeysBronze / sizeof kHudKeysBronze[0]) : (int)(sizeof ::kHudKeys / sizeof ::kHudKeys[0]); int heads = 0; for (int i = 0; i < n; i++) if (kHudKeys[i].head) heads++;
     float s = st.s, W = 340 * s, pad = 12 * s, rowH = 21 * s, headH = 19 * s;
     float H = 9 * s + 23 * s + 7 * s + (n - heads) * rowH + heads * headH + 6 * s;
     OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H));
     hudBacking(flat, W, H, st.backing * .75f); hudBrackets(flat, W, H, s);
     float ca = fx.content * .85f, y = 9 * s + 23 * s + 7 * s;
-    { char tmp[24]; hudScramble(tmp, sizeof tmp, "CONTROLS", st.motion ? ovClamp((r.a.t - .28f) / .42f) : 1, (unsigned)(st.clock * 30)); hudTab(flat, hf, pad, 9 * s, tmp, s, ca); }
+    { char tmp[24]; hudScramble(tmp, sizeof tmp, "CONTROLS", st.motion ? ovClamp((r.a.t - .28f) / .42f) : 1, (unsigned)(st.clock * 30)); hudTab(flat, hf, hudTabCx(hf, W, s, tmp), 9 * s, tmp, s, ca); }
     for (int i = 0; i < n; i++) {
         const HudKeyRow &k = kHudKeys[i];
         if (k.head) { hudText(&flat, hf, 14 * s, pad, y + 14 * s, k.what, HT_AMBER, ca, 2 * s, s); ovBar(flat, pad, y + headH - 2 * s, W - 2 * pad, 1 * s, ovHex(HUD_AMB), .3f * ca); y += headH; continue; }

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Joint Operations HUD simulator (Bronze design)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Saira;src:url(data:font/ttf;base64,{{SAIRA}}) format("truetype");}
+@font-face{font-family:JBM;src:url(data:font/ttf;base64,{{JBM}}) format("truetype");}
+:root{--ink:#E9ECE6;--amb:#F2C14E;--red:#F0786E;--grn:#A0DCA0;--dim:#8d9890;--back:rgba(10,18,20,.72)}
+*{box-sizing:border-box}
+body{margin:0;background:#11181a;color:#cfd6d0;font:15px/1.4 Saira,system-ui,sans-serif}
+#wrap{max-width:1500px;margin:0 auto;padding:14px}
+h1{font-size:18px;margin:0 0 2px;color:var(--amb);letter-spacing:.08em}
+.sub{color:var(--dim);margin:0 0 10px;font-size:13px}
+#stageBox{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:1px solid #2a3a3a;background:#28342f}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;
+ background:repeating-linear-gradient(105deg,#2b3733 0 14px,#34453c 14px 24px)}
+.p{position:absolute;background:var(--back);color:var(--ink);font-family:Saira;transition:opacity .25s}
+.p::before{content:"";position:absolute;inset:-1px;pointer-events:none;
+ background:linear-gradient(var(--ink),var(--ink)) 0 0/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 0/2px 16px no-repeat,
+ linear-gradient(var(--ink),var(--ink)) 100% 0/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 100% 0/2px 16px no-repeat,
+ linear-gradient(var(--ink),var(--ink)) 0 100%/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 100%/2px 16px no-repeat,
+ linear-gradient(var(--ink),var(--ink)) 100% 100%/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 100% 100%/2px 16px no-repeat}
+.hide{opacity:0;pointer-events:none}
+.tab{text-align:center;color:var(--amb);font-size:18px;letter-spacing:.12em;height:23px;line-height:23px}
+.tab span{border-bottom:2px solid var(--amb);padding:0 2px 1px;display:inline-block;min-width:40px}
+.amb{color:var(--amb)}.red{color:var(--red)}.grn{color:var(--grn)}.dim{color:var(--dim)}
+.mono{font-family:JBM,monospace}
+.row{display:flex;justify-content:space-between;align-items:center;height:24.6px;font-size:17px;border-bottom:1px solid rgba(233,236,230,.09);padding:0 10px}
+.row.off{color:var(--dim)}
+.chip{font:13px JBM,monospace;border:1px solid rgba(233,236,230,.45);padding:0 5px;height:19px;line-height:17px}
+.chip.grn{border-color:rgba(160,220,160,.7)}.chip.amb{border-color:rgba(242,193,78,.7)}
+.chip.red{background:var(--red);color:#1a0d0b;border-color:var(--red)}
+.bar{display:flex;align-items:center;gap:10px;height:21px;font:14px JBM,monospace;color:var(--dim)}
+.bar i{flex:1;height:11px;position:relative;background:repeating-linear-gradient(90deg,rgba(233,236,230,.18) 0 2px,transparent 2px 6px)}
+.bar i b{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(90deg,var(--c,#E9ECE6) 0 2px,transparent 2px 6px)}
+#session{left:745px;top:56px;width:430px;padding:9px 14px 12px}
+#session .head{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+#session .big{font-size:25px;letter-spacing:.1em}
+#session .tm{font:26px JBM,monospace}
+#session .nm{position:absolute;right:14px;top:9px;color:var(--dim);font:16px JBM,monospace}
+#session .ss{color:var(--dim);font-size:16px;margin:2px 0 6px;white-space:nowrap}
+#sync{left:48px;top:240px;width:232px;padding:9px 0 8px}
+#controls{right:48px;top:240px;width:340px;padding:9px 12px 6px;background:rgba(10,18,20,.55)}
+.kh{color:var(--amb);font-size:14px;letter-spacing:.14em;border-bottom:1px solid rgba(242,193,78,.3);height:19px;line-height:19px;margin-top:2px}
+.kr{display:flex;justify-content:space-between;height:21px;line-height:21px;font-size:17px}
+.kr .chip{height:19px;min-width:30px;text-align:center;line-height:17px}
+#errs{left:48px;top:56px;width:430px;padding:8px 14px 6px}
+.er{margin-bottom:8px}.er.old{opacity:.72}
+.er .h{display:flex;align-items:baseline;gap:8px}
+.er .code{color:var(--amb);font-size:18px;letter-spacing:.1em;border-bottom:2px solid var(--amb)}
+.er .what{font-size:19px;flex:1;white-space:nowrap;overflow:hidden}
+.er .at{font:13px JBM,monospace;color:var(--dim)}
+.er .d{font-size:15px;line-height:18px;margin-top:2px}
+.er .fix{font-size:15px;color:var(--amb);margin-top:2px}.er .fix s{text-decoration:none;font:13px JBM,monospace;letter-spacing:.1em;margin-right:12px}
+#logs{left:745px;top:212px;width:430px;background:none}
+#logs::before{display:none}
+.ln{font-size:18px;padding-left:9px;border-left:3px solid;margin-bottom:6px;height:24px;line-height:24px}
+#hint{top:56px;left:50%;transform:translateX(-50%);padding:0 13px;height:38px;display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:17px;letter-spacing:.09em;color:var(--dim)}
+#hint .chip{color:var(--ink);letter-spacing:0}
+#hint b{color:var(--amb);font-size:19px;letter-spacing:.05em;font-weight:500}
+#banner{top:20px;left:50%;transform:translateX(-50%);width:470px;padding:10px 14px 12px}
+#chat{left:50px;top:872px;width:760px;background:none}#chat::before{display:none}
+.cm{display:flex;gap:22px;font-size:20px;height:27px;line-height:27px;transition:opacity 1s}
+.cm .w{width:70px;font:14px JBM,monospace;letter-spacing:.08em;border-left:3px solid;padding-left:7px}
+.cm.me .w{color:var(--grn);border-color:var(--grn)}.cm.pt .w{color:#e08fc2;border-color:#e08fc2}
+.cm small{color:var(--red);font:12px JBM,monospace;margin-left:8px}
+#typing{left:50px;top:990px;width:560px;height:34px;padding:0 12px;display:flex;align-items:center;font:17px JBM,monospace}
+#compass{left:480px;top:6px;width:960px;height:36px;background:rgba(10,18,20,.6);overflow:hidden}
+#compass i{position:absolute;bottom:4px;width:1px;background:rgba(233,236,230,.55)}
+#compass .dot{position:absolute;top:2px;font:14px JBM,monospace;transform:translateX(-50%)}
+#build{left:0;right:0;top:1058px;text-align:center;font:13px JBM,monospace;color:rgba(233,236,230,.45);background:none}
+#build::before{display:none}
+.mk{position:absolute;font-family:Saira;color:var(--ink);transition:left .4s,top .4s}
+.mk .box{position:absolute;left:-19px;top:-19px;width:38px;height:38px;
+ background:linear-gradient(var(--grn),var(--grn)) 0 0/9px 2px no-repeat,linear-gradient(var(--grn),var(--grn)) 0 0/2px 9px no-repeat,
+ linear-gradient(var(--grn),var(--grn)) 100% 0/9px 2px no-repeat,linear-gradient(var(--grn),var(--grn)) 100% 0/2px 9px no-repeat,
+ linear-gradient(var(--grn),var(--grn)) 0 100%/9px 2px no-repeat,linear-gradient(var(--grn),var(--grn)) 0 100%/2px 9px no-repeat,
+ linear-gradient(var(--grn),var(--grn)) 100% 100%/9px 2px no-repeat,linear-gradient(var(--grn),var(--grn)) 100% 100%/2px 9px no-repeat}
+.mk .nmt{position:absolute;left:34px;top:-24px;background:var(--grn);color:#10201a;font:15px JBM,monospace;letter-spacing:.12em;padding:0 6px;white-space:nowrap}
+.mk .ds{position:absolute;left:34px;top:0;font:18px Saira;white-space:nowrap}.mk .ds small{color:var(--dim);font:14px JBM,monospace}
+.pin{position:absolute;font:15px JBM,monospace;transform:translate(-50%,-100%);text-align:center;white-space:nowrap}
+.pin::after{content:"";display:block;margin:2px auto 0;width:2px;height:40px;background:currentColor}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .5s}
+#tool{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:10px}
+.g{background:#192124;border:1px solid #2a3a3a;padding:8px 10px}
+.g h2{margin:0 0 6px;font-size:12px;letter-spacing:.14em;color:var(--amb);font-weight:500}
+.g button{font:14px Saira,sans-serif;color:#e9ece6;background:#243034;border:1px solid #3b4d4d;padding:5px 9px;margin:0 5px 5px 0;cursor:pointer}
+.g button:hover{background:#2f3f43}.g button:active{background:#3a5156}
+.g button kbd{font:12px JBM,monospace;color:var(--amb);margin-right:5px}
+#say{margin-top:10px;padding:10px 12px;background:#192124;border-left:3px solid var(--amb);min-height:46px;font-size:15px}
+#say b{color:var(--amb);font-weight:500}
+</style></head><body><div id="wrap">
+<h1>JOINT OPERATIONS · HUD SIMULATOR</h1>
+<p class="sub"><button id="mute" style="float:right;font:14px Saira,sans-serif;background:#243034;color:#e9ece6;border:1px solid #3b4d4d;padding:4px 10px;cursor:pointer">Sound: on</button>Bronze design preview. A simulation only: nothing here talks to the game or the network. Press the buttons, or use the keys F9, F10, F6, Y, T, F7. Sounds are the loader's own; desync, loss and link-lost sounds are proposals (marked in the text).</p>
+<div id="stageBox"><div id="stage">
+ <div class="p" id="compass"></div>
+ <div class="p" id="banner"></div>
+ <div class="p" id="hint"></div>
+ <div class="p" id="session"></div>
+ <div class="p" id="logs"></div>
+ <div class="p" id="errs"></div>
+ <div class="p" id="sync"></div>
+ <div class="p" id="controls"></div>
+ <div id="world"></div>
+ <div class="p" id="chat"></div>
+ <div class="p" id="typing" style="display:none"></div>
+ <div class="p" id="build"></div>
+ <div id="flash"></div>
+</div></div>
+<div id="say"><b>Ready.</b> Not linked: only the small hint is shown. Press F9 below.</div>
+<div id="tool">
+ <div class="g"><h2>YOUR KEYS</h2>
+  <button data-a="f9"><kbd>F9</kbd>Pair / cancel</button><button data-a="f10"><kbd>F10</kbd>Analysis marker</button><button data-a="f6"><kbd>F6</kbd>Reset counters</button>
+  <button data-a="y"><kbd>Y</kbd>Pin</button><button data-a="t"><kbd>T</kbd>Chat</button><button data-a="f7"><kbd>F7</kbd>Hide other panels</button></div>
+ <div class="g"><h2>PARTNER</h2>
+  <button data-a="pjoin">Partner presses F9</button><button data-a="pleave">Partner leaves</button><button data-a="pchat">Partner sends chat</button><button data-a="ppin">Partner pins</button>
+  <button data-a="noname">Toggle: partner selected / not set</button></div>
+ <div class="g"><h2>WHAT CAN GO WRONG</h2>
+  <button data-a="refuse">Protocol mismatch</button><button data-a="loss">Packet loss 6 s</button><button data-a="blackout">No movement (6 s, then 15 s)</button>
+  <button data-a="recover">Link recovers</button><button data-a="desync">Desync</button></div>
+ <div class="g"><h2>WHERE IS THE PARTNER</h2>
+  <button data-a="near">Close (1.2)</button><button data-a="far">Far (46)</button><button data-a="left">Off screen left</button><button data-a="right">Off screen right</button></div>
+ <div class="g"><h2>START-UP</h2>
+  <button data-a="banner">Replay start-up banner</button><button data-a="reset">Back to not linked</button></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const S={name:'SHAKNOVA',state:'idle',t:0,snaps:0,loss:.4,ping:86,jit:3,mism:0,hide:false,log:[],errs:[],chat:[],typing:false,typed:'',
+ silentOn:false,silentFor:0,lossUntil:0,proto:false,pinMe:null,pinP:null,marks:0,px:62,py:50,dist:46,banner:0,tick:31000,clock:0};
+const W={boot:'{{SND_boot}}',shutdown:'{{SND_shutdown}}',search:'{{SND_search}}',connected:'{{SND_connected}}',failed:'{{SND_failed}}',marker:'{{SND_marker}}',chat:'{{SND_chat}}',click:'{{SND_click}}',warning:'{{SND_warning}}'};const AU={};for(const k in W){AU[k]=new Audio("data:audio/wav;base64,"+W[k]);AU[k].preload="auto"}
+let MUTE=false;const snd=k=>{if(MUTE||!AU[k])return;try{AU[k].currentTime=0;const r=AU[k].play();r&&r.catch&&r.catch(()=>{})}catch(e){}};
+$("mute").onclick=()=>{MUTE=!MUTE;$("mute").textContent="Sound: "+(MUTE?"off":"on")};
+let lastPing=-9;
+const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
+const say=(h,t)=>{$('say').innerHTML='<b>'+h+'</b> '+t};
+const addLog=(txt,tone)=>{S.log.push({txt,tone,t:S.clock});if(S.log.length>3)S.log.shift()};
+const addErr=e=>{S.errs=S.errs.filter(x=>x.code!==e.code);e.at='t+00:'+fmt(S.t);S.errs.unshift(e);S.errs=S.errs.slice(0,2)};
+const clrErr=c=>{S.errs=S.errs.filter(x=>x.code!==c)};
+const hasName=()=>!!S.name;
+function toIdle(){S.state='idle';S.t=0;S.errs=[];S.log=[];S.mism=0;S.silentOn=false;S.silentFor=0;S.lossUntil=0;S.hide=false;S.snaps=0}
+const A={
+ f9(){ if(S.state==='idle'){ if(!hasName()){addLog('Link test: no partner set','red');snd('failed');say('F9, no partner selected.','Nothing starts. The player is told to set a partner in the Workbench.');return}
+     S.state='linking';S.t=0;lastPing=S.clock;snd('boot');snd('search');addLog('Pairing with '+S.name,'amb');say('F9 pressed.','Pairing starts. SYNC and CONTROLS appear now. The partner must press F9 too ("Partner presses F9").');}
+   else {toIdle();snd('shutdown');say('F9 pressed again.','Pairing is cancelled or the link is closed. The HUD goes back to the small hint.');} },
+ pjoin(){ if(S.state==='linking'){ if(S.proto){S.state='refused';addErr({code:'PL-REFUSED',what:'Host has Packline 2, you 1',detail:'HELLO sent, REFUSE from '+S.name+' (host). Loader 0.20.0 here, Packline 1. Game build matches.',fix:'update the loader in the Workbench, then press F9',tone:'red'});addLog('Refused: update to Packline 2','red');snd('failed');say('Partner answered, but the protocol differs.','The host refuses with a plain reason. Nothing moves. The error strip says exactly what to do.');}
+     else{S.state='linked';S.t=0;S.snaps=0;addLog('Partner joined (slot 2)','grn');snd('connected');say('Partner pressed F9.','Handshake done: slot 1 (host), protocol match, snapshots start. Two players.');}}
+   else say('Partner pressed F9.',S.state==='idle'?'You are not pairing, so nothing happens on your side.':'Already paired.');},
+ pleave(){ if(S.state==='linked'||S.state==='lost'){S.state='linking';S.t=0;S.silentOn=false;S.silentFor=0;S.errs=[];addLog(S.name+' left','amb');snd('shutdown');say('Partner left.','The session drops back to "waiting for partner". Press F9 to cancel.');}else say('Partner leaves.','Nobody is linked.');},
+ f10(){ if(S.state==='idle'){say('F10.','Analysis markers only work in a session.');return} S.marks++;addLog('Analysis marker '+S.marks+' saved (second '+fmt(S.t)+')','grn');snd('marker');$('flash').style.opacity=.35;setTimeout(()=>$('flash').style.opacity=0,120);say('F10 pressed.','An analysis marker is saved at this session second. Testers send it with the report so the exact moment can be found.');},
+ f6(){ S.mism=0;S.snaps=0;S.errs=[];snd('click');addLog('Counters reset','amb');say('F6 pressed.','Snapshots, mismatches and the error strip are cleared. The link is not touched.');},
+ y(){ if(S.state==='idle'){say('Y.','Pins need a session.');return} S.pinMe=S.pinMe?null:{x:40,y:70};snd('click');say('Y pressed.','Your pin is set in the world (and sent to the partner). Press again to remove it.');},
+ ppin(){ if(S.state!=='linked'){say('Partner pin.','Needs a linked partner.');return} S.pinP=S.pinP?null:{x:72,y:62};say('Partner pinned.','Their pin appears in your world.');},
+ t(){ S.typing=!S.typing;S.typed='';snd('click');draw();if(S.typing){const i=$('ti');i&&i.focus()}say('T pressed.',S.typing?'Chat input opens. Type and press Enter (or Send). While linked it is delivered; otherwise it shows NOT DELIVERED.':'Chat input closed.');},
+ f7(){ S.hide=!S.hide;snd(S.hide?'shutdown':'boot');say('F7 pressed.',S.hide?'Other panels hidden. Chat, markers and the build line stay.':'Panels back.');},
+ pchat(){ const m=['Where are you?','Partner 1.2 away, nice','Heading to the road','Can you see me?'];S.chat.push({w:'pt',n:'SHAK',text:m[Math.floor(Math.random()*m.length)],t:S.clock});snd('chat');say('Partner message.','Shown in the chat feed with their name. It fades after a while.');},
+ refuse(){ S.proto=!S.proto;say('Protocol mismatch '+(S.proto?'ON':'OFF')+'.',S.proto?'The next time the partner answers (while pairing), the host will refuse: they run Packline 2, you run 1.':'Versions match again.');},
+ loss(){ if(S.state!=='linked'){say('Packet loss.','Needs a linked session.');return} S.lossUntil=S.clock+6;snd('warning');addErr({code:'PL-LOSS',what:'Packet loss 31% for 6 s',detail:'No movement from '+S.name+' for 6 s. The link drops at 15 s.',tone:'amb'});say('Packet loss for 6 s.','(Sound: warning.wav, proposed.) LOSS goes red, LINK turns amber, the title says LINK TROUBLE.');},
+ blackout(){ if(S.state!=='linked'){say('No movement.','Needs a linked session.');return} S.silentOn=true;S.silentFor=0;say('Partner goes silent.','After 6 s: link trouble. After 15 s: link lost. Use "Link recovers" to bring it back.');},
+ recover(){ S.silentOn=false;S.silentFor=0;S.lossUntil=0;clrErr('PL-LOSS');clrErr('PL-LINK');if(S.state==='lost'){S.state='linked';snd('connected');addLog('Link restored','grn')}say('Link recovers.','Movement flows again. The matching errors clear.');},
+ desync(){ if(S.state!=='linked'){say('Desync.','Needs a linked session.');return} S.mism++;snd('failed');S.tick+=240;addErr({code:'PL-DESYNC',what:'Mismatch at second '+Math.floor(S.t),detail:'Tick '+S.tick+', slot 1: our hash and '+S.name+"'s differ. "+(S.snaps-1)+' earlier checks matched.',fix:'press F10 for an analysis marker, then send the report',tone:'red'});addLog('Desync at tick '+S.tick+' (second '+fmt(S.t)+')','red');say('Desync.','(Sound: failed.wav, proposed.) The once-a-second hash check differs. DESYNC row, title, log line and the error strip show the exact tick.');},
+ near(){S.dist=1.2;S.px=58;S.py=52;say('Partner close.','Marker with name and distance.')},far(){S.dist=46;S.px=66;S.py=45;say('Partner far.','Same marker, larger distance.')},
+ left(){S.dist=30;S.px=-8;S.py=50;say('Partner off screen (left).','The marker is pinned to the edge with an arrow.')},right(){S.dist=30;S.px=108;S.py=50;say('Partner off screen (right).','The marker is pinned to the edge with an arrow.')},
+ noname(){S.name=S.name?'':'SHAKNOVA';if(!S.name&&S.state!=='idle')toIdle();say(S.name?'Partner selected.':'No partner set.',S.name?'The hint names the partner you selected.':'Not linked, so the hint tells the player to set one in the Workbench.')},
+ banner(){S.banner=S.clock+7;snd('boot');say('Start-up banner.','Shown once when the game starts: loader, Packline protocol, game build, Steam, partner.')},
+ reset(){toIdle();S.chat=[];S.pinMe=S.pinP=null;say('Reset.','Back to not linked: only the small hint.')}
+};
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>A[b.dataset.a]());
+addEventListener('keydown',e=>{ if(S.typing&&e.target.id==='ti'){ if(e.key==='Enter'){send();e.preventDefault()} if(e.key==='Escape'){A.t()} return }
+ const m={F9:'f9',F10:'f10',F6:'f6',F7:'f7',y:'y',Y:'y',t:'t',T:'t'}[e.key]; if(m){e.preventDefault();A[m]()}});
+function send(){ const v=($('ti')||{}).value||''; if(v.trim()){S.chat.push({w:'me',n:'YOU',text:v.trim(),bad:S.state!=='linked',t:S.clock});say('Chat sent.',S.state==='linked'?'Delivered to the partner.':'Not linked: the message is marked NOT DELIVERED.');snd(S.state==='linked'?'click':'failed')} S.typing=false }
+function view(){ // what the title and rows say
+ const n=S.name||'PARTNER',troub=S.lossUntil>S.clock||S.silentFor>=6;
+ if(S.state==='refused')return{head:'REFUSED · UPDATE',tone:'red',sub:'host runs Packline 2, you run 1: update the loader',snap:0,link:0,lt:'red'};
+ if(S.state==='linking')return{head:'WAITING FOR PARTNER',tone:'amb',sub:'pairing with '+n+' · '+n+' must press F9 too',snap:0,link:Math.min(1,S.t/20),lt:'amb'};
+ if(S.state==='lost')return{head:'LINK LOST',tone:'red',sub:'no movement from '+n+' for 15 s · waiting',snap:.2,link:.1,lt:'red'};
+ if(S.mism>0)return{head:'DESYNC',tone:'red',sub:"the partner's copy of your movement differs from what you sent",snap:.9,link:1,lt:'grn'};
+ if(troub)return{head:'LINK TROUBLE',tone:'amb',sub:S.silentFor>=6?'no movement from '+n+' for '+Math.floor(S.silentFor)+' s':'packet loss 31% · movement may stutter',snap:.5,link:.55,lt:'amb'};
+ return{head:'TWO PLAYERS',tone:'grn',sub:'host · slot 1 · relayed (fra) · '+S.mism+' mismatches',snap:.95,link:1,lt:'grn'};}
+const chip=(v,c)=>'<span class="chip '+(c||'')+'">'+v+'</span>';
+function rows(){ const st=S.state,live=st==='linked',lost=st==='lost',troub=S.lossUntil>S.clock||S.silentFor>=6;
+ const d='<span class="dim mono" style="font-size:13px">--</span>', R=(k,v,off)=>'<div class="row'+(off?' off':'')+'"><span>'+k+'</span>'+v+'</div>';
+ const act=live||lost; const off=!live;
+ return [
+  R('SLOT',act?chip('1 · HOST'):d,!act),
+  R('PROTOCOL',st==='refused'?chip('1 · HOST HAS 2','red'):act?chip('1 · MATCH'):d,!act&&st!=='refused'),
+  R('LINK',st==='refused'?chip('REFUSED','red'):st==='linking'?chip('SEARCHING','amb'):lost?chip('LOST','red'):troub?chip('TROUBLE','amb'):chip('JOINED','grn'),false),
+  R('PING',live?chip(Math.round(S.ping)+' ms'):d,off),
+  R('LOSS',live?chip((S.lossUntil>S.clock?'31':S.loss.toFixed(1))+'%',S.lossUntil>S.clock?'red':''):d,off),
+  R('JITTER',live?chip(S.jit+' ms'):d,off),
+  R('SNAPSHOTS',act?'<span class="chip">'+Math.floor(S.snaps).toLocaleString('en-US')+' IN</span>':'<span class="dim mono" style="font-size:13px">0 IN</span>',!act),
+  R('DESYNC',live||lost?(S.mism?chip(S.mism+' MISMATCH','red'):chip('0 · OK','grn')):d,!act),
+  R('FRAME',chip('28 / s'),false),
+  R('PLAYERS',chip(act?'2 OF 2':'1 OF 2',act?'grn':'amb'),false)].join('');}
+const KEYS=[['h','SESSION'],['Pair with partner · cancel','F9'],['Analysis marker','F10'],['Reset counters','F6'],['h','CHAT AND HUD'],['Pin','Y'],['Chat','T'],['Hide other panels','F7']];
+$('controls').innerHTML='<div class="tab"><span>CONTROLS</span></div>'+KEYS.map(k=>k[0]==='h'?'<div class="kh">'+k[1]+'</div>':'<div class="kr"><span>'+k[0]+'</span><span class="chip">'+k[1]+'</span></div>').join('');
+// compass
+(function(){let h='';for(let i=0;i<13;i++){const x=20+i*73.3;h+='<i style="left:'+x+'px;height:'+(i%3==0?9:5)+'px"></i>'}$('compass').innerHTML=h+'<span class="dot grn" id="cd"></span>'})();
+function draw(){
+ const idle=S.state==='idle',show=!idle&&!S.hide,v=view(),n=S.name;
+ $('banner').className='p'+(S.banner>S.clock?'':' hide');
+ $('banner').innerHTML='<div class="tab"><span>JOINT OPERATIONS</span></div>'+[['LOADER','0.20.0'],['PACKLINE','PROTOCOL 1'],['GAME BUILD','1.0.15.4'],['STEAM','READY'],['PARTNER',n||'NOT SET']].map(r=>'<div class="row"><span>'+r[0]+'</span><span class="mono" style="font-size:14px">'+r[1]+'</span></div>').join('')+'<div class="grn" style="margin-top:8px;letter-spacing:.1em">READY · F9 TO PAIR</div>';
+ const hintOn=idle&&S.banner<=S.clock;
+ $('hint').className='p'+(hintOn?'':' hide');
+ $('hint').innerHTML=n?'<span class="chip">F9</span>TO LINK TO <b>'+n+'</b>':'NO PARTNER SET · SET ONE IN THE WORKBENCH';
+ $('session').className='p'+(show?'':' hide');
+ $('session').innerHTML='<div class="tab"><span>SESSION</span></div><div class="nm">'+(n||'')+'</div><div class="head"><span class="big '+v.tone+'">'+v.head+'</span><span class="tm">'+fmt(S.t)+'</span></div><div class="ss">'+v.sub+'</div>'+
+  '<div class="bar">SNAP<i><b style="width:'+v.snap*100+'%;--c:#E9ECE6"></b></i></div><div class="bar">LINK<i><b style="width:'+v.link*100+'%;--c:var(--'+(v.lt==='grn'?'grn':v.lt==='red'?'red':'amb')+')"></b></i></div>';
+ $('sync').className='p'+(show?'':' hide');$('sync').innerHTML='<div class="tab"><span>SYNC</span></div>'+rows();
+ $('controls').className='p'+(show?'':' hide');
+ $('errs').className='p'+(show&&S.errs.length?'':' hide');
+ $('errs').innerHTML=S.errs.map((e,i)=>'<div class="er'+(i?' old':'')+'"><div class="h"><span class="code">'+e.code+'</span><span class="what '+(e.tone||'')+'">'+e.what+'</span><span class="at">'+e.at+'</span></div><div class="d">'+e.detail+'</div>'+(e.fix?'<div class="fix"><s>TRY</s>'+e.fix+'</div>':'')+'</div>').join('');
+ const lg=S.log.filter(l=>S.clock-l.t<8&&(!S.hide||idle)).slice(-2);
+ $('logs').innerHTML=lg.map(l=>'<div class="ln '+l.tone+'" style="border-color:currentColor">'+l.txt+'</div>').join('');$('logs').style.top=(idle?100:212)+'px';
+ // world
+ let w='';
+ if(S.state==='linked'||S.state==='lost'){ const x=Math.max(3,Math.min(97,S.px)),y=S.py,off=S.px<0||S.px>100;
+  const lbl=S.state==='lost'?'LAST SEEN':n||'PARTNER';
+  w+='<div class="mk" style="left:'+x*19.2+'px;top:'+y*10.8+'px"><div class="box"></div><div class="nmt">'+(off?(S.px<0?'◀ ':'')+lbl+(S.px>100?' ▶':''):lbl)+'</div><div class="ds">'+S.dist+' <small>units</small></div></div>';}
+ if(S.pinMe)w+='<div class="pin grn" style="left:'+S.pinMe.x*19.2+'px;top:'+S.pinMe.y*10.8+'px">YOUR PIN<br>'+(S.state==='linked'?'12':'')+'</div>';
+ if(S.pinP)w+='<div class="pin" style="color:#e08fc2;left:'+S.pinP.x*19.2+'px;top:'+S.pinP.y*10.8+'px">'+(n||'PARTNER')+'’S PIN</div>';
+ $('world').innerHTML=w;
+ const cd=$('cd'); if(cd){ if(S.state==='linked'&&S.px>=0&&S.px<=100){cd.textContent='● '+Math.round(S.dist);cd.style.left=(S.px/100*880+40)+'px';cd.style.display='block'}else cd.style.display='none' }
+ // chat
+ const live=S.chat.filter(c=>S.clock-c.t<14).slice(-4);
+ $('chat').innerHTML=live.map(c=>'<div class="cm '+c.w+'" style="opacity:'+(S.clock-c.t>11?.4:1)+'"><span class="w">'+c.n+'</span><span>'+c.text.replace(/</g,'&lt;')+(c.bad?'<small>NOT DELIVERED</small>':'')+'</span></div>').join('');
+ const tp=$('typing');tp.style.display=S.typing?'flex':'none';
+ if(S.typing&&!tp.firstChild)tp.innerHTML='<span class="amb">&gt;&nbsp;</span><input id="ti" autocomplete="off" style="flex:1;background:none;border:0;outline:0;color:#e9ece6;font:17px JBM,monospace" placeholder="message, Enter to send"><button onclick="send()" style="margin-left:8px">Send</button>';
+ if(!S.typing)tp.innerHTML='';
+ $('build').textContent='JO bronze-1 · loader 0.20.0 · build 1.0.15.4 · TRUEMAN · link '+(S.state==='linked'?Math.round(S.ping)+'ms':'--');
+}
+setInterval(()=>{ S.clock+=.1;
+ if(S.state!=='idle')S.t+=.1;
+ if(S.state==='linking'&&S.clock-lastPing>=2){lastPing=S.clock;snd('search')}
+ if(S.state==='linked'){ if(!S.silentOn){S.snaps+=3;S.ping=86+Math.sin(S.clock)*4+Math.random()*3}
+   if(S.silentOn){S.silentFor+=.1; if(S.silentFor>=6)addErr({code:'PL-LOSS',what:'No movement for '+Math.floor(S.silentFor)+' s',detail:'No movement from '+S.name+'. The link drops at 15 s.',tone:'amb'});
+     if(S.silentFor>=15){S.state='lost';clrErr('PL-LOSS');addErr({code:'PL-LINK',what:'Link lost',detail:'No movement from '+S.name+' for 15 s. Waiting for them to come back.',fix:'ask them to check their game, or press F9 to end the session',tone:'red'});addLog('Link lost','red');snd('failed')}}}
+ draw();
+},100);
+function fit(){const b=$('stageBox');$('stage').style.transform='scale('+b.clientWidth/1920+')'}addEventListener('resize',fit);fit();draw();
+</script></body></html>
