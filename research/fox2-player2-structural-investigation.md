@@ -1,6 +1,8 @@
 # JO-INV-12 — FOX2 structure, Player2 configuration and load path
 
-Author: Joint Operations research · Date: 2026-12-10 · Target: retail Steam TPP PC 1.0.15.4 · Status: structural decode and runtime load trace OPEN
+Author: Joint Operations research · Date: 2026-12-11 · Target: retail Steam TPP PC 1.0.15.4 · Status: count-field mapping confirmed in two supplied export pairs; runtime semantics and load trace OPEN
+
+**Evidence update:** The 2026-12-11 [FOX2 count-evidence addendum](fox2-player2-count-evidence-addendum.md) records two separate file pairs. FoxKit exports confirm that `totalCount` and `realizedCount` change 1 → 2 in both pairs. Do not conflate their sizes, hashes or bookkeeping differences. This confirms the property mapping, but not the engine semantics or runtime creation of two actors.
 
 ## Question
 
@@ -15,7 +17,7 @@ Retail TPP contains two distinct packaged GameObject configurations:
 
 The files are each 2,224 bytes, have distinct SHA-256 hashes, and differ at exactly 12 byte offsets. The two-player file changes two bytes from `0x01` to `0x02` at offsets `0x220` and `0x250`.
 
-This is **not yet a decoded FOX2 schema**. The project has identified the candidate resources and byte-level differences, but the reviewed repository contains no verified structural XML export mapping those offsets to named properties. Do not call the values `totalCount`, `realizedCount`, a player limit, or an instance count until a parser/export and field mapping prove that interpretation.
+This original comparison is now supplemented by the 2026-12-11 FoxKit evidence: the two count value locations are mapped to `totalCount` and `realizedCount` for both supplied pairs. The full FOX2 schema and runtime semantics are still not decoded. Do not treat either property as a proven runtime maximum or proof of a spawned instance.
 
 ## 1. Provenance: keep evidence sources separate
 
