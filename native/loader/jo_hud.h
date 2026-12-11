@@ -23,6 +23,9 @@ static const int HUD_LEFT_MAX = 48;
 struct HudLeft { HudAnim a; char tab[16] = ""; HudRow rows[HUD_LEFT_MAX]; int nrows = 0; HudLine log[3]; int nlog = 0; bool panel = true; };
 struct HudRight { HudAnim a; bool compact = false; bool bronze = false; char hideKey[8] = "F7"; };   // bronze: the short key list for Bronze tests (S6)   // compact: the HUD is hidden, one line says how to bring it back
 struct HudSplash { HudAnim a; float progress = 0; char version[24] = ""; };
+// Design tokens for the Bronze HUD (S6): every new element takes its sizes from here, so a change is one line.
+// Type: small (keys, times, labels), medium (body, detail), large (headlines). Space: panel padding and the gap between blocks.
+static const float kTypeSm = 14, kTypeMd = 16, kTypeLg = 19, kPadB = 14, kGapB = 8, kLineMd = 19, kHintH = 38;
 // S6: the error strip under the session panel. Exact detail, never clipped (it wraps), so a screenshot is enough to report a problem.
 struct HudErr { char code[20] = "", what[100] = "", detail[160] = "", fix[100] = "", at[12] = ""; int tone = HT_RED; };
 struct HudErrs { HudAnim a; HudErr e[2]; int n = 0; };
@@ -283,7 +286,7 @@ static bool hudDrawPrompt(OvCanvas &out, const HudPrompt &p, const OvFont &hf, c
     float H = 9 * s + 23 * s + 10 * s + 28 * s + (p.sub[0] ? 22 * s : 0) + p.nbars * 21 * s + 12 * s;
     OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H));
     hudBacking(flat, W, H, st.backing);
-    hudLogoDraw(flat, logo, W / 2, H / 2, H * .94f, .09f);
+    hudLogoDraw(flat, logo, W / 2, H / 2, H * .94f, .06f);
     hudBrackets(flat, W, H, s);
     float ca = fx.content; unsigned seed = (unsigned)(st.clock * 30); char tmp[96];
     float p0 = st.motion ? ovClamp((p.a.t - .28f) / .42f) : 1;
@@ -321,27 +324,27 @@ static int hudWrap2(const OvFont &f, float size, float track, const char *txt, f
 }
 // The error strip: one block per error, newest first: a code chip, the headline, the session second, the exact detail, what to try
 static float hudErrsHeight(const HudErrs &es, const OvFont &hf, float s) {
-    float W = 430 * s, pad = 14 * s, H = 8 * s; char a[160], b[160];
-    for (int i = 0; i < es.n && i < 2; i++) { int ln = hudWrap2(hf, 15 * s, .3f * s, es.e[i].detail, W - 2 * pad, a, b); H += 26 * s + ln * 18 * s + (es.e[i].fix[0] ? 20 * s : 0) + 8 * s; }
+    float W = 430 * s, pad = kPadB * s, H = kGapB * s; char a[160], b[160];
+    for (int i = 0; i < es.n && i < 2; i++) { int ln = hudWrap2(hf, kTypeMd * s, .3f * s, es.e[i].detail, W - 2 * pad, a, b); H += 26 * s + ln * kLineMd * s + (es.e[i].fix[0] ? 20 * s : 0) + kGapB * s; }
     return H;
 }
 static bool hudDrawErrors(OvCanvas &out, const HudErrs &es, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
     HudFx fx; if (es.n <= 0 || !hudFx(es.a, st, fx)) { out.reset(0, 0); return false; }
-    float s = st.s, W = 430 * s, pad = 14 * s, H = hudErrsHeight(es, hf, s);
+    float s = st.s, W = 430 * s, pad = kPadB * s, H = hudErrsHeight(es, hf, s);
     OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H)); hudBacking(flat, W, H, st.backing); hudBrackets(flat, W, H, s);
-    float ca = fx.content, y = 8 * s; char a[160], b[160];
+    float ca = fx.content, y = kGapB * s; char a[160], b[160];
     for (int i = 0; i < es.n && i < 2; i++) {
         const HudErr &e = es.e[i]; float k = i == 0 ? 1.f : .72f;
         hudTab(flat, hf, pad, y + 1 * s, e.code, s, ca * k); float cw = fmaxf(hudWidth(hf, 18 * s, e.code, 2 * s), 40 * s) + 6 * s;
-        float tw = e.at[0] ? hudWidth(mf, 13 * s, e.at, 0) : 0;
-        if (e.at[0]) hudText(&flat, mf, 13 * s, W - pad - tw, y + 17 * s, e.at, HT_DIM, ca * k, 0, s);
-        hudTextFit(&flat, hf, 19 * s, pad + cw + 8 * s, y + 18 * s, e.what, e.tone, ca * k, 1 * s, s, W - 2 * pad - cw - 16 * s - tw);
-        y += 26 * s; int ln = hudWrap2(hf, 15 * s, .3f * s, e.detail, W - 2 * pad, a, b);
-        if (ln >= 1) hudText(&flat, hf, 15 * s, pad, y + 12 * s, a, HT_WHITE, ca * .85f * k, .3f * s, s);
-        if (ln >= 2) hudText(&flat, hf, 15 * s, pad, y + 30 * s, b, HT_WHITE, ca * .85f * k, .3f * s, s);
-        y += ln * 18 * s;
-        if (e.fix[0]) { hudText(&flat, mf, 13 * s, pad, y + 14 * s, "TRY", HT_AMBER, ca * k, 1 * s, s); hudTextFit(&flat, hf, 15 * s, pad + 40 * s, y + 14 * s, e.fix, HT_AMBER, ca * k, .3f * s, s, W - 2 * pad - 40 * s); y += 20 * s; }
-        y += 8 * s;
+        float tw = e.at[0] ? hudWidth(mf, kTypeSm * s, e.at, 0) : 0;
+        if (e.at[0]) hudText(&flat, mf, kTypeSm * s, W - pad - tw, y + 17 * s, e.at, HT_DIM, ca * k, 0, s);
+        hudTextFit(&flat, hf, kTypeLg * s, pad + cw + 8 * s, y + 18 * s, e.what, e.tone, ca * k, 1 * s, s, W - 2 * pad - cw - 16 * s - tw);
+        y += 26 * s; int ln = hudWrap2(hf, kTypeMd * s, .3f * s, e.detail, W - 2 * pad, a, b);
+        if (ln >= 1) hudText(&flat, hf, kTypeMd * s, pad, y + 12 * s, a, HT_WHITE, ca * .85f * k, .3f * s, s);
+        if (ln >= 2) hudText(&flat, hf, kTypeMd * s, pad, y + 30 * s, b, HT_WHITE, ca * .85f * k, .3f * s, s);
+        y += ln * kLineMd * s;
+        if (e.fix[0]) { hudText(&flat, mf, kTypeSm * s, pad, y + 14 * s, "TRY", HT_AMBER, ca * k, 1 * s, s); hudTextFit(&flat, hf, kTypeMd * s, pad + 40 * s, y + 14 * s, e.fix, HT_AMBER, ca * k, .3f * s, s, W - 2 * pad - 40 * s); y += 20 * s; }
+        y += kGapB * s;
     }
     hudCompose(out, flat, 0, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
     return true;
@@ -350,19 +353,19 @@ static bool hudDrawErrors(OvCanvas &out, const HudErrs &es, const OvFont &hf, co
 
 static bool hudDrawHint(OvCanvas &out, const HudHint &h, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
     HudFx fx; if (!h.what[0] || !hudFx(h.a, st, fx)) { out.reset(0, 0); return false; }
-    float s = st.s, pad = 13 * s, H = 38 * s, x = pad;
-    float kw = h.key[0] ? fmaxf(30 * s, hudWidth(mf, 14 * s, h.key, 0) + 10 * s) : 0;
-    float ww = hudWidth(hf, 17 * s, h.what, 1.5f * s), nw = h.name[0] ? hudWidth(hf, 19 * s, h.name, 1 * s) : 0;
+    float s = st.s, pad = kPadB * s, H = kHintH * s, x = pad;
+    float kw = h.key[0] ? fmaxf(30 * s, hudWidth(mf, kTypeSm * s, h.key, 0) + 10 * s) : 0;
+    float ww = hudWidth(hf, kTypeMd * s, h.what, 1.5f * s), nw = h.name[0] ? hudWidth(hf, kTypeLg * s, h.name, 1 * s) : 0;
     float W = 2 * pad + (kw ? kw + 10 * s : 0) + ww + (nw ? 9 * s + nw : 0);
     OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H)); hudBacking(flat, W, H, st.backing); hudBrackets(flat, W, H, s);
     float ca = fx.content, ky = (H - 19 * s) / 2;
     if (kw) {
         ovBar(flat, x, ky, kw, 1 * s, ovHex(HUD_INK), .6f * ca); ovBar(flat, x, ky + 18 * s, kw, 1 * s, ovHex(HUD_INK), .6f * ca);
         ovBar(flat, x, ky, 1 * s, 19 * s, ovHex(HUD_INK), .6f * ca); ovBar(flat, x + kw - 1 * s, ky, 1 * s, 19 * s, ovHex(HUD_INK), .6f * ca);
-        hudText(&flat, mf, 14 * s, x + (kw - hudWidth(mf, 14 * s, h.key, 0)) / 2, ky + 14 * s, h.key, HT_WHITE, ca, 0, s); x += kw + 10 * s;
+        hudText(&flat, mf, kTypeSm * s, x + (kw - hudWidth(mf, kTypeSm * s, h.key, 0)) / 2, ky + 14 * s, h.key, HT_WHITE, ca, 0, s); x += kw + 10 * s;
     }
-    hudText(&flat, hf, 17 * s, x, ky + 15 * s, h.what, HT_DIM, ca, 1.5f * s, s); x += ww;
-    if (nw) hudText(&flat, hf, 19 * s, x + 9 * s, ky + 15.5f * s, h.name, HT_AMBER, ca, 1 * s, s);
+    hudText(&flat, hf, kTypeMd * s, x, ky + 15 * s, h.what, HT_DIM, ca, 1.5f * s, s); x += ww;
+    if (nw) hudText(&flat, hf, kTypeLg * s, x + 9 * s, ky + 15.5f * s, h.name, HT_AMBER, ca, 1 * s, s);
     hudCompose(out, flat, 0, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
     return true;
 }
@@ -496,34 +499,36 @@ static bool hudDrawSplash(OvCanvas &out, const HudSplash &sp, const OvFont &hf, 
 struct HudSig { uint32_t h = 2166136261u; void n(int v) { h = (h ^ (uint32_t)v) * 16777619u; } void s(const char *z) { while (*z) n(*z++); n(0); } };
 static inline int hudQt(float t, float upto) { return t >= 0 && t < upto ? (int)(t * 60) : t < 0 ? -1 : 9999; }
 static void hudSigAnim(HudSig &g, const HudAnim &a) { g.n(hudQt(a.t, 1.3f)); g.n(a.close < 0 ? -1 : hudQt(a.close, .4f)); }
+// what every panel's picture depends on besides its own content: scale, backing and whether it moves
+static void hudSigStyle(HudSig &g, const HudStyle &st) { g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion); }
 static uint32_t hudSigOf(const HudPrompt &p, const HudStyle &st) {
     HudSig g; hudSigAnim(g, p.a); g.s(p.tab); g.s(p.right); g.s(p.head); g.s(p.timer); g.s(p.sub); g.n(p.headTone); g.n(hudQt(p.headAge, .5f));
     g.n(p.nbars); for (int i = 0; i < p.nbars; i++) { g.s(p.barLab[i]); g.n((int)(p.bar[i] * 58)); g.n(p.barTone[i]); }
-    g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion); if (st.motion && (p.a.t < 1.3f || p.headAge < .5f)) g.n((int)(st.clock * 60));
+    hudSigStyle(g, st); if (st.motion && (p.a.t < 1.3f || p.headAge < .5f)) g.n((int)(st.clock * 60));
     return g.h;
 }
 static uint32_t hudSigOf(const HudLeft &l, const HudStyle &st) {
     HudSig g; hudSigAnim(g, l.a); g.s(l.tab); g.n(l.panel); g.n(l.nrows); bool pulse = false, busy = l.a.t < 1.3f;
     for (int i = 0; i < l.nrows; i++) { g.s(l.rows[i].k); g.s(l.rows[i].v); g.n(l.rows[i].tone); g.n(l.rows[i].kind); g.n(hudQt(l.rows[i].flash, .8f)); if (l.rows[i].tone == HT_AMBER) pulse = true; if (l.rows[i].flash >= 0) busy = true; }
     g.n(l.nlog); for (int i = 0; i < l.nlog; i++) { g.s(l.log[i].txt); g.n(l.log[i].tone); float a = l.log[i].age; g.n(a < .5f || (a > 4.9f && a < 6.1f) ? (int)(a * 60) : 0); if (a < .5f) busy = true; }
-    g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion);
+    hudSigStyle(g, st);
     if (st.motion && busy) g.n((int)(st.clock * 60)); else if (st.motion && pulse) g.n((int)(st.clock * 5));   // the pulse is smooth enough at 5 pictures a second
     return g.h;
 }
 static uint32_t hudSigOf(const HudRight &r, const HudStyle &st) {
-    HudSig g; hudSigAnim(g, r.a); g.n(r.compact); g.s(r.hideKey); g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion);
+    HudSig g; hudSigAnim(g, r.a); g.n(r.compact); g.s(r.hideKey); hudSigStyle(g, st);
     if (st.motion && r.a.t < 1.3f) g.n((int)(st.clock * 60));
     return g.h;
 }
 static uint32_t hudSigOf(const HudSplash &sp, const HudStyle &st) {
-    HudSig g; hudSigAnim(g, sp.a); g.s(sp.version); g.n((int)(sp.progress * 80)); g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion);
+    HudSig g; hudSigAnim(g, sp.a); g.s(sp.version); g.n((int)(sp.progress * 80)); hudSigStyle(g, st);
     if (st.motion && sp.a.t < 1.3f) g.n((int)(st.clock * 60));
     return g.h;
 }
 static uint32_t hudSigOf(const HudBanner &b, const HudStyle &st) {
     HudSig g; hudSigAnim(g, b.a); g.s(b.status); g.n(b.statusTone); g.n(b.nrows); g.n((int)(b.bar * 58)); bool busy = b.a.t < 1.3f;
     for (int i = 0; i < b.nrows; i++) { g.s(b.rows[i].k); g.s(b.rows[i].v); g.n(b.rows[i].tone); g.n(hudQt(b.rowAge[i], .4f)); if (b.rowAge[i] < .4f) busy = true; }
-    g.n((int)(st.s * 1000)); g.n((int)(st.backing * 100)); g.n(st.motion); if (st.motion && busy) g.n((int)(st.clock * 60));
+    hudSigStyle(g, st); if (st.motion && busy) g.n((int)(st.clock * 60));
     return g.h;
 }
 
