@@ -36,6 +36,7 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0028](0028-stage-labels-and-version-rule.md) | Stage labels (Bronze ALPHA, Silver BETA, Platinum PRE-RELEASE, Release RELEASE); number = version, letter = hotfix; tags `bronze-1`, `bronze-1a` | Accepted |
 | [0029](0029-web-api-and-identity.md) | Web API and identity: a proposed session registry (`hp-registry`) next to `hp-auth`, signed-in GitHub or Steam accounts, versioned `/v1` | Draft — not accepted or implemented |
 | [0030](0030-test-harness.md) | Automated test harness: the game in containers, an in-loader command server, harness-only builds | Proposed — Phase 0 feasibility run passed; follow-on capabilities not approved |
+| [0031](0031-packline-versioning.md) | Packline versioning rule: bump the protocol number on a wire-format break, gate additive features by loader version | Proposed (waiting for the lead) |
 
 **Versioning note:** records written before ADR 0028 may use “0.1” or “Bronze 1-A” as earlier names for the first playable milestone. Current project language is **Bronze 1 (ALPHA)**; a suffix letter (for example Bronze 1-A) is a hotfix only. Historical records remain unchanged unless their current instructions need correction.
 
