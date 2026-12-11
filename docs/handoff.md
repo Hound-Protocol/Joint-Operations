@@ -1,6 +1,6 @@
 # Handoff: Bronze 1 (ALPHA)
 
-Updated 2026-12-10. This is the current engineering handoff. The detailed sequence and gates are in [the Bronze work order](work-orders/bronze-1a.md); do not infer completion from merged code alone.
+Updated 2026-12-11. This is the current engineering handoff. The detailed sequence and gates are in [the Bronze work order](work-orders/bronze-1a.md); do not infer completion from merged code alone.
 
 ## 1. Current state
 
@@ -39,12 +39,13 @@ Two separately supplied single-player/two-player FOX2 pairs now have parser-back
 
 ## 4. Current next steps
 
-1. Run the read-only S5a route scan on the lead's PC with the documented flag; return the generated route-scan.log for review.
-2. Use the evidence to choose the native Player2 route or the documented fallback. Keep all assumptions labelled as such.
-3. Obtain the lead's go before the first game-memory write.
-4. Prove Player2 creation, lifecycle and independent input before networking it.
-5. Continue the Bronze HUD, game events, world-state desync reporting and live two-PC integration only when their work-order gates are satisfied.
-6. Run loopback, controlled network impairment and the two-machine 60-minute soak. The lead signs off Bronze completion.
+1. **Static work now available:** continue JO-INV-12 with a Ghidra trace of `totalCount` and `realizedCount` through FOX2 deserialization and `Player2InstanceSettings::RegisterSubEntity`. The FoxKit mapping is now confirmed; the fields' engine semantics are not. This static investigation can proceed without a game-memory write.
+2. Run the read-only S5a route scan on the lead's PC with the documented flag; return the generated route-scan.log for review. This remains a prerequisite to choosing and testing a runtime route.
+3. Use both the Ghidra findings and reviewed route-scan evidence to choose the native Player2 route or documented fallback. Keep all assumptions labelled as such.
+4. Obtain the lead's go before the first game-memory write.
+5. Prove Player2 creation, lifecycle and independent input before networking it.
+6. Continue the Bronze HUD, game events, world-state desync reporting and live two-PC integration only when their work-order gates are satisfied.
+7. Run loopback, controlled network impairment and the two-machine 60-minute soak. The lead signs off Bronze completion.
 
 ## 5. Release and platform blockers
 

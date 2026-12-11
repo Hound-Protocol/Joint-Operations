@@ -150,11 +150,11 @@ Update this file when new evidence changes a claim. Record the task ID, game bui
 
 ## 9. FOX2 and package evidence — JO-INV-12
 
-The two retail FOX2 variants are distinct and their exact hashes and 12 differing offsets are recorded in [JO-INV-12](../../../research/fox2-player2-structural-investigation.md).
+FoxKit exports now confirm that the `PlayerGameObject` entity is type `TppPlayer2`, `groupId` 0, with `totalCount` and `realizedCount` changing from 1 to 2 in the two-player variant. The linked `TppPlayer2Parameter` values recorded in the supplied exports remain unchanged. Two distinct pairs are documented: a 2,128-byte pair with six changed bytes and a 2,224-byte pair described in the PDF/report with 12 changed bytes. Their hashes, bookkeeping changes and provenance must remain separate.
 
-**Current status:** binary difference confirmed; semantic field mapping UNKNOWN. Do not label offsets 0x220/0x250 as counts or assume the two-player file creates exactly two instances. No verified structural XML decode is yet recorded.
+**Confirmed:** property-level mapping of the two count fields in the supplied FoxKit evidence. **Unknown:** what the engine does with each field, which package free roam loads, whether two live actors are created, and whether their identities/input are independent. This is not proof of a runtime second player. See [JO-INV-12](../../../research/fox2-player2-structural-investigation.md) and the [count-evidence addendum](../../../research/fox2-player2-count-evidence-addendum.md).
 
-The wiki documents FOX2 conversion tooling and `Fox.ExportSerializeInfo()`. These are investigation methods, not completed JO evidence. The Dynamite `two_player2_instances.fox2.xml` is a separate mod-side definition and must not be presented as a retail file.
+The wiki documents FOX2 conversion tooling and `Fox.ExportSerializeInfo()`. These remain investigation methods. The Dynamite `two_player2_instances.fox2.xml` is a separate mod-side definition and must not be presented as a retail file.
 
 ## 10. Quark and TppPlayerPad — JO-INV-13
 
