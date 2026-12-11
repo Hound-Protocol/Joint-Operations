@@ -1,26 +1,133 @@
 {
   "note": "Descriptions for the gallery. A scene is a name in the list in tools/overlay_preview/hud_preview.cpp; add it there, then here.",
   "groups": [
-    { "title": "Bronze design (S6)", "scenes": [
-      { "name": "bronze-banner", "text": "Start-up: loader, Packline protocol, game build, Steam, partner." },
-      { "name": "bronze-alone", "text": "Pairing started, the partner has not pressed F9 yet." },
-      { "name": "bronze-session", "text": "Two players: slot, protocol match, ping, loss, jitter, snapshots, desync, players." },
-      { "name": "bronze-trouble", "text": "No movement from the partner for 6 s (dropped at 15 s)." },
-      { "name": "bronze-refused", "text": "Protocol mismatch: REFUSE with its plain reason." }
-    ] },
-    { "title": "Probe-era panels (loader 0.6 to 0.17, to be cut by S6)", "scenes": [
-      { "name": "splash", "text": "Splash: mark, name, loader version." },
-      { "name": "banner", "text": "Probe start-up banner." },
-      { "name": "banner-opening", "text": "Banner while it opens." },
-      { "name": "banner-fail", "text": "Banner with a wrong game build." },
-      { "name": "routine", "text": "Probe routine: step, bars, 27 step rows and verdicts." },
-      { "name": "routine11", "text": "7-1A routine with 11 steps." },
-      { "name": "watch", "text": "Processor watch phases." },
-      { "name": "verdicts", "text": "Verdict column with the HUD hidden." },
-      { "name": "link", "text": "Link test panel." },
-      { "name": "long", "text": "A headline longer than its room." },
-      { "name": "notice", "text": "Notice: no partner set." },
-      { "name": "hidden", "text": "HUD hidden: one line says how to bring it back." }
-    ] }
+    {
+      "title": "Bronze design (S6)",
+      "scenes": [
+        {
+          "name": "bronze-banner",
+          "text": "Start-up: loader, Packline protocol, game build, Steam, partner."
+        },
+        {
+          "name": "bronze-alone",
+          "text": "Pairing started, the partner has not pressed F9 yet."
+        },
+        {
+          "name": "bronze-session",
+          "text": "Two players: slot, protocol match, ping, loss, jitter, snapshots, desync, players."
+        },
+        {
+          "name": "bronze-trouble",
+          "text": "No movement from the partner for 6 s (dropped at 15 s)."
+        },
+        {
+          "name": "bronze-refused",
+          "text": "Protocol mismatch: REFUSE with its plain reason."
+        },
+        {
+          "name": "bronze-desync",
+          "text": "Desync: error strip under SESSION with code, session second, exact detail and what to try. Partner shown by name."
+        }
+      ]
+    },
+    {
+      "title": "Probe-era panels (loader 0.6 to 0.17, to be cut by S6)",
+      "scenes": [
+        {
+          "name": "splash",
+          "text": "Splash: mark, name, loader version."
+        },
+        {
+          "name": "banner",
+          "text": "Probe start-up banner."
+        },
+        {
+          "name": "banner-opening",
+          "text": "Banner while it opens."
+        },
+        {
+          "name": "banner-fail",
+          "text": "Banner with a wrong game build."
+        },
+        {
+          "name": "routine",
+          "text": "Probe routine: step, bars, 27 step rows and verdicts."
+        },
+        {
+          "name": "routine11",
+          "text": "7-1A routine with 11 steps."
+        },
+        {
+          "name": "watch",
+          "text": "Processor watch phases."
+        },
+        {
+          "name": "verdicts",
+          "text": "Verdict column with the HUD hidden."
+        },
+        {
+          "name": "link",
+          "text": "Link test panel."
+        },
+        {
+          "name": "long",
+          "text": "A headline longer than its room."
+        },
+        {
+          "name": "notice",
+          "text": "Notice: no partner set."
+        },
+        {
+          "name": "hidden",
+          "text": "HUD hidden: one line says how to bring it back."
+        }
+      ]
+    },
+    {
+      "title": "In the world",
+      "scenes": [
+        {
+          "name": "world-partner",
+          "text": "Partner marker with name and distance, compass strip, build line."
+        },
+        {
+          "name": "world-partner-near",
+          "text": "Partner close by."
+        },
+        {
+          "name": "world-partner-edge",
+          "text": "Partner off screen: marker pinned to the edge."
+        },
+        {
+          "name": "world-pin-yours",
+          "text": "Your pin (Y)."
+        },
+        {
+          "name": "world-pin-partner",
+          "text": "The partner's pin."
+        }
+      ]
+    },
+    {
+      "title": "Chat",
+      "scenes": [
+        {
+          "name": "chat-feed",
+          "text": "Chat feed with a message marked NOT DELIVERED."
+        },
+        {
+          "name": "chat-typing",
+          "text": "Typing a message (T)."
+        },
+        {
+          "name": "chat-unread",
+          "text": "Unread indicator while the chat is hidden."
+        },
+        {
+          "name": "chat-wait",
+          "text": "Chat waiting for the link."
+        }
+      ]
+    }
   ]
 }

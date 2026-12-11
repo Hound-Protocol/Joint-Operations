@@ -22,10 +22,17 @@ else:
     for i in range(0, W, 24): dr.line([(i, 0), (i - 200, H)], fill=(58, 72, 64), width=9)
 for place in sorted(glob.glob(f"{d}/*.place")):
     n = os.path.basename(place)[:-6]
-    bx, by, px_, py, lx, ly, rx, ry, sx, sy = [int(float(v)) for v in open(place).read().split()]
+    vals = [int(float(v)) for v in open(place).read().split()]; bx, by, px_, py, lx, ly, rx, ry, sx, sy = vals[:10]; ex, ey = (vals[10], vals[11]) if len(vals) >= 12 else (0, 0)
     bg = bg0.copy().convert("RGBA")
-    for part, (x, y) in (("splash", (sx, sy)), ("banner", (bx, by)), ("prompt", (px_, py)), ("left", (lx, ly)), ("right", (rx, ry))):
+    for part, (x, y) in (("splash", (sx, sy)), ("banner", (bx, by)), ("prompt", (px_, py)), ("left", (lx, ly)), ("right", (rx, ry)), ("errs", (ex, ey))):
         im = load(f"{d}/{n}.{part}.rgba")
         if im: bg.alpha_composite(im, (x, y))
     bg.convert("RGB").save(f"{d}/hud-{n}.png")
+    print(f"{d}/hud-{n}.png")
+# frames from marker_preview.cpp: the world markers, drawn full size, laid over the same backdrop
+for fr in sorted(glob.glob(f"{d}/*.frame.rgba")):
+    n = os.path.basename(fr)[:-11]
+    im = load(fr)
+    if not im: continue
+    bg = bg0.copy().convert("RGBA"); bg.alpha_composite(im, (0, 0)); bg.convert("RGB").save(f"{d}/hud-{n}.png")
     print(f"{d}/hud-{n}.png")

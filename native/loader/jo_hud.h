@@ -23,6 +23,9 @@ static const int HUD_LEFT_MAX = 48;
 struct HudLeft { HudAnim a; char tab[16] = ""; HudRow rows[HUD_LEFT_MAX]; int nrows = 0; HudLine log[3]; int nlog = 0; bool panel = true; };
 struct HudRight { HudAnim a; bool compact = false; bool bronze = false; char hideKey[8] = "F7"; };   // bronze: the short key list for Bronze tests (S6)   // compact: the HUD is hidden, one line says how to bring it back
 struct HudSplash { HudAnim a; float progress = 0; char version[24] = ""; };
+// S6: the error strip under the session panel. Exact detail, never clipped (it wraps), so a screenshot is enough to report a problem.
+struct HudErr { char code[20] = "", what[100] = "", detail[160] = "", fix[100] = "", at[12] = ""; int tone = HT_RED; };
+struct HudErrs { HudAnim a; HudErr e[2]; int n = 0; };
 struct HudStyle { float s = 1; float backing = .55f; bool motion = true; double clock = 0; };
 struct HudLogo { int w = 0, h = 0; const unsigned char *ga = nullptr; };   // grey and alpha pairs
 
@@ -295,6 +298,46 @@ static bool hudDrawPrompt(OvCanvas &out, const HudPrompt &p, const OvFont &hf, c
         y += 21 * s;
         hudText(&flat, mf, 14 * s, pad, y, p.barLab[i], p.barTone[i] == HT_AMBER ? HT_AMBER : HT_DIM, ca, 0, s);
         hudTicks(flat, pad + 54 * s, y - 11 * s, W - 2 * pad - 54 * s, 11 * s, p.bar[i], p.barTone[i], s, ca);
+    }
+    hudCompose(out, flat, 0, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
+    return true;
+}
+
+
+// Word wrap into at most two lines of the given width (the second line is cut with an ellipsis if it still does not fit)
+static int hudWrap2(const OvFont &f, float size, float track, const char *txt, float maxW, char l0[160], char l1[160]) {
+    l0[0] = l1[0] = 0; if (!txt[0]) return 0;
+    if (hudWidth(f, size, txt, track) <= maxW) { snprintf(l0, 160, "%s", txt); return 1; }
+    char buf[160]; snprintf(buf, sizeof buf, "%s", txt); int cut = -1;
+    for (int i = 0; buf[i]; i++) { if (buf[i] == ' ') { char sv = buf[i]; buf[i] = 0; float w = hudWidth(f, size, buf, track); buf[i] = sv; if (w <= maxW) cut = i; else break; } }
+    if (cut < 0) { snprintf(l0, 160, "%s", txt); return 1; }
+    snprintf(l0, 160, "%.*s", cut, txt); snprintf(l1, 160, "%s", txt + cut + 1);
+    while (strlen(l1) > 1 && hudWidth(f, size, l1, track) > maxW) { size_t n = strlen(l1); l1[n - 1] = 0; if (n > 4) { l1[n - 2] = '.'; l1[n - 3] = '.'; l1[n - 4] = '.'; l1[n - 1] = 0; } }
+    return 2;
+}
+// The error strip: one block per error, newest first: a code chip, the headline, the session second, the exact detail, what to try
+static float hudErrsHeight(const HudErrs &es, const OvFont &hf, float s) {
+    float W = 430 * s, pad = 14 * s, H = 8 * s; char a[160], b[160];
+    for (int i = 0; i < es.n && i < 2; i++) { int ln = hudWrap2(hf, 15 * s, .3f * s, es.e[i].detail, W - 2 * pad, a, b); H += 26 * s + ln * 18 * s + (es.e[i].fix[0] ? 20 * s : 0) + 8 * s; }
+    return H;
+}
+static bool hudDrawErrors(OvCanvas &out, const HudErrs &es, const OvFont &hf, const OvFont &mf, const HudStyle &st) {
+    HudFx fx; if (es.n <= 0 || !hudFx(es.a, st, fx)) { out.reset(0, 0); return false; }
+    float s = st.s, W = 430 * s, pad = 14 * s, H = hudErrsHeight(es, hf, s);
+    OvCanvas flat; flat.reset((int)ceilf(W), (int)ceilf(H)); hudBacking(flat, W, H, st.backing); hudBrackets(flat, W, H, s);
+    float ca = fx.content, y = 8 * s; char a[160], b[160];
+    for (int i = 0; i < es.n && i < 2; i++) {
+        const HudErr &e = es.e[i]; float k = i == 0 ? 1.f : .72f;
+        hudTab(flat, hf, pad, y + 1 * s, e.code, s, ca * k); float cw = fmaxf(hudWidth(hf, 18 * s, e.code, 2 * s), 40 * s) + 6 * s;
+        float tw = e.at[0] ? hudWidth(mf, 13 * s, e.at, 0) : 0;
+        if (e.at[0]) hudText(&flat, mf, 13 * s, W - pad - tw, y + 17 * s, e.at, HT_DIM, ca * k, 0, s);
+        hudTextFit(&flat, hf, 19 * s, pad + cw + 8 * s, y + 18 * s, e.what, e.tone, ca * k, 1 * s, s, W - 2 * pad - cw - 16 * s - tw);
+        y += 26 * s; int ln = hudWrap2(hf, 15 * s, .3f * s, e.detail, W - 2 * pad, a, b);
+        if (ln >= 1) hudText(&flat, hf, 15 * s, pad, y + 12 * s, a, HT_WHITE, ca * .85f * k, .3f * s, s);
+        if (ln >= 2) hudText(&flat, hf, 15 * s, pad, y + 30 * s, b, HT_WHITE, ca * .85f * k, .3f * s, s);
+        y += ln * 18 * s;
+        if (e.fix[0]) { hudText(&flat, mf, 13 * s, pad, y + 14 * s, "TRY", HT_AMBER, ca * k, 1 * s, s); hudTextFit(&flat, hf, 15 * s, pad + 40 * s, y + 14 * s, e.fix, HT_AMBER, ca * k, .3f * s, s, W - 2 * pad - 40 * s); y += 20 * s; }
+        y += 8 * s;
     }
     hudCompose(out, flat, 0, fx.sx, fx.sy, fx.alpha); hudEdge(out, fx, s);
     return true;

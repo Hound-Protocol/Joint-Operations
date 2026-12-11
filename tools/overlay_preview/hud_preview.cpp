@@ -18,10 +18,10 @@ int main(int argc, char **argv) {
     HudLogo logo; if (lg.size() > 8) { memcpy(&logo.w, lg.data(), 4); memcpy(&logo.h, lg.data() + 4, 4); logo.ga = lg.data() + 8; }
     float W = (float)atof(argv[2]), Hh = (float)atof(argv[3]);
     HudStyle st; st.s = Hh / 1080.f; st.clock = 3.0;
-    const char *scenes[] = { "splash", "banner", "banner-fail", "banner-opening", "routine", "routine11", "watch", "verdicts", "link", "notice", "hidden", "long", "bronze-banner", "bronze-session", "bronze-trouble", "bronze-refused", "bronze-alone" };
+    const char *scenes[] = { "splash", "banner", "banner-fail", "banner-opening", "routine", "routine11", "watch", "verdicts", "link", "notice", "hidden", "long", "bronze-banner", "bronze-session", "bronze-trouble", "bronze-refused", "bronze-alone", "bronze-desync" };
     for (const char *sc : scenes) {
         std::string n = sc;
-        HudBanner b; HudPrompt p; HudLeft l; HudRight r; HudSplash spl; snprintf(spl.version, sizeof spl.version, "0.6.1");
+        HudBanner b; HudPrompt p; HudLeft l; HudRight r; HudSplash spl; HudErrs es; snprintf(spl.version, sizeof spl.version, "0.6.1");
         b.a.close = p.a.close = l.a.close = r.a.close = spl.a.close = 0.5f;          // closed unless the scene opens it
         if (n == "splash") { spl.a = HudAnim(); spl.a.t = 2; spl.progress = .7f; }
         if (n.rfind("banner", 0) == 0 || n == "hidden") r.a = HudAnim();   // the controls stay up (0.6.1)
@@ -87,11 +87,11 @@ int main(int argc, char **argv) {
         if (n.rfind("bronze", 0) == 0) {   // S6 design: the Bronze HUD, drawn by the same code with Bronze content
             r.a = HudAnim(); r.bronze = true;
             if (n == "bronze-banner") {
-                b.a = HudAnim(); b.a.t = 9; const char *k[] = { "LOADER", "PACKLINE", "GAME BUILD", "STEAM", "PARTNER" }, *v[] = { "0.20.0", "PROTOCOL 1", "1.0.15.4", "READY", "7656...5116" };
+                b.a = HudAnim(); b.a.t = 9; const char *k[] = { "LOADER", "PACKLINE", "GAME BUILD", "STEAM", "PARTNER" }, *v[] = { "0.20.0", "PROTOCOL 1", "1.0.15.4", "READY", "SHAKNOVA" };
                 b.nrows = 5; for (int i = 0; i < 5; i++) { row(b.rows[i], k[i], v[i], HT_WHITE); b.rowAge[i] = 5; }
                 snprintf(b.status, sizeof b.status, "READY \xC2\xB7 F9 TO PAIR"); b.statusTone = HT_GREEN; b.bar = 1;
             } else {
-                p.a = HudAnim(); l.a = HudAnim(); snprintf(p.tab, sizeof p.tab, "SESSION"); snprintf(p.right, sizeof p.right, "PARTNER 7656...5116");
+                p.a = HudAnim(); l.a = HudAnim(); snprintf(p.tab, sizeof p.tab, "SESSION"); snprintf(p.right, sizeof p.right, "SHAKNOVA");
                 snprintf(p.timer, sizeof p.timer, "08:41"); p.nbars = 2; snprintf(p.barLab[0], 8, "SNAP"); snprintf(p.barLab[1], 8, "LINK");
                 snprintf(l.tab, sizeof l.tab, "SYNC");
                 const char *k[] = { "SLOT", "PROTOCOL", "LINK", "PING", "LOSS", "JITTER", "SNAPSHOTS", "DESYNC", "FRAME", "PLAYERS" };
@@ -101,7 +101,7 @@ int main(int argc, char **argv) {
                     snprintf(p.head, sizeof p.head, "TWO PLAYERS"); p.headTone = HT_GREEN; snprintf(p.sub, sizeof p.sub, "host \xC2\xB7 slot 1 \xC2\xB7 relayed (fra) \xC2\xB7 0 mismatches");
                     p.bar[0] = .96f; p.barTone[0] = HT_WHITE; p.bar[1] = 1; p.barTone[1] = HT_GREEN;
                     l.nlog = 3; snprintf(l.log[0].txt, 80, "Partner joined (slot 2)"); l.log[0].tone = HT_GREEN; l.log[0].age = 1;
-                    snprintf(l.log[1].txt, 80, "Session started \xC2\xB7 host"); l.log[1].age = 20; snprintf(l.log[2].txt, 80, "Pairing with 7656...5116"); l.log[2].age = 30;
+                    snprintf(l.log[1].txt, 80, "Session started \xC2\xB7 host"); l.log[1].age = 20; snprintf(l.log[2].txt, 80, "Pairing with SHAKNOVA"); l.log[2].age = 30;
                 }
                 if (n == "bronze-trouble") {
                     snprintf(p.head, sizeof p.head, "LINK TROUBLE"); p.headTone = HT_AMBER; snprintf(p.sub, sizeof p.sub, "nothing from the partner for 6 s \xC2\xB7 dropped at 15 s");
@@ -114,12 +114,25 @@ int main(int argc, char **argv) {
                     p.bar[0] = 0; p.barTone[0] = HT_DIM; p.bar[1] = 0; p.barTone[1] = HT_RED;
                     v[1] = "1 \xC2\xB7 HOST HAS 2"; tn[1] = HT_RED; v[2] = "REFUSED"; tn[2] = HT_RED; v[3] = "-- ms"; tn[3] = HT_DIM; v[4] = "--"; tn[4] = HT_DIM; v[5] = "--"; tn[5] = HT_DIM; v[6] = "0 IN"; tn[6] = HT_DIM; v[7] = "--"; tn[7] = HT_DIM; v[9] = "1 OF 2"; tn[9] = HT_RED;
                     l.nlog = 1; snprintf(l.log[0].txt, 80, "Refused: update to Packline 2"); l.log[0].tone = HT_RED; l.log[0].age = 1;
+                    es.a = HudAnim(); es.n = 1; HudErr &e = es.e[0]; snprintf(e.code, 20, "PL-REFUSED"); snprintf(e.what, 100, "Host has Packline 2, you 1");
+                    snprintf(e.detail, 160, "HELLO sent, REFUSE from SHAKNOVA (host). Loader 0.20.0 here, Packline 1. Game build matches."); snprintf(e.fix, 100, "update the loader in the Workbench, then press F9");
+                    snprintf(e.at, 12, "t+00:00:08");
                 }
                 if (n == "bronze-alone") {
-                    snprintf(p.head, sizeof p.head, "WAITING FOR PARTNER"); p.headTone = HT_AMBER; snprintf(p.sub, sizeof p.sub, "pairing with 7656...5116 \xC2\xB7 the partner must press F9 too");
+                    snprintf(p.head, sizeof p.head, "WAITING FOR PARTNER"); p.headTone = HT_AMBER; snprintf(p.sub, sizeof p.sub, "pairing with SHAKNOVA \xC2\xB7 SHAKNOVA must press F9 too");
                     p.bar[0] = 0; p.barTone[0] = HT_DIM; p.bar[1] = .3f; p.barTone[1] = HT_AMBER; snprintf(p.timer, sizeof p.timer, "00:12");
                     v[0] = "--"; tn[0] = HT_DIM; v[1] = "--"; tn[1] = HT_DIM; v[2] = "SEARCHING"; tn[2] = HT_AMBER; v[3] = "--"; tn[3] = HT_DIM; v[4] = "--"; tn[4] = HT_DIM; v[5] = "--"; tn[5] = HT_DIM; v[6] = "0 IN"; tn[6] = HT_DIM; v[7] = "--"; tn[7] = HT_DIM; v[9] = "1 OF 2"; tn[9] = HT_AMBER;
-                    l.nlog = 1; snprintf(l.log[0].txt, 80, "Pairing with 7656...5116"); l.log[0].tone = HT_AMBER; l.log[0].age = 1;
+                    l.nlog = 1; snprintf(l.log[0].txt, 80, "Pairing with SHAKNOVA"); l.log[0].tone = HT_AMBER; l.log[0].age = 1;
+                }
+                if (n == "bronze-desync") {
+                    snprintf(p.head, sizeof p.head, "DESYNC"); p.headTone = HT_RED; snprintf(p.sub, sizeof p.sub, "the partner's copy of your movement differs from what you sent");
+                    p.bar[0] = .9f; p.barTone[0] = HT_WHITE; p.bar[1] = 1; p.barTone[1] = HT_GREEN;
+                    v[7] = "1 MISMATCH"; tn[7] = HT_RED; v[6] = "15,204 IN"; 
+                    l.nlog = 1; snprintf(l.log[0].txt, 80, "Desync at tick 31,244 (second 08:12)"); l.log[0].tone = HT_RED; l.log[0].age = 1;
+                    es.a = HudAnim(); es.n = 2; HudErr &e = es.e[0]; snprintf(e.code, 20, "PL-DESYNC"); snprintf(e.what, 100, "Mismatch at second 492");
+                    snprintf(e.detail, 160, "Tick 31244, slot 1: our hash and SHAKNOVA's differ. 15,203 earlier checks matched."); snprintf(e.fix, 100, "press F10 for an analysis marker, then send the report");
+                    snprintf(e.at, 12, "t+00:08:12");
+                    HudErr &f = es.e[1]; snprintf(f.code, 20, "PL-LOSS"); f.tone = HT_AMBER; snprintf(f.what, 100, "Packet loss 31%% for 6 s"); snprintf(f.detail, 160, "No movement from SHAKNOVA for 6 s. The link drops at 15 s."); snprintf(f.at, 12, "t+00:07:58");
                 }
                 l.nrows = 10; for (int i = 0; i < 10; i++) row(l.rows[i], k[i], v[i], tn[i]);
             }
@@ -129,13 +142,13 @@ int main(int argc, char **argv) {
             snprintf(p.sub, sizeof p.sub, "set it in the Workbench, then F9 again"); r.compact = true;
             l.nlog = 1; l.panel = false; snprintf(l.log[0].txt, 80, "Link test: no partner set"); l.log[0].tone = HT_RED; l.log[0].age = 1;
         }
-        OvCanvas cb, cp, cl, cr, cs; hudDrawSplash(cs, spl, H, M, logo, st);
+        OvCanvas cb, cp, cl, cr, cs, ce; hudDrawSplash(cs, spl, H, M, logo, st);
         hudDrawBanner(cb, b, H, M, logo, st); hudDrawPrompt(cp, p, H, M, logo, st); hudDrawLeft(cl, l, H, M, st); hudDrawRight(cr, r, H, M, st);
-        HudPlace pl = hudPlace(W, Hh, cb, cp, cr);
+        HudPlace pl = hudPlace(W, Hh, cb, cp, cr); hudDrawErrors(ce, es, H, M, st);
         std::string d = std::string(argv[1]) + "/" + n;
-        save(d + ".splash.rgba", cs); save(d + ".banner.rgba", cb); save(d + ".prompt.rgba", cp); save(d + ".left.rgba", cl); save(d + ".right.rgba", cr);
+        save(d + ".splash.rgba", cs); save(d + ".banner.rgba", cb); save(d + ".prompt.rgba", cp); save(d + ".left.rgba", cl); save(d + ".right.rgba", cr); save(d + ".errs.rgba", ce);
         FILE *f = fopen((d + ".place").c_str(), "w");
-        fprintf(f, "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", pl.bx, pl.by, pl.px, pl.py, pl.lx, pl.ly, pl.rx, pl.ry, W / 2 - cs.w / 2.f, Hh / 2 - cs.h / 2.f); fclose(f);
+        fprintf(f, "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", pl.bx, pl.by, pl.px, pl.py, pl.lx, pl.ly, pl.rx, pl.ry, W / 2 - cs.w / 2.f, Hh / 2 - cs.h / 2.f, pl.px, pl.py + cp.h + 8 * st.s); fclose(f);
     }
     return 0;
 }
