@@ -61,7 +61,7 @@ Labels follow [TEST_PROTOCOL.md](../engineering/JO-POC-01/TEST_PROTOCOL.md): CON
 | A6 | Input-ownership query (JO-INV-13). | Written and tested on fake data (Block D of the kit). |
 | A7 | Restore script and evidence log template. | Written and tested on fake data (Block E of the kit). |
 | A8 | Link preview fix for the website. | Separate PRs (site 2.5.3), not part of this order. |
-| A9 | One-PC Packline UDP peer (item P1). | Built as a harness, PR #204. It found one real bug: two sends in one tick gave a false desync mismatch (fix: PR #203). |
+| A9 | One-PC Packline UDP peer (item P1). | Built as a harness with four scenarios, PR #206. It found one real bug: two sends in one tick gave a false desync mismatch (fixed, PR #203, merged). |
 | A10 | Packline versioning rule (section 12). | Written as ADR 0031, Proposed (PR #205). |
 
 Scripts run on the lead's PC. The database, unpacked files and logs stay there (CLAUDE.md rule 1).
@@ -135,7 +135,7 @@ Today `kProtocol` is 1, and new features are gated by loader version (movement f
 
 | # | Item | Why |
 |---|---|---|
-| P1 | Partner simulator and UDP test transport (contract C11, [test harness plan](../test-harness-plan.md)). Harness only, never in a release. | **Built (PR #204)** for the Packline side. A simulated second body in the game is still not possible. |
+| P1 | Partner simulator and UDP test transport (contract C11, [test harness plan](../test-harness-plan.md)). Harness only, never in a release. | **Built (PR #206)** for the Packline side. A simulated second body in the game is still not possible. |
 | P2 | `ActorPort` skeleton in the loader, behind a flag, with no game addresses. | **Already exists** as `jo_remote_actor_bridge.h` (JO-POC-02, with a fake backend and tests). Only the real game backend is missing. |
 | P3 | Log-only instance check in the loader. | Asks whether the second body is valid, without changing anything. |
 | P4 | Route scan v2: read the loaded `totalCount` and `realizedCount`. | The current scan states it did not check the exact live count or a mission declaration of a second player. Needs offsets from phase 2. **Design:** after the scan finds the Player2 data, read `totalCount` and `realizedCount` at the offsets the database query gives (they sat at `0x220` and `0x250` in the two fox2 pairs; the loaded copy may differ), log them next to the heap hits, read only, once, 60 s after start as now. No code until the static work gives offsets. |
