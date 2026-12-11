@@ -126,9 +126,14 @@ h1{font-size:18px;margin:0 0 2px;color:var(--amb);letter-spacing:.08em}
 const $=id=>document.getElementById(id);
 const S={name:'SHAKNOVA',state:'idle',t:0,snaps:0,loss:.4,ping:86,jit:3,mism:0,hide:false,log:[],errs:[],chat:[],typing:false,typed:'',
  silentOn:false,silentFor:0,lossUntil:0,proto:false,pinMe:null,pinP:null,marks:0,px:62,py:50,dist:46,banner:0,tick:31000,clock:0};
-const W={boot:'{{SND_boot}}',shutdown:'{{SND_shutdown}}',search:'{{SND_search}}',connected:'{{SND_connected}}',failed:'{{SND_failed}}',marker:'{{SND_marker}}',chat:'{{SND_chat}}',click:'{{SND_click}}',warning:'{{SND_warning}}'};const AU={};for(const k in W){AU[k]=new Audio("data:audio/wav;base64,"+W[k]);AU[k].preload="auto"}
-let MUTE=false;const snd=k=>{if(MUTE||!AU[k])return;try{AU[k].currentTime=0;const r=AU[k].play();r&&r.catch&&r.catch(()=>{})}catch(e){}};
-$("mute").onclick=()=>{MUTE=!MUTE;$("mute").textContent="Sound: "+(MUTE?"off":"on")};
+const W={boot:'{{SND_boot}}',shutdown:'{{SND_shutdown}}',search:'{{SND_search}}',connected:'{{SND_connected}}',failed:'{{SND_failed}}',marker:'{{SND_marker}}',chat:'{{SND_chat}}',click:'{{SND_click}}',warning:'{{SND_warning}}'};const AC=window.AudioContext||window.webkitAudioContext;let ctx=null;const BUF={};let LAST='';
+const b64buf=b=>{const r=atob(b),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u.buffer};
+function label(){$("mute").textContent=MUTE?"Sound: off":("Sound: on"+(ctx?" \u00b7 "+ctx.state:" \u00b7 click anywhere to start")+(LAST?" \u00b7 \u266a "+LAST:""))}
+function initAudio(){ if(ctx||!AC)return; try{ctx=new AC();for(const k in W){ctx.decodeAudioData(b64buf(W[k]),b=>{BUF[k]=b;label()},e=>{LAST='decode error '+k;label()})}}catch(e){LAST='audio error';label()} }
+let MUTE=false;
+const snd=k=>{ if(MUTE)return; initAudio(); if(!ctx)return; try{ if(ctx.state!=='running')ctx.resume(); const b=BUF[k]; if(!b){LAST=k+' (loading)';label();return} const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(); LAST=k;label() }catch(e){LAST='error: '+e.message;label()} };
+$("mute").onclick=()=>{MUTE=!MUTE;if(!MUTE){initAudio();ctx&&ctx.resume();snd("click")}label()};
+initAudio();addEventListener("pointerdown",()=>{initAudio();ctx&&ctx.state!=="running"&&ctx.resume().then(label)},{once:false});label();
 let lastPing=-9;
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
 const say=(h,t)=>{$('say').innerHTML='<b>'+h+'</b> '+t};
