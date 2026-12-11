@@ -29,7 +29,8 @@ Findings are written in our own words. Sources are recorded with URL and date. N
 | [prior-art/diamond-dogs-together-implementation-audit.md](prior-art/diamond-dogs-together-implementation-audit.md) | Native Player2 partner puppet, input isolation, job scheduling, world sync and four-player evidence limits | Source audit complete; JO runtime proof open |
 
 
-| [fox2-player2-structural-investigation.md](fox2-player2-structural-investigation.md) | JO-INV-12: retail FOX2 byte-to-property decode and runtime package-load trace; separates retail assets from mod supplementation | Open; structural field mapping required |
+| [fox2-player2-structural-investigation.md](fox2-player2-structural-investigation.md) | JO-INV-12: retail FOX2 structure, count-field mapping and runtime package-load trace | Count-field mapping confirmed for two supplied pairs; engine semantics and runtime load trace open |
+| [fox2-player2-count-evidence-addendum.md](fox2-player2-count-evidence-addendum.md) | JO-INV-12 addendum: reconciles the 2,128-byte and 2,224-byte pairs, FoxKit count mapping and remaining runtime questions | Evidence logged; Ghidra semantics trace next |
 | [quark-player2-ownership.md](quark-player2-ownership.md) | JO-INV-13: Quark registration, TppPlayerPad implementation and per-Player2 input ownership | Open; static and runtime ownership proof required |
 
 ## Template for new notes
