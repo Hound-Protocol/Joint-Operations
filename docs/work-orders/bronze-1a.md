@@ -85,6 +85,7 @@ Rule: never start a step until its gate is passed. "Lead's go" means the lead wr
 | Fact | Source | Status |
 |---|---|---|
 | The executable contains a TppPlayer2 type name | our own read-only scans | confirmed as a name/type lead only; a second live object has not been demonstrated (see research/partner-player-log.md) |
+| Retail Player2 FOX2 two-player variant configures `totalCount = 2` and `realizedCount = 2` | JO-INV-12 FoxKit exports and PDF evidence; [count-evidence addendum](../../research/fox2-player2-count-evidence-addendum.md) | property mapping confirmed for two supplied file pairs; engine semantics, free-roam package selection and live instance creation remain unknown |
 | A two-player test ran in Afghanistan | our test runs | confirmed; failure beyond two players was not diagnosed |
 | Reserve soldiers can be placed by reset and warp, with a 45-second retry and a 40-soldier cap | `research/prior-art/diamond-dogs-sandbox.md` (credit BFort2026) | lead; to test on our own copy |
 | Reserve soldier names sol_ih_0000 to sol_ih_0039 (for 30010 and 30020), sol_ih_0000 to sol_ih_0139 (for 30050, Mother Base) | a declaration only | not verified on a clean install |
