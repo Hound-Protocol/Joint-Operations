@@ -148,7 +148,7 @@ int main(int argc, char **argv) {
         std::string d = std::string(argv[1]) + "/" + n;
         save(d + ".splash.rgba", cs); save(d + ".banner.rgba", cb); save(d + ".prompt.rgba", cp); save(d + ".left.rgba", cl); save(d + ".right.rgba", cr); save(d + ".errs.rgba", ce);
         FILE *f = fopen((d + ".place").c_str(), "w");
-        fprintf(f, "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", pl.bx, pl.by, pl.px, pl.py, pl.lx, pl.ly, pl.rx, pl.ry, W / 2 - cs.w / 2.f, Hh / 2 - cs.h / 2.f, pl.px, pl.py + cp.h + 8 * st.s); fclose(f);
+        fprintf(f, "%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f\n", pl.bx, pl.by, pl.px, pl.py, pl.lx, pl.ly, pl.rx, pl.ry, W / 2 - cs.w / 2.f, Hh / 2 - cs.h / 2.f, pl.lx, 56 * st.s); fclose(f);
     }
     return 0;
 }
