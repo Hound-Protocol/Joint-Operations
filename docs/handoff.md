@@ -33,6 +33,10 @@ The route investigation has not established a second live Player2 actor.
 
 Read [the partner-player research log](../research/partner-player-log.md) and [JO-POC-01](engineering/JO-POC-01/README.md). Do not write to game memory until the route evidence has been reviewed and the lead has explicitly approved the next experiment.
 
+### FOX2 configuration evidence update (2026-12-11)
+
+Two separately supplied single-player/two-player FOX2 pairs now have parser-backed property evidence: both show a single serialized `PlayerGameObject` of type `TppPlayer2`, with `totalCount` and `realizedCount` changing from 1 to 2; the listed player parameters remain unchanged. One pair is the 2,224-byte retail pair documented by the supplied FoxKit report; a second 2,128-byte pair includes FoxKit `.asset` exports. Their hashes, offsets and provenance must remain separate. This confirms configuration values only—not free-roam loading, runtime realization, independent input or player capacity. See [JO-INV-12](../research/fox2-player2-structural-investigation.md#8-evidence-update--2026-12-11-parser-backed-count-confirmation). Existing S5a route-scan and lead-approval gates are unchanged.
+
 ## 4. Current next steps
 
 1. Run the read-only S5a route scan on the lead's PC with the documented flag; return the generated route-scan.log for review.
