@@ -52,7 +52,7 @@ See [development process](development-process.md), the [Bronze work order](work-
 
 ## 8. Player2 resource and engine proof gates
 
-The two retail Player2 GameObject FOX2 variants are distinct, but their 12 changed byte offsets have not been mapped to serialized properties. The existence of `two_players_game_obj.fpkd` does not prove that ordinary free roam loads it or that it creates a second actor. See [JO-INV-12](../research/fox2-player2-structural-investigation.md).
+The two retail Player2 GameObject FOX2 variants are distinct. JO-INV-12 now has FoxKit property confirmation that `totalCount` and `realizedCount` each change from 1 to 2 in two separately supplied file pairs. The pairs differ in size (2,128 versus 2,224 bytes) and bookkeeping changes, so their hashes and byte diffs must not be mixed. This confirms configuration fields, not runtime semantics, free-roam package selection or a second live actor. See [JO-INV-12](../research/fox2-player2-structural-investigation.md) and its [count-evidence addendum](../research/fox2-player2-count-evidence-addendum.md).
 
 The Player2 input trace obtains a `TppPlayerPad` interface through Quark, but interface ownership and physical device selection remain unknown. See [JO-INV-13](../research/quark-player2-ownership.md).
 
