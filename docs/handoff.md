@@ -39,9 +39,9 @@ Read [the partner-player research log](../research/partner-player-log.md) and [J
 2. Run the read-only S5a route scan on the lead's PC with the documented flag; return the generated route-scan.log for review. This remains a prerequisite to choosing and testing a runtime route.
 3. Use both the Ghidra findings and reviewed route-scan evidence to choose the native Player2 route or documented fallback. Keep all assumptions labelled as such.
 4. Obtain the lead's go before the first game-memory write.
-4. Prove Player2 creation, lifecycle and independent input before networking it.
-5. Continue the Bronze HUD, game events, world-state desync reporting and live two-PC integration only when their work-order gates are satisfied.
-6. Run loopback, controlled network impairment and the two-machine 60-minute soak. The lead signs off Bronze completion.
+5. Prove Player2 creation, lifecycle and independent input before networking it.
+6. Continue the Bronze HUD, game events, world-state desync reporting and live two-PC integration only when their work-order gates are satisfied.
+7. Run loopback, controlled network impairment and the two-machine 60-minute soak. The lead signs off Bronze completion.
 
 ## 5. Release and platform blockers
 
