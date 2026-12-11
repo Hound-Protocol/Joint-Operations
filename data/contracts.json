@@ -2185,15 +2185,17 @@
    "status": "claimed"
   },
   {
-   "id": "F73",
-   "title": "Site 2.5.3: preview cache fix (version in preview image URLs)",
-   "module": "web",
+   "id": "F74",
+   "title": "Packline: one snapshot per tick (false desync mismatch)",
+   "module": "net",
    "difficulty": "easy",
    "skills": "",
    "depends": [],
-   "goal": "Chat apps refetch link preview cards after a template change.",
-   "deliverable": "",
-   "acceptance": [],
+   "goal": "Stop two sends in the same tick from causing a false desync mismatch",
+   "deliverable": "pk::TickGate in jo_packline.h, glue use in jo_pkglue.h, host test",
+   "acceptance": [
+    "Host tests pass; wire format unchanged"
+   ],
    "refs": [],
    "kind": "work",
    "agents": [
