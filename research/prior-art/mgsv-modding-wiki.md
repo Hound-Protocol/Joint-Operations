@@ -45,7 +45,7 @@ Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Method: reading p
 
 The wiki describes Quark as a global subsystem registry populated during startup by `tpp::gm::QuarkInitialize` and `tpp::gm::GameCoreModule::Init`. Its documented build reports 1,505 entries. The example registration flow obtains a creator by a hashed subsystem name, constructs an instance, stores it through a collector and initializes it. Later callers retrieve subsystem interfaces from the global QuarkSystemTable.
 
-**Relevance to JO:** our 1.0.15.4 Player2 trace obtains descriptor `0xff962577096f`, identified by our supplied FoxRE hash database as `TppPlayerPad`, and stores the returned interface pointer at Player2GameObjectImpl +0xD0. The wiki explains the registry model, but it does not prove whether this particular interface is singleton, per-player, per-controller or a proxy. See [JO-INV-13](quark-player2-ownership.md).
+**Relevance to JO:** our 1.0.15.4 Player2 trace obtains descriptor `0xff962577096f`, identified by our supplied FoxRE hash database as `TppPlayerPad`, and stores the returned interface pointer at Player2GameObjectImpl +0xD0. The wiki explains the registry model, but it does not prove whether this particular interface is singleton, per-player, per-controller or a proxy. See [JO-INV-13](../quark-player2-ownership.md).
 
 Do not transplant the wiki's illustrative structure offsets or example vtable offsets into 1.0.15.4. The wiki itself notes that some structure offsets and creator keys are undocumented.
 
