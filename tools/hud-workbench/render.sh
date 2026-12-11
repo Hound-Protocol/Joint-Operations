@@ -12,5 +12,6 @@ g++ -std=c++17 -O1 -w -o "$OUT/marker_preview" tools/overlay_preview/marker_prev
 "$OUT/marker_preview" "$OUT" "$W" "$H"                                                    # world: partner marker, pins, compass, build line
 python3 -I tools/overlay_preview/hud_compose.py "$OUT" "$W" "$H" $BG >/dev/null
 for f in "$OUT"/chat/chat-*.png; do cp "$f" "$OUT/hud-$(basename "$f")"; done
+python3 -I tools/hud-workbench/simulator.py "$OUT/hud-simulator.html" >/dev/null
 python3 -I tools/hud-workbench/gallery.py "$OUT"
 echo "open $OUT/index.html"
