@@ -428,6 +428,12 @@
       "path": "research/fox2-player2-structural-investigation.md"
     },
     {
+      "id": "r-player2-fox2-counts",
+      "title": "JO-INV-12 — FOX2 Count Evidence Addendum",
+      "group": "Research",
+      "path": "research/fox2-player2-count-evidence-addendum.md"
+    },
+    {
       "id": "r-player2-quark",
       "title": "JO-INV-13 — Quark Ownership and Player2 Input Isolation",
       "group": "Research",
