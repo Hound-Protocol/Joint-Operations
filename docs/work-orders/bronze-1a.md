@@ -196,6 +196,7 @@ Goal: two players see each other walk. Packline section 12, step 2.
 - Remove the probe panels, partner marker, compass strip, and the probe keys (F11, F8, Ctrl+Alt). Not part of Bronze.
 - Keep the game's HUD keep-out zones. Observation only.
 - Keep the preview harness working: `tools/overlay_preview/hud.sh`.
+- Design and review of the HUD happens in the [HUD Workbench](../../tools/hud-workbench/README.md) (`tools/hud-workbench/render.sh`).
 
 **Test:** `native/loader/test/hud_layout_test.cpp` passes, with new cases for the new rows.
 

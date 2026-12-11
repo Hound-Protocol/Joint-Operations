@@ -1,0 +1,53 @@
+# HUD Workbench
+
+The place to design, review and change the in-game HUD without starting the game. It renders every HUD panel with the
+loader's own drawing code (`native/loader/jo_hud.h`, `ov_render.h`), so what you see is what the game will draw.
+No Windows, no game, no Steam.
+
+## Use it
+```bash
+bash tools/hud-workbench/render.sh /tmp/hud-workbench 1920 1080     # needs g++ and Python with Pillow
+# then open /tmp/hud-workbench/index.html in a browser
+bash tools/hud-workbench/render.sh /tmp/hud-720 1280 720            # another size: the HUD scales with the game's height
+bash tools/hud-workbench/render.sh /tmp/hud-shot 1920 1080 my-screenshot.png   # over a screenshot of your own (never committed)
+```
+The sample values are made up. The background is a placeholder pattern.
+
+## Change something
+| I want to | Edit |
+|---|---|
+| Change how a panel looks (spacing, colours, fonts, animation) | `native/loader/jo_hud.h` |
+| Change which keys the controls panel lists | `kHudKeys` (probe list) and `kHudKeysBronze` (Bronze list) in `jo_hud.h` |
+| Add or change a scene (the content a panel shows) | the scene list and `if (n == "...")` blocks in `tools/overlay_preview/hud_preview.cpp` |
+| Describe a scene in the gallery | `tools/hud-workbench/scenes.json` |
+| Check sizes and fit on small and tall screens | `native/loader/test/hud_layout_test.cpp` (run `bash native/loader/test/run.sh`) |
+
+Rules (CLAUDE.md, site and mod): the look is fixed unless the lead asks; no Konami fonts or assets (fonts here are OFL);
+no generative-AI art; screenshots of the game stay on your PC.
+
+## How the pieces fit
+- `jo_hud.h` only paints. It turns a small struct (`HudBanner`, `HudPrompt`, `HudLeft`, `HudRight`, `HudSplash`) into a picture.
+- `loader.cpp` fills those structs from live state (link, Packline session, counters) and shows each picture in its own
+  small layered window. This is the part only the game can run.
+- `hud_preview.cpp` fills the same structs with sample values and saves the pictures; `hud_compose.py` lays them on a
+  background the way the game would.
+
+## State (Dec 11 2026)
+- **Bronze design (S6):** five scenes: `bronze-banner`, `bronze-alone`, `bronze-session`, `bronze-trouble`, `bronze-refused`,
+  plus the short Bronze key list. **Design only: `loader.cpp` does not use it yet.**
+- **Left column "SYNC":** SLOT, PROTOCOL, LINK, PING, LOSS, JITTER, SNAPSHOTS, DESYNC, FRAME, PLAYERS.
+- **Top panel "SESSION":** headline (TWO PLAYERS, WAITING FOR PARTNER, LINK TROUBLE, REFUSED), session timer, SNAP and LINK bars.
+- **Controls:** F9 pair and cancel, F10 analysis marker, F6 reset counters, Pin Y, Chat T, F7 hide.
+- **Short log text:** the log line clips at the panel edge, so the loader must use short messages ("Refused: update to Packline 2"),
+  not the full REFUSE text.
+
+## Open points (the lead decides)
+1. The approved HUD reference named in the Bronze work order is not in the repo. Until it is supplied, this follows the S6 text and the current style.
+2. S6 says to remove the partner marker. It stays until a second body exists, because it is how a test shows the partner.
+3. Which probe panels stay behind a tester setting (off by default) and which go.
+4. Which game values feed FRAME and SNAPSHOTS in the loader (the loader already counts both).
+
+## Next steps
+1. Lead reviews the five Bronze scenes.
+2. Wire the Bronze panels in `loader.cpp` behind `[hud] style=bronze`, then make it the default.
+3. Remove the probe panels (S6), keep the preview scenes for reference until then.
