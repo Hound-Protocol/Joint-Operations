@@ -278,6 +278,12 @@
       "path": "docs/decisions/0031-packline-versioning.md"
     },
     {
+      "id": "adr-0032",
+      "title": "0032 Packline Umbrella",
+      "group": "Decisions",
+      "path": "docs/decisions/0032-packline-umbrella.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",

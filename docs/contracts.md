@@ -108,6 +108,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F70 | Bronze S4: Packline session handshake and slots | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F72 | Bronze S4: Packline Events lane (delivery, JOIN/LEAVE) | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F74 | Packline: one snapshot per tick (false desync mismatch) | net | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F76 | Draft ADR 0032 (Packline umbrella) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1330,3 +1331,14 @@ Module: net · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass; wire format unchanged
+
+## F76
+**Draft ADR 0032 (Packline umbrella)**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Name the supplement parts under Packline
+
+**Deliverable.** `docs/decisions/0032`
+
+**Acceptance criteria**
+- links resolve
