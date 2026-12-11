@@ -13,6 +13,9 @@ bash tools/hud-workbench/render.sh /tmp/hud-shot 1920 1080 my-screenshot.png   #
 ```
 The sample values are made up. The background is a placeholder pattern.
 
+## Checks
+`python3 tools/hud-workbench/check.py <out dir>` after `render.sh` compares every scene with `golden.json` (pixel hashes) and checks every scene has a description. When you change the look on purpose, run it with `--update` and commit `golden.json`. Open items of the latest audit: `AUDIT.md`.
+
 ## The simulator
 `python3 tools/hud-workbench/simulator.py hud-simulator.html` (also written by `render.sh`) builds one HTML file you open in any browser. Buttons and keys play the Bronze HUD: pairing, partner events, faults, partner position, chat, pins, hide panels. It is a mock of the design in `simulator.template.html`; it does not run the loader's code, so change the design in `jo_hud.h` first and mirror it there.
 

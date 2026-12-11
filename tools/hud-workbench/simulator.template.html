@@ -134,14 +134,14 @@ const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60
 const say=(h,t)=>{$('say').innerHTML='<b>'+h+'</b> '+t};
 const addLog=(txt,tone)=>{S.log.push({txt,tone,t:S.clock});if(S.log.length>3)S.log.shift()};
 const addErr=e=>{S.errs=S.errs.filter(x=>x.code!==e.code);e.at='t+00:'+fmt(S.t);S.errs.unshift(e);S.errs=S.errs.slice(0,2)};
-const clrErr=c=>{S.errs=S.errs.filter(x=>x.code!==c)};
+const clrErr=c=>{const had=S.errs.some(x=>x.code===c);S.errs=S.errs.filter(x=>x.code!==c);if(had)addLog('Recovered','grn')};
 const hasName=()=>!!S.name;
 function toIdle(){S.state='idle';S.t=0;S.errs=[];S.log=[];S.mism=0;S.silentOn=false;S.silentFor=0;S.lossUntil=0;S.hide=false;S.snaps=0}
 const A={
  f9(){ if(S.state==='idle'){ if(!hasName()){addLog('Link test: no partner set','red');snd('failed');say('F9, no partner selected.','Nothing starts. The player is told to set a partner in the Workbench.');return}
      S.state='linking';S.t=0;lastPing=S.clock;snd('boot');snd('search');addLog('Pairing with '+S.name,'amb');say('F9 pressed.','Pairing starts. SYNC and CONTROLS appear now. The partner must press F9 too ("Partner presses F9").');}
    else {toIdle();snd('shutdown');say('F9 pressed again.','Pairing is cancelled or the link is closed. The HUD goes back to the small hint.');} },
- pjoin(){ if(S.state==='linking'){ if(S.proto){S.state='refused';addErr({code:'PL-REFUSED',what:'Host has Packline 2, you 1',detail:'HELLO sent, REFUSE from '+S.name+' (host). Loader 0.20.0 here, Packline 1. Game build matches.',fix:'update the loader in the Workbench, then press F9',tone:'red'});addLog('Refused: update to Packline 2','red');snd('failed');say('Partner answered, but the protocol differs.','The host refuses with a plain reason. Nothing moves. The error strip says exactly what to do.');}
+ pjoin(){ if(S.state==='linking'){ if(S.proto){S.state='refused';addErr({code:'PL-REFUSED',what:'Host has Packline 2, you 1',detail:'HELLO sent, REFUSE from '+S.name+' (host). Loader 0.20.0 here, Packline 1. Game build matches.',fix:'update the loader in the Workbench, then press F9',tone:'red'});snd('failed');say('Partner answered, but the protocol differs.','The host refuses with a plain reason. Nothing moves. The error strip says exactly what to do.');}
      else{S.state='linked';S.t=0;S.snaps=0;addLog('Partner joined (slot 2)','grn');snd('connected');say('Partner pressed F9.','Handshake done: slot 1 (host), protocol match, snapshots start. Two players.');}}
    else say('Partner pressed F9.',S.state==='idle'?'You are not pairing, so nothing happens on your side.':'Already paired.');},
  pleave(){ if(S.state==='linked'||S.state==='lost'){S.state='linking';S.t=0;S.silentOn=false;S.silentFor=0;S.errs=[];addLog(S.name+' left','amb');snd('shutdown');say('Partner left.','The session drops back to "waiting for partner". Press F9 to cancel.');}else say('Partner leaves.','Nobody is linked.');},
@@ -156,7 +156,7 @@ const A={
  loss(){ if(S.state!=='linked'){say('Packet loss.','Needs a linked session.');return} S.lossUntil=S.clock+6;snd('warning');addErr({code:'PL-LOSS',what:'Packet loss 31% for 6 s',detail:'No movement from '+S.name+' for 6 s. The link drops at 15 s.',tone:'amb'});say('Packet loss for 6 s.','(Sound: warning.wav, proposed.) LOSS goes red, LINK turns amber, the title says LINK TROUBLE.');},
  blackout(){ if(S.state!=='linked'){say('No movement.','Needs a linked session.');return} S.silentOn=true;S.silentFor=0;say('Partner goes silent.','After 6 s: link trouble. After 15 s: link lost. Use "Link recovers" to bring it back.');},
  recover(){ S.silentOn=false;S.silentFor=0;S.lossUntil=0;clrErr('PL-LOSS');clrErr('PL-LINK');if(S.state==='lost'){S.state='linked';snd('connected');addLog('Link restored','grn')}say('Link recovers.','Movement flows again. The matching errors clear.');},
- desync(){ if(S.state!=='linked'){say('Desync.','Needs a linked session.');return} S.mism++;snd('failed');S.tick+=240;addErr({code:'PL-DESYNC',what:'Mismatch at second '+Math.floor(S.t),detail:'Tick '+S.tick+', slot 1: our hash and '+S.name+"'s differ. "+(S.snaps-1)+' earlier checks matched.',fix:'press F10 for an analysis marker, then send the report',tone:'red'});addLog('Desync at tick '+S.tick+' (second '+fmt(S.t)+')','red');say('Desync.','(Sound: failed.wav, proposed.) The once-a-second hash check differs. DESYNC row, title, log line and the error strip show the exact tick.');},
+ desync(){ if(S.state!=='linked'){say('Desync.','Needs a linked session.');return} S.mism++;snd('failed');S.tick+=240;addErr({code:'PL-DESYNC',what:'Mismatch at second '+Math.floor(S.t),detail:'Tick '+S.tick+', slot 1: our hash and '+S.name+"'s differ. "+(S.snaps-1)+' earlier checks matched.',fix:'press F10 for an analysis marker, then send the report',tone:'red'});say('Desync.','(Sound: failed.wav, proposed.) The once-a-second hash check differs. DESYNC row, title, log line and the error strip show the exact tick.');},
  near(){S.dist=1.2;S.px=58;S.py=52;say('Partner close.','Marker with name and distance.')},far(){S.dist=46;S.px=66;S.py=45;say('Partner far.','Same marker, larger distance.')},
  left(){S.dist=30;S.px=-8;S.py=50;say('Partner off screen (left).','The marker is pinned to the edge with an arrow.')},right(){S.dist=30;S.px=108;S.py=50;say('Partner off screen (right).','The marker is pinned to the edge with an arrow.')},
  noname(){S.name=S.name?'':'SHAKNOVA';if(!S.name&&S.state!=='idle')toIdle();say(S.name?'Partner selected.':'No partner set.',S.name?'The hint names the partner you selected.':'Not linked, so the hint tells the player to set one in the Workbench.')},
@@ -170,7 +170,7 @@ function send(){ const v=($('ti')||{}).value||''; if(v.trim()){S.chat.push({w:'m
 function view(){ // what the title and rows say
  const n=S.name||'PARTNER',troub=S.lossUntil>S.clock||S.silentFor>=6;
  if(S.state==='refused')return{head:'REFUSED · UPDATE',tone:'red',sub:'host runs Packline 2, you run 1: update the loader',snap:0,link:0,lt:'red'};
- if(S.state==='linking')return{head:'WAITING FOR PARTNER',tone:'amb',sub:'pairing with '+n+' · '+n+' must press F9 too',snap:0,link:Math.min(1,S.t/20),lt:'amb'};
+ if(S.state==='linking')return{head:'WAITING FOR PARTNER',tone:'amb',sub:(S.t<3?'searching for '+n:'found '+n+' · waiting for them to press F9'),snap:0,link:Math.min(1,S.t/20),lt:'amb'};
  if(S.state==='lost')return{head:'LINK LOST',tone:'red',sub:'no movement from '+n+' for 15 s · waiting',snap:.2,link:.1,lt:'red'};
  if(S.mism>0)return{head:'DESYNC',tone:'red',sub:"the partner's copy of your movement differs from what you sent",snap:.9,link:1,lt:'grn'};
  if(troub)return{head:'LINK TROUBLE',tone:'amb',sub:S.silentFor>=6?'no movement from '+n+' for '+Math.floor(S.silentFor)+' s':'packet loss 31% · movement may stutter',snap:.5,link:.55,lt:'amb'};
@@ -205,7 +205,7 @@ function draw(){
  $('session').innerHTML='<div class="tab"><span>SESSION</span></div><div class="nm">'+(n||'')+'</div><div class="head"><span class="big '+v.tone+'">'+v.head+'</span><span class="tm">'+fmt(S.t)+'</span></div><div class="ss">'+v.sub+'</div>'+
   '<div class="bar">SNAP<i><b style="width:'+v.snap*100+'%;--c:#E9ECE6"></b></i></div><div class="bar">LINK<i><b style="width:'+v.link*100+'%;--c:var(--'+(v.lt==='grn'?'grn':v.lt==='red'?'red':'amb')+')"></b></i></div>';
  $('sync').className='p'+(show?'':' hide');$('sync').innerHTML='<div class="tab"><span>SYNC</span></div>'+rows();
- $('controls').className='p'+(show?'':' hide');
+ $('controls').className='p'+(show?'':' hide');$('controls').style.opacity=show&&S.linkedFor>20?.35:'';
  $('errs').className='p'+(show&&S.errs.length?'':' hide');
  $('errs').innerHTML=S.errs.map((e,i)=>'<div class="er'+(i?' old':'')+'"><div class="h"><span class="code">'+e.code+'</span><span class="what '+(e.tone||'')+'">'+e.what+'</span><span class="at">'+e.at+'</span></div><div class="d">'+e.detail+'</div>'+(e.fix?'<div class="fix"><s>TRY</s>'+e.fix+'</div>':'')+'</div>').join('');
  const lg=S.log.filter(l=>S.clock-l.t<8&&(!S.hide||idle)).slice(-2);
@@ -229,10 +229,12 @@ function draw(){
 }
 setInterval(()=>{ S.clock+=.1;
  if(S.state!=='idle')S.t+=.1;
+ if(S.lossUntil&&S.clock>S.lossUntil){S.lossUntil=0;clrErr('PL-LOSS')}
+ if(S.state==='linked')S.linkedFor=(S.linkedFor||0)+.1;else S.linkedFor=0;
  if(S.state==='linking'&&S.clock-lastPing>=2){lastPing=S.clock;snd('search')}
  if(S.state==='linked'){ if(!S.silentOn){S.snaps+=3;S.ping=86+Math.sin(S.clock)*4+Math.random()*3}
    if(S.silentOn){S.silentFor+=.1; if(S.silentFor>=6)addErr({code:'PL-LOSS',what:'No movement for '+Math.floor(S.silentFor)+' s',detail:'No movement from '+S.name+'. The link drops at 15 s.',tone:'amb'});
-     if(S.silentFor>=15){S.state='lost';clrErr('PL-LOSS');addErr({code:'PL-LINK',what:'Link lost',detail:'No movement from '+S.name+' for 15 s. Waiting for them to come back.',fix:'ask them to check their game, or press F9 to end the session',tone:'red'});addLog('Link lost','red');snd('failed')}}}
+     if(S.silentFor>=15){S.state='lost';clrErr('PL-LOSS');addErr({code:'PL-LINK',what:'Link lost',detail:'No movement from '+S.name+' for 15 s. Waiting for them to come back.',fix:'ask them to check their game, or press F9 to end the session',tone:'red'});snd('failed')}}}
  draw();
 },100);
 function fit(){const b=$('stageBox');$('stage').style.transform='scale('+b.clientWidth/1920+')'}addEventListener('resize',fit);fit();draw();

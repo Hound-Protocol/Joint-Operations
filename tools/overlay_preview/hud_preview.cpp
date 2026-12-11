@@ -118,7 +118,7 @@ int main(int argc, char **argv) {
                     snprintf(p.head, sizeof p.head, "REFUSED \xC2\xB7 UPDATE"); p.headTone = HT_RED; snprintf(p.sub, sizeof p.sub, "host runs Packline 2, you run 1: update the loader");
                     p.bar[0] = 0; p.barTone[0] = HT_DIM; p.bar[1] = 0; p.barTone[1] = HT_RED;
                     v[1] = "1 \xC2\xB7 HOST HAS 2"; tn[1] = HT_RED; v[2] = "REFUSED"; tn[2] = HT_RED; v[3] = "-- ms"; tn[3] = HT_DIM; v[4] = "--"; tn[4] = HT_DIM; v[5] = "--"; tn[5] = HT_DIM; v[6] = "0 IN"; tn[6] = HT_DIM; v[7] = "--"; tn[7] = HT_DIM; v[9] = "1 OF 2"; tn[9] = HT_RED;
-                    l.nlog = 1; snprintf(l.log[0].txt, 80, "Refused: update to Packline 2"); l.log[0].tone = HT_RED; l.log[0].age = 1;
+                    l.nlog = 0;   // the error strip says it, so no second line
                     es.a = HudAnim(); es.n = 1; HudErr &e = es.e[0]; snprintf(e.code, 20, "PL-REFUSED"); snprintf(e.what, 100, "Host has Packline 2, you 1");
                     snprintf(e.detail, 160, "HELLO sent, REFUSE from SHAKNOVA (host). Loader 0.20.0 here, Packline 1. Game build matches."); snprintf(e.fix, 100, "update the loader in the Workbench, then press F9");
                     snprintf(e.at, 12, "t+00:00:08");
@@ -133,11 +133,11 @@ int main(int argc, char **argv) {
                     snprintf(p.head, sizeof p.head, "DESYNC"); p.headTone = HT_RED; snprintf(p.sub, sizeof p.sub, "the partner's copy of your movement differs from what you sent");
                     p.bar[0] = .9f; p.barTone[0] = HT_WHITE; p.bar[1] = 1; p.barTone[1] = HT_GREEN;
                     v[7] = "1 MISMATCH"; tn[7] = HT_RED; v[6] = "15,204 IN"; 
-                    l.nlog = 1; snprintf(l.log[0].txt, 80, "Desync at tick 31,244 (second 08:12)"); l.log[0].tone = HT_RED; l.log[0].age = 1;
+                    l.nlog = 0;   // the error strip says it, so no second line
                     es.a = HudAnim(); es.n = 2; HudErr &e = es.e[0]; snprintf(e.code, 20, "PL-DESYNC"); snprintf(e.what, 100, "Mismatch at second 492");
                     snprintf(e.detail, 160, "Tick 31244, slot 1: our hash and SHAKNOVA's differ. 15,203 earlier checks matched."); snprintf(e.fix, 100, "press F10 for an analysis marker, then send the report");
                     snprintf(e.at, 12, "t+00:08:12");
-                    HudErr &f = es.e[1]; snprintf(f.code, 20, "PL-LOSS"); f.tone = HT_AMBER; snprintf(f.what, 100, "Packet loss 31%% for 6 s"); snprintf(f.detail, 160, "No movement from SHAKNOVA for 6 s. The link drops at 15 s."); snprintf(f.at, 12, "t+00:07:58");
+                    HudErr &f = es.e[1]; snprintf(f.code, 20, "PL-LOSS"); f.tone = HT_AMBER; snprintf(f.what, 100, "Packet loss 31%% for 6 s"); snprintf(f.detail, 160, "No movement from SHAKNOVA for 6 s."); snprintf(f.at, 12, "t+00:07:58");
                 }
                 l.nrows = 10; for (int i = 0; i < 10; i++) row(l.rows[i], k[i], v[i], tn[i]);
             }
