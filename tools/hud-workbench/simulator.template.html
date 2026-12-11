@@ -90,7 +90,7 @@ h1{font-size:18px;margin:0 0 2px;color:var(--amb);letter-spacing:.08em}
 #say b{color:var(--amb);font-weight:500}
 </style></head><body><div id="wrap">
 <h1>JOINT OPERATIONS · HUD SIMULATOR</h1>
-<p class="sub">Bronze design preview. A simulation only: nothing here talks to the game or the network. Press the buttons, or use the keys F9, F10, F6, Y, T, F7.</p>
+<p class="sub"><button id="mute" style="float:right;font:14px Saira,sans-serif;background:#243034;color:#e9ece6;border:1px solid #3b4d4d;padding:4px 10px;cursor:pointer">Sound: on</button>Bronze design preview. A simulation only: nothing here talks to the game or the network. Press the buttons, or use the keys F9, F10, F6, Y, T, F7. Sounds are the loader's own; desync, loss and link-lost sounds are proposals (marked in the text).</p>
 <div id="stageBox"><div id="stage">
  <div class="p" id="compass"></div>
  <div class="p" id="banner"></div>
@@ -126,6 +126,10 @@ h1{font-size:18px;margin:0 0 2px;color:var(--amb);letter-spacing:.08em}
 const $=id=>document.getElementById(id);
 const S={name:'SHAKNOVA',state:'idle',t:0,snaps:0,loss:.4,ping:86,jit:3,mism:0,hide:false,log:[],errs:[],chat:[],typing:false,typed:'',
  silentOn:false,silentFor:0,lossUntil:0,proto:false,pinMe:null,pinP:null,marks:0,px:62,py:50,dist:46,banner:0,tick:31000,clock:0};
+const W={boot:'{{SND_boot}}',shutdown:'{{SND_shutdown}}',search:'{{SND_search}}',connected:'{{SND_connected}}',failed:'{{SND_failed}}',marker:'{{SND_marker}}',chat:'{{SND_chat}}',click:'{{SND_click}}',warning:'{{SND_warning}}'};const AU={};for(const k in W){AU[k]=new Audio("data:audio/wav;base64,"+W[k]);AU[k].preload="auto"}
+let MUTE=false;const snd=k=>{if(MUTE||!AU[k])return;try{AU[k].currentTime=0;const r=AU[k].play();r&&r.catch&&r.catch(()=>{})}catch(e){}};
+$("mute").onclick=()=>{MUTE=!MUTE;$("mute").textContent="Sound: "+(MUTE?"off":"on")};
+let lastPing=-9;
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
 const say=(h,t)=>{$('say').innerHTML='<b>'+h+'</b> '+t};
 const addLog=(txt,tone)=>{S.log.push({txt,tone,t:S.clock});if(S.log.length>3)S.log.shift()};
@@ -134,35 +138,35 @@ const clrErr=c=>{S.errs=S.errs.filter(x=>x.code!==c)};
 const hasName=()=>!!S.name;
 function toIdle(){S.state='idle';S.t=0;S.errs=[];S.log=[];S.mism=0;S.silentOn=false;S.silentFor=0;S.lossUntil=0;S.hide=false;S.snaps=0}
 const A={
- f9(){ if(S.state==='idle'){ if(!hasName()){addLog('Link test: no partner set','red');say('F9, no partner selected.','Nothing starts. The player is told to set a partner in the Workbench.');return}
-     S.state='linking';S.t=0;addLog('Pairing with '+S.name,'amb');say('F9 pressed.','Pairing starts. SYNC and CONTROLS appear now. The partner must press F9 too ("Partner presses F9").');}
-   else {toIdle();say('F9 pressed again.','Pairing is cancelled or the link is closed. The HUD goes back to the small hint.');} },
- pjoin(){ if(S.state==='linking'){ if(S.proto){S.state='refused';addErr({code:'PL-REFUSED',what:'Host has Packline 2, you 1',detail:'HELLO sent, REFUSE from '+S.name+' (host). Loader 0.20.0 here, Packline 1. Game build matches.',fix:'update the loader in the Workbench, then press F9',tone:'red'});addLog('Refused: update to Packline 2','red');say('Partner answered, but the protocol differs.','The host refuses with a plain reason. Nothing moves. The error strip says exactly what to do.');}
-     else{S.state='linked';S.t=0;S.snaps=0;addLog('Partner joined (slot 2)','grn');say('Partner pressed F9.','Handshake done: slot 1 (host), protocol match, snapshots start. Two players.');}}
+ f9(){ if(S.state==='idle'){ if(!hasName()){addLog('Link test: no partner set','red');snd('failed');say('F9, no partner selected.','Nothing starts. The player is told to set a partner in the Workbench.');return}
+     S.state='linking';S.t=0;lastPing=S.clock;snd('boot');snd('search');addLog('Pairing with '+S.name,'amb');say('F9 pressed.','Pairing starts. SYNC and CONTROLS appear now. The partner must press F9 too ("Partner presses F9").');}
+   else {toIdle();snd('shutdown');say('F9 pressed again.','Pairing is cancelled or the link is closed. The HUD goes back to the small hint.');} },
+ pjoin(){ if(S.state==='linking'){ if(S.proto){S.state='refused';addErr({code:'PL-REFUSED',what:'Host has Packline 2, you 1',detail:'HELLO sent, REFUSE from '+S.name+' (host). Loader 0.20.0 here, Packline 1. Game build matches.',fix:'update the loader in the Workbench, then press F9',tone:'red'});addLog('Refused: update to Packline 2','red');snd('failed');say('Partner answered, but the protocol differs.','The host refuses with a plain reason. Nothing moves. The error strip says exactly what to do.');}
+     else{S.state='linked';S.t=0;S.snaps=0;addLog('Partner joined (slot 2)','grn');snd('connected');say('Partner pressed F9.','Handshake done: slot 1 (host), protocol match, snapshots start. Two players.');}}
    else say('Partner pressed F9.',S.state==='idle'?'You are not pairing, so nothing happens on your side.':'Already paired.');},
- pleave(){ if(S.state==='linked'||S.state==='lost'){S.state='linking';S.t=0;S.silentOn=false;S.silentFor=0;S.errs=[];addLog(S.name+' left','amb');say('Partner left.','The session drops back to "waiting for partner". Press F9 to cancel.');}else say('Partner leaves.','Nobody is linked.');},
- f10(){ if(S.state==='idle'){say('F10.','Analysis markers only work in a session.');return} S.marks++;addLog('Analysis marker '+S.marks+' saved (second '+fmt(S.t)+')','grn');$('flash').style.opacity=.35;setTimeout(()=>$('flash').style.opacity=0,120);say('F10 pressed.','An analysis marker is saved at this session second. Testers send it with the report so the exact moment can be found.');},
- f6(){ S.mism=0;S.snaps=0;S.errs=[];addLog('Counters reset','amb');say('F6 pressed.','Snapshots, mismatches and the error strip are cleared. The link is not touched.');},
- y(){ if(S.state==='idle'){say('Y.','Pins need a session.');return} S.pinMe=S.pinMe?null:{x:40,y:70};say('Y pressed.','Your pin is set in the world (and sent to the partner). Press again to remove it.');},
+ pleave(){ if(S.state==='linked'||S.state==='lost'){S.state='linking';S.t=0;S.silentOn=false;S.silentFor=0;S.errs=[];addLog(S.name+' left','amb');snd('shutdown');say('Partner left.','The session drops back to "waiting for partner". Press F9 to cancel.');}else say('Partner leaves.','Nobody is linked.');},
+ f10(){ if(S.state==='idle'){say('F10.','Analysis markers only work in a session.');return} S.marks++;addLog('Analysis marker '+S.marks+' saved (second '+fmt(S.t)+')','grn');snd('marker');$('flash').style.opacity=.35;setTimeout(()=>$('flash').style.opacity=0,120);say('F10 pressed.','An analysis marker is saved at this session second. Testers send it with the report so the exact moment can be found.');},
+ f6(){ S.mism=0;S.snaps=0;S.errs=[];snd('click');addLog('Counters reset','amb');say('F6 pressed.','Snapshots, mismatches and the error strip are cleared. The link is not touched.');},
+ y(){ if(S.state==='idle'){say('Y.','Pins need a session.');return} S.pinMe=S.pinMe?null:{x:40,y:70};snd('click');say('Y pressed.','Your pin is set in the world (and sent to the partner). Press again to remove it.');},
  ppin(){ if(S.state!=='linked'){say('Partner pin.','Needs a linked partner.');return} S.pinP=S.pinP?null:{x:72,y:62};say('Partner pinned.','Their pin appears in your world.');},
- t(){ S.typing=!S.typing;S.typed='';draw();if(S.typing){const i=$('ti');i&&i.focus()}say('T pressed.',S.typing?'Chat input opens. Type and press Enter (or Send). While linked it is delivered; otherwise it shows NOT DELIVERED.':'Chat input closed.');},
- f7(){ S.hide=!S.hide;say('F7 pressed.',S.hide?'Other panels hidden. Chat, markers and the build line stay.':'Panels back.');},
- pchat(){ const m=['Where are you?','Partner 1.2 away, nice','Heading to the road','Can you see me?'];S.chat.push({w:'pt',n:'SHAK',text:m[Math.floor(Math.random()*m.length)],t:S.clock});say('Partner message.','Shown in the chat feed with their name. It fades after a while.');},
+ t(){ S.typing=!S.typing;S.typed='';snd('click');draw();if(S.typing){const i=$('ti');i&&i.focus()}say('T pressed.',S.typing?'Chat input opens. Type and press Enter (or Send). While linked it is delivered; otherwise it shows NOT DELIVERED.':'Chat input closed.');},
+ f7(){ S.hide=!S.hide;snd(S.hide?'shutdown':'boot');say('F7 pressed.',S.hide?'Other panels hidden. Chat, markers and the build line stay.':'Panels back.');},
+ pchat(){ const m=['Where are you?','Partner 1.2 away, nice','Heading to the road','Can you see me?'];S.chat.push({w:'pt',n:'SHAK',text:m[Math.floor(Math.random()*m.length)],t:S.clock});snd('chat');say('Partner message.','Shown in the chat feed with their name. It fades after a while.');},
  refuse(){ S.proto=!S.proto;say('Protocol mismatch '+(S.proto?'ON':'OFF')+'.',S.proto?'The next time the partner answers (while pairing), the host will refuse: they run Packline 2, you run 1.':'Versions match again.');},
- loss(){ if(S.state!=='linked'){say('Packet loss.','Needs a linked session.');return} S.lossUntil=S.clock+6;addErr({code:'PL-LOSS',what:'Packet loss 31% for 6 s',detail:'No movement from '+S.name+' for 6 s. The link drops at 15 s.',tone:'amb'});say('Packet loss for 6 s.','LOSS goes red, LINK turns amber, the title says LINK TROUBLE.');},
+ loss(){ if(S.state!=='linked'){say('Packet loss.','Needs a linked session.');return} S.lossUntil=S.clock+6;snd('warning');addErr({code:'PL-LOSS',what:'Packet loss 31% for 6 s',detail:'No movement from '+S.name+' for 6 s. The link drops at 15 s.',tone:'amb'});say('Packet loss for 6 s.','(Sound: warning.wav, proposed.) LOSS goes red, LINK turns amber, the title says LINK TROUBLE.');},
  blackout(){ if(S.state!=='linked'){say('No movement.','Needs a linked session.');return} S.silentOn=true;S.silentFor=0;say('Partner goes silent.','After 6 s: link trouble. After 15 s: link lost. Use "Link recovers" to bring it back.');},
- recover(){ S.silentOn=false;S.silentFor=0;S.lossUntil=0;clrErr('PL-LOSS');clrErr('PL-LINK');if(S.state==='lost'){S.state='linked';addLog('Link restored','grn')}say('Link recovers.','Movement flows again. The matching errors clear.');},
- desync(){ if(S.state!=='linked'){say('Desync.','Needs a linked session.');return} S.mism++;S.tick+=240;addErr({code:'PL-DESYNC',what:'Mismatch at second '+Math.floor(S.t),detail:'Tick '+S.tick+', slot 1: our hash and '+S.name+"'s differ. "+(S.snaps-1)+' earlier checks matched.',fix:'press F10 for an analysis marker, then send the report',tone:'red'});addLog('Desync at tick '+S.tick+' (second '+fmt(S.t)+')','red');say('Desync.','The once-a-second hash check differs. DESYNC row, title, log line and the error strip show the exact tick.');},
+ recover(){ S.silentOn=false;S.silentFor=0;S.lossUntil=0;clrErr('PL-LOSS');clrErr('PL-LINK');if(S.state==='lost'){S.state='linked';snd('connected');addLog('Link restored','grn')}say('Link recovers.','Movement flows again. The matching errors clear.');},
+ desync(){ if(S.state!=='linked'){say('Desync.','Needs a linked session.');return} S.mism++;snd('failed');S.tick+=240;addErr({code:'PL-DESYNC',what:'Mismatch at second '+Math.floor(S.t),detail:'Tick '+S.tick+', slot 1: our hash and '+S.name+"'s differ. "+(S.snaps-1)+' earlier checks matched.',fix:'press F10 for an analysis marker, then send the report',tone:'red'});addLog('Desync at tick '+S.tick+' (second '+fmt(S.t)+')','red');say('Desync.','(Sound: failed.wav, proposed.) The once-a-second hash check differs. DESYNC row, title, log line and the error strip show the exact tick.');},
  near(){S.dist=1.2;S.px=58;S.py=52;say('Partner close.','Marker with name and distance.')},far(){S.dist=46;S.px=66;S.py=45;say('Partner far.','Same marker, larger distance.')},
  left(){S.dist=30;S.px=-8;S.py=50;say('Partner off screen (left).','The marker is pinned to the edge with an arrow.')},right(){S.dist=30;S.px=108;S.py=50;say('Partner off screen (right).','The marker is pinned to the edge with an arrow.')},
  noname(){S.name=S.name?'':'SHAKNOVA';if(!S.name&&S.state!=='idle')toIdle();say(S.name?'Partner selected.':'No partner set.',S.name?'The hint names the partner you selected.':'Not linked, so the hint tells the player to set one in the Workbench.')},
- banner(){S.banner=S.clock+7;say('Start-up banner.','Shown once when the game starts: loader, Packline protocol, game build, Steam, partner.')},
+ banner(){S.banner=S.clock+7;snd('boot');say('Start-up banner.','Shown once when the game starts: loader, Packline protocol, game build, Steam, partner.')},
  reset(){toIdle();S.chat=[];S.pinMe=S.pinP=null;say('Reset.','Back to not linked: only the small hint.')}
 };
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>A[b.dataset.a]());
 addEventListener('keydown',e=>{ if(S.typing&&e.target.id==='ti'){ if(e.key==='Enter'){send();e.preventDefault()} if(e.key==='Escape'){A.t()} return }
  const m={F9:'f9',F10:'f10',F6:'f6',F7:'f7',y:'y',Y:'y',t:'t',T:'t'}[e.key]; if(m){e.preventDefault();A[m]()}});
-function send(){ const v=($('ti')||{}).value||''; if(v.trim()){S.chat.push({w:'me',n:'YOU',text:v.trim(),bad:S.state!=='linked',t:S.clock});say('Chat sent.',S.state==='linked'?'Delivered to the partner.':'Not linked: the message is marked NOT DELIVERED.')} S.typing=false }
+function send(){ const v=($('ti')||{}).value||''; if(v.trim()){S.chat.push({w:'me',n:'YOU',text:v.trim(),bad:S.state!=='linked',t:S.clock});say('Chat sent.',S.state==='linked'?'Delivered to the partner.':'Not linked: the message is marked NOT DELIVERED.');snd(S.state==='linked'?'click':'failed')} S.typing=false }
 function view(){ // what the title and rows say
  const n=S.name||'PARTNER',troub=S.lossUntil>S.clock||S.silentFor>=6;
  if(S.state==='refused')return{head:'REFUSED · UPDATE',tone:'red',sub:'host runs Packline 2, you run 1: update the loader',snap:0,link:0,lt:'red'};
@@ -225,9 +229,10 @@ function draw(){
 }
 setInterval(()=>{ S.clock+=.1;
  if(S.state!=='idle')S.t+=.1;
+ if(S.state==='linking'&&S.clock-lastPing>=2){lastPing=S.clock;snd('search')}
  if(S.state==='linked'){ if(!S.silentOn){S.snaps+=3;S.ping=86+Math.sin(S.clock)*4+Math.random()*3}
    if(S.silentOn){S.silentFor+=.1; if(S.silentFor>=6)addErr({code:'PL-LOSS',what:'No movement for '+Math.floor(S.silentFor)+' s',detail:'No movement from '+S.name+'. The link drops at 15 s.',tone:'amb'});
-     if(S.silentFor>=15){S.state='lost';clrErr('PL-LOSS');addErr({code:'PL-LINK',what:'Link lost',detail:'No movement from '+S.name+' for 15 s. Waiting for them to come back.',fix:'ask them to check their game, or press F9 to end the session',tone:'red'});addLog('Link lost','red')}}}
+     if(S.silentFor>=15){S.state='lost';clrErr('PL-LOSS');addErr({code:'PL-LINK',what:'Link lost',detail:'No movement from '+S.name+' for 15 s. Waiting for them to come back.',fix:'ask them to check their game, or press F9 to end the session',tone:'red'});addLog('Link lost','red');snd('failed')}}}
  draw();
 },100);
 function fit(){const b=$('stageBox');$('stage').style.transform='scale('+b.clientWidth/1920+')'}addEventListener('resize',fit);fit();draw();
