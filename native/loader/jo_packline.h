@@ -348,10 +348,11 @@ public:
         me_ = myId; partner_ = partnerId; build_ = buildSum;
         host_ = me_ < partner_;                    // THE host rule
         slot_ = host_ ? 1 : 2; state_ = SState::Handshake; startedAt_ = lastHeard_ = nowMs; lastHello_ = lastPing_ = 0; welcomeTick_ = 0; welcomeAt_ = nowMs;
-        refusedNoted_ = trouble_ = dropped_ = conflictNoted_ = buildNoted_ = false; rtt_ = -1; minRtt_ = -1; offset_ = 0; pongs_ = 0; out_.clear(); notes_.clear();
+        refusedNoted_ = trouble_ = dropped_ = conflictNoted_ = buildNoted_ = false; rtt_ = -1; minRtt_ = -1; offset_ = 0; pongs_ = 0; out_.clear(); notes_.clear(); refuse_.clear();
         started_ = true;
     }
     bool started() const { return started_; }
+    const std::string &refuseReason() const { return refuse_; }   // the plain reason, for the HUD (S6)
     bool isHost() const { return host_; }
     int slot() const { return slot_; }
     SState state() const { return state_; }
@@ -376,7 +377,7 @@ public:
         switch (p[0]) {
         case HELLO: onHello(p, n, now); break;
         case WELCOME: onWelcome(p, n, now); break;
-        case REFUSE: { std::string r; if (decodeRefuse(p, n, r) && state_ != SState::Refused) { state_ = SState::Refused; note("refused by the partner: " + r); } break; }
+        case REFUSE: { std::string r; if (decodeRefuse(p, n, r) && state_ != SState::Refused) { state_ = SState::Refused; refuse_ = r; note("refused by the partner: " + r); } break; }
         case PING: { uint64_t ms; if (decodePing(p, n, PING, ms)) out_.push_back(encodePong(ms, now)); break; }
         case PONG: onPong(p, n, now); break;
         default: break;                           // PLAYER and DESYNC are the glue's business
@@ -406,6 +407,7 @@ public:
     std::vector<std::string> takeNotes() { std::vector<std::string> n; n.swap(notes_); return n; }
 
 private:
+    std::string refuse_;
     void note(const std::string &s) { notes_.push_back(s); }
     void onHello(const uint8_t *p, size_t n, uint64_t now) {
         Hello h; if (!decodeHello(p, n, h)) return;
@@ -415,7 +417,7 @@ private:
         }
         if (h.protocol != kProtocol) {
             char r[96]; snprintf(r, sizeof r, "host runs Packline %d, you run %d: update", (int)kProtocol, (int)h.protocol);
-            out_.push_back(encodeRefuse(r)); state_ = SState::Refused;
+            out_.push_back(encodeRefuse(r)); state_ = SState::Refused; refuse_ = r;
             if (!refusedNoted_) { refusedNoted_ = true; note(std::string("refused the partner: ") + r); }
             return;
         }
@@ -429,7 +431,7 @@ private:
             if (!conflictNoted_) { conflictNoted_ = true; note("the partner sent WELCOME, so both PCs think they host; ignored, standard slots stay"); }
             return;
         }
-        if (w.protocol != kProtocol) { state_ = SState::Refused; note("the host runs another Packline version: update both PCs"); return; }
+        if (w.protocol != kProtocol) { state_ = SState::Refused; refuse_ = "the host runs another Packline version"; note("the host runs another Packline version: update both PCs"); return; }
         welcomeTick_ = w.tick; welcomeAt_ = now;
         if (state_ != SState::Joined) { state_ = SState::Joined; slot_ = w.slot; char b[64]; snprintf(b, sizeof b, "joined the host as slot %d", (int)w.slot); note(b); }
     }

@@ -515,6 +515,8 @@ static uint32_t hudSigOf(const HudLeft &l, const HudStyle &st) {
     if (st.motion && busy) g.n((int)(st.clock * 60)); else if (st.motion && pulse) g.n((int)(st.clock * 5));   // the pulse is smooth enough at 5 pictures a second
     return g.h;
 }
+static uint32_t hudSigOf(const HudHint &x, const HudStyle &st) { HudSig g; hudSigAnim(g, x.a); g.s(x.key); g.s(x.what); g.s(x.name); hudSigStyle(g, st); if (st.motion && x.a.t < 1.3f) g.n((int)(st.clock * 60)); return g.h; }
+static uint32_t hudSigOf(const HudErrs &x, const HudStyle &st) { HudSig g; hudSigAnim(g, x.a); g.n(x.n); for (int i = 0; i < x.n && i < 2; i++) { g.s(x.e[i].code); g.s(x.e[i].what); g.s(x.e[i].detail); g.s(x.e[i].fix); g.s(x.e[i].at); g.n(x.e[i].tone); } hudSigStyle(g, st); if (st.motion && x.a.t < 1.3f) g.n((int)(st.clock * 60)); return g.h; }
 static uint32_t hudSigOf(const HudRight &r, const HudStyle &st) {
     HudSig g; hudSigAnim(g, r.a); g.n(r.compact); g.s(r.hideKey); hudSigStyle(g, st);
     if (st.motion && r.a.t < 1.3f) g.n((int)(st.clock * 60));
