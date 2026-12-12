@@ -38,6 +38,9 @@ int main() {
     { Fake f; build(f, 1, 1, 0, MP_VT_PLAYER2); f.u64(0x20000000ull, BASE + 0x1000); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.camera1 == 2); }   // not a camera
     { Fake f; build(f, 1, 1, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); char t[1024]; mgrFormat(r, t, sizeof t);
       CHECK(strstr(t, "total 1, realized 1")); CHECK(strstr(t, "nothing in the game was changed")); CHECK(!strstr(t, "0x3")); CHECK(!strstr(t, "0x2000")); }   // no heap address in the log
+    { Fake f; build(f, 1, 1, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult a, b2; mgrProbe(e, a); mgrProbe(e, b2); CHECK(mgrSame(a, b2));
+      Fake g; build(g, 2, 2, 0, MP_VT_PLAYER2); MgrEnv e2{BASE, SIZE, rd, &g}; MgrResult c; mgrProbe(e2, c); CHECK(!mgrSame(a, c));            // 1 player vs 2 players is a change
+      Fake h; build(h, 1, 1, 0, MP_VT_PLAYER2); h.u8(BASE + MP_STATUS_NOTIME, 1); MgrEnv e3{BASE, SIZE, rd, &h}; MgrResult d; mgrProbe(e3, d); CHECK(!mgrSame(a, d)); }   // a status byte change counts
     // the file must never write into the game or touch a status flag
     { std::ifstream in("../jo_mgrprobe.h"); std::stringstream ss; ss << in.rdbuf(); std::string s = ss.str(); size_t at = s.find("#pragma once"); s = s.substr(at);
       // strip comment lines so the rules text does not trigger the check
