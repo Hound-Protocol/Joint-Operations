@@ -843,6 +843,7 @@ static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
 #include "jo_probe71.h"  // 7-1A: the guided routine (camera hunt, class census, pose watch, clock, frame times, environment, area)
 #include "jo_chat.h"
 #include "jo_route.h"
+#include "jo_mgrprobe_win.h"   // S5b: read-only Player2 manager probe, default off
 #include "jo_hudbronze.h"   // S6: what the Bronze HUD shows (pure, host-tested)
 #include "jo_pkglue.h"   // S4: Packline movement lane and the smoothed partner position   // S5a: Bronze route scan, read only, off unless [bronze] route_scan=1
 
@@ -874,7 +875,8 @@ static void bzSnapNow(BzSnap &s, ULONGLONG now) {
     } else { s.sess = g_link.state == JL_CONNECTED ? 4 : 0; s.slot = 0; }
     s.relayed = g_link.relayed; s.players = s.sess == 2 || s.sess == 4 ? 2 : 1;
     if (g_link.state == JL_CONNECTED) { if (s.rtt < 0) s.rtt = g_link.pingAvg(); double lp = g_link.lossPct(); s.loss = lp < 0 ? -1.f : (float)lp; s.jitter = (int)(g_link.qJitter + .5); }
-    if (s.health == 0) g_bzOkAt = now; s.silentSec = (now - g_bzOkAt) / 1000.0;
+    if (s.health == 0) g_bzOkAt = now;
+    s.silentSec = (now - g_bzOkAt) / 1000.0;
 }
 static const ULONGLONG Q_PANEL_MS = JoLink::Q_MS + 15000;
 static DWORD WINAPI overlayThread(LPVOID) {
@@ -891,7 +893,8 @@ static DWORD WINAPI overlayThread(LPVOID) {
                                               L"Joint Operations HUD", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_self, nullptr);
     for (int i = 0; i < 11; i++) g_p71hud[i] = win[i].h;   // 7-1A: for the stacking check
     if (!win[0].h) logf("hud: windows could not be created (error %lu); sounds only", GetLastError());
-    else logf("hud: ready (%s; motion %s, backing %d%%, %s hides it)", stdac ? "scaled with the game's height" : "no per-monitor pixels on this Windows",
+    else logf("hud: style %s", g_hudBronze ? "bronze" : "probe");
+    if (win[0].h) logf("hud: ready (%s; motion %s, backing %d%%, %s hides it)", stdac ? "scaled with the game's height" : "no per-monitor pixels on this Windows",
               g_hudMotion ? "on" : "off", (int)(g_hudBacking * 100 + .5f), g_hudHideName);
     HDC screen = GetDC(nullptr), mem = CreateCompatibleDC(screen);
     g_hudBase = CreateCompatibleBitmap(screen, 1, 1); SelectObject(mem, g_hudBase);
@@ -1004,7 +1007,10 @@ static DWORD WINAPI overlayThread(LPVOID) {
             for (int i = 0; i < l.nlog; i++) if (strncmp(l.log[i].txt, "Link lost", 9) && strncmp(l.log[i].txt, "No link", 7)) lgv.log[lgv.nlog++] = l.log[i];   // the strip says these
             l.nlog = 0;
             hintWant = bz.hintOn && bannerStage >= 3 && g_ovShow && gameSeen; errsWant = bz.errsOn && g_ovShow && gameSeen;
-            if (hintWant) keepH = bz.hint; hh = keepH; if (errsWant) keepE = bz.errs; ee = keepE;
+            if (hintWant) keepH = bz.hint;
+            hh = keepH;
+            if (errsWant) keepE = bz.errs;
+            ee = keepE;
             hudLife(lh, hintWant, now, hh.a); hudLife(le, errsWant, now, ee.a);
         }
         // draw and place
@@ -1194,7 +1200,7 @@ static DWORD WINAPI worker(LPVOID) {
     g_link.log = logf; g_link.source = "game"; g_link.version = JO_VERSION;
     { HANDLE lt = CreateThread(nullptr, 0, linkThread, nullptr, 0, nullptr); if (lt) CloseHandle(lt); }
     { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); chatStart(ini); }   // 0.8.0
-    { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); routeScanStart(ini); pkStart(ini); }   // S5a: read only, default off; S4: Packline lane
+    { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); routeScanStart(ini); mgrProbeStart(ini); pkStart(ini); }   // S5a: read only, default off; S4: Packline lane
     bool linkPartner = partnerFromIni() != 0;
     static bool ovStarted = false;
     auto startOverlay = [&]() { if (ovStarted) return; ovStarted = true; hudStart(); };   // 0.6.0: the HUD is already up (unless show=0)

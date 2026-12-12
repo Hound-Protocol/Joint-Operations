@@ -15,3 +15,5 @@ g++ -std=c++17 -O1 -Wall -Wextra -o out/route_test route_test.cpp
 ./out/route_test
 g++ -std=c++17 -O1 -Wall -Wextra -o out/hudbronze_test hudbronze_test.cpp
 ./out/hudbronze_test | grep -E "FAIL|all ok|FAILED"
+g++ -std=c++17 -O1 -Wall -Wextra -o out/mgrprobe_test mgrprobe_test.cpp
+./out/mgrprobe_test
