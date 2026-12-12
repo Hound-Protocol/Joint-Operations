@@ -2482,6 +2482,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F90",
+   "title": "Observer hooks: player-instance setup and Lua chunk load (log only)",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Place two pinned pass-through hooks that log names and numbers",
+   "deliverable": "jo_hook_win.h, jo_hookobs.h, DllMain wiring, host tests",
+   "acceptance": [
+    "42 host checks pass; loader builds without warnings; default off; exact-bytes check; nothing changed in arguments"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"

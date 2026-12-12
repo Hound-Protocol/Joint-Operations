@@ -843,7 +843,8 @@ static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
 #include "jo_probe71.h"  // 7-1A: the guided routine (camera hunt, class census, pose watch, clock, frame times, environment, area)
 #include "jo_chat.h"
 #include "jo_route.h"
-#include "jo_mgrprobe_win.h"   // S5b: read-only Player2 manager probe, default off
+#include "jo_mgrprobe_win.h"
+#include "jo_hook_win.h"      // ADR 0034: pass-through observer hooks, default off ([hooks] observe=1)   // S5b: read-only Player2 manager probe, default off
 #include "jo_hudbronze.h"   // S6: what the Bronze HUD shows (pure, host-tested)
 #include "jo_pkglue.h"   // S4: Packline movement lane and the smoothed partner position   // S5a: Bronze route scan, read only, off unless [bronze] route_scan=1
 
@@ -1428,6 +1429,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         g_dumpReq = CreateEventW(nullptr, FALSE, FALSE, nullptr); g_dumpDone = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         { HANDLE d = CreateThread(nullptr, 512 * 1024, dumpThread, nullptr, 0, nullptr); if (d) CloseHandle(d); }
         AddVectoredExceptionHandler(1, watch);
+        { wchar_t hini[MAX_PATH]; swprintf(hini, MAX_PATH, L"%ls\\jointops.ini", g_dir); hooksStart(hini); }   // before the game runs its own code; off unless [hooks] observe=1
         HANDLE t = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr); if (t) CloseHandle(t);
     } else if (why == DLL_PROCESS_DETACH) {
         if (g_link.running()) {                             // the game closed during a link test: say so, for the Workbench too

@@ -120,6 +120,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F86 | DDT note: parts 7 to 9 and first live probe | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F88 | Work order: second body, drive first | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F89 | Hook planner: pinned inline hook, byte level | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F90 | Observer hooks: player-instance setup and Lua chunk load (log only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1474,3 +1475,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - 30 host checks pass; loader builds; nothing is hooked
+
+## F90
+**Observer hooks: player-instance setup and Lua chunk load (log only)**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Place two pinned pass-through hooks that log names and numbers
+
+**Deliverable.** jo_hook_win.h, jo_hookobs.h, DllMain wiring, host tests
+
+**Acceptance criteria**
+- 42 host checks pass; loader builds without warnings; default off; exact-bytes check; nothing changed in arguments
