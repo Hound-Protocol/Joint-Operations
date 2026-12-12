@@ -284,6 +284,12 @@
       "path": "docs/decisions/0032-packline-umbrella.md"
     },
     {
+      "id": "adr-0033",
+      "title": "0033 Lua Allowed",
+      "group": "Decisions",
+      "path": "docs/decisions/0033-lua-allowed.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",
