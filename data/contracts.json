@@ -2459,6 +2459,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F89",
+   "title": "Hook planner: pinned inline hook, byte level",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Plan the bytes of a pinned inline hook, host-tested",
+   "deliverable": "native/loader/jo_hook.h and test/hook_test.cpp",
+   "acceptance": [
+    "30 host checks pass; loader builds; nothing is hooked"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"

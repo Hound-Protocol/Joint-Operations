@@ -119,6 +119,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F87 | ADR 0034: engine hooks and unusual routes allowed | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F86 | DDT note: parts 7 to 9 and first live probe | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F88 | Work order: second body, drive first | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F89 | Hook planner: pinned inline hook, byte level | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1462,3 +1463,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Links resolve; hook rules from ADR 0034 listed
+
+## F89
+**Hook planner: pinned inline hook, byte level**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Plan the bytes of a pinned inline hook, host-tested
+
+**Deliverable.** native/loader/jo_hook.h and test/hook_test.cpp
+
+**Acceptance criteria**
+- 30 host checks pass; loader builds; nothing is hooked

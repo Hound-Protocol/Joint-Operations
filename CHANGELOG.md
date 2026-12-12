@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Hook planner (`jo_hook.h`), host-tested, not used yet.** Byte-level plan for a pinned inline hook (ADR 0034): checks the target's first bytes match exactly, builds the trampoline, the island and the patch, refuses anything out of range. No Windows calls and no game access in it; nothing is hooked by this change.
 - **Work order: second body, drive first.** Plan D0 to D6: prove we can drive a second body in ACC (where one already exists), then spawn one in free roam by hooking the engine's own setup, then link it to Packline. Every hook has an off switch and a restore. Docs only; no step has run.
 - **ADR 0034 (Accepted): engine hooks and unusual routes are allowed** for more than one player. Hard rules unchanged (no Konami services, never `S_IS_ONLINE`, no game files, no secrets); each state-changing step still needs the lead's "go". Docs only.
 - **Manager probe fixes and new reads (read only).** Drops the junk "realized" field, shows why the id maps were not readable (step 1 to 3), and lists the ids the realizer wants. Adds the stage block controller (the grid: which of three static pointers is present) and the avatar-borrow byte. Still no write, no call, no flag.
