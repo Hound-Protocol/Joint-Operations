@@ -741,7 +741,7 @@ fn http_get_progress(url: &str, limit: u64, pr: &Progress) -> Result<Vec<u8>, St
     Ok(out)
 }
 
-fn http_get(url: &str, limit: u64) -> Result<Vec<u8>, String> {
+pub fn http_get(url: &str, limit: u64) -> Result<Vec<u8>, String> {
     let r = ureq::get(url)
         .set("User-Agent", concat!("JO_Workbench/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(120))

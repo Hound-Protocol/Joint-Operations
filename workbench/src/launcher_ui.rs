@@ -18,6 +18,7 @@ struct Shared {
 
 enum Phase {
     Confirm(JoinRequest),
+    ConfirmRemove,
     Working,
 }
 
@@ -28,9 +29,14 @@ struct App {
     manual: String,
     exit_code: Arc<Mutex<i32>>,
     copied: bool,
+    removing: bool,
 }
 
-pub fn run(link: Option<Result<JoinRequest, String>>) -> i32 {
+pub fn run_remove() -> i32 {
+    run(None, true)
+}
+
+pub fn run(link: Option<Result<JoinRequest, String>>, remove_mode: bool) -> i32 {
     let code = Arc::new(Mutex::new(0));
     let c2 = code.clone();
     let opts = eframe::NativeOptions {
@@ -42,7 +48,7 @@ pub fn run(link: Option<Result<JoinRequest, String>>) -> i32 {
         opts,
         Box::new(move |cc| {
             setup(&cc.egui_ctx);
-            Ok(Box::new(App::new(link, c2)))
+            Ok(Box::new(App::new(link, c2, remove_mode)))
         }),
     );
     if r.is_err() {
@@ -54,9 +60,13 @@ pub fn run(link: Option<Result<JoinRequest, String>>) -> i32 {
 }
 
 impl App {
-    fn new(link: Option<Result<JoinRequest, String>>, code: Arc<Mutex<i32>>) -> Self {
+    fn new(link: Option<Result<JoinRequest, String>>, code: Arc<Mutex<i32>>, remove_mode: bool) -> Self {
         let shared = Arc::new(Mutex::new(Shared::default()));
-        let mut app = App { shared, phase: Phase::Working, join: None, manual: String::new(), exit_code: code, copied: false };
+        let mut app = App { shared, phase: Phase::Working, join: None, manual: String::new(), exit_code: code, copied: false, removing: remove_mode };
+        if remove_mode {
+            app.phase = Phase::ConfirmRemove;
+            return app;
+        }
         match link {
             Some(Ok(req)) => app.phase = Phase::Confirm(req),
             Some(Err(e)) => {
@@ -67,6 +77,24 @@ impl App {
             None => app.start(None),
         }
         app
+    }
+
+    fn start_remove(&mut self) {
+        self.shared.lock().unwrap().running = true;
+        let sh = self.shared.clone();
+        std::thread::spawn(move || {
+            let mut rep = Report::default();
+            let mut tick = |_n: usize| {};
+            if let Some(g) = locate_game(&mut rep, None, &mut tick) {
+                rep.line("Removing the loader...");
+                run_remove_steps(&mut rep, &g);
+            }
+            let mut s = sh.lock().unwrap();
+            s.need_browse = !rep.steps.iter().any(|x| x.name == STEP_FIND && x.mark == Mark::Pass);
+            s.report = rep;
+            s.finished = !s.need_browse;
+            s.running = false;
+        });
     }
 
     fn start(&mut self, browse: Option<PathBuf>) {
@@ -115,6 +143,25 @@ fn work(sh: Arc<Mutex<Shared>>, browse: Option<PathBuf>, join: Option<JoinReques
     let _ = finished;
 }
 
+fn run_remove_steps(rep: &mut Report, g: &GameInstall) {
+    if game_running() {
+        rep.set(STEP_REMOVE, Mark::Fail("the game is running. Close it and try again".into()), "");
+        return;
+    }
+    match remove(g, false) {
+        Ok(lines) => {
+            lines.iter().for_each(|l| rep.line(l.clone()));
+            let st = status(g);
+            if matches!(st.loader, LoaderState::NotInstalled) {
+                rep.set(STEP_REMOVE, Mark::Pass, "loader files removed");
+            } else {
+                rep.set(STEP_REMOVE, Mark::Fail("a loader file is still in the game folder".into()), "");
+            }
+        }
+        Err(e) => rep.set(STEP_REMOVE, Mark::Fail(explain_io(&e)), ""),
+    }
+}
+
 fn join_session(rep: &mut Report, g: &GameInstall, req: &JoinRequest) -> Result<(), String> {
     join(rep, g, req)?;
     rep.set("Join the session", Mark::Pass, "Steam is starting the game");
@@ -127,9 +174,24 @@ impl eframe::App for App {
         let frame = egui::Frame::NONE.fill(BG).inner_margin(Margin::same(20));
         egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
             ui.label(spaced("JOINT OPERATIONS", mono(11.0), AMB, 2.5));
-            ui.label(RichText::new("One-time install").font(head(26.0)).color(FG));
+            ui.label(RichText::new(if self.removing { "Remove the loader" } else { "One-time install" }).font(head(26.0)).color(FG));
             ui.add_space(6.0);
 
+            if let Phase::ConfirmRemove = self.phase {
+                ui.label(RichText::new("Remove the Joint Operations loader?").font(body(16.0)).color(FG));
+                ui.label(RichText::new("This deletes the loader files from the game folder and puts back any file of another mod that the installer backed up. Your game and saves are not touched.").font(body(14.0)).color(DIM));
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    if ui.add(egui::Button::new(RichText::new("Remove").font(head(16.0)).color(Color32::BLACK)).fill(AMB)).clicked() {
+                        self.phase = Phase::Working;
+                        self.start_remove();
+                    }
+                    if ui.button(RichText::new("Cancel").font(head(16.0))).clicked() {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
+                });
+                return;
+            }
             if let Phase::Confirm(req) = &self.phase {
                 let req = req.clone();
                 ui.label(RichText::new(format!("Join the session of {}?", crate::core::mask_steam_id(&req.host))).font(body(16.0)).color(FG));
@@ -155,7 +217,11 @@ impl eframe::App for App {
 
             // steps
             egui::Frame::NONE.fill(PANEL).stroke(Stroke::new(1.0, LINE)).corner_radius(CornerRadius::same(4)).inner_margin(Margin::same(10)).show(ui, |ui| {
-                for name in [STEP_FIND, STEP_BUILD, STEP_LOADER, STEP_VERIFY, STEP_UPDATE, STEP_PROTON, STEP_LINK] {
+                for name in [STEP_FIND, STEP_REMOVE, STEP_BUILD, STEP_LOADER, STEP_VERIFY, STEP_UPDATE, STEP_PROTON, STEP_LINK] {
+                    let remove_step = name == STEP_REMOVE;
+                    if remove_step != self.removing && (remove_step || (self.removing && name != STEP_FIND)) {
+                        continue;
+                    }
                     if name == STEP_PROTON && cfg!(windows) {
                         continue;
                     }
