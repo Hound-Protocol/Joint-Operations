@@ -10,6 +10,7 @@ int main() {
     CHECK(v.hintOn && !v.sessionOn && !v.syncOn && !v.controlsOn && !v.errsOn, "not linked: only the hint");
     CHECK(!strcmp(v.hint.key, "F9") && !strcmp(v.hint.name, "SHAKNOVA"), "not linked: F9 and the partner's name");
     s = BzSnap(); bzBuild(s, false, v); CHECK(v.hintOn && !v.hint.key[0] && strstr(v.hint.what, "NO PARTNER SET"), "no partner set: says so, no key");
+    CHECK(strstr(v.hint.what, "WORKBENCH") != nullptr, "no partner set: the text is not cut off (it fits its 40-byte field)");
     s = BzSnap(); bzBuild(s, true, v); CHECK(!v.hintOn, "hidden: no hint");
     s = base(); s.sess = 1; s.health = 0; bzBuild(s, false, v); CHECK(v.sessionOn && v.syncOn && v.controlsOn && !strcmp(v.prompt.head, "WAITING FOR PARTNER") && !strcmp(val(v, "LINK"), "SEARCHING"), "pairing: waiting, SYNC and CONTROLS on");
     CHECK(!strcmp(val(v, "PING"), "--") && !strcmp(val(v, "PLAYERS"), "1 OF 2"), "pairing: no live numbers, one of two");

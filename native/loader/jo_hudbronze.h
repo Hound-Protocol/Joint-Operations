@@ -35,7 +35,7 @@ static void bzBuild(const BzSnap &s, bool hidden, BzView &v) {
     if (!s.linking) {
         v.hintOn = !hidden;
         if (s.partnerSet && s.partner[0]) { snprintf(v.hint.key, sizeof v.hint.key, "F9"); snprintf(v.hint.what, sizeof v.hint.what, "TO LINK TO"); snprintf(v.hint.name, sizeof v.hint.name, "%.24s", s.partner); }
-        else snprintf(v.hint.what, sizeof v.hint.what, "NO PARTNER SET \xC2\xB7 SET ONE IN THE WORKBENCH");
+        else snprintf(v.hint.what, sizeof v.hint.what, "NO PARTNER SET \xC2\xB7 SET IT IN WORKBENCH");
         return;
     }
     v.sessionOn = v.syncOn = v.errsOn = !hidden; v.controlsOn = true;
@@ -43,7 +43,7 @@ static void bzBuild(const BzSnap &s, bool hidden, BzView &v) {
     bool joined = s.sess == 2 || s.sess == 4, refused = s.sess == 3, lost = joined && s.health == 2, trouble = joined && s.health == 1, desync = joined && s.mismatches > 0;
     HudPrompt &p = v.prompt; snprintf(p.tab, sizeof p.tab, "SESSION"); snprintf(p.right, sizeof p.right, "%.24s", s.partner);
     bzMmss(p.timer, sizeof p.timer, s.sessSec); p.nbars = 2; snprintf(p.barLab[0], 8, "SNAP"); snprintf(p.barLab[1], 8, "LINK");
-    char at[12]; bzMmss(at, sizeof at, s.sessSec); char atT[12]; snprintf(atT, sizeof atT, "t+00:%s", at);
+    char at[12]; bzMmss(at, sizeof at, s.sessSec); char atT[20]; snprintf(atT, sizeof atT, "t+00:%s", at);
     if (refused) { snprintf(p.head, sizeof p.head, "REFUSED \xC2\xB7 UPDATE"); p.headTone = HT_RED; snprintf(p.sub, sizeof p.sub, "%s", s.refuse[0] ? s.refuse : "the host refused this loader: update it"); p.barTone[0] = HT_DIM; p.barTone[1] = HT_RED; }
     else if (!joined) { snprintf(p.head, sizeof p.head, "WAITING FOR PARTNER"); p.headTone = HT_AMBER; snprintf(p.sub, sizeof p.sub, s.sessSec < 3 ? "searching for %.24s" : "found %.24s \xC2\xB7 waiting for them to press F9", who);
         p.bar[1] = s.sessSec / 20 > 1 ? 1 : (float)(s.sessSec / 20); p.barTone[0] = HT_DIM; p.barTone[1] = HT_AMBER; }

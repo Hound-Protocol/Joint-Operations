@@ -2231,16 +2231,16 @@
    "completed": "2026-12-11"
   },
   {
-   "id": "F78",
-   "title": "Read-only Player2 manager probe (S5b)",
+   "id": "F79",
+   "title": "Fix cut-off no-partner hint text",
    "module": "hooks",
-   "difficulty": "medium",
+   "difficulty": "easy",
    "skills": "",
    "depends": [],
-   "goal": "Learn how many players free roam has, read only",
-   "deliverable": "jo_mgrprobe.h, jo_mgrprobe_win.h, host test",
+   "goal": "Hint text fits its field",
+   "deliverable": "jo_hudbronze.h, preview, simulator, golden",
    "acceptance": [
-    "host tests pass; no write call in the probe"
+    "host tests and check.py pass"
    ],
    "refs": [],
    "kind": "work",

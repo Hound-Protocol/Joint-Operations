@@ -89,7 +89,7 @@ int main(int argc, char **argv) {
             if (n.rfind("bronze-idle", 0) == 0) {   // not linked: one small hint, no SYNC, no CONTROLS, no session window
                 hint.a = HudAnim(); r.a.close = p.a.close = l.a.close = b.a.close = 9;
                 if (n == "bronze-idle") { snprintf(hint.key, 8, "F9"); snprintf(hint.what, 40, "TO LINK TO"); snprintf(hint.name, 40, "SHAKNOVA"); }
-                else { snprintf(hint.what, 40, "NO PARTNER SET \xC2\xB7 SET ONE IN THE WORKBENCH"); }
+                else { snprintf(hint.what, 40, "NO PARTNER SET \xC2\xB7 SET IT IN WORKBENCH"); }
             } else
             if (n == "bronze-banner") {
                 b.a = HudAnim(); b.a.t = 9; const char *k[] = { "LOADER", "PACKLINE", "GAME BUILD", "STEAM", "PARTNER" }, *v[] = { "0.20.0", "PROTOCOL 1", "1.0.15.4", "READY", "SHAKNOVA" };

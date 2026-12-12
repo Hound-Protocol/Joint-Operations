@@ -200,7 +200,7 @@ function draw(){
  $('banner').innerHTML='<div class="tab"><span>JOINT OPERATIONS</span></div>'+[['LOADER','0.20.0'],['PACKLINE','PROTOCOL 1'],['GAME BUILD','1.0.15.4'],['STEAM','READY'],['PARTNER',n||'NOT SET']].map(r=>'<div class="row"><span>'+r[0]+'</span><span class="mono" style="font-size:14px">'+r[1]+'</span></div>').join('')+'<div class="grn" style="margin-top:8px;letter-spacing:.1em">READY · F9 TO PAIR</div>';
  const hintOn=idle&&S.banner<=S.clock;
  $('hint').className='p'+(hintOn?'':' hide');
- $('hint').innerHTML=n?'<span class="chip">F9</span>TO LINK TO <b>'+n+'</b>':'NO PARTNER SET · SET ONE IN THE WORKBENCH';
+ $('hint').innerHTML=n?'<span class="chip">F9</span>TO LINK TO <b>'+n+'</b>':'NO PARTNER SET · SET IT IN WORKBENCH';
  $('session').className='p'+(show?'':' hide');
  $('session').innerHTML='<div class="tab"><span>SESSION</span></div><div class="nm">'+(n||'')+'</div><div class="head"><span class="big '+v.tone+'">'+v.head+'</span><span class="tm">'+fmt(S.t)+'</span></div><div class="ss">'+v.sub+'</div>'+
   '<div class="bar">SNAP<i><b style="width:'+v.snap*100+'%;--c:#E9ECE6"></b></i></div><div class="bar">LINK<i><b style="width:'+v.link*100+'%;--c:var(--'+(v.lt==='grn'?'grn':v.lt==='red'?'red':'amb')+')"></b></i></div>';

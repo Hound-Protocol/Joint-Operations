@@ -109,7 +109,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F72 | Bronze S4: Packline Events lane (delivery, JOIN/LEAVE) | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F74 | Packline: one snapshot per tick (false desync mismatch) | net | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F76 | Draft ADR 0032 (Packline umbrella) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F78 | Read-only Player2 manager probe (S5b) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F79 | Fix cut-off no-partner hint text | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1344,13 +1344,13 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 **Acceptance criteria**
 - links resolve
 
-## F78
-**Read-only Player2 manager probe (S5b)**  
-Module: hooks · Difficulty: 🟡 Medium · Skills: 
+## F79
+**Fix cut-off no-partner hint text**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
 
-**Goal.** Learn how many players free roam has, read only
+**Goal.** Hint text fits its field
 
-**Deliverable.** jo_mgrprobe.h, jo_mgrprobe_win.h, host test
+**Deliverable.** jo_hudbronze.h, preview, simulator, golden
 
 **Acceptance criteria**
-- host tests pass; no write call in the probe
+- host tests and check.py pass
