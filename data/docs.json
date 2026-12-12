@@ -320,6 +320,24 @@
       "path": "research/prior-art/diamond-dogs-together.md"
     },
     {
+      "id": "r-ddt-docs-index",
+      "title": "DDT Docs Index",
+      "group": "Research",
+      "path": "research/prior-art/ddt-docs-index.md"
+    },
+    {
+      "id": "r-ddt-lessons",
+      "title": "DDT Lessons and 16-Player Table",
+      "group": "Research",
+      "path": "research/prior-art/ddt-lessons.md"
+    },
+    {
+      "id": "r-ddt-docs-second-pass",
+      "title": "DDT Docs Second Pass",
+      "group": "Research",
+      "path": "research/prior-art/ddt-docs-second-pass.md"
+    },
+    {
       "id": "r-ddt-implementation-audit",
       "title": "DDT Native Player2 Implementation Audit",
       "group": "Research",
