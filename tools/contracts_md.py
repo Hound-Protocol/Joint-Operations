@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Generate docs/contracts.md from data/contracts.json.
+"""Generate Lexicon/contracts.md from data/contracts.json.
 
 Usage:
-  python3 tools/contracts_md.py          # write docs/contracts.md
-  python3 tools/contracts_md.py --check  # fail if docs/contracts.md is out of date
+  python3 tools/contracts_md.py          # write Lexicon/contracts.md
+  python3 tools/contracts_md.py --check  # fail if Lexicon/contracts.md is out of date
 """
 import json, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "data/contracts.json"
-OUT = ROOT / "docs/contracts.md"
+OUT = ROOT / "Lexicon/contracts.md"
 DIFF = {"easy": ("🟢 Easy", ""), "medium": ("🟡 Medium", ""), "hard": ("🔴 Hard", "")}
 
 
@@ -21,12 +21,12 @@ def ref_link(ref, docs):
         return ref
     if path.startswith("https://"):
         return f"[{ref}]({path})"
-    rel = ("../" + path) if not path.startswith("docs/") else path[len("docs/"):]
+    rel = ("../" + path) if not path.startswith("Lexicon/") else path[len("Lexicon/"):]
     return f"[{ref}]({rel})"
 
 
 # Organization documents that moved to the Hound Protocol website repository
-HP = "https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/"
+HP = "https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/"
 HP_DOCS = {"brand": HP + "brand.md", "team": HP + "team.md", "departments": HP + "departments.md", "governance": HP + "governance.md"}
 
 
@@ -39,7 +39,7 @@ def render():
            "Every contract has a goal, a deliverable and acceptance criteria. The Quality Department checks each criterion before merging. "
            "Difficulty (Easy, Medium, Hard) tells you how demanding a contract is. It is information only: anyone can take any contract. Core contracts are on the Bronze 1 critical path and reserved for the Development Department. "
            "Each completed contract earns points toward the contractor's grade in its field (E to S++). "
-           "See [Contributing](../CONTRIBUTING.md) and [departments](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/departments.md).", "",
+           "See [Contributing](../CONTRIBUTING.md) and [departments](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md).", "",
            "Bronze 1 (ALPHA), the first playable milestone, is being built by the project lead. These contracts open to contractors after the first playable Bronze release. "
            "Foundation work (IDs starting with F) is everyone's current work on the project, the owner's and AI-assisted work included: "
            "it goes on the board when it starts and is checked off when it is done (`tools/work.py`, [HP-SOP-003](guides/HP-SOP-003-release.md)).", "",
@@ -68,8 +68,8 @@ if __name__ == "__main__":
     text = render()
     if "--check" in sys.argv:
         if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
-            sys.exit("docs/contracts.md is out of date. Run: python3 tools/contracts_md.py")
-        print("docs/contracts.md is up to date.")
+            sys.exit("Lexicon/contracts.md is out of date. Run: python3 tools/contracts_md.py")
+        print("Lexicon/contracts.md is up to date.")
     else:
         OUT.write_text(text, encoding="utf-8")
         print(f"Wrote {OUT.relative_to(ROOT)}")

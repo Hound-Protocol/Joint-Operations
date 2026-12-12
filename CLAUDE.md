@@ -7,7 +7,7 @@ Read by Claude Code and other AI agents at the start of every session in this re
 
 ## Hard rules (never break these)
 1. **No game files in project channels.** No Konami executables, archives (`.dat`, `.fpk`, `.fpkd`), extracted assets, fonts or art, and nothing derived from them, in commits, releases, issues, Discord or chat. Checks fail on `.exe/.dll/.dat/.fpk/.fpkd/.pak/.arc` files. ADR 0025 permits game-derived runtime data to be built locally from the player's own installation; that output must stay on that PC and must never be uploaded, hosted or committed.
-2. **Clean room** ([HP-POL-003](docs/guides/HP-POL-003-clean-room-and-ip.md)): never copy, port or mechanically translate source code from other mods or projects (Infinite Heaven, Dynamite, DDT, SaveMGO, and so on). Public behavior and architecture may be independently described in our own words with source attribution; code is not reused unless its licence is approved. Third-party components actually used are listed, with their licence, in `THIRD_PARTY_NOTICES.md`.
+2. **Clean room** ([HP-POL-003](Lexicon/guides/HP-POL-003-clean-room-and-ip.md)): never copy, port or mechanically translate source code from other mods or projects (Infinite Heaven, Dynamite, DDT, SaveMGO, and so on). Public behavior and architecture may be independently described in our own words with source attribution; code is not reused unless its licence is approved. Third-party components actually used are listed, with their licence, in `THIRD_PARTY_NOTICES.md`.
 3. **Nothing touches Konami's online services**: no MGO, no FOB, no anti-cheat, no Konami servers. The loader must stay dormant unless the process is `mgsvtpp.exe`.
 4. **Secrets never pass through an agent.** Never ask for, store, print or commit tokens, passwords, client secrets or private keys. The owner types them on their own machine (`read -s`, `wrangler secret put`, GitHub secrets). Private signing keys stay on the owner's machine.
 5. **Tester data:** reports may hold crash dumps (game memory). Analyse only: never commit dumps, and delete local copies when done. Public write-ups carry no IP addresses, no full Steam IDs (mask as `7656...1234`), no home folders or user names.
@@ -16,24 +16,24 @@ Read by Claude Code and other AI agents at the start of every session in this re
 8. **No force pushes**, and nobody pushes to `main`.
 
 ## How changes are made
-- **We are AI-assisted, not vibecoded** ([HP-POL-002 section 1a](docs/guides/HP-POL-002-ai-use-policy.md#1a-ai-assisted-not-vibecoded)). Agents: label every claim (CONFIRMED, OBSERVED, INFERRED, UNKNOWN), test on the host first, keep every game-touching step small and reversible, and say plainly what has not run live. Never present a plan or a guess as a result.
+- **We are AI-assisted, not vibecoded** ([HP-POL-002 section 1a](Lexicon/guides/HP-POL-002-ai-use-policy.md#1a-ai-assisted-not-vibecoded)). Agents: label every claim (CONFIRMED, OBSERVED, INFERRED, UNKNOWN), test on the host first, keep every game-touching step small and reversible, and say plainly what has not run live. Never present a plan or a guess as a result.
 - **Talk, verify, green light, then build.** For new features, describe the plan and wait for the lead's "go". Bug fixes and requested docs can go straight ahead.
 - **One pull request per change**; merge (squash) when every check passes. Branch from `main`.
-- Commits: author `TrueMan <trueman.truetown@gmail.com>`. Keep the AI attribution trailer (for Claude: `Co-Authored-By: Claude … <noreply@anthropic.com>`). Never add private AI chat/session URLs, session IDs or hosted artifact links to commit messages, pull request descriptions, issues or repository files. Never remove an AI tool's attribution trailer on purpose ([HP-POL-002](docs/guides/HP-POL-002-ai-use-policy.md)). Contributors outside the lead sign off (`git commit -s`, see [CONTRIBUTING.md](CONTRIBUTING.md)).
+- Commits: author `TrueMan <trueman.truetown@gmail.com>`. Keep the AI attribution trailer (for Claude: `Co-Authored-By: Claude … <noreply@anthropic.com>`). Never add private AI chat/session URLs, session IDs or hosted artifact links to commit messages, pull request descriptions, issues or repository files. Never remove an AI tool's attribution trailer on purpose ([HP-POL-002](Lexicon/guides/HP-POL-002-ai-use-policy.md)). Contributors outside the lead sign off (`git commit -s`, see [CONTRIBUTING.md](CONTRIBUTING.md)).
 - PR descriptions may credit the AI tool by name, but must never include a private session link or hosted artifact URL.
 - Every notable change gets a line under `## Unreleased` in `CHANGELOG.md`.
 - Work is tracked as **contracts**: `python3 tools/work.py add|start|done … --login Forge77 --agent Claude` (modules: launcher, hooks, session, net, modapi, lobby, web, docs, testing, legal). Contracts also appear on Trello (*JO Operations* board, Hound Protocol workspace).
-- Decisions that change direction get a record in `docs/decisions/` (next number after the highest) and a row in its README.
+- Decisions that change direction get a record in `Lexicon/decisions/` (next number after the highest) and a row in its README.
 
 ## Repository map
 | Path | What it is |
 |---|---|
-| `native/loader/` | C++ `dinput8.dll` loader and current Bronze runtime. Loader 0.20.0 contains Packline movement, session handshake and the Events delivery layer (JOIN/LEAVE); the current Steam path is Steam Networking Messages on channel 11. Game events, Steam Networking Sockets, native Player2 control and live two-PC acceptance are not complete. Build: `native/loader/build.sh`. See `native/loader/README.md`, `docs/packline.md` and the Bronze work order. |
+| `native/loader/` | C++ `dinput8.dll` loader and current Bronze runtime. Loader 0.20.0 contains Packline movement, session handshake and the Events delivery layer (JOIN/LEAVE); the current Steam path is Steam Networking Messages on channel 11. Game events, Steam Networking Sockets, native Player2 control and live two-PC acceptance are not complete. Build: `native/loader/build.sh`. See `native/loader/README.md`, `Lexicon/packline.md` and the Bronze work order. |
 | `native/xinput/` | `xinput1_3.dll`, the controller stand-in (6-0B): forwards every XInput call to Windows and counts the game rhythm. Build: `native/xinput/build.sh` |
 | `native/linktest/` | `jo-linktest.exe`, the Workbench's connection test before the game (same link code). Build: `native/linktest/build.sh` |
 | `workbench/` | **JO_Workbench 0.29.0** (Rust, eframe/egui): installs and updates the loader, launches MGSV, runs the connection test and collects reports. Probe-only UI and probe tag handling have been retired. See `workbench/README.md`. |
 | `research/` | Sourced findings in our own words. `test-runs/` holds historical tester reports; current Player2 evidence and its confidence are summarized in `partner-player-log.md`. |
-| `docs/` | Project documentation: architecture, decisions, guides (`guides/HP-*`), privacy, sign-in, contracts |
+| `Lexicon/` | Project documentation: architecture, decisions, guides (`guides/HP-*`), privacy, sign-in, contracts |
 | `data/` | JSON the website and tools read (contracts, docs index, records) |
 | `tools/` | Python tools: `work.py` (contracts), `release.py` (tier releases), `check_links.py`, `discord/` (server layout), plus research/report utilities retained for historical probe records. |
 | `.github/workflows/` | `checks.yml` (the short health check on every PR), `workbench.yml` (build, test and publish a probe; manual only), `pages.yml`, claim and standing bots |
@@ -51,7 +51,7 @@ Both native builds are reproducible: the publishing run rebuilds them and compar
 - Old `probe-*` releases and `7-1A`-style names remain unchanged as historical records. Do not create new probe releases or probe names.
 - The Workbench version lives in `workbench/Cargo.toml` (currently 0.29.0). `PROBE` is a legacy internal identifier; its displayed value follows the tier name.
 - The loader version lives in `JO_VERSION` in `native/loader/loader.cpp` (currently 0.20.0); keep `LOADER_VERSION` and `KNOWN_JO_LOADERS` in sync.
-- The active plan is `docs/work-orders/bronze-1a.md` (historical filename; its content governs Bronze 1). Read its status table before starting work.
+- The active plan is `Lexicon/work-orders/bronze-1a.md` (historical filename; its content governs Bronze 1). Read its status table before starting work.
 
 ## Writing style
 Plain, concise, informative English for a non-native reader: short sentences, no jargon without a gloss, tables for comparisons. The lead prefers tidy, compressed conversations. Terminal instructions for the lead: one complete command block that covers the whole process and checks each step.

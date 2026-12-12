@@ -138,7 +138,7 @@ The 2026-12-11 FoxKit evidence update resolves the named count-property mapping 
 - [File formats and tools](file-formats-and-tools.md)
 - [MGSV Modding Wiki prior art](prior-art/mgsv-modding-wiki.md)
 - [Dynamite prior art](prior-art/dynamite.md)
-- [JO-POC-01 technical evidence](../docs/engineering/JO-POC-01/TECHNICAL_EVIDENCE.md)
+- [JO-POC-01 technical evidence](../Lexicon/engineering/JO-POC-01/TECHNICAL_EVIDENCE.md)
 - [MGSV Modding Wiki — EXE](https://mgsvmodding.wiki/EXE/)
 - [MGSV Modding Wiki — Export Symbols](https://mgsvmodding.wiki/Export_Symbols/)
 - [MGSV Modding Wiki — File Formats](https://mgsvmodding.wiki/File_Formats/)

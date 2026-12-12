@@ -29,7 +29,7 @@ No stated licence on main. Parts are derived from Dynamite (GPLv3 with Commons C
 | M12 | Versioned frames with a probe | A sender uses the old frame until it sees the peer send the new one. | Already our ADR 0031 rule. Add the probe step. | ADR 0031 |
 | M13 | Strict decode and small replies | Fixed header, size limits, and a mismatch reply only to a full-size packet, so a spoofed small packet cannot reflect traffic. | Apply to the harness UDP transport. | `pk_peer`, harness |
 | M14 | Same scene before pairing | Both players must be in the same scene. A save at the story start continues into a mission co-op cannot join. | Add to the test protocol now. A scene exchange in the link later (additive). | test protocol |
-| M15 | Never tie cleanup to a capped counter | Their teardown signal stopped after a trace cap. | Rule for our teardown. | `docs/packline.md` later |
+| M15 | Never tie cleanup to a capped counter | Their teardown signal stopped after a trace cap. | Rule for our teardown. | `Lexicon/packline.md` later |
 
 ## 3. The slot route: two ways, one decision
 Our scene data holds the player count. DDT changed it by **data**: build a runtime archive on the player's PC from their own files, mount it, and let a patched pack list add a controller package with more slots. They proved this live in Mother Base and in free roam, for two bodies. Our plan so far changes it by **hooks and Lua** (D4-A): a settings hook plus an early Lua chunk. That is not proven.

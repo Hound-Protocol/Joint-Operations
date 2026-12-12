@@ -14,7 +14,7 @@ The important lesson is not simply to create a second object. The difficult part
 
 DDT's source also contains experimental four-slot/session and allocation work. Its own documentation distinguishes those experiments from verified four-player gameplay. They do not establish that four, eight or sixteen independently playable actors work in TPP.
 
-This audit is prior-art research. It is not a JO implementation recipe to copy. Under [ADR 0025](../../docs/decisions/0025-ddt-style-local-build.md) and [HP-POL-003](../../docs/guides/HP-POL-003-clean-room-and-ip.md), JO must build its own code and local resource-generation path from our own findings. DDT's Dynamite-derived material is not a reusable JO dependency.
+This audit is prior-art research. It is not a JO implementation recipe to copy. Under [ADR 0025](../../Lexicon/decisions/0025-ddt-style-local-build.md) and [HP-POL-003](../../Lexicon/guides/HP-POL-003-clean-room-and-ip.md), JO must build its own code and local resource-generation path from our own findings. DDT's Dynamite-derived material is not a reusable JO dependency.
 
 ## 1. Scope and provenance
 
@@ -105,7 +105,7 @@ The reviewed design separates:
 
 Each PC continues to run its own game simulation. In particular, enemy AI is not one single authoritative simulation shared continuously between machines. DDT synchronises selected outcomes and state so the two worlds remain close enough for co-op. Its own known-limits notes describe divergence in guard behavior, patrol vehicles, reinforcements and situations where one PC has not loaded an actor.
 
-The Link protocol documentation describes Steam Networking Messages for its online path and a separate UDP option for LAN/VPN testing. This is DDT's transport architecture, not a requirement for JO. JO's accepted Bronze design is Packline under [ADR 0027](../../docs/decisions/0027-bronze-scope-and-native-build.md).
+The Link protocol documentation describes Steam Networking Messages for its online path and a separate UDP option for LAN/VPN testing. This is DDT's transport architecture, not a requirement for JO. JO's accepted Bronze design is Packline under [ADR 0027](../../Lexicon/decisions/0027-bronze-scope-and-native-build.md).
 
 Do not conflate DDT's older/native session experiments with the current offline-v1 Link transport. The source contains more than one generation of session and transport work.
 
@@ -142,7 +142,7 @@ These limitations are useful evidence: getting a partner body to appear is only 
 
 DDT's `THIRD_PARTY_NOTICES.md` records adaptations from Dynamite and other upstream components. The reviewed Dynamite revision is `c90f252f8200765f66c005d6bf4357fda0c0d98e`; its licence includes GPLv3 with the Commons Clause condition. DDT also identifies other third-party dependencies and their licences.
 
-JO's [ADR 0025](../../docs/decisions/0025-ddt-style-local-build.md) explicitly rejects reuse of Dynamite-derived controller packages and code. DDT source is prior art for understanding architecture only. Do not copy, port, transplant or mechanically translate its implementation into JO. Any future third-party dependency requires its own licence and provenance review under HP-POL-003.
+JO's [ADR 0025](../../Lexicon/decisions/0025-ddt-style-local-build.md) explicitly rejects reuse of Dynamite-derived controller packages and code. DDT source is prior art for understanding architecture only. Do not copy, port, transplant or mechanically translate its implementation into JO. Any future third-party dependency requires its own licence and provenance review under HP-POL-003.
 
 ## 10. What this means for Joint Operations
 
@@ -151,10 +151,10 @@ DDT makes the native Player2 route a credible primary route for a two-player JO 
 The current JO decisions and work order govern implementation:
 
 1. **Bronze is two players in open free roam.** More players are Silver work; do not make a four- or sixteen-player claim from this audit.
-2. **Bronze is native.** No Lua activation layer is to be introduced for Bronze. See [ADR 0027](../../docs/decisions/0027-bronze-scope-and-native-build.md).
-3. **Game-derived runtime data is built locally** from each player's own installation. Nothing derived from game files is committed or distributed. See [ADR 0025](../../docs/decisions/0025-ddt-style-local-build.md).
+2. **Bronze is native.** No Lua activation layer is to be introduced for Bronze. See [ADR 0027](../../Lexicon/decisions/0027-bronze-scope-and-native-build.md).
+3. **Game-derived runtime data is built locally** from each player's own installation. Nothing derived from game files is committed or distributed. See [ADR 0025](../../Lexicon/decisions/0025-ddt-style-local-build.md).
 4. **S5a is the next Player2 route-check step only after its gate is met.** The read-only route scan is already merged, but the Bronze work order records it as not yet run. Its gate is S4 plus the lead's go. S4 is not complete: HELLO/WELCOME on the wire, host-assigned slots, the Events lane, Sockets for scale and the live two-PC test remain open. Do not treat the scan as immediately unblocked.
-5. **After S5a runs and its report is reviewed, the lead must approve S5 before any game write.** The primary route is native `TppPlayer2`; reserve soldiers are Plan B, not an assumed vanilla pool. See [Bronze work order](../../docs/work-orders/bronze-1a.md) and [reserve-soldier pool](../reserve-soldier-pool.md).
+5. **After S5a runs and its report is reviewed, the lead must approve S5 before any game write.** The primary route is native `TppPlayer2`; reserve soldiers are Plan B, not an assumed vanilla pool. See [Bronze work order](../../Lexicon/work-orders/bronze-1a.md) and [reserve-soldier pool](../reserve-soldier-pool.md).
 6. **Input ownership is a separate gate.** JO must resolve the process-wide `SetLocalPlayerId` concern and prove the Player2 pad interface is separately owned before attempting independent control.
 7. **Networking comes after actor proof.** Packline can transport player state, but it cannot create a native actor or make the Player2 input path safe by itself.
 
@@ -202,21 +202,21 @@ This sequence follows the existing Bronze work order's gates. It does not author
 
 - [DDT repository](https://github.com/TrollTaylor/diamond-dogs-together)
 - [DDT README](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/README.md)
-- [Native puppet design and implementation notes](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/docs/native-puppet.md)
-- [Player runtime bundle](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/docs/player-runtime-bundle.md)
-- [Experimental four-player allocation assets](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/docs/four-player-allocation-assets.md)
-- [Player package selection](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/docs/player-package-selection.md)
-- [Player session initialization](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/docs/player-session-initialization.md)
-- [Client join flow](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/docs/client-join.md)
-- [Link protocol](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/docs/link-protocol.md)
-- [World-sync protocol](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/docs/world-sync-protocol.md)
+- [Native puppet design and implementation notes](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/Lexicon/native-puppet.md)
+- [Player runtime bundle](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/Lexicon/player-runtime-bundle.md)
+- [Experimental four-player allocation assets](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/Lexicon/four-player-allocation-assets.md)
+- [Player package selection](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/Lexicon/player-package-selection.md)
+- [Player session initialization](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/Lexicon/player-session-initialization.md)
+- [Client join flow](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/Lexicon/client-join.md)
+- [Link protocol](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/Lexicon/link-protocol.md)
+- [World-sync protocol](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/Lexicon/world-sync-protocol.md)
 - [Third-party notices and licences](https://github.com/TrollTaylor/diamond-dogs-together/blob/main/THIRD_PARTY_NOTICES.md)
 
 ### Joint Operations decisions and evidence
 
-- [ADR 0025 — local game-derived build](../../docs/decisions/0025-ddt-style-local-build.md)
-- [ADR 0027 — Bronze scope and native build](../../docs/decisions/0027-bronze-scope-and-native-build.md)
-- [Bronze work order](../../docs/work-orders/bronze-1a.md)
+- [ADR 0025 — local game-derived build](../../Lexicon/decisions/0025-ddt-style-local-build.md)
+- [ADR 0027 — Bronze scope and native build](../../Lexicon/decisions/0027-bronze-scope-and-native-build.md)
+- [Bronze work order](../../Lexicon/work-orders/bronze-1a.md)
 - [Native Player2 architecture](../native-player2-architecture.md)
 - [Player2 input and identity](../player2-input-and-identity.md)
 - [Reserve-soldier pool](../reserve-soldier-pool.md)

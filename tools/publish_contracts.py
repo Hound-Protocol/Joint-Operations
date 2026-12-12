@@ -49,7 +49,7 @@ def issue_body(c, numbers, docs):
             refs.append(f"[{r}]({SITE}#/docs/{r})")
     if refs:
         lines += ["", "Background: " + ", ".join(refs)]
-    lines += ["", f"Spec: docs/contracts.md ({c['id']}). How contracts work: CONTRIBUTING.md."]
+    lines += ["", f"Spec: Lexicon/contracts.md ({c['id']}). How contracts work: CONTRIBUTING.md."]
     return "\n".join(lines)
 
 

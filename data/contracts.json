@@ -1,5 +1,5 @@
 {
- "note": "Planned contracts with difficulty (easy, medium, hard), goals and acceptance criteria. core: true marks 0.1 critical-path work for the Development Department only (docs/departments.md). Shown when no GitHub issues carry the contract label yet. docs/contracts.md is generated from this file by tools/contracts_md.py.",
+ "note": "Planned contracts with difficulty (easy, medium, hard), goals and acceptance criteria. core: true marks 0.1 critical-path work for the Development Department only (Lexicon/departments.md). Shown when no GitHub issues carry the contract label yet. Lexicon/contracts.md is generated from this file by tools/contracts_md.py.",
  "contracts": [
   {
    "id": "C01",
@@ -281,7 +281,7 @@
    "skills": "Research",
    "depends": [],
    "goal": "A written position on using MGSV's Steam App ID, our license and donations.",
-   "deliverable": "docs/legal.md update",
+   "deliverable": "Lexicon/legal.md update",
    "acceptance": [
     "Position on App ID 287700 with sources, and the question drafted for Valve support",
     "License recommendation matched to ADR 0005",
@@ -321,7 +321,7 @@
    "skills": "UI design",
    "depends": [],
    "goal": "Wireframes for the lobby and session screens.",
-   "deliverable": "docs/design/lobby/ (images plus notes)",
+   "deliverable": "Lexicon/design/lobby/ (images plus notes)",
    "acceptance": [
     "Host flow: create session, invite, start",
     "Player flow: join, gear selection, deploy",
@@ -342,7 +342,7 @@
     "C08"
    ],
    "goal": "First draft of the API other mods use to work with Joint Operations.",
-   "deliverable": "docs/modapi.md",
+   "deliverable": "Lexicon/modapi.md",
    "acceptance": [
     "Events, sync hooks and versioning rules drafted",
     "Two example use cases written out",
@@ -471,7 +471,7 @@
    "skills": "UI design, MGSV",
    "depends": [],
    "goal": "Design how each player sees the one shared detection status and whether they are part of it.",
-   "deliverable": "Mockups (vector or hand-built, no generative AI art) and notes in docs/design/alert-hud.md",
+   "deliverable": "Mockups (vector or hand-built, no generative AI art) and notes in Lexicon/design/alert-hud.md",
    "acceptance": [
     "Shows Hidden, Searched for and Detected, and which players are in the alert",
     "Fits the game's own HUD style without copying Konami assets",
@@ -510,7 +510,7 @@
    "skills": "Writing",
    "depends": [],
    "goal": "Answer the questions new players will ask, in plain words.",
-   "deliverable": "docs/faq.md, linked from the Player Guide",
+   "deliverable": "Lexicon/faq.md, linked from the Player Guide",
    "acceptance": [
     "At least 15 questions: install, hosting, joining, saves, Linux, safety, Konami servers",
     "Answers match the Player Guide and the ADRs",
@@ -530,7 +530,7 @@
     "C03"
    ],
    "goal": "Explain the Fox Engine and MGSV terms the project uses, in our own words.",
-   "deliverable": "New section in docs/glossary.md",
+   "deliverable": "New section in Lexicon/glossary.md",
    "acceptance": [
     "Covers file formats, mission phases, Mother Base units and the terms used in research notes",
     "Every entry written in our own words, sources linked",
@@ -551,7 +551,7 @@
     "C02"
    ],
    "goal": "A repeatable checklist for testing on Steam Deck and Bazzite.",
-   "deliverable": "Section in docs/guides/HP-GDE-004 (Quality and Testing Guide)",
+   "deliverable": "Section in Lexicon/guides/HP-GDE-004 (Quality and Testing Guide)",
    "acceptance": [
     "Covers install, launch option, controller, performance overlay and suspend/resume",
     "Run once on real hardware, results recorded",
@@ -1019,7 +1019,7 @@
    "skills": "",
    "depends": [],
    "goal": "Readers see at a glance how a Library document is classified; the Dev Log is a plain document.",
-   "deliverable": "Stamp and warning in the dossier header; docs/devlog.md; Dev Log zone removed.",
+   "deliverable": "Stamp and warning in the dossier header; Lexicon/devlog.md; Dev Log zone removed.",
    "acceptance": [
     "Not classified / low / high clearance stamps with colours",
     "Old #/devlog links open the document"
@@ -1068,7 +1068,7 @@
    "skills": "",
    "depends": [],
    "goal": "About gets people to the right place fast.",
-   "deliverable": "Pyramid of four buttons; docs/faq.md.",
+   "deliverable": "Pyramid of four buttons; Lexicon/faq.md.",
    "acceptance": [
     "Overview on top, three guides beneath",
     "FAQ in the Library"
@@ -1686,7 +1686,7 @@
    "skills": "",
    "depends": [],
    "goal": "Design the probe overlay so it sits with MGSV's own HUD",
-   "deliverable": "docs/probe-overlay.md",
+   "deliverable": "Lexicon/probe-overlay.md",
    "acceptance": [
     "Design doc merged and listed on the website"
    ],
@@ -1708,7 +1708,7 @@
    "difficulty": "hard",
    "skills": "",
    "depends": [],
-   "goal": "Replace the link window with the in-game HUD from docs/probe-overlay.md",
+   "goal": "Replace the link window with the in-game HUD from Lexicon/probe-overlay.md",
    "deliverable": "native/loader/jo_hud.h, loader 0.6.0, loader-v0.6.0 release",
    "acceptance": [
     "Builds reproducibly; preview matches the design; published as loader-v0.6.0"
@@ -2103,7 +2103,7 @@
    "skills": "",
    "depends": [],
    "goal": "Record the draft session registry API, the identity rules and the test harness plan for the lead's review",
-   "deliverable": "docs/decisions/0029-web-api-and-identity.md, docs/decisions/0030-test-harness.md, docs/api/openapi.json",
+   "deliverable": "Lexicon/decisions/0029-web-api-and-identity.md, Lexicon/decisions/0030-test-harness.md, Lexicon/api/openapi.json",
    "acceptance": [
     "Docs only; links check; nothing built or deployed"
    ],
@@ -2215,7 +2215,7 @@
    "skills": "",
    "depends": [],
    "goal": "Name the supplement parts under Packline",
-   "deliverable": "docs/decisions/0032",
+   "deliverable": "Lexicon/decisions/0032",
    "acceptance": [
     "links resolve"
    ],
@@ -2307,7 +2307,7 @@
    "skills": "",
    "depends": [],
    "goal": "Record the lead's decision that Lua may be used, replacing point 4 of ADR 0027",
-   "deliverable": "docs/decisions/0033-lua-allowed.md, README row, docs index, changelog line",
+   "deliverable": "Lexicon/decisions/0033-lua-allowed.md, README row, docs index, changelog line",
    "acceptance": [
     "ADR present and linked; link check passes; no other rule changed"
    ],
@@ -2445,7 +2445,7 @@
    "skills": "",
    "depends": [],
    "goal": "Write the plan D0 to D6 for a driven second body",
-   "deliverable": "docs/work-orders/second-body-drive-first.md",
+   "deliverable": "Lexicon/work-orders/second-body-drive-first.md",
    "acceptance": [
     "Links resolve; hook rules from ADR 0034 listed"
    ],
@@ -2537,7 +2537,7 @@
    "skills": "",
    "depends": [],
    "goal": "Test Packline on repeatable bad links (loss, burst loss, jitter, reorder, duplicates) before any live two-PC run",
-   "deliverable": "jo_impair.h, impair_test.cpp, findings in docs/packline.md",
+   "deliverable": "jo_impair.h, impair_test.cpp, findings in Lexicon/packline.md",
    "acceptance": [
     "model checks pass and are replayable by seed; Packline handshake survives 10 percent loss; known limits of the events lane recorded"
    ],
@@ -2770,6 +2770,29 @@
    "deliverable": "See ADR 0037",
    "acceptance": [
     "Host tests pass; nothing public without the lead's approval"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
+  },
+  {
+   "id": "F104",
+   "title": "Rename Lexicon/ to Lexicon/ and keep the website working",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "All project documents live in the Lexicon folder.",
+   "deliverable": "Folder renamed, every path and tool updated, website tools accept the new name",
+   "acceptance": [
+    "check_links, guides_index, contracts_md pass; website builds all 141 document pages from Lexicon"
    ],
    "refs": [],
    "kind": "work",

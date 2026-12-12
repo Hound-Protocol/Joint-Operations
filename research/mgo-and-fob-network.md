@@ -1,7 +1,7 @@
 # MGO3 and FOB: what is known about the game's own network side
 Author: TrueMan (analysis in Ghidra), Claude (AI agent, write-up) · Date: 2026-12-08 · Game build: TPP 1.0.15.4; MGO3 `mgsvmgo.exe` 1.1.2.8 (the lead's Steam copy, SHA-256 `f9a1c190…47d4`) · Status: desk research plus a static read of the lead's own copy (facts only)
 
-Facts only, in our own words, per [ADR 0023](../docs/decisions/0023-code-analysis-with-ghidra.md). The exe, the Ghidra project and anything decompiled stay on the analyst's computer. Nothing was run: `mgsvmgo.exe` was never started, with or without our loader, so nothing touched Konami's online services (rule 3). The engine-side detail from the wiki (session class, synchronizers, send cap) is in [prior-art/mgsv-modding-wiki.md](prior-art/mgsv-modding-wiki.md).
+Facts only, in our own words, per [ADR 0023](../Lexicon/decisions/0023-code-analysis-with-ghidra.md). The exe, the Ghidra project and anything decompiled stay on the analyst's computer. Nothing was run: `mgsvmgo.exe` was never started, with or without our loader, so nothing touched Konami's online services (rule 3). The engine-side detail from the wiki (session class, synchronizers, send cap) is in [prior-art/mgsv-modding-wiki.md](prior-art/mgsv-modding-wiki.md).
 
 **Policy note:** ADR 0023 names `mgsvtpp.exe` only. Reading `mgsvmgo.exe` was done by the lead on the lead's own copy. An amendment to the ADR is proposed and not yet written (open question 5).
 

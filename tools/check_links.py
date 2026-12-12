@@ -2,7 +2,7 @@
 """Check every internal link in the repository's documentation and site data.
 
 What it checks:
-  - Markdown links [text](target) in *.md files (root, docs/, research/, .github/): the target file exists, and
+  - Markdown links [text](target) in *.md files (root, Lexicon/, research/, .github/): the target file exists, and
     a #anchor matches a heading in that file (GitHub's heading slugs).
   - Website links "#/docs/<id>" and "#/guides/<id>" anywhere in Markdown, site data (JSON) and site scripts:
     the id exists in data/docs.json or data/guides.json.
@@ -14,7 +14,7 @@ Usage: python3 tools/check_links.py        exits 1 and lists every broken link
 import json, pathlib, re, sys, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MD_DIRS = [ROOT, ROOT / "docs", ROOT / "research", ROOT / ".github"]
+MD_DIRS = [ROOT, ROOT / "Lexicon", ROOT / "research", ROOT / ".github"]
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 SITE = re.compile(r"#/(docs|guides)/([A-Za-z0-9._-]+)")
 FENCE = re.compile(r"^(```|~~~)")
@@ -81,7 +81,7 @@ def main():
 
     # every decision and research note must be listed, or the website never shows it (test-run records are not listed)
     listed = {d["path"] for d in docs}
-    for p in sorted(list((ROOT / "docs/decisions").glob("0*.md")) + list((ROOT / "research").glob("*.md")) + list((ROOT / "research/prior-art").glob("*.md"))):
+    for p in sorted(list((ROOT / "Lexicon/decisions").glob("0*.md")) + list((ROOT / "research").glob("*.md")) + list((ROOT / "research/prior-art").glob("*.md"))):
         rel = p.relative_to(ROOT).as_posix()
         if rel not in listed:
             errors.append(f"data/docs.json: {rel} is not listed, so the website does not show it")

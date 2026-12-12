@@ -1,7 +1,7 @@
 // Packline core (S4): message framing, the first message set, the session (handshake, slots, keep-alive) and the movement smoothing rules, as plain
 // code with no Steam, no game memory and no network calls. The transport comes later (ADR 0003, ADR 0018). This part is
 // tested on any PC by native/loader/test/packline_test.cpp.
-// Rules from docs/packline.md: one type byte per message; numbers as variable-length integers when small; movement is
+// Rules from Lexicon/packline.md: one type byte per message; numbers as variable-length integers when small; movement is
 // never resent; PLAYER carries centimetres from the area origin, facing in 1/65536 of a turn, aim in 12-bit steps;
 // interpolation 100 ms behind the newest snapshot; extrapolation up to 250 ms; snap when more than 5 m off.
 // Written from the design document (HP-POL-003).
@@ -100,7 +100,7 @@ inline bool decodePong(const uint8_t *p, size_t n, uint64_t &echoMs, uint64_t &m
     size_t at = 1; return getVar(p, n, at, echoMs) && getVar(p, n, at, mineMs);
 }
 
-// ---- PLAYER: one player's movement snapshot (docs/packline.md section 4) ----
+// ---- PLAYER: one player's movement snapshot (Lexicon/packline.md section 4) ----
 struct Player {
     uint8_t slot = 0; uint16_t tick = 0;        // tick wraps every 65536 ticks (about 36 minutes); the receiver unwraps it
     int32_t x = 0, y = 0, z = 0;               // centimetres from the area origin

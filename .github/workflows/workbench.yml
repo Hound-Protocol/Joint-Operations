@@ -101,7 +101,7 @@ jobs:
           gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "$TITLE" --notes-file /tmp/notes.md \
             workbench/dist/JO_Workbench.exe workbench/dist/jo-workbench workbench/dist/dinput8.dll workbench/dist/xinput1_3.dll workbench/dist/SHA256SUMS.txt
       - name: Announce the build on Discord
-        # Optional: repository secret DISCORD_PROBE_WEBHOOK = a webhook of #probe-briefing (docs/discord.md). Skipped when unset.
+        # Optional: repository secret DISCORD_PROBE_WEBHOOK = a webhook of #probe-briefing (Lexicon/discord.md). Skipped when unset.
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.loader_only
         env:
           HOOK: ${{ secrets.DISCORD_PROBE_WEBHOOK }}

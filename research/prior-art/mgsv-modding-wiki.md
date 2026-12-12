@@ -1,6 +1,6 @@
 # Prior art: the MGSV Modding Wiki (technical pages)
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Method: reading public wiki pages ([ADR 0023](../../docs/decisions/0023-code-analysis-with-ghidra.md): public facts allowed). Facts only, in our own words; no code was copied.
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-05 · Method: reading public wiki pages ([ADR 0023](../../Lexicon/decisions/0023-code-analysis-with-ghidra.md): public facts allowed). Facts only, in our own words; no code was copied.
 
 **Version warning:** the wiki's addresses are for **1.0.15.3** (md5 `7cc5f282…`). We pin **1.0.15.4**, so the addresses below will be off; the names, structure and order still guide where to look. Many names on the wiki come from research with a debug version of the game; we use them as public facts and never use that build ourselves.
 

@@ -1,11 +1,11 @@
 # Steam Networking Messages or Sockets, for a host-authoritative session
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-10-23 · Status: desk research from Valve's public documentation; the spike (R7, contract C09) and the rig test (R13, contract C20) are still open · Phase 1: R7 (desk part) · Proposes: [ADR 0018](../docs/decisions/0018-steam-networking-sockets.md)
+Author: TrueMan, with Claude (AI agent) · Date: 2026-10-23 · Status: desk research from Valve's public documentation; the spike (R7, contract C09) and the rig test (R13, contract C20) are still open · Phase 1: R7 (desk part) · Proposes: [ADR 0018](../Lexicon/decisions/0018-steam-networking-sockets.md)
 
 Confidence key: **confirmed** (Valve documentation), **likely** (strong inference), **unknown** (needs the spike or a rig).
 
 ## Question
-ADR 0003 left a choice open: `ISteamNetworkingMessages` or `ISteamNetworkingSockets` for the Steam path. Which one fits a session with one authoritative host and up to 15 clients ([ADR 0007](../docs/decisions/0007-host-authority.md))?
+ADR 0003 left a choice open: `ISteamNetworkingMessages` or `ISteamNetworkingSockets` for the Steam path. Which one fits a session with one authoritative host and up to 15 clients ([ADR 0007](../Lexicon/decisions/0007-host-authority.md))?
 
 ## Short answer
 **Sockets.** Messages is a convenience layer built on top of Sockets, meant for porting old peer-to-peer code. A host-authoritative session is a client-server game where the host is the server, and Sockets is made for that: one listen socket on the host, one connection per client, a clear connect and disconnect for each player, lanes to stop large transfers from delaying movement, and live connection quality numbers for the session browser and the HUD. Its API is also the same as the open-source GameNetworkingSockets, so the Steam path and the direct path can share most of our transport code. *Confidence: likely, pending the spike and the rig test.*

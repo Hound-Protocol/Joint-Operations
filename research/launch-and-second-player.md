@@ -2,7 +2,7 @@
 
 Author: TrueMan, with Claude (AI agent) · Date: 2026-10-23 · Status: desk research from public sources, not yet tested on a rig · Game build: 1.0.15.4 · Phase 1: R2 and R3 (desk part) · Contracts: C04, C05, C06, C19
 
-Confidence key: **confirmed** (primary source or several sources), **likely** (one credible source or strong inference), **unknown** (needs a rig). Nothing here comes from game files or other mods' code ([HP-POL-003](../docs/guides/HP-POL-003-clean-room-and-ip.md)).
+Confidence key: **confirmed** (primary source or several sources), **likely** (one credible source or strong inference), **unknown** (needs a rig). Nothing here comes from game files or other mods' code ([HP-POL-003](../Lexicon/guides/HP-POL-003-clean-room-and-ip.md)).
 
 ## Question
 From pressing Play in Steam to standing in the field: which steps happen, where can Joint Operations' code run, and at which point could a second (and a sixteenth) player enter the world?
@@ -20,7 +20,7 @@ Our code can run from the very start of the game process, through the same `dinp
 | 5 | Title screen, then the save is loaded and the player reaches the Aerial Command Center (ACC) or a mission | confirmed (gameplay) | gameplay |
 | 6 | A deployment goes through **Sortie Prep** (equipment, buddy, time, landing zone), then the helicopter flight and landing | confirmed (gameplay) | gameplay |
 
-**On Linux (Proton)** the same chain runs inside Wine. The proxy only loads if Wine is told to prefer it: the launch option `WINEDLLOVERRIDES="dinput8=n,b" %command%` ([proton.md](proton.md), [HP-GDE-002](../docs/guides/HP-GDE-002-linux-proton.md)). *Confidence: confirmed by two projects' docs.*
+**On Linux (Proton)** the same chain runs inside Wine. The proxy only loads if Wine is told to prefer it: the launch option `WINEDLLOVERRIDES="dinput8=n,b" %command%` ([proton.md](proton.md), [HP-GDE-002](../Lexicon/guides/HP-GDE-002-linux-proton.md)). *Confidence: confirmed by two projects' docs.*
 
 **Unknown:** whether the launcher passes Steam launch arguments (for example a join request) on to the game (R14, contract C21).
 

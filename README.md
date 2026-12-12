@@ -39,7 +39,7 @@ It is a **multiplayer mod**. Hound Protocol and Joint Operations are an independ
 | **Up to 16 players** | Long-term target | One host and up to 15 clients; capacity in JO free roam is not yet demonstrated |
 | **Two-player free roam** | Bronze 1 goal | First playable milestone; no working second character or live two-PC acceptance yet |
 | **Windows and Linux** | Probe-tested only | Loader and connection tests ran on Windows and Linux via Proton; playable support remains unverified |
-| **One-click join** | Planned | Website session search and in-game deployment ([ADR 0008](docs/decisions/0008-browser-launch.md)) |
+| **One-click join** | Planned | Website session search and in-game deployment ([ADR 0008](Lexicon/decisions/0008-browser-launch.md)) |
 | **Built in the open** | Current | Decisions, risks and research notes are published |
 
 ## Roadmap
@@ -63,34 +63,34 @@ Hound Protocol is a non-commercial, community-focused organization. We build amb
 | **Quality** | Testing, reviews, release sign-off |
 | **Contractor** | Contributors who take contracts and are graded E to S++ in each field |
 
-Access works like keycards, from **LV1** (visitor) to **LV7** (owner), and every staff member has a verifiable **Hound ID**. Sign in on the website with GitHub to see your keycard and the restricted documents your clearance opens. Every completed contract earns a signed record that anyone can check on the website. See [departments and grades](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/departments.md), [keycard access](docs/decisions/0011-keycard-access.md) and [sign-in](docs/decisions/0017-hound-id-sign-in.md).
+Access works like keycards, from **LV1** (visitor) to **LV7** (owner), and every staff member has a verifiable **Hound ID**. Sign in on the website with GitHub to see your keycard and the restricted documents your clearance opens. Every completed contract earns a signed record that anyone can check on the website. See [departments and grades](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md), [keycard access](Lexicon/decisions/0011-keycard-access.md) and [sign-in](Lexicon/decisions/0017-hound-id-sign-in.md).
 
 ## Get involved
-- **Play:** follow the [Player Guide](docs/guides/HP-GDE-001-player-guide.md) when a playable Bronze build is released.
-- **Test:** testers on Windows and Linux are welcome now. Join the [Discord](https://discord.gg/N4QdnMubgM) ([how](docs/guides/HP-GDE-008-discord-members.md)) and read the [Quality Guide](docs/guides/HP-GDE-004-quality-testing.md) and the [Tester's Field Manual](docs/guides/HP-GDE-020-testers-field-manual.md).
-- **New to GitHub?** [GitHub Basics](docs/guides/HP-GDE-014-github-basics.md) takes you from no account to your first pull request.
-- **Build:** contracts open after 0.1. Start with the [Contributor Quick Start](docs/guides/HP-GDE-003-contributor-quick-start.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Play:** follow the [Player Guide](Lexicon/guides/HP-GDE-001-player-guide.md) when a playable Bronze build is released.
+- **Test:** testers on Windows and Linux are welcome now. Join the [Discord](https://discord.gg/N4QdnMubgM) ([how](Lexicon/guides/HP-GDE-008-discord-members.md)) and read the [Quality Guide](Lexicon/guides/HP-GDE-004-quality-testing.md) and the [Tester's Field Manual](Lexicon/guides/HP-GDE-020-testers-field-manual.md).
+- **New to GitHub?** [GitHub Basics](Lexicon/guides/HP-GDE-014-github-basics.md) takes you from no account to your first pull request.
+- **Build:** contracts open after 0.1. Start with the [Contributor Quick Start](Lexicon/guides/HP-GDE-003-contributor-quick-start.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Hand-written and AI-assisted work are welcome and credited equally, under the [AI Use Policy](docs/guides/HP-POL-002-ai-use-policy.md). Generative AI art, music and voices are not accepted. We are AI-assisted, not vibecoded: a person decides, claims carry evidence labels, and work that has not run live is marked as not run ([how we define it](docs/guides/HP-POL-002-ai-use-policy.md#1a-ai-assisted-not-vibecoded)).
+Hand-written and AI-assisted work are welcome and credited equally, under the [AI Use Policy](Lexicon/guides/HP-POL-002-ai-use-policy.md). Generative AI art, music and voices are not accepted. We are AI-assisted, not vibecoded: a person decides, claims carry evidence labels, and work that has not run live is marked as not run ([how we define it](Lexicon/guides/HP-POL-002-ai-use-policy.md#1a-ai-assisted-not-vibecoded)).
 
 ## Documentation
 | Area | Start here |
 |---|---|
-| Everything, by topic | [Knowledge map](docs/knowledge-map.md) |
-| Handbook: guides, policies, procedures | [docs/guides/](docs/guides/) or the website's **Docs → Handbook** |
-| Using the website | [HP-GDE-015](docs/guides/HP-GDE-015-using-the-website.md) |
-| Plan and gates | [docs/pre-development.md](docs/pre-development.md) |
-| Architecture | [docs/architecture.md](docs/architecture.md) |
-| Decisions | [docs/decisions/](docs/decisions/README.md) |
+| Everything, by topic | [Knowledge map](Lexicon/knowledge-map.md) |
+| Handbook: guides, policies, procedures | [Lexicon/guides/](Lexicon/guides/) or the website's **Docs → Handbook** |
+| Using the website | [HP-GDE-015](Lexicon/guides/HP-GDE-015-using-the-website.md) |
+| Plan and gates | [Lexicon/pre-development.md](Lexicon/pre-development.md) |
+| Architecture | [Lexicon/architecture.md](Lexicon/architecture.md) |
+| Decisions | [Lexicon/decisions/](Lexicon/decisions/README.md) |
 | Research | [research/](research/README.md) |
-| Contracts | [docs/contracts.md](docs/contracts.md) |
-| Governance and team | [docs/governance.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/governance.md) · [docs/team.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/team.md) |
-| Legal | [docs/legal.md](docs/legal.md) · [Clean-Room and IP Policy](docs/guides/HP-POL-003-clean-room-and-ip.md) |
+| Contracts | [Lexicon/contracts.md](Lexicon/contracts.md) |
+| Governance and team | [Lexicon/governance.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/governance.md) · [Lexicon/team.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/team.md) |
+| Legal | [Lexicon/legal.md](Lexicon/legal.md) · [Clean-Room and IP Policy](Lexicon/guides/HP-POL-003-clean-room-and-ip.md) |
 | Security | [SECURITY.md](SECURITY.md) |
 
 ## Repository layout
 ```
-docs/         plans, decisions, governance, and the handbook (docs/guides/)
+Lexicon/         plans, decisions, governance, and the handbook (Lexicon/guides/)
 research/     sourced research notes
 data/         project records: contracts, contributor records, certificates, infractions, staff, library and handbook indexes
 tools/        checks, Discord setup, contract and record tools
@@ -100,13 +100,13 @@ The website lives in its own repository, [joint-operations-web](https://github.c
 
 ## Requirements and rules
 - Your own legal copy of MGSV on Steam. This project does not distribute the game or any of its files.
-- No game files or third-party mod code are included in JO releases. Public projects may be studied for documented facts and prior art; sources and clean-room boundaries are recorded in [research](research/README.md) and the [Clean-Room and IP Policy](docs/guides/HP-POL-003-clean-room-and-ip.md).
+- No game files or third-party mod code are included in JO releases. Public projects may be studied for documented facts and prior art; sources and clean-room boundaries are recorded in [research](research/README.md) and the [Clean-Room and IP Policy](Lexicon/guides/HP-POL-003-clean-room-and-ip.md).
 
 ## Research acknowledgements
 We acknowledge the public work of **Dynamite** and **Diamond Dogs Together** as prior art for MGSV multiplayer research. They are research sources, not JO dependencies: their code and game assets are not included, copied or ported. The findings and provenance are documented in [Dynamite research](research/prior-art/dynamite.md) and the [DDT source audit](research/prior-art/diamond-dogs-together-implementation-audit.md). [Third-party notices](THIRD_PARTY_NOTICES.md) lists components actually used or bundled by JO; prior-art projects are not listed as dependencies.
 
 ## License
-Code is **GPL-3.0-only** with an additional permission under GPLv3 section 7 for linking/combining with MGSV and the Steamworks SDK. The standard GPL text is in [LICENSE](LICENSE); the exact additional permission is stated in [LICENSING.md](LICENSING.md). Documentation is **CC BY-SA 4.0**. The Hound Protocol and Joint Operations names and logos are reserved. Forks are welcome; they must stay open, keep the credits and use their own name. See also [ADR 0005](docs/decisions/0005-license.md).
+Code is **GPL-3.0-only** with an additional permission under GPLv3 section 7 for linking/combining with MGSV and the Steamworks SDK. The standard GPL text is in [LICENSE](LICENSE); the exact additional permission is stated in [LICENSING.md](LICENSING.md). Documentation is **CC BY-SA 4.0**. The Hound Protocol and Joint Operations names and logos are reserved. Forks are welcome; they must stay open, keep the credits and use their own name. See also [ADR 0005](Lexicon/decisions/0005-license.md).
 
 ## Disclaimer
 MGSV: Joint Operations is an unofficial, fan-made, non-commercial project. It is not affiliated with, endorsed by or sponsored by Konami. *Metal Gear*, *Metal Gear Solid* and related names are trademarks of their respective owners.

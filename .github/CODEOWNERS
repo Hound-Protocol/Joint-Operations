@@ -1,10 +1,10 @@
-# Code owners follow the chain of command (docs/guides/HP-POL-007-chain-of-command.md):
+# Code owners follow the chain of command (Lexicon/guides/HP-POL-007-chain-of-command.md):
 # technical paths are approved by Development, organizational and social documents by Administration.
 # Until those teams have members, the owner approves everything.
-# Default reviewers. Add seat holders here as they join (see docs/governance.md).
+# Default reviewers. Add seat holders here as they join (see Lexicon/governance.md).
 *                 @Forge77
-/docs/decisions/  @Forge77
-/docs/legal.md    @Forge77
+/Lexicon/decisions/  @Forge77
+/Lexicon/legal.md    @Forge77
 # Clearance and identity: who holds which card, the records key, sign-in and the restricted areas.
 # Changes here need the owner's review. Staff cards and records are also signed, and CI rejects any that do not verify.
 /site/data/staff.json          @Forge77

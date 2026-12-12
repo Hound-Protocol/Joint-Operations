@@ -22,7 +22,7 @@ The host-side Packline tests validate protocol components in isolation. They do 
 
 The current working game link uses Steam Networking Messages through the game's Steam API on channel 11. Steam Networking Sockets is still proposed for the long-term host/client transport; it is not implemented in the current loader. Open-source GameNetworkingSockets over UDP is a future direct/test path, not the current live path.
 
-See [Packline](../../docs/packline.md), [ADR 0003](../../docs/decisions/0003-transport.md) and [ADR 0018](../../docs/decisions/0018-steam-networking-sockets.md).
+See [Packline](../../Lexicon/packline.md), [ADR 0003](../../Lexicon/decisions/0003-transport.md) and [ADR 0018](../../Lexicon/decisions/0018-steam-networking-sockets.md).
 
 ## Runtime safety and data
 
@@ -46,6 +46,6 @@ The native loader tests live in native/loader/test. Run the relevant host test s
 
 ## Current gates
 
-The active engineering plan is the [Bronze work order](../../docs/work-orders/bronze-1a.md). The next critical proof is the read-only route scan on the lead's PC, followed by an explicit review and approval before any first game-memory write. Native Player2 creation, actor lifecycle, isolated input, live two-PC play, world-state synchronization and the 60-minute soak remain incomplete.
+The active engineering plan is the [Bronze work order](../../Lexicon/work-orders/bronze-1a.md). The next critical proof is the read-only route scan on the lead's PC, followed by an explicit review and approval before any first game-memory write. Native Player2 creation, actor lifecycle, isolated input, live two-PC play, world-state synchronization and the 60-minute soak remain incomplete.
 
 Historical Probe implementation details are preserved in git history, the changelog and [research/test-runs](../../research/test-runs/); they are not the current loader specification.

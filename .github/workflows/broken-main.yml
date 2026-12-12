@@ -36,7 +36,7 @@ jobs:
 
           - Failed run: $RUN
           - First step: fix or revert, so main is green again.
-          - Then Development looks at what happened. **This is not an infraction by itself.** An infraction is only given when the checks were skipped, bypassed or ignored ([HP-SOP-011](https://github.com/$REPO/blob/main/docs/guides/HP-SOP-011-infractions-and-appeals.md))."
+          - Then Development looks at what happened. **This is not an infraction by itself.** An infraction is only given when the checks were skipped, bypassed or ignored ([HP-SOP-011](https://github.com/$REPO/blob/main/Lexicon/guides/HP-SOP-011-infractions-and-appeals.md))."
           gh issue create --repo "$REPO" --title "$title" --label "incident: broken main" --body "$body"
 
   resolved:

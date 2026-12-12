@@ -104,4 +104,4 @@ No network input is allowed before synthetic isolation passes.
 - [EXE analysis](exe-analysis.md)
 - [MGSV Modding Wiki — Quark System](https://mgsvmodding.wiki/Quark_System/)
 - [MGSV Modding Wiki — Ghidra Tips](https://mgsvmodding.wiki/Ghidra_tips/)
-- [JO-POC-01 technical evidence](../docs/engineering/JO-POC-01/TECHNICAL_EVIDENCE.md)
+- [JO-POC-01 technical evidence](../Lexicon/engineering/JO-POC-01/TECHNICAL_EVIDENCE.md)

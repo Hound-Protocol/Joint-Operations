@@ -77,7 +77,7 @@ def main():
         sys.exit(__doc__)
     token = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
     if not token:
-        sys.exit("Set the DISCORD_BOT_TOKEN environment variable first (see docs/discord.md).")
+        sys.exit("Set the DISCORD_BOT_TOKEN environment variable first (see Lexicon/discord.md).")
     gid = args[0]
     d = Discord(token)
     guild = d.call("GET", f"/guilds/{gid}")
@@ -239,7 +239,7 @@ def main():
 
     print("\nDone." if apply else "\nDry run complete. Run again with --apply to make these changes.")
     if apply:
-        print("Next: remove the bot (or its Administrator permission) and reset its token. See docs/discord.md.")
+        print("Next: remove the bot (or its Administrator permission) and reset its token. See Lexicon/discord.md.")
 
 
 if __name__ == "__main__":
