@@ -2850,6 +2850,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F106",
+   "title": "Notes: MGO3 vs TPP player systems, more-than-two-players theory",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Notes to refer to for the player-count work.",
+   "deliverable": "two research notes, docs index, knowledge map, addendum update",
+   "acceptance": [
+    "check_links passes"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"
