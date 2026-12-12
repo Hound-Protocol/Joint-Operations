@@ -1,0 +1,49 @@
+# Work order: second body, drive first
+
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-12 · Status: **Plan.** No step here has run. Governed by [ADR 0033](../decisions/0033-lua-allowed.md) and [ADR 0034](../decisions/0034-engine-hooks-allowed.md).
+
+## 1. Aim
+More than one player body in free roam, driven by input from another PC. First target: 2 bodies. Long-term target: 16. The engine's player manager showed a cap of at most 4 realized bodies, so far players may need a lighter stand-in.
+
+## 2. What the engine already does (our findings, own words)
+- Title and ACC load a two-player scene: total 2, realized 2, an extra parts slot, and bits 13 and 14 set. Free roam loads a one-player scene.
+- The player count and the extra slot are scene data. Lua alone cannot change them.
+- There is one shared pad for all instances. Instance 1 copies instance 0's input unless something separates them.
+- The loader attaches before the game starts and can see `start.lua` before it runs.
+
+## 3. Strategy: drive first, then spawn
+Solve "drive a body" and "get a body in free roam" separately. Driving is the least proven part, and ACC already has a second body to test it on.
+
+| Step | What | Changes the game? | Gate |
+|---|---|---|---|
+| D0 | Read-only probe in title, free roam and ACC (borrow byte, stage controller, wanted ids) | No | Done by the lead's run |
+| D1 | Static part 10: two instances with one slot; argument layout at the setup call; the loop where instances update one after another; total 16 with 4 realized | No | None |
+| D2 | **Pass-through observer:** hook the setup call and the Lua loader, log arguments and chunk names, change nothing | Hook only | The lead runs the install block |
+| D3 | **Drive test in ACC:** move the existing second body from a recorded input file. First by position per tick (puppet mode), then by an input swap around its update | Yes | The lead runs the install block |
+| D4 | **Spawn in free roam:** hook the player-block setup with two-player values and call the engine's own extra-slot creator | Yes | The lead runs the install block |
+| D5 | Link the second body to Packline (the real partner) | Yes | The lead runs the install block |
+| D6 | More than 4 players: realize only the nearest ones; show far players as HUD markers or a light stand-in | Yes | Own plan |
+
+## 4. Rules for every hook (from ADR 0034)
+1. An off switch in `jointops.ini`, default off.
+2. Dormant unless the process is `mgsvtpp.exe` and the exe hash and the function's first bytes match.
+3. One log line for every call, with names and numbers only (no game text, no full Steam IDs).
+4. A backup of the loader files first, and a restore command in the same block.
+5. Never sets `S_IS_ONLINE`, never fakes a session, never uses the engine's online sync route. Nothing touches Konami services.
+6. Host tests for the logic that does not need the game (argument layout, input queue, ordering).
+7. If a step fails its check, the loader restores the original call and logs why. It does not continue.
+
+## 5. Design sketch (to be checked by D1)
+
+**Input swap (D3).** Find the loop that updates player instances in order. Wrap the call for instance 1: save the shared pad state, load the partner's recorded state, run the update, restore. The partner's state comes from a small ring buffer filled by our own transport (a file replay at first, Packline later).
+
+**Puppet fallback (D3).** If the swap does not work: set the body's position and facing each tick through the engine's own warp function (Lua or native), and choose animation from speed and stance. Worse looking, fewer moving parts.
+
+**Spawn (D4).** Hook the player-block setup (`RequestToCreateInstance` family) in free roam. Replace the single-player package, one parts block and the block size with the two-player values read from the retail data (two blocks, instance size 1,126,400). Then call the engine's own additional-slot creator with the heli's values (count 1, size 655,360). Let the engine's own setters (or Lua `SetAllInstanceActiveMode`) set the two bits. Open: what happens if the slot count is wrong, and the memory cost of the larger blocks.
+
+**Many players (D6).** The engine keeps a total count and a realized count and a wanted-id list for the realizer. Keep ids for every player, realize the nearest few. Hypothesis only; D1 checks whether the engine accepts total 16 with 4 realized.
+
+## 6. What this plan does not do
+- It does not claim 16 players.
+- It does not use the engine's online route, MGO or FOB.
+- It does not ship any game-derived file. Anything built from game data stays on the player's PC (ADR 0025).
