@@ -1,7 +1,9 @@
 // Host tests for the hook planner (jo_hook.h): bytes only, no Windows, no game.
+#pragma GCC diagnostic ignored "-Wformat-truncation"   // the truncation test below cuts on purpose
 #include <stdio.h>
 #include <string.h>
 #include "../jo_hook.h"
+#include "../jo_hookobs.h"
 static int fails = 0, total = 0;
 #define CHECK(c) do { total++; if (!(c)) { fails++; printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
 using namespace johook;
@@ -31,6 +33,19 @@ int main() {
     CHECK(!buildPatch(p, s, target, target + 4 - 0x80000000ull));
     Spec five = {"five", 0x2000, {0x55, 0x48, 0x89, 0xE5, 0x90}, 5}; CHECK(specOk(five)); CHECK(buildPatch(p, five, target, target - 0x1000)); CHECK(p[0] == 0xE9);
     CHECK(buildTrampoline(t, shortS, target) == 0);
+    // observer helpers: names only, bounded, no raw bytes
+    { char o[16]; const uint8_t a[] = {'T','p','p','/','s','t','a','r','t','.','l','u','a',0,'x'}; size_t n = obsCleanName(a, sizeof a, o, sizeof o); CHECK(n == 13 && !strcmp(o, "Tpp/start.lua") && obsLooksLikeName(o, n)); }
+    { char o[8]; const uint8_t a[] = {'A','B','C','D','E','F','G','H','I','J'}; size_t n = obsCleanName(a, sizeof a, o, sizeof o); CHECK(n == 7 && o[7] == 0); }   // cut to the buffer, always terminated
+    { char o[8]; const uint8_t a[] = {0x01, 'a', 'b'}; CHECK(obsCleanName(a, sizeof a, o, sizeof o) == 0 && o[0] == 0); }       // binary stays out
+    { char o[8]; const uint8_t a[] = {'h', 0xC3, 0xA9}; CHECK(obsCleanName(a, sizeof a, o, sizeof o) == 1); }                   // stops at a non-ASCII byte
+    CHECK(!obsLooksLikeName("abc", 3) && !obsLooksLikeName("abcdef", 6) && obsLooksLikeName("a.lua", 5));
+    CHECK(!strcmp(obsChunkKind(0x1B), "compiled") && !strcmp(obsChunkKind(0x1C), "compiled") && !strcmp(obsChunkKind('-'), "text"));
+    CHECK(!obsShouldLog(0) && obsShouldLog(1) && obsShouldLog(200) && !obsShouldLog(201) && !obsShouldLog(999) && obsShouldLog(1000) && obsShouldLog(3000));
+    { char l[160]; obsFormatChunk(l, sizeof l, 3, "Tpp/start.lua", true, 1234, '-'); CHECK(!strcmp(l, "hook: lua chunk #3 name=Tpp/start.lua size=1234 kind=text"));
+      obsFormatChunk(l, sizeof l, 4, "", false, 9, -1); CHECK(strstr(l, "(none or not readable)") && strstr(l, "unread")); }
+    { char l[200]; obsFormatCreate(l, sizeof l, 1, true, "/x/y.fpk", true, 563200); CHECK(!strcmp(l, "hook: player instance setup #1 package=/x/y.fpk block size=563200"));
+      obsFormatCreate(l, sizeof l, 2, false, "", false, 0); CHECK(strstr(l, "not readable in the layouts tried") && strstr(l, "block size=unread")); }
+    { char l[40], nm[80]; memset(nm, 'a', 79); nm[79] = 0; int n = obsFormatChunk(l, sizeof l, 5, nm, true, 1, 'x'); CHECK(n > 0 && strlen(l) < sizeof l); }   // always cut safely
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }
