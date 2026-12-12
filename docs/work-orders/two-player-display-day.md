@@ -3,6 +3,19 @@
 Author: TrueMan, with Claude (AI agent) · Date: 2026-12-11 · Status: **Draft for the lead's review.** Items marked **Proposed** need the lead's go before they start.
 Part of Bronze 1 (ALPHA). It does not replace [the Bronze work order](bronze-1a.md) or [JO-POC-01](../engineering/JO-POC-01/README.md); it plans one day of work inside them. Their gates apply.
 
+
+> **Status update, 2026-12-12.** This plan is partly overtaken. What is settled and what moved:
+>
+> | Item | Now |
+> |---|---|
+> | Section 3, item 1 (first game write) | Covered by [ADR 0033](../decisions/0033-lua-allowed.md), [ADR 0034](../decisions/0034-engine-hooks-allowed.md) and the per-step "go" (running a labelled block is the go). The live plan is [second-body-drive-first.md](second-body-drive-first.md). |
+> | Section 3, items 4 and 5 (community database notes, Ghidra) | Settled in practice: retail-side names and addresses only, in our own words; analysis runs on the lead's PC. |
+> | Section 3, item 2 (second tester) | Still open. The partner is away. The partner simulator (P1) is built (PR #206). |
+> | Section 12 (Packline versioning) | Accepted as [ADR 0031](../decisions/0031-packline-versioning.md). The build-mismatch refusal waits until game data matters. |
+> | P2 (`ActorPort` skeleton) | Already exists as `jo_remote_actor_bridge.h`. |
+> | P3 (log-only instance check) | Done by the manager probe (loader 0.20.0 line, off by default). |
+> | P4 (route scan v2, counts) | Superseded: the offsets were found by the static work (JO-INV-13, parts 7 to 12). |
+
 ---
 
 ## 1. Goal and levels
