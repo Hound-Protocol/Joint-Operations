@@ -123,6 +123,10 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F90 | Observer hooks: player-instance setup and Lua chunk load (log only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F91 | Chunk identity: SHA-256 in the observer's Lua line, exact-match helper | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F96 | Seeded link impairment model and Packline tests over bad links | net | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F95 | Run summary tool: one standard summary of a live run | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F94 | Plan update: ladder, slot-route decision, one-PC lab, run record template | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F93 | Execution receipt helper (pure) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F92 | Step switches: named run-time on/off steps (pure module) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1510,3 +1514,47 @@ Module: net · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - model checks pass and are replayable by seed; Packline handshake survives 10 percent loss; known limits of the events lane recorded
+
+## F95
+**Run summary tool: one standard summary of a live run**  
+Module: testing · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Read jointops.log and manager-probe.log and print hooks, chunks, packages and probe facts in a fixed shape
+
+**Deliverable.** tools/run_summary.py with self-test
+
+**Acceptance criteria**
+- self-test passes; privacy: Steam IDs masked, no addresses or home folders; text only, never opens dumps; Linux and Windows
+
+## F94
+**Plan update: ladder, slot-route decision, one-PC lab, run record template**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Bring the DDT lessons into the plan
+
+**Deliverable.** work order section 8, ADR 0035, ADR 0036, TEMPLATE-live-run.md
+
+**Acceptance criteria**
+- links and indexes pass; no hard rule changed
+
+## F93
+**Execution receipt helper (pure)**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Know that a Lua fragment we hand to the game reached its parser, without keeping Lua state
+
+**Deliverable.** jo_receipt.h, receipt_test
+
+**Acceptance criteria**
+- 22 host checks; token is restricted so it cannot break out of a Lua string; whole-word detection; not wired, game unchanged
+
+## F92
+**Step switches: named run-time on/off steps (pure module)**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Every state-changing experiment is a named step, off by default, switchable from jointops.ini and a trigger file, with a kill switch
+
+**Deliverable.** jo_steps.h, steps_test
+
+**Acceptance criteria**
+- 30 host checks; exact-name match only; unknown names refused; all=off kills; no wiring yet so nothing in the game changes
