@@ -130,8 +130,8 @@ static inline int mgrFormat(const MgrResult &r, char *out, size_t cap) {
     if (n < 0 || (size_t)n >= cap) return n;
     if (r.manager == 1 && r.vtable) {
         n += snprintf(out + n, cap - (size_t)n,
-            "flags 0x%X (online-mode bit 0x100: %s, host bit 4: %s)\ntotal %u, realized %u, elements %u, local index %u\ncounts consistent: %s\n",
-            r.flags, (r.flags & 0x100) ? "SET" : "clear", (r.flags & 4) ? "set" : "clear", r.total, r.realized, r.capped, r.local, r.consistent ? "yes" : "NO");
+            "flags 0x%X (online-mode bit 0x100: %s, host bit 4: %s, avatar-borrow bits 13+14 (0x6000): %s)\ntotal %u, realized %u, elements %u, local index %u\ncounts consistent: %s\n",
+            r.flags, (r.flags & 0x100) ? "SET" : "clear", (r.flags & 4) ? "set" : "clear", (r.flags & 0x6000) == 0x6000 ? "SET" : (r.flags & 0x6000) ? "one of two" : "clear", r.total, r.realized, r.capped, r.local, r.consistent ? "yes" : "NO");
         for (int k = 0; k < r.nElems && (size_t)n < cap; k++)
             n += snprintf(out + n, cap - (size_t)n, "element %d: serves %u player(s), first player index %u\n", k, r.elemPlayers[k], r.elemFirst[k]);
     }

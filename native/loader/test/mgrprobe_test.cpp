@@ -33,6 +33,8 @@ int main() {
     { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);                                                    // two players: both ids realized
       CHECK(r.maps == 1 && r.nIds == 2 && r.idPlayer[0] == 0 && r.idPlayer[1] == 1 && r.idElem[1] == 1); CHECK(r.realizer == 1 && r.rzWanted == 2 && r.rzTotal == 2);
       char t[2048]; mgrFormat(r, t, sizeof t); CHECK(strstr(t, "id 1: realized as player 1 in element 1")); }
+    { Fake f; build(f, 2, 2, 0x3E4A5, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); char t[2048]; mgrFormat(r, t, sizeof t); CHECK(strstr(t, "avatar-borrow bits 13+14 (0x6000): SET")); }
+    { Fake f; build(f, 1, 1, 0x18487, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); char t[2048]; mgrFormat(r, t, sizeof t); CHECK(strstr(t, "avatar-borrow bits 13+14 (0x6000): clear")); }
     { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); uint16_t nr = 0xFFFF; f.put(0x34000000ull + 2, &nr, 2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);   // counted but not realized
       char t[2048]; mgrFormat(r, t, sizeof t); CHECK(strstr(t, "id 1: not realized")); }
     { Fake f; build(f, 1, 1, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult a, b2; mgrProbe(e, a); Fake g; build(g, 1, 1, 0, MP_VT_PLAYER2); uint16_t nr = 7; g.put(0x36000000ull + 0x2E, &nr, 2);
