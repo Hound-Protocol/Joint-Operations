@@ -135,6 +135,12 @@ The next static investigation should trace the two decoded properties through th
 
 This is static investigation only. Do not patch the FOX2, write to game memory, or begin a runtime modification test without the existing route-scan review and explicit lead approval.
 
+## 6a. Third sample set from Shak (2026-12-12)
+
+- **OBSERVED:** a further one-player and two-player pair of exports from Shak matches the structure above: same four entity kinds, same parameter block, and only `totalCount` and `realizedCount` change (1 and 1, then 2 and 2). Addresses and ids differ because the exports were made separately. It adds no new field.
+- **Also sent: a vehicle table** (a Lua file of 10 vehicle definitions: jeeps, trucks, two kinds of armoured carrier, tanks). **OBSERVED:** it holds body, effect, engine, wheel and weapon settings and nothing about players, sessions or networking. **UNKNOWN:** its origin. If it comes from another mod, HP-POL-003 forbids copying it; ask Shak before anyone uses it for ideas. Neither file is stored in the repository (hard rule 1).
+- **INFERRED:** the table shows that game objects can be described as plain Lua tables mapped to engine fields, a small point for the Lua route (ADR 0033).
+
 ## 7. Related records
 
 - [JO-INV-12 main investigation](fox2-player2-structural-investigation.md)

@@ -344,10 +344,16 @@
       "path": "research/prior-art/ddt-docs-index.md"
     },
     {
-      "id": "r-shak-fox2-sample",
-      "title": "Shak's Player-Count Samples",
+      "id": "r-mgo-vs-tpp-players",
+      "title": "MGO3 and TPP Player Systems",
       "group": "Research",
-      "path": "research/shak-fox2-player-count-sample.md"
+      "path": "research/mgo-vs-tpp-player-systems.md"
+    },
+    {
+      "id": "r-more-than-two-players",
+      "title": "More Than Two Players: Theory",
+      "group": "Research",
+      "path": "research/more-than-two-players-theory.md"
     },
     {
       "id": "r-ddt-lessons",

@@ -109,6 +109,8 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | The game, its build and the Fox Engine | [Game and engine](../research/game-and-engine.md) |
 | How the game starts, where our code runs, how a second player comes in | [Launch and second player](../research/launch-and-second-player.md) |
 | Native Player2 classes, FOX2 variants, lifecycle and capacity questions | [Native Player2 architecture](../research/native-player2-architecture.md) |
+| Do MGO3 and TPP player systems line up? | [MGO3 and TPP player systems](../research/mgo-vs-tpp-player-systems.md) |
+| How to get more than two players, and the test ladder | [More than two players: theory](../research/more-than-two-players-theory.md) |
 | Player2 input adapter and local identity ownership | [Player2 input and identity](../research/player2-input-and-identity.md) |
 | Infinite Heaven's reserve-soldier pool and vanilla-data caveats | [Reserve-soldier pool](../research/reserve-soldier-pool.md) |
 | DDT's native partner-puppet, input isolation and experimental four-player allocation | [DDT implementation audit](../research/prior-art/diamond-dogs-together-implementation-audit.md) |
