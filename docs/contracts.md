@@ -115,6 +115,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F82 | ADR 0033: Lua layer allowed | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F83 | Research: DDT offline route comparison | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F84 | Manager probe: info masks, slots, grid chain | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F85 | Manager probe: stage controller, borrow byte, map steps | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1414,3 +1415,14 @@ Module: testing · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Host tests pass; source scan finds no write, call or flag; log shows no heap address
+
+## F85
+**Manager probe: stage controller, borrow byte, map steps**  
+Module: testing · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Apply JO-INV-13 part 8 corrections and add the stage block controller and avatar-borrow byte reads
+
+**Deliverable.** jo_mgrprobe.h and its host tests, changelog line
+
+**Acceptance criteria**
+- Host tests pass; source scan clean; no heap address in the log

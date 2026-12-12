@@ -9,7 +9,7 @@
 static int fails = 0, total = 0;
 #define CHECK(c) do { total++; if (!(c)) { fails++; printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
 struct Fake { std::map<uint64_t, uint8_t> m; void put(uint64_t a, const void *p, size_t n) { for (size_t i = 0; i < n; i++) m[a + i] = ((const uint8_t *)p)[i]; }
-              void u64(uint64_t a, uint64_t v) { put(a, &v, 8); } void u32(uint64_t a, uint32_t v) { put(a, &v, 4); } void u8(uint64_t a, uint8_t v) { put(a, &v, 1); } };
+              void u64(uint64_t a, uint64_t v) { put(a, &v, 8); } void u32(uint64_t a, uint32_t v) { put(a, &v, 4); } void u8(uint64_t a, uint8_t v) { put(a, &v, 1); } void u16(uint64_t a, uint16_t v) { put(a, &v, 2); } };
 static bool rd(void *ctx, uint64_t a, void *out, size_t n) { auto *f = (Fake *)ctx; for (size_t i = 0; i < n; i++) { auto it = f->m.find(a + i); if (it == f->m.end()) return false; ((uint8_t *)out)[i] = it->second; } return true; }
 static const uint64_t BASE = 0x140000000ull, SIZE = 0x9e81000ull;
 static void build(Fake &f, uint32_t total, uint32_t realized, uint32_t flags, uint32_t vt) {
@@ -34,6 +34,11 @@ static void build(Fake &f, uint32_t total, uint32_t realized, uint32_t flags, ui
     uint64_t MOD = 0x3D000000ull, X = 0x3E000000ull, GP = 0x3F000000ull, TB = 0x40000000ull;
     f.u64(BASE + MP_QMODULE, MOD); f.u64(MOD + 8, QS); f.u64(QS + 0x98, X); f.u64(X + 8, GP); f.u64(GP, BASE + 0x2300000); f.u64(0x2300000 + BASE, BASE + 0x9C1234);
     (void)S0; (void)TB;
+    // part 8: realizer wanted-id list, stage block controller pointers, avatar-borrow byte (read as a pointer target and in place)
+    uint64_t LST = 0x41000000ull, BOBJ = 0x42000000ull;
+    f.u64(RZ + RZ_LIST, LST); { uint16_t ids[2] = {0, 1}; f.put(LST, &ids[0], 2); f.put(LST + 2, &ids[1], 2); }
+    f.u64(BASE + MP_STAGE_MBS, 0); f.u64(BASE + MP_STAGE_CYPRUS, 0); f.u64(BASE + MP_STAGE_FOX, 0x43000000ull);
+    f.u64(BASE + MP_BORROW_OBJ, BOBJ); f.u8(BOBJ + BORROW_OFF, 0); f.u8(BASE + MP_BORROW_OBJ + BORROW_OFF, 0);
 }
 int main() {
     { Fake f; build(f, 1, 1, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);
@@ -85,6 +90,17 @@ int main() {
       Fake g3; build(g3, 1, 1, 0, MP_VT_PLAYER2); g3.u32(BASE + MP_MODE_VALUE, 1); MgrEnv e3{BASE, SIZE, rd, &g3}; MgrResult b3; mgrProbe(e3, b3); CHECK(!mgrSame(a, b3));
       Fake g4; build(g4, 1, 1, 0, MP_VT_PLAYER2); g4.u8(0x3B000000ull, 3); MgrEnv e4{BASE, SIZE, rd, &g4}; MgrResult b4; mgrProbe(e4, b4); CHECK(!mgrSame(a, b4)); }
     { Fake f; MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.grid == 2 && !r.modeRead && r.info == 0); }                                              // nothing readable: no crash
+    // part 8: wanted ids, stage controller, borrow byte, map steps
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);
+      CHECK(r.nRzIds == 2 && r.rzIds[0] == 0 && r.rzIds[1] == 1); CHECK(r.stage == 1 && !r.stMbs && !r.stCyprus && r.stFox); CHECK(r.borrowA == 0 && r.borrowB == 0);
+      char t[4096]; mgrFormat(r, t, sizeof t); CHECK(strstr(t, "wanted ids 0 1")); CHECK(strstr(t, "mbs none, cyprus none, main present")); CHECK(strstr(t, "avatar-borrow byte: as pointer target 0x00, in place 0x00"));
+      CHECK(!strstr(t, "realized 4")); }
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); f.u8(0x42000000ull + BORROW_OFF, 2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.borrowA == 2 && r.borrowB == 0);   // borrow on is seen
+      Fake g; build(g, 2, 2, 0, MP_VT_PLAYER2); MgrEnv e2{BASE, SIZE, rd, &g}; MgrResult a; mgrProbe(e2, a); CHECK(!mgrSame(a, r)); }
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); f.u64(0x32000000ull + MG_ID2PLAYER, 0); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);                                    // null map pointer: step 2, said plainly
+      CHECK(r.maps == 2 && r.mapStep == 2); char t[4096]; mgrFormat(r, t, sizeof t); CHECK(strstr(t, "not readable (step 2")); }
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); f.u64(0x32000000ull + MG_ID2PLAYER, 0x44000009ull); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.maps == 2 && r.mapStep == 3); }   // odd pointer, array unreadable: step 3
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); f.u16(0x36000000ull + 0x2E, 9); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.nRzIds == 0); }   // more than 4 wanted ids: list not read
     // the file must never write into the game or touch a status flag
     { std::ifstream in("../jo_mgrprobe.h"); std::stringstream ss; ss << in.rdbuf(); std::string s = ss.str(); size_t at = s.find("#pragma once"); s = s.substr(at);
       // strip comment lines so the rules text does not trigger the check

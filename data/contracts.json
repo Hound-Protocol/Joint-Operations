@@ -2367,6 +2367,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F85",
+   "title": "Manager probe: stage controller, borrow byte, map steps",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Apply JO-INV-13 part 8 corrections and add the stage block controller and avatar-borrow byte reads",
+   "deliverable": "jo_mgrprobe.h and its host tests, changelog line",
+   "acceptance": [
+    "Host tests pass; source scan clean; no heap address in the log"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"
