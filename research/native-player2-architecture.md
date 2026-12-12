@@ -26,7 +26,7 @@ The current evidence set includes:
 - JO-INV-11 byte-level comparison of the two retail FOX2 resources.
 - Earlier Infinite Heaven archive inspection and a separate third-party prior-art source audit.
 
-The original executable and extracted game assets are not stored in this repository. Addresses and hashes below are transcribed from the reports; re-verify against the pinned local build before using them in code. No game binaries or extracted assets are committed here, in keeping with [HP-POL-003](../docs/guides/HP-POL-003-clean-room-and-ip.md) and [ADR 0023](../docs/decisions/0023-code-analysis-with-ghidra.md).
+The original executable and extracted game assets are not stored in this repository. Addresses and hashes below are transcribed from the reports; re-verify against the pinned local build before using them in code. No game binaries or extracted assets are committed here, in keeping with [HP-POL-003](../Lexicon/guides/HP-POL-003-clean-room-and-ip.md) and [ADR 0023](../Lexicon/decisions/0023-code-analysis-with-ghidra.md).
 
 ## 2. Script and resource evidence
 

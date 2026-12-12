@@ -519,7 +519,7 @@ static bool partnerSameField() { uint32_t f = ownFieldId(); return g_link.partne
 static volatile LONG g_linkTick = 0;
 static volatile bool g_linkCancel = false;   // 0.6.1: F9 or F6 while a test runs; the link's own thread ends it
 static bool g_ovShow = true, g_ovSound = true, g_buildOk = true, g_autoLink = true;
-// ---- the probe HUD's settings and shared state (0.6.0, docs/probe-overlay.md) ----
+// ---- the probe HUD's settings and shared state (0.6.0, Lexicon/probe-overlay.md) ----
 // [overlay] in jointops.ini: show=0 hides the HUD, sound=0 mutes it, hud_motion=0 stops its animation,
 // hud_opacity= the panels' backing in percent (55), hud_hide_key= the key that hides and shows it (F7).
 static bool g_hudBronze = false;   // [hud] style=bronze: the Bronze HUD (S6): hint when not linked, session, SYNC and CONTROLS while linked. Off by default.

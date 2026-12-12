@@ -1,5 +1,5 @@
 # Enemy AI in MGSV: How It Works
-Author: TrueMan, with Claude (AI agent) · Date: 2026-10-23 · Status: desk research, not yet tested on a rig · Game build: 1.0.15.4 · Supports [ADR 0012](../docs/decisions/0012-shared-alert.md), contract C28
+Author: TrueMan, with Claude (AI agent) · Date: 2026-10-23 · Status: desk research, not yet tested on a rig · Game build: 1.0.15.4 · Supports [ADR 0012](../Lexicon/decisions/0012-shared-alert.md), contract C28
 
 ## Question
 How do the guards in The Phantom Pain notice, report and hunt the player, and which parts can be made to work with up to 16 players and one shared detection status?

@@ -18,7 +18,7 @@ WINEDLLOVERRIDES="dinput8=n,b" %command%
 
 ## What we must do
 1. The installer and docs must show the launch option clearly. The site's Download page already lists Proton steps.
-2. CI cannot run the game, so Proton testing is a manual step with a written checklist (see `docs/development-process.md`).
+2. CI cannot run the game, so Proton testing is a manual step with a written checklist (see `Lexicon/development-process.md`).
 3. Record the tested Proton version with every test report.
 
 ## Bazzite specifics (lead's test rig)

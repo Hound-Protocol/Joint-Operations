@@ -118,7 +118,7 @@ def audit(d, gid):
 
     md = [f"# Discord audit: {g['name']}", "",
           f"Members: about {g.get('approximate_member_count', '?')} ({g.get('approximate_presence_count', '?')} online) · Roles: {len(roles) - 1} · Channels: {len(chans)}",
-          "Read only: nothing was changed. Blueprint: `tools/discord/blueprint.json` · Guide: `docs/discord.md`", ""]
+          "Read only: nothing was changed. Blueprint: `tools/discord/blueprint.json` · Guide: `Lexicon/discord.md`", ""]
     for title, items in [("Fix first", high), ("Should fix", warn), ("Good", ok), ("Review (powers, webhooks, invites, apps)", out)]:
         md += [f"## {title}", ""] + ([f"- {x}" for x in items] or ["- nothing"]) + [""]
     md += ["## Distance from the blueprint", "",
@@ -138,7 +138,7 @@ def main():
         sys.exit(__doc__)
     token = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
     if not token:
-        sys.exit("Set the DISCORD_BOT_TOKEN environment variable first (see docs/discord.md).")
+        sys.exit("Set the DISCORD_BOT_TOKEN environment variable first (see Lexicon/discord.md).")
     md, h, w = audit(S.Discord(token), args[0])
     pathlib.Path(out).write_text(md, encoding="utf-8")
     print(f"Audit written to {out}: {h} to fix first, {w} should fix. Nothing on the server was changed.")

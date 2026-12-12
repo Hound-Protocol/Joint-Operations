@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Third-party components actually used or bundled by MGSV: Joint Operations and the website, with their licenses ([HP-POL-008](docs/guides/HP-POL-008-licensing-and-attribution.md)). This is a dependency notice, not a list of prior-art projects. Projects read for research but not incorporated (including Dynamite and Diamond Dogs Together) are credited in `research/prior-art/`. Contract C30 completes the dependency list.
+Third-party components actually used or bundled by MGSV: Joint Operations and the website, with their licenses ([HP-POL-008](Lexicon/guides/HP-POL-008-licensing-and-attribution.md)). This is a dependency notice, not a list of prior-art projects. Projects read for research but not incorporated (including Dynamite and Diamond Dogs Together) are credited in `research/prior-art/`. Contract C30 completes the dependency list.
 
 | Component | Used for | License | Source |
 |---|---|---|---|

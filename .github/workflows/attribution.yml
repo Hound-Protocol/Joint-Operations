@@ -38,4 +38,4 @@ jobs:
             gh pr edit "$PR" --repo "$REPO" --add-label "$label"
             names="${names:+$names, }$a"
           done <<< "$agents"
-          gh pr comment "$PR" --repo "$REPO" --body "Credited to @$AUTHOR, with $names. Detected from the commit trailers ([ADR 0015](https://github.com/$REPO/blob/main/docs/decisions/0015-ai-agents-and-attribution.md))."
+          gh pr comment "$PR" --repo "$REPO" --body "Credited to @$AUTHOR, with $names. Detected from the commit trailers ([ADR 0015](https://github.com/$REPO/blob/main/Lexicon/decisions/0015-ai-agents-and-attribution.md))."

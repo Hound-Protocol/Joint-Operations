@@ -36,7 +36,7 @@ RE_LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 def load():
     if DATA.exists():
         return json.loads(DATA.read_text(encoding="utf-8"))
-    return {"version": 1, "note": "Infraction record. See docs/guides/HP-POL-009-accountability.md. Edit with tools/infractions.py only.", "infractions": [], "credits": [], "suspensions": []}
+    return {"version": 1, "note": "Infraction record. See Lexicon/guides/HP-POL-009-accountability.md. Edit with tools/infractions.py only.", "infractions": [], "credits": [], "suspensions": []}
 
 
 def save(d):

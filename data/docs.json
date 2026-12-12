@@ -5,7 +5,7 @@
       "id": "knowledge-map",
       "title": "Knowledge Map",
       "group": "Project",
-      "path": "docs/knowledge-map.md"
+      "path": "Lexicon/knowledge-map.md"
     },
     {
       "id": "overview",
@@ -17,13 +17,13 @@
       "id": "faq",
       "title": "Frequently Asked Questions",
       "group": "Project",
-      "path": "docs/faq.md"
+      "path": "Lexicon/faq.md"
     },
     {
       "id": "plan",
       "title": "Pre-development Plan",
       "group": "Project",
-      "path": "docs/pre-development.md"
+      "path": "Lexicon/pre-development.md"
     },
     {
       "id": "roadmap",
@@ -41,277 +41,277 @@
       "id": "devlog",
       "title": "Dev Log",
       "group": "Project",
-      "path": "docs/devlog.md"
+      "path": "Lexicon/devlog.md"
     },
     {
       "id": "risks",
       "title": "Risk Register",
       "group": "Project",
-      "path": "docs/risk-register.md"
+      "path": "Lexicon/risk-register.md"
     },
     {
       "id": "jo-poc-01",
       "title": "JO-POC-01 — Open-World Two-Player Prototype",
       "group": "Technical",
-      "path": "docs/engineering/JO-POC-01/README.md"
+      "path": "Lexicon/engineering/JO-POC-01/README.md"
     },
     {
       "id": "architecture",
       "title": "Architecture",
       "group": "Technical",
-      "path": "docs/architecture.md"
+      "path": "Lexicon/architecture.md"
     },
     {
       "id": "packline",
       "title": "Packline (Networking Layer)",
       "group": "Technical",
-      "path": "docs/packline.md"
+      "path": "Lexicon/packline.md"
     },
     {
       "id": "spotter",
       "title": "Spotter (Cinematic Tools)",
       "group": "Technical",
-      "path": "docs/spotter.md"
+      "path": "Lexicon/spotter.md"
     },
     {
       "id": "probe-overlay",
       "title": "Historical Probe Overlay (Reference only)",
       "group": "Technical",
-      "path": "docs/probe-overlay.md"
+      "path": "Lexicon/probe-overlay.md"
     },
     {
       "id": "phase1",
       "title": "Phase 1 Research Plan",
       "group": "Technical",
-      "path": "docs/phase1-research-plan.md"
+      "path": "Lexicon/phase1-research-plan.md"
     },
     {
       "id": "contracts",
       "title": "Contract Specs",
       "group": "Technical",
-      "path": "docs/contracts.md"
+      "path": "Lexicon/contracts.md"
     },
     {
       "id": "process",
       "title": "Development Process",
       "group": "Technical",
-      "path": "docs/development-process.md"
+      "path": "Lexicon/development-process.md"
     },
     {
       "id": "glossary",
       "title": "Glossary",
       "group": "Technical",
-      "path": "docs/glossary.md"
+      "path": "Lexicon/glossary.md"
     },
     {
       "id": "github-setup",
       "title": "GitHub Setup Checklist",
       "group": "Technical",
-      "path": "docs/github-setup.md"
+      "path": "Lexicon/github-setup.md"
     },
     {
       "id": "decisions",
       "title": "Decision Index",
       "group": "Decisions",
-      "path": "docs/decisions/README.md"
+      "path": "Lexicon/decisions/README.md"
     },
     {
       "id": "adr-0001",
       "title": "0001 Multiplayer Scope",
       "group": "Decisions",
-      "path": "docs/decisions/0001-multiplayer-scope.md"
+      "path": "Lexicon/decisions/0001-multiplayer-scope.md"
     },
     {
       "id": "adr-0002",
       "title": "0002 Integration Strategy",
       "group": "Decisions",
-      "path": "docs/decisions/0002-integration-strategy.md"
+      "path": "Lexicon/decisions/0002-integration-strategy.md"
     },
     {
       "id": "adr-0003",
       "title": "0003 Transport",
       "group": "Decisions",
-      "path": "docs/decisions/0003-transport.md"
+      "path": "Lexicon/decisions/0003-transport.md"
     },
     {
       "id": "adr-0004",
       "title": "0004 Loader",
       "group": "Decisions",
-      "path": "docs/decisions/0004-loader.md"
+      "path": "Lexicon/decisions/0004-loader.md"
     },
     {
       "id": "adr-0005",
       "title": "0005 License",
       "group": "Decisions",
-      "path": "docs/decisions/0005-license.md"
+      "path": "Lexicon/decisions/0005-license.md"
     },
     {
       "id": "adr-0006",
       "title": "0006 No Konami Services",
       "group": "Decisions",
-      "path": "docs/decisions/0006-no-konami-services.md"
+      "path": "Lexicon/decisions/0006-no-konami-services.md"
     },
     {
       "id": "adr-0007",
       "title": "0007 Host Authority",
       "group": "Decisions",
-      "path": "docs/decisions/0007-host-authority.md"
+      "path": "Lexicon/decisions/0007-host-authority.md"
     },
     {
       "id": "adr-0008",
       "title": "0008 Server Browser and Join",
       "group": "Decisions",
-      "path": "docs/decisions/0008-browser-launch.md"
+      "path": "Lexicon/decisions/0008-browser-launch.md"
     },
     {
       "id": "adr-0010",
       "title": "0010 Funding",
       "group": "Decisions",
-      "path": "docs/decisions/0010-funding.md"
+      "path": "Lexicon/decisions/0010-funding.md"
     },
     {
       "id": "adr-0011",
       "title": "0011 Keycard Access",
       "group": "Decisions",
-      "path": "docs/decisions/0011-keycard-access.md"
+      "path": "Lexicon/decisions/0011-keycard-access.md"
     },
     {
       "id": "adr-0012",
       "title": "0012 One Shared Detection Status",
       "group": "Decisions",
-      "path": "docs/decisions/0012-shared-alert.md"
+      "path": "Lexicon/decisions/0012-shared-alert.md"
     },
     {
       "id": "adr-0014",
       "title": "0014 Quiet Until 0.1",
       "group": "Decisions",
-      "path": "docs/decisions/0014-quiet-until-0-1.md"
+      "path": "Lexicon/decisions/0014-quiet-until-0-1.md"
     },
     {
       "id": "adr-0017",
       "title": "0017 Hound ID Proof and Sign-in (partly superseded)",
       "group": "Decisions",
-      "path": "docs/decisions/0017-hound-id-sign-in.md"
+      "path": "Lexicon/decisions/0017-hound-id-sign-in.md"
     },
     {
       "id": "adr-0018",
       "title": "0018 Steam Networking Sockets",
       "group": "Decisions",
-      "path": "docs/decisions/0018-steam-networking-sockets.md"
+      "path": "Lexicon/decisions/0018-steam-networking-sockets.md"
     },
     {
       "id": "adr-0019",
       "title": "0019 Bans Across Accounts",
       "group": "Decisions",
-      "path": "docs/decisions/0019-bans-across-accounts.md"
+      "path": "Lexicon/decisions/0019-bans-across-accounts.md"
     },
     {
       "id": "adr-0020",
       "title": "0020 Certificates of Service",
       "group": "Decisions",
-      "path": "docs/decisions/0020-certificates-of-service.md"
+      "path": "Lexicon/decisions/0020-certificates-of-service.md"
     },
     {
       "id": "adr-0021",
       "title": "0021 GitHub Is the Login",
       "group": "Decisions",
-      "path": "docs/decisions/0021-github-is-the-login.md"
+      "path": "Lexicon/decisions/0021-github-is-the-login.md"
     },
     {
       "id": "adr-0022",
       "title": "0022 Sign-in Returns",
       "group": "Decisions",
-      "path": "docs/decisions/0022-sign-in-returns.md"
+      "path": "Lexicon/decisions/0022-sign-in-returns.md"
     },
     {
       "id": "adr-0023",
       "title": "0023 Code Analysis with Ghidra",
       "group": "Decisions",
-      "path": "docs/decisions/0023-code-analysis-with-ghidra.md"
+      "path": "Lexicon/decisions/0023-code-analysis-with-ghidra.md"
     },
     {
       "id": "adr-0024",
       "title": "0024 Spotter, Cinematic Tools",
       "group": "Decisions",
-      "path": "docs/decisions/0024-spotter-cinematic-tools.md"
+      "path": "Lexicon/decisions/0024-spotter-cinematic-tools.md"
     },
     {
       "id": "adr-0025",
       "title": "0025 DDT-Style Local Build",
       "group": "Decisions",
-      "path": "docs/decisions/0025-ddt-style-local-build.md"
+      "path": "Lexicon/decisions/0025-ddt-style-local-build.md"
     },
     {
       "id": "adr-0026",
       "title": "0026 Versioning by Tier",
       "group": "Decisions",
-      "path": "docs/decisions/0026-versioning-tiers.md"
+      "path": "Lexicon/decisions/0026-versioning-tiers.md"
     },
     {
       "id": "adr-0027",
       "title": "0027 Bronze Scope and Native Build",
       "group": "Decisions",
-      "path": "docs/decisions/0027-bronze-scope-and-native-build.md"
+      "path": "Lexicon/decisions/0027-bronze-scope-and-native-build.md"
     },
     {
       "id": "adr-0028",
       "title": "0028 Stage Labels and Version Rule",
       "group": "Decisions",
-      "path": "docs/decisions/0028-stage-labels-and-version-rule.md"
+      "path": "Lexicon/decisions/0028-stage-labels-and-version-rule.md"
     },
     {
       "id": "adr-0029",
       "title": "0029 Web API and Identity",
       "group": "Decisions",
-      "path": "docs/decisions/0029-web-api-and-identity.md"
+      "path": "Lexicon/decisions/0029-web-api-and-identity.md"
     },
     {
       "id": "adr-0030",
       "title": "0030 Test Harness",
       "group": "Decisions",
-      "path": "docs/decisions/0030-test-harness.md"
+      "path": "Lexicon/decisions/0030-test-harness.md"
     },
     {
       "id": "adr-0031",
       "title": "0031 Packline Versioning",
       "group": "Decisions",
-      "path": "docs/decisions/0031-packline-versioning.md"
+      "path": "Lexicon/decisions/0031-packline-versioning.md"
     },
     {
       "id": "adr-0032",
       "title": "0032 Packline Umbrella",
       "group": "Decisions",
-      "path": "docs/decisions/0032-packline-umbrella.md"
+      "path": "Lexicon/decisions/0032-packline-umbrella.md"
     },
     {
       "id": "adr-0033",
       "title": "0033 Lua Allowed",
       "group": "Decisions",
-      "path": "docs/decisions/0033-lua-allowed.md"
+      "path": "Lexicon/decisions/0033-lua-allowed.md"
     },
     {
       "id": "adr-0034",
       "title": "0034 Engine Hooks Allowed",
       "group": "Decisions",
-      "path": "docs/decisions/0034-engine-hooks-allowed.md"
+      "path": "Lexicon/decisions/0034-engine-hooks-allowed.md"
     },
     {
       "id": "adr-0035",
       "title": "0035 Slot Route A First",
       "group": "Decisions",
-      "path": "docs/decisions/0035-slot-route-a-first.md"
+      "path": "Lexicon/decisions/0035-slot-route-a-first.md"
     },
     {
       "id": "adr-0036",
       "title": "0036 One-PC Lab",
       "group": "Decisions",
-      "path": "docs/decisions/0036-one-pc-lab.md"
+      "path": "Lexicon/decisions/0036-one-pc-lab.md"
     },
     {
       "id": "adr-0037",
       "title": "0037 Launcher and Web Join",
       "group": "Decisions",
-      "path": "docs/decisions/0037-launcher-and-web-join.md"
+      "path": "Lexicon/decisions/0037-launcher-and-web-join.md"
     },
     {
       "id": "research",
@@ -527,7 +527,7 @@
       "id": "records",
       "title": "Contributor Records",
       "group": "Community",
-      "path": "docs/contributor-records.md"
+      "path": "Lexicon/contributor-records.md"
     },
     {
       "id": "conduct",
@@ -539,19 +539,19 @@
       "id": "discord",
       "title": "Discord Blueprint",
       "group": "Community",
-      "path": "docs/discord.md"
+      "path": "Lexicon/discord.md"
     },
     {
       "id": "recruiting",
       "title": "Recruiting",
       "group": "Community",
-      "path": "docs/recruiting.md"
+      "path": "Lexicon/recruiting.md"
     },
     {
       "id": "legal",
       "title": "Legal and Ethics",
       "group": "Legal",
-      "path": "docs/legal.md"
+      "path": "Lexicon/legal.md"
     },
     {
       "id": "licensing",
@@ -569,283 +569,283 @@
       "id": "privacy",
       "title": "Privacy",
       "group": "Legal",
-      "path": "docs/privacy.md"
+      "path": "Lexicon/privacy.md"
     },
     {
       "id": "signin",
       "title": "Hound ID and GitHub Access",
       "group": "Legal",
-      "path": "docs/signin.md"
+      "path": "Lexicon/signin.md"
     },
     {
       "id": "bronze-work-order",
       "title": "Bronze 1 Work Order",
       "group": "Technical",
-      "path": "docs/work-orders/bronze-1a.md"
+      "path": "Lexicon/work-orders/bronze-1a.md"
     },
     {
       "id": "two-player-display-work-order",
       "title": "First two-player display: work order",
       "group": "Technical",
-      "path": "docs/work-orders/two-player-display-day.md"
+      "path": "Lexicon/work-orders/two-player-display-day.md"
     },
     {
       "id": "wo-second-body-drive-first",
       "title": "Work order: second body, drive first",
       "group": "Technical",
-      "path": "docs/work-orders/second-body-drive-first.md"
+      "path": "Lexicon/work-orders/second-body-drive-first.md"
     },
     {
       "id": "bronze-handoff",
       "title": "Bronze 1 Engineering Handoff",
       "group": "Technical",
-      "path": "docs/handoff.md"
+      "path": "Lexicon/handoff.md"
     },
     {
       "id": "hp-gde-001",
       "title": "HP-GDE-001 Player Guide: Installing and Playing",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-001-player-guide.md"
+      "path": "Lexicon/guides/HP-GDE-001-player-guide.md"
     },
     {
       "id": "hp-gde-002",
       "title": "HP-GDE-002 Linux and Proton Guide",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-002-linux-proton.md"
+      "path": "Lexicon/guides/HP-GDE-002-linux-proton.md"
     },
     {
       "id": "hp-gde-003",
       "title": "HP-GDE-003 Contributor Quick Start",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-003-contributor-quick-start.md"
+      "path": "Lexicon/guides/HP-GDE-003-contributor-quick-start.md"
     },
     {
       "id": "hp-gde-004",
       "title": "HP-GDE-004 Quality Guide: Testing and Bug Reports",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-004-quality-testing.md"
+      "path": "Lexicon/guides/HP-GDE-004-quality-testing.md"
     },
     {
       "id": "hp-gde-005",
       "title": "HP-GDE-005 Documentation Style Guide",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-005-documentation-style.md"
+      "path": "Lexicon/guides/HP-GDE-005-documentation-style.md"
     },
     {
       "id": "hp-gde-006",
       "title": "HP-GDE-006 Administration Handbook",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-006-admin-handbook.md"
+      "path": "Lexicon/guides/HP-GDE-006-admin-handbook.md"
     },
     {
       "id": "hp-gde-007",
       "title": "HP-GDE-007 Sessions Guide: Hosting, Joining and Detection",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-007-sessions.md"
+      "path": "Lexicon/guides/HP-GDE-007-sessions.md"
     },
     {
       "id": "hp-gde-008",
       "title": "HP-GDE-008 Discord Member Guide",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-008-discord-members.md"
+      "path": "Lexicon/guides/HP-GDE-008-discord-members.md"
     },
     {
       "id": "hp-gde-009",
       "title": "HP-GDE-009 Contractor Grades, Records and Hound IDs",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-009-grades-records-hound-ids.md"
+      "path": "Lexicon/guides/HP-GDE-009-grades-records-hound-ids.md"
     },
     {
       "id": "hp-gde-010",
       "title": "HP-GDE-010 Account Security Setup",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-010-account-security.md"
+      "path": "Lexicon/guides/HP-GDE-010-account-security.md"
     },
     {
       "id": "hp-gde-011",
       "title": "HP-GDE-011 Brand and Media Guide",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-011-brand-and-media.md"
+      "path": "Lexicon/guides/HP-GDE-011-brand-and-media.md"
     },
     {
       "id": "hp-gde-012",
       "title": "HP-GDE-012 Website Maintainer Guide",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-012-website-maintainers.md"
+      "path": "Lexicon/guides/HP-GDE-012-website-maintainers.md"
     },
     {
       "id": "hp-gde-013",
       "title": "HP-GDE-013 Writing Research Notes",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-013-research-notes.md"
+      "path": "Lexicon/guides/HP-GDE-013-research-notes.md"
     },
     {
       "id": "hp-gde-014",
       "title": "HP-GDE-014 GitHub Basics",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-014-github-basics.md"
+      "path": "Lexicon/guides/HP-GDE-014-github-basics.md"
     },
     {
       "id": "hp-gde-015",
       "title": "HP-GDE-015 Using the Website and Documentation",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-015-using-the-website.md"
+      "path": "Lexicon/guides/HP-GDE-015-using-the-website.md"
     },
     {
       "id": "hp-gde-016",
       "title": "HP-GDE-016 Reporting a Problem",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-016-reporting-a-problem.md"
+      "path": "Lexicon/guides/HP-GDE-016-reporting-a-problem.md"
     },
     {
       "id": "hp-gde-017",
       "title": "HP-GDE-017 Can I Contribute?",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-017-can-i-contribute.md"
+      "path": "Lexicon/guides/HP-GDE-017-can-i-contribute.md"
     },
     {
       "id": "hp-gde-018",
       "title": "HP-GDE-018 Working with AI Assistants",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-018-working-with-ai-assistants.md"
+      "path": "Lexicon/guides/HP-GDE-018-working-with-ai-assistants.md"
     },
     {
       "id": "hp-gde-019",
       "title": "HP-GDE-019 How to Contribute",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-019-how-to-contribute.md"
+      "path": "Lexicon/guides/HP-GDE-019-how-to-contribute.md"
     },
     {
       "id": "hp-gde-020",
       "title": "HP-GDE-020 Tester's Field Manual",
       "group": "Handbook",
-      "path": "docs/guides/HP-GDE-020-testers-field-manual.md"
+      "path": "Lexicon/guides/HP-GDE-020-testers-field-manual.md"
     },
     {
       "id": "hp-pol-001",
       "title": "HP-POL-001 Contributor Policy",
       "group": "Handbook",
-      "path": "docs/guides/HP-POL-001-contributor-policy.md"
+      "path": "Lexicon/guides/HP-POL-001-contributor-policy.md"
     },
     {
       "id": "hp-pol-002",
       "title": "HP-POL-002 AI Use Policy: Code and Mod Content",
       "group": "Handbook",
-      "path": "docs/guides/HP-POL-002-ai-use-policy.md"
+      "path": "Lexicon/guides/HP-POL-002-ai-use-policy.md"
     },
     {
       "id": "hp-pol-003",
       "title": "HP-POL-003 Clean-Room and Intellectual Property Policy",
       "group": "Handbook",
-      "path": "docs/guides/HP-POL-003-clean-room-and-ip.md"
+      "path": "Lexicon/guides/HP-POL-003-clean-room-and-ip.md"
     },
     {
       "id": "hp-pol-004",
       "title": "HP-POL-004 Security Policy for Team Members",
       "group": "Handbook",
-      "path": "docs/guides/HP-POL-004-security-policy.md"
+      "path": "Lexicon/guides/HP-POL-004-security-policy.md"
     },
     {
       "id": "hp-pol-005",
       "title": "HP-POL-005 Community and Moderation Policy",
       "group": "Handbook",
-      "path": "docs/guides/HP-POL-005-community-moderation.md"
+      "path": "Lexicon/guides/HP-POL-005-community-moderation.md"
     },
     {
       "id": "hp-pol-006",
       "title": "HP-POL-006 Quality Policy",
       "group": "Handbook",
-      "path": "docs/guides/HP-POL-006-quality-policy.md"
+      "path": "Lexicon/guides/HP-POL-006-quality-policy.md"
     },
     {
       "id": "hp-pol-007",
       "title": "HP-POL-007 Chain of Command and Open Communication",
       "group": "Handbook",
-      "path": "docs/guides/HP-POL-007-chain-of-command.md"
+      "path": "Lexicon/guides/HP-POL-007-chain-of-command.md"
     },
     {
       "id": "hp-pol-008",
       "title": "HP-POL-008 Licensing and Attribution Policy",
       "group": "Handbook",
-      "path": "docs/guides/HP-POL-008-licensing-and-attribution.md"
+      "path": "Lexicon/guides/HP-POL-008-licensing-and-attribution.md"
     },
     {
       "id": "hp-pol-009",
       "title": "HP-POL-009 Accountability and Infractions Policy",
       "group": "Handbook",
-      "path": "docs/guides/HP-POL-009-accountability.md"
+      "path": "Lexicon/guides/HP-POL-009-accountability.md"
     },
     {
       "id": "hp-sop-001",
       "title": "HP-SOP-001 Contract Lifecycle",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-001-contract-lifecycle.md"
+      "path": "Lexicon/guides/HP-SOP-001-contract-lifecycle.md"
     },
     {
       "id": "hp-sop-002",
       "title": "HP-SOP-002 Pull Request and Review",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-002-pull-request-review.md"
+      "path": "Lexicon/guides/HP-SOP-002-pull-request-review.md"
     },
     {
       "id": "hp-sop-003",
       "title": "HP-SOP-003 Release Procedure and Versioning",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-003-release.md"
+      "path": "Lexicon/guides/HP-SOP-003-release.md"
     },
     {
       "id": "hp-sop-004",
       "title": "HP-SOP-004 Contributor Records and Grade Updates",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-004-records-and-ranks.md"
+      "path": "Lexicon/guides/HP-SOP-004-records-and-ranks.md"
     },
     {
       "id": "hp-sop-005",
       "title": "HP-SOP-005 Bug Triage",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-005-bug-triage.md"
+      "path": "Lexicon/guides/HP-SOP-005-bug-triage.md"
     },
     {
       "id": "hp-sop-006",
       "title": "HP-SOP-006 Security Incident and Leaked Secret Response",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-006-security-incident.md"
+      "path": "Lexicon/guides/HP-SOP-006-security-incident.md"
     },
     {
       "id": "hp-sop-007",
       "title": "HP-SOP-007 Onboarding and Offboarding",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-007-onboarding-offboarding.md"
+      "path": "Lexicon/guides/HP-SOP-007-onboarding-offboarding.md"
     },
     {
       "id": "hp-sop-008",
       "title": "HP-SOP-008 Discord Administration",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-008-discord-administration.md"
+      "path": "Lexicon/guides/HP-SOP-008-discord-administration.md"
     },
     {
       "id": "hp-sop-009",
       "title": "HP-SOP-009 Backup and Restore",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-009-backup-and-restore.md"
+      "path": "Lexicon/guides/HP-SOP-009-backup-and-restore.md"
     },
     {
       "id": "hp-sop-010",
       "title": "HP-SOP-010 Publishing Contracts as GitHub Issues",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-010-publishing-contracts.md"
+      "path": "Lexicon/guides/HP-SOP-010-publishing-contracts.md"
     },
     {
       "id": "hp-sop-011",
       "title": "HP-SOP-011 Issuing Infractions and Handling Appeals",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-011-infractions-and-appeals.md"
+      "path": "Lexicon/guides/HP-SOP-011-infractions-and-appeals.md"
     },
     {
       "id": "hp-sop-012",
       "title": "HP-SOP-012 Banning an Account (LV0)",
       "group": "Handbook",
-      "path": "docs/guides/HP-SOP-012-bans.md"
+      "path": "Lexicon/guides/HP-SOP-012-bans.md"
     }
   ]
 }

@@ -140,5 +140,5 @@ This is static investigation only. Do not patch the FOX2, write to game memory, 
 - [JO-INV-12 main investigation](fox2-player2-structural-investigation.md)
 - [Native Player2 architecture](native-player2-architecture.md)
 - [JO-INV-13 — Quark ownership and Player2 input isolation](quark-player2-ownership.md)
-- [JO-POC-01 technical evidence](../docs/engineering/JO-POC-01/TECHNICAL_EVIDENCE.md)
-- [Architecture proof gates](../docs/architecture.md)
+- [JO-POC-01 technical evidence](../Lexicon/engineering/JO-POC-01/TECHNICAL_EVIDENCE.md)
+- [Architecture proof gates](../Lexicon/architecture.md)

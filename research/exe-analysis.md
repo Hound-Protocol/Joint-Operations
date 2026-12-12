@@ -1,7 +1,7 @@
 # Exe analysis: facts from Ghidra
 Author: TrueMan (analysis), Claude (write-up) · Date: 2026-12-05 · Game build: 1.0.15.4 (Steam, `mgsvtpp.exe`) · Status: Ongoing
 
-Facts only, per [ADR 0023](../docs/decisions/0023-code-analysis-with-ghidra.md): addresses, names, sizes and plain descriptions. The exe, the Ghidra project and any decompiled code stay on the analyst's computer. Addresses are absolute (load address `0x140000000`, fixed).
+Facts only, per [ADR 0023](../Lexicon/decisions/0023-code-analysis-with-ghidra.md): addresses, names, sizes and plain descriptions. The exe, the Ghidra project and any decompiled code stay on the analyst's computer. Addresses are absolute (load address `0x140000000`, fixed).
 
 See also [mgo-and-fob-network.md](mgo-and-fob-network.md) for the same kind of facts on `mgsvmgo.exe` (the MGO3 program).
 

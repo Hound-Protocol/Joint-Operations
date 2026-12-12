@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Hound Protocol backup: a full copy of the GitHub project, kept on this machine
-# and synced (encrypted) to Google Drive. See docs/guides/HP-SOP-009-backup-and-restore.md.
+# and synced (encrypted) to Google Drive. See Lexicon/guides/HP-SOP-009-backup-and-restore.md.
 #
 # What it saves, every run:
 #   - mirror/            a full git mirror (all branches, tags and history), updated in place

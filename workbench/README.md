@@ -40,8 +40,8 @@ The packaged Windows and Linux applications are built through the release workfl
 
 ## Current source of truth
 
-- [Bronze work order](../docs/work-orders/bronze-1a.md)
-- [Packline](../docs/packline.md)
-- [Tester field manual](../docs/guides/HP-GDE-020-testers-field-manual.md)
+- [Bronze work order](../Lexicon/work-orders/bronze-1a.md)
+- [Packline](../Lexicon/packline.md)
+- [Tester field manual](../Lexicon/guides/HP-GDE-020-testers-field-manual.md)
 - [Loader README](../native/loader/README.md)
 - Historical Probe findings: [test runs](../research/test-runs/)

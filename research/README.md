@@ -38,7 +38,7 @@ Findings are written in our own words. Sources are recorded with URL and date. N
 | [quark-player2-ownership.md](quark-player2-ownership.md) | JO-INV-13: Quark registration, TppPlayerPad implementation and per-Player2 input ownership | Open; static and runtime ownership proof required |
 
 ## Template for new notes
-Full guide: [HP-GDE-013 Writing Research Notes](../docs/guides/HP-GDE-013-research-notes.md).
+Full guide: [HP-GDE-013 Writing Research Notes](../Lexicon/guides/HP-GDE-013-research-notes.md).
 ```
 # Title
 Author: · Date: · Game build: · Status:

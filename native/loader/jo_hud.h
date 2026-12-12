@@ -1,4 +1,4 @@
-// The probe HUD (loader 0.6.0, docs/probe-overlay.md): the start-up banner, the prompt panel, the verdict column with
+// The probe HUD (loader 0.6.0, Lexicon/probe-overlay.md): the start-up banner, the prompt panel, the verdict column with
 // its event log, and the controls. Drawn in software (ov_render.h) into one picture per panel; the loader shows each
 // in its own small layered window, and tools/overlay_preview draws the same pictures on Linux. Platform independent:
 // this file only paints. Sizes are for 1080p and scale with the game's height. Written from scratch (HP-POL-003).

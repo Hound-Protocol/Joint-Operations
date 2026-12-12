@@ -2,13 +2,13 @@
 
 Author: TrueMan, with Claude (AI agent) · Date: 2026-10-23 · Status: **draft** from desk research and gameplay knowledge; costs are estimates until R9 measures them, and every row needs a rig to find where the state lives · Game build: 1.0.15.4 · Phase 1: R4 (draft) · Contract: C08
 
-Confidence key: **confirmed** (gameplay or a primary source), **likely**, **unknown** (needs a rig). The list is built from what a player can see and do in the game, not from game files ([HP-POL-003](../docs/guides/HP-POL-003-clean-room-and-ip.md)).
+Confidence key: **confirmed** (gameplay or a primary source), **likely**, **unknown** (needs a rig). The list is built from what a player can see and do in the game, not from game files ([HP-POL-003](../Lexicon/guides/HP-POL-003-clean-room-and-ip.md)).
 
 ## Question
 Which parts of the game must every player see the same way, who owns each part, how is it sent, and in which order do we build it?
 
 ## Rules this list follows
-- **The host owns the world** ([ADR 0007](../docs/decisions/0007-host-authority.md)). A client owns only its own character's input and movement, which the host checks.
+- **The host owns the world** ([ADR 0007](../Lexicon/decisions/0007-host-authority.md)). A client owns only its own character's input and movement, which the host checks.
 - **State or event.** Things that change all the time (positions) are sent as **unreliable state**, newest wins. Things that happen once (a shot hits, a door opens) are sent as **reliable events** ([networking playbook](networking-playbook-summary.md)).
 - **Late join.** Everything marked *snapshot* goes into the full world snapshot a joining player receives, on the bulk lane ([steam-networking-api.md](steam-networking-api.md)).
 - **Interest.** At 16 players, far-away state is sent less often. Rates below are for things near the receiving player.
@@ -50,7 +50,7 @@ Rate: how often while it changes. Cost: rough bandwidth or effort (low, medium, 
 | Soldier condition (awake, asleep, stunned, dead, tied, extracted) | Host | Reliable event | on change | yes | low | design |
 | What each soldier has noticed and of whom | Host | Host only | | no | none on the wire | likely ([ai-system.md](ai-system.md)) |
 | **CP phases** (Sneak, Caution, Evasion, Alert) | Host | Reliable event | on change | yes | low | confirmed: one phase per CP ([ai-system.md](ai-system.md)) |
-| **Session detection status and membership list** | Host | Reliable event | on change | yes | low | ADR [0012](../docs/decisions/0012-shared-alert.md) |
+| **Session detection status and membership list** | Host | Reliable event | on change | yes | low | ADR [0012](../Lexicon/decisions/0012-shared-alert.md) |
 | Radio calls and reinforcement calls (what players hear) | Host | Reliable event | per call | no | low | design |
 
 ### Markers and the iDroid (P1)
@@ -78,7 +78,7 @@ Rate: how often while it changes. Cost: rough bandwidth or effort (low, medium, 
 | State | Owner | Kind | Rate | Snapshot | Cost | Confidence |
 |---|---|---|---|---|---|---|
 | Fulton extractions (soldiers, prisoners, animals, containers, vehicles) | Host | Reliable event | per use | no | low | design |
-| Helicopter: arrivals, departures, fire support | Host | Reliable event plus state while flying | 10 per second | yes | medium | design: also carries join and leave (ADR [0008](../docs/decisions/0008-browser-launch.md)) |
+| Helicopter: arrivals, departures, fire support | Host | Reliable event plus state while flying | 10 per second | yes | medium | design: also carries join and leave (ADR [0008](../Lexicon/decisions/0008-browser-launch.md)) |
 | Supply drops, support fire, weather and time changes requested by a player | Host | Reliable event | per use | no | low | design |
 
 ### Mission and world (P1)
@@ -112,4 +112,4 @@ Rate: how often while it changes. Cost: rough bandwidth or effort (low, medium, 
 ## Sources
 - Gameplay of MGSV 1.0.15.4 (observed behaviour only).
 - Our notes: [ai-system.md](ai-system.md), [networking-playbook-summary.md](networking-playbook-summary.md), [steam-networking-api.md](steam-networking-api.md), [launch-and-second-player.md](launch-and-second-player.md).
-- Decisions: [ADR 0007](../docs/decisions/0007-host-authority.md), [ADR 0008](../docs/decisions/0008-browser-launch.md), [ADR 0012](../docs/decisions/0012-shared-alert.md).
+- Decisions: [ADR 0007](../Lexicon/decisions/0007-host-authority.md), [ADR 0008](../Lexicon/decisions/0008-browser-launch.md), [ADR 0012](../Lexicon/decisions/0012-shared-alert.md).

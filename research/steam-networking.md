@@ -21,7 +21,7 @@ Both paths sit behind one internal transport interface. See ADR 0003.
 ## The App ID question, re-examined
 - Our code runs **inside the MGSV process**. The game has already initialized Steam with its own App ID (287700), so Steam calls from our code act as the game. Lobbies and networking would then belong to app 287700, not to Spacewar. *(likely; must be confirmed on a rig)*
 - That removes the need for our own App ID, but it is **not** a clear permission. Steam's terms for using a third party's app ID this way were not found. Other in-process mods reportedly use their game's Steam features this way, but that was not verified at source level.
-- **Status:** still a gate before any public build. Needed: a written position in `docs/legal.md`, and ideally a question to Valve support.
+- **Status:** still a gate before any public build. Needed: a written position in `Lexicon/legal.md`, and ideally a question to Valve support.
 
 ## Technical risk: old Steam API in the game
 MGSV was released in 2015 and ships its own `steam_api64.dll`, which may predate the current networking interfaces (the exact version is not yet checked). Interfaces are served by the installed Steam client, so they may still be reachable by their versioned interface names even through an old loader. This is **unverified** and is a Phase 1 test (R13). Desk findings and the rig test plan are in [steam-interfaces.md](steam-interfaces.md): likely workable, with callbacks as the main risk.

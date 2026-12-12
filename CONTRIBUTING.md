@@ -2,13 +2,13 @@
 
 Status: Current · Updated: 2026-12-04
 
-Hound Protocol works like a contract network. Anyone can pick up a contract, deliver it, and leave. Contractors form the **Contractor Department**, one of four departments alongside Administration, Development and Quality ([departments.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/departments.md)). This file explains how.
+Hound Protocol works like a contract network. Anyone can pick up a contract, deliver it, and leave. Contractors form the **Contractor Department**, one of four departments alongside Administration, Development and Quality ([departments.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md)). This file explains how.
 
 > **Current milestone: Bronze 1 (ALPHA).** The project lead is building the first playable two-player milestone. Testers and reviewers are welcome now; contracts open to contractors after the first playable Bronze release. Testers and reviewers are welcome now.
 >
-> **Not sure you can contribute?** Read [Can I Contribute?](docs/guides/HP-GDE-017-can-i-contribute.md): almost certainly yes. Using AI tools? See [Working with AI Assistants](docs/guides/HP-GDE-018-working-with-ai-assistants.md).
+> **Not sure you can contribute?** Read [Can I Contribute?](Lexicon/guides/HP-GDE-017-can-i-contribute.md): almost certainly yes. Using AI tools? See [Working with AI Assistants](Lexicon/guides/HP-GDE-018-working-with-ai-assistants.md).
 >
-> **New to GitHub?** Start with [GitHub Basics](docs/guides/HP-GDE-014-github-basics.md) and [joining the Discord](docs/guides/HP-GDE-008-discord-members.md).
+> **New to GitHub?** Start with [GitHub Basics](Lexicon/guides/HP-GDE-014-github-basics.md) and [joining the Discord](Lexicon/guides/HP-GDE-008-discord-members.md).
 
 ## Ground rules
 - AI agents (Claude Code and others) read [CLAUDE.md](CLAUDE.md) first; it is also the short version of these rules.
@@ -44,13 +44,13 @@ Status on the board:
 2. Comment `/claim` on the issue. Your name shows in the card's Contributors list. Several people can claim the same contract. `/unclaim` leaves it.
 3. Do the work on a branch in your fork.
 4. Open a pull request that says `Closes #<issue>`.
-5. The Quality Department reviews it against the acceptance criteria and merges. The contract closes, you get a signed [contributor record](docs/contributor-records.md), and it counts toward your grade.
+5. The Quality Department reviews it against the acceptance criteria and merges. The contract closes, you get a signed [contributor record](Lexicon/contributor-records.md), and it counts toward your grade.
 
 ## Leaving a contract
 Leaving is fine. Before you go, post a short handoff note on the issue: what is done, what is not, and where the work is. A maintainer then unassigns the contract.
 
 ## Grades
-Contractors are graded like Mother Base staff, from E to S++, in each field. Each completed contract also earns a signed [contributor record](docs/contributor-records.md), and grades are counted from those records.
+Contractors are graded like Mother Base staff, from E to S++, in each field. Each completed contract also earns a signed [contributor record](Lexicon/contributor-records.md), and grades are counted from those records.
 
 Every completed contract (delivered, reviewed by Quality and merged) earns **points in its field**: 🟢 Easy 2, 🟡 Medium 5, 🔴 Hard 10. The fields are the board's columns: Code, Architecture research, Testing, Design and web, Docs and legal.
 
@@ -59,7 +59,7 @@ Every completed contract (delivered, reviewed by Quality and merged) earns **poi
 - **Commendations** work like medals: Administration can award one for exceptional work. It adds 5 points to every field and is listed publicly with the reason.
 - A contract shared by several people gives full points to each of them. Hand-written and AI-assisted work count the same.
 - Grades never go down. Leaving and coming back is normal.
-- **Grades give no authority over other people** ([HP-POL-007](docs/guides/HP-POL-007-chain-of-command.md)). Reviews by graded contractors are advice: Quality checks and Development decides.
+- **Grades give no authority over other people** ([HP-POL-007](Lexicon/guides/HP-POL-007-chain-of-command.md)). Reviews by graded contractors are advice: Quality checks and Development decides.
 
 | Grade | Points in the field | Unlocks |
 |---|---|---|
@@ -74,7 +74,7 @@ Every completed contract (delivered, reviewed by Quality and merged) earns **poi
 | **S+** | 125 | Can be invited into a department |
 | **S++** | 200 | Candidate for a lead position |
 
-Each contract has a **difficulty**, 🟢 **Easy**, 🟡 **Medium** or 🔴 **Hard**, so you know what you are about to take on. It is information, not a gate: anyone can take any contract. Contracts marked **Core** are on the Bronze 1 critical path and stay with the Development Department. The full structure, with the four departments, is in [departments.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/docs/departments.md).
+Each contract has a **difficulty**, 🟢 **Easy**, 🟡 **Medium** or 🔴 **Hard**, so you know what you are about to take on. It is information, not a gate: anyone can take any contract. Contracts marked **Core** are on the Bronze 1 critical path and stay with the Development Department. The full structure, with the four departments, is in [departments.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md).
 
 ## Submitting a mod to the repository
 Open an issue with the `mod-submission` label. Include the mod name, version, author, link, and what you tested. Reviewed mods are listed as Compatible or Known issues on the website.

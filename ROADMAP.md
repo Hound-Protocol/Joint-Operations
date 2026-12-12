@@ -1,9 +1,9 @@
 # Roadmap
 
-Status: Current · Updated with every release ([HP-SOP-003](docs/guides/HP-SOP-003-release.md), step 2)
+Status: Current · Updated with every release ([HP-SOP-003](Lexicon/guides/HP-SOP-003-release.md), step 2)
 
 ## Phase 0: Foundation (substantially complete)
-Gates and sequence are in docs/pre-development.md.
+Gates and sequence are in Lexicon/pre-development.md.
 - [x] Repository created (public) and website built
 - [x] Core docs written: team, legal, architecture, governance, process, decisions, research
 - [x] CI checks for pull requests, browser tests in Chromium, Firefox and WebKit
@@ -51,19 +51,19 @@ Gates and sequence are in docs/pre-development.md.
 - [x] Site 1.7.0: Hound Protocol's projects on the Team page (moved to the Hound Protocol website in 1.7.1)
 - [x] Site 1.7.1: Team page back to the mod; projects live on the Hound Protocol website
 - [x] Signed certificates of service, checked in the browser and printable (ADR 0020)
-- [x] Discord structure set up (see docs/discord.md)
+- [x] Discord structure set up (see Lexicon/discord.md)
 - [x] Quiet until 0.1 decided (ADR 0014)
 - [ ] Steam App ID position recorded (legal.md, contract C14)
 - [ ] Branch protection requires the Checks and Contributor standing checks
 - [ ] Proton test environment defined (contract C02)
 
-## Phase 1: Research and feasibility (see docs/phase1-research-plan.md)
+## Phase 1: Research and feasibility (see Lexicon/phase1-research-plan.md)
 Desk research and initial probes are complete in many areas. Runtime questions that affect Bronze remain open and are carried into the Bronze work order; broad scale questions are deferred until the two-player gate passes.
 - [x] Summarize networking playbook into research/ in our own words
 - [x] Desk research: Steam interfaces (R13), file formats and tools, Proton on Bazzite
 - [x] Desk research: how the enemy AI notices, reports and hunts (research/ai-system.md)
 - [x] Desk research: how MGSV starts and where a second player can come in, the state to sync (draft), Steam Networking Messages or Sockets (ADR 0018 proposed)
-- [x] Contract specs with acceptance criteria for all Phase 1 work (docs/contracts.md)
+- [x] Contract specs with acceptance criteria for all Phase 1 work (Lexicon/contracts.md)
 - [x] Test kit: JO_Workbench 0.1.0 installs the loader, collects reports, removes it (workbench/)
 - [x] Loader 0.0.2: crash and debug-output watch, to see why a third player fails
 - [x] Public probes: Probe 3-0B on GitHub pre-releases and the website's Download page
@@ -77,10 +77,10 @@ Desk research and initial probes are complete in many areas. Runtime questions t
 - [x] Draft state inventory published (research/state-inventory.md); runtime ownership and cost measurements remain open
 - [ ] Enemy AI on a rig: perception of several players, CP phases, search targets (C28)
 - [ ] Decide and validate the long-term Steam transport: current Bronze implementation uses Networking Messages; Sockets remain proposed (ADR 0018)
-- [ ] Implement/validate the approved harness and partner simulator, then run controlled bad-network profiles; see ADR 0030 (proposed) and docs/test-harness-plan.md
+- [ ] Implement/validate the approved harness and partner simulator, then run controlled bad-network profiles; see ADR 0030 (proposed) and Lexicon/test-harness-plan.md
 
 ## Phase 2: Bronze 1 (ALPHA) — two-player prototype
-Active execution plan: [Bronze work order](docs/work-orders/bronze-1a.md) and [JO-POC-01](docs/engineering/JO-POC-01/README.md). Bronze is native C++ with Packline and no Lua layer (ADR 0027). Merged networking code is not proof of a playable two-player session.
+Active execution plan: [Bronze work order](Lexicon/work-orders/bronze-1a.md) and [JO-POC-01](Lexicon/engineering/JO-POC-01/README.md). Bronze is native C++ with Packline and no Lua layer (ADR 0027). Merged networking code is not proof of a playable two-player session.
 - [x] Bronze scope and native build accepted (ADR 0027)
 - [x] Stage naming and tier tags implemented (ADR 0028; S1)
 - [x] Workbench reshaped for Bronze (PR #192); current Workbench is 0.29.0

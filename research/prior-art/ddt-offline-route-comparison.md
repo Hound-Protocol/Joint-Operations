@@ -7,7 +7,7 @@ Prior art (Diamond Dogs Together, "DDT") shows a second Player2 body in free roa
 
 ## Provenance and limits
 - Read: DDT's design documents from the source snapshot the lead supplied (offline partner plan, package selection, script bootstrap, script-load bridge, third-party notices, README). **No DDT source code was read for this note, and none is copied.**
-- DDT's own code mixes in Dynamite-derived parts under GPLv3 with the Commons Clause, and the snapshot has no licence file of its own. Under [HP-POL-003](../../docs/guides/HP-POL-003-clean-room-and-ip.md) this is read for understanding only. [ADR 0025](../../docs/decisions/0025-ddt-style-local-build.md) keeps its code, packages and Dynamite-derived formats out of JO.
+- DDT's own code mixes in Dynamite-derived parts under GPLv3 with the Commons Clause, and the snapshot has no licence file of its own. Under [HP-POL-003](../../Lexicon/guides/HP-POL-003-clean-room-and-ip.md) this is read for understanding only. [ADR 0025](../../Lexicon/decisions/0025-ddt-style-local-build.md) keeps its code, packages and Dynamite-derived formats out of JO.
 - Addresses below are DDT's claims for build 1.0.15.4 unless marked as ours. Treat them as leads to check on our own executable.
 - Labels: CONFIRMED (we checked it), CLAIMED (a DDT document says it), INFERRED (our reasoning), UNKNOWN.
 
@@ -35,7 +35,7 @@ Prior art (Diamond Dogs Together, "DDT") shows a second Player2 body in free roa
 
 ## What this changes
 - A write at the descriptor moment is probably not the route. Loading a two-player package is. That is a data change, built locally, and fits ADR 0025.
-- The part of the engine that has no native caller (the borrow switches, and the `SetAllInstanceActiveMode` family) is reachable from Lua. That is the case for [ADR 0033](../../docs/decisions/0033-lua-allowed.md).
+- The part of the engine that has no native caller (the borrow switches, and the `SetAllInstanceActiveMode` family) is reachable from Lua. That is the case for [ADR 0033](../../Lexicon/decisions/0033-lua-allowed.md).
 - Our probe's reading "bits 13 and 14 set when two players are present" fits DDT's description of how those bits get set. It is still an observation of 5 states, not a proof.
 
 ## What we still have to prove ourselves
