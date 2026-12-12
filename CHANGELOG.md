@@ -6,6 +6,7 @@ The website has its own changelog in [joint-operations-web](https://github.com/H
 
 ## Unreleased
 - Plan: the second-body work order gets an experiment ladder with stated confidence, run-time step switches, the two slot routes and a one-PC lab design. New ADR 0035 (hooks and Lua first, data route as fallback) and ADR 0036 (one-PC lab, our own link over loopback only, no fake Steam identity). New live-run record template. (F94)
+- Observer: the Lua chunk line now also carries the chunk's length (already there) and its SHA-256, so a later step can check "this is exactly the chunk we mean" (name, size and hash). The hash is read in 4 KB blocks; content is never logged. New `jo_sha256.h` with 56 host checks (FIPS vectors, any block size). Only active with `[hooks] observe=1`. (F91)
 
 - Research: sweep of the Diamond Dogs Together docs: an index of all 70 entries with read depth and tags, a lessons note (15 methods, the slot-route choice, a 16-player table), and the second-pass note.
 - CLAUDE.md: one line that points agents to the AI-assisted, not vibecoded rules (HP-POL-002 section 1a).

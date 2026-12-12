@@ -8,6 +8,7 @@
 #pragma once
 #include "jo_hook.h"
 #include "jo_hookobs.h"
+#include "jo_sha256.h"
 
 static uint8_t *g_hkMem = nullptr;     // one page near the module: islands and trampolines
 static size_t g_hkUsed = 0;
@@ -78,7 +79,7 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
     return g_hkT1Orig(ctrl, out, settings);
 }
 
-// ---- T2: Lua chunk load. rcx Lua state, rdx buffer, r8 size, r9 seed, fifth (stack) chunk name. Only the name, size and kind are logged. ----
+// ---- T2: Lua chunk load. rcx Lua state, rdx buffer, r8 size, r9 seed, fifth (stack) chunk name. Name, size, kind and SHA-256 are logged. ----
 typedef int (*HkT2)(void *, const uint8_t *, size_t, int, const char *);
 static HkT2 g_hkT2Orig = nullptr;
 static int hkT2(void *L, const uint8_t *buf, size_t size, int seed, const char *name) {
@@ -88,7 +89,14 @@ static int hkT2(void *L, const uint8_t *buf, size_t size, int seed, const char *
         if (name) { size_t got = 0; for (size_t len = sizeof nb; len >= 16 && !got; len /= 2) if (hkRead(name, nb, len)) got = len;
                     if (got) { size_t k = johook::obsCleanName(nb, got, nm, sizeof nm); nOk = k > 0; } }
         int fb = -1; uint8_t b0 = 0; if (buf && hkRead(buf, &b0, 1)) fb = b0;
-        char line[256]; johook::obsFormatChunk(line, sizeof line, n, nm, nOk, size, fb); logf("%s", line);
+        // the chunk's identity (name, size, SHA-256) is read in 4 KB blocks through the safe reader; content is never logged
+        char hx[65] = ""; bool hOk = buf && size > 0 && size <= (8u << 20);
+        if (hOk) {
+            josha::Ctx hc; josha::init(hc); uint8_t blk[4096];
+            for (size_t off = 0; off < size && hOk; off += sizeof blk) { size_t m = size - off < sizeof blk ? size - off : sizeof blk; if (hkRead(buf + off, blk, m)) josha::update(hc, blk, m); else hOk = false; }
+            if (hOk) { uint8_t d[32]; josha::final(hc, d); josha::toHex(d, hx); }
+        }
+        char line[320]; johook::obsFormatChunkId(line, sizeof line, n, nm, nOk, size, fb, hOk ? hx : ""); logf("%s", line);
     }
     return g_hkT2Orig(L, buf, size, seed, name);
 }
