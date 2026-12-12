@@ -121,6 +121,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F88 | Work order: second body, drive first | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F89 | Hook planner: pinned inline hook, byte level | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F90 | Observer hooks: player-instance setup and Lua chunk load (log only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F94 | Plan update: ladder, slot-route decision, one-PC lab, run record template | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1486,3 +1487,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - 42 host checks pass; loader builds without warnings; default off; exact-bytes check; nothing changed in arguments
+
+## F94
+**Plan update: ladder, slot-route decision, one-PC lab, run record template**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Bring the DDT lessons into the plan
+
+**Deliverable.** work order section 8, ADR 0035, ADR 0036, TEMPLATE-live-run.md
+
+**Acceptance criteria**
+- links and indexes pass; no hard rule changed

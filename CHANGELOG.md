@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Plan: the second-body work order gets an experiment ladder with stated confidence, run-time step switches, the two slot routes and a one-PC lab design. New ADR 0035 (hooks and Lua first, data route as fallback) and ADR 0036 (one-PC lab, our own link over loopback only, no fake Steam identity). New live-run record template. (F94)
 
 - Research: sweep of the Diamond Dogs Together docs: an index of all 70 entries with read depth and tags, a lessons note (15 methods, the slot-route choice, a 16-player table), and the second-pass note.
 - CLAUDE.md: one line that points agents to the AI-assisted, not vibecoded rules (HP-POL-002 section 1a).

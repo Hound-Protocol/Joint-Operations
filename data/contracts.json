@@ -2505,6 +2505,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F94",
+   "title": "Plan update: ladder, slot-route decision, one-PC lab, run record template",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Bring the DDT lessons into the plan",
+   "deliverable": "work order section 8, ADR 0035, ADR 0036, TEMPLATE-live-run.md",
+   "acceptance": [
+    "links and indexes pass; no hard rule changed"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"

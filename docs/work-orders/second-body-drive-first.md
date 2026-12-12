@@ -66,3 +66,42 @@ Our findings, in our own words. Names, addresses and plain statements only.
 Consequence for step order:
 - D3 (drive test) starts with Warp in ACC. Input leakage is a known gap: with a shared pad, instance 1 may also act on your buttons (crouch, fire) while Warp moves it. A live trace of who reads the pad is a separate step.
 - D4 gets two spawn options (A: extra-slot creator, B: base count from Lua) plus the one settings hook for the package.
+
+## 8. Update after the DDT docs sweep (2026-12-12)
+Source: [DDT lessons](../../research/prior-art/ddt-lessons.md). Methods only, no code. This section adds to the plan above. It does not lift any rule in ADR 0034.
+
+### 8.1 Experiment ladder with stated confidence
+Each rung is a **named step** (step switches (`native/loader/jo_steps.h`, in review)), off by default. Confidence is our own estimate from static findings, to be replaced by evidence. Nothing here has run live.
+
+| Rung | Step | What it tries | Needs a "go" | Confidence it works as intended |
+|---|---|---|---|---|
+| E0 | `obs_hash` | Read-only. Hooks place on the real bytes and log package path, block size, Lua chunk name, size and hash | Already given (observer run) | Medium: first live test of the hook bytes |
+| E1 | `slot_probe` | Read-only. Log the slot table state for slot 1 in each scene | Yes | High if E0 works |
+| E2 | `warp_puppet` | D3 in ACC: Warp the engine's own second body each tick | Yes | Medium-low: per-frame Warp safety unknown |
+| E3 | `bit13` | D4: set the instance-active mode in free roam through the engine setter | Yes | Low-medium: slot may be missing, silently skipped |
+| E4 | `copy_parts` | D4: copy-parts Lua call for instance 1, so the game's own parts update requests the load | Yes | Medium: DDT names it as the likely trigger. Not proven by anyone |
+| E5 | (later) | Input swap for the second body | Yes | Unknown |
+| E6 | (later) | Link the body to Packline | Yes | Unknown |
+
+Rules: one rung at a time; each rung has a log line, a way back (switch off) and a record ([template](../../research/test-runs/TEMPLATE-live-run.md)).
+
+### 8.2 Two slot routes, one decision
+| | A: hooks and Lua | B: data route (runtime archive and pack-list patch) |
+|---|---|---|
+| Proven live by anyone | No | Yes, two bodies (DDT, Mother Base and free roam) |
+| Work | Small | Large (portable archive and package writers, mount call) |
+| Scales the count | By Lua data | By a build parameter |
+
+Decision: **try A first** (cheap, the observer is ready). **Design B as the fallback and as the route that scales to more slots.** The deciding facts come from E0 to E4. See [ADR 0035](../decisions/0035-slot-route-a-first.md).
+
+### 8.3 Run-time switches and status
+Steps switch from `[steps]` in `jointops.ini` (read at start) or a trigger file the lead's block writes while the game runs. `all=off` stops everything. The loader writes a small status file (atomic rename) that tools can read. **Not wired yet:** the module exists with host tests only; the first wiring is part of E2.
+
+### 8.4 One-PC lab (design, [ADR 0036](../decisions/0036-one-pc-lab.md))
+Two game copies on one PC, loopback only, no fake Steam identity and no stand-in master server. Needed for Linux and Windows. Until it exists, live tests use the lead's PC and the partner's PC.
+
+### 8.5 Scenes must match
+Both players must be in the same scene before a body is shown. The test protocol says so now; a scene field in the link is a later additive change (ADR 0031 gate).
+
+### 8.6 For 16 players
+The readiness table is in the [DDT lessons note](../../research/prior-art/ddt-lessons.md) section 4. Realized bodies stay clamped to 4; the total count can be larger. Measure memory at 2, 3 and 4 realized before claiming more.
