@@ -308,6 +308,12 @@
       "path": "docs/decisions/0036-one-pc-lab.md"
     },
     {
+      "id": "adr-0037",
+      "title": "0037 Launcher and Web Join",
+      "group": "Decisions",
+      "path": "docs/decisions/0037-launcher-and-web-join.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",
