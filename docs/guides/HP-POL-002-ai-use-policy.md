@@ -1,10 +1,32 @@
 # AI Use Policy: Code and Mod Content
-Code: HP-POL-002 · Version 1.1 · Effective 2026-10-22 · Owner: Administration · Applies to: all contributions
+Code: HP-POL-002 · Version 1.2 · Effective 2026-12-12 · Owner: Administration · Applies to: all contributions
 
 ## 1. Position
 Hound Protocol welcomes AI-assisted work. Claude, an AI agent, works on the project as a contractor's tool. Hand-written and AI-assisted contributions are reviewed the same way and earn the same records and ranks. The one hard limit is art: **generative AI images, artwork, music and voices are not accepted** (section 5). **What counts is that the work is correct, original, licensed and checked.**
 
 How to work well with AI tools in practice, from prompts to checking and submitting: [HP-GDE-018 Working with AI Assistants](HP-GDE-018-working-with-ai-assistants.md).
+
+## 1a. AI-assisted, not vibecoded
+We use AI tools a lot, and we say so. We are **AI-assisted**. We are not **vibecoded**. The difference is in who decides and what counts as proof.
+
+| | Vibecoded | AI-assisted (what we do) |
+|---|---|---|
+| Who decides | The tool's output is accepted because it looks right. | A person sets the goal, reads the result and decides. The lead gives the go for each step that changes the game. |
+| What counts as proof | "It seems to work." | Evidence with a label: CONFIRMED, OBSERVED, INFERRED or UNKNOWN. A guess is never written as a fact. |
+| Before it runs | Run it and see. | Host tests first. Hooks check the exact game build and bytes before they touch anything. |
+| When it goes wrong | Patch until it stops failing. | A way back is ready first: a backup, an off switch, a log line for each call. |
+| What is not tested | Left unsaid. | Said plainly. Work that has not run live is marked as not run, in the plan, the notes and the announcements. |
+| Who is responsible | "The AI wrote it." | The named person, as section 2 says. |
+
+The rules that make this real:
+1. **Plan, check, go, then build.** New features are described first. Nothing changes the game until the lead says go for that step ([CLAUDE.md](../../CLAUDE.md)).
+2. **Every claim has a source and a label.** Research states what was read, where, and how sure we are. Later findings may correct earlier ones. We keep both and say so.
+3. **Tests before trust.** Logic is tested on the host. A host test shows our code is right, not that the game agrees. Only a live run shows that, and until then the claim stays INFERRED or UNKNOWN.
+4. **Small, reversible steps.** Each game-touching step has an off switch (default off), an exact-match check, a log, and a restore path.
+5. **Hard rules do not bend for speed.** No game files, no clean-room breaks, no Konami services, no secrets through an agent. Unusual technical routes are allowed ([ADR 0034](../decisions/0034-engine-hooks-allowed.md)); the hard rules around them are not.
+6. **Honest status.** The project says what works today and what is only planned. A feature that has never run live is not announced as working.
+
+Strange or hacky code is fine if it is understood, tested, labeled and reversible. Code that nobody can explain is not, whoever or whatever wrote it.
 
 ## 2. You are responsible
 - You are the author of what you submit, whatever tools you used. You must understand it well enough to explain and fix it.
