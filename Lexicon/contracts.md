@@ -135,6 +135,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F102 | Website banner: first-time install package | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F104 | Rename Lexicon/ to Lexicon/ and keep the website working | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F103 | Release manifest builder, signing script, launcher update apply and uninstall window | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F105 | Note: Shak's player-count samples | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1654,3 +1655,14 @@ Module: launcher · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - make_manifest self-test passes; 23 launcher tests pass; Linux and Windows builds
+
+## F105
+**Note: Shak's player-count samples**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record what the samples teach, in our own words.
+
+**Deliverable.** research note, docs index, research README
+
+**Acceptance criteria**
+- check_links passes
