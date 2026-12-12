@@ -2392,6 +2392,29 @@
    "completed": "2026-12-12"
   },
   {
+   "id": "F87",
+   "title": "ADR 0034: engine hooks and unusual routes allowed",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record the lead's decision on hooks for more players",
+   "deliverable": "ADR 0034, README row, docs index, changelog",
+   "acceptance": [
+    "Links resolve; hard rules restated"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
+  },
+  {
    "id": "F86",
    "title": "DDT note: parts 7 to 9 and first live probe",
    "module": "docs",
