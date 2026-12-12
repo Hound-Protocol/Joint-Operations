@@ -39,6 +39,10 @@ static const uint32_t MP_QMODULE = 0x2C3A8A0;           // the Quark module slot
 static const uint32_t MG_OWNER_IN_MGR = 0x20;           // the owner sits at manager + 0x20 (owner + 0x204 is manager + 0x224)
 static const uint32_t OW_INFO = 0x60;                   // owner field: info object pointer
 static const uint32_t IN_M170 = 0x170, IN_M17C = 0x17C, IN_M180 = 0x180, IN_M184 = 0x184, IN_M194 = 0x194, IN_M198 = 0x198, IN_QUARK = 0x1E8;
+// JO-INV-13 part 8: the grid is the stage block controller (first non-null of three static pointers, plus 0x30); the avatar-borrow byte
+static const uint32_t MP_STAGE_MBS = 0x2C37538, MP_STAGE_CYPRUS = 0x2BDBD28, MP_STAGE_FOX = 0x2B70F40;
+static const uint32_t MP_BORROW_OBJ = 0x2C1C2A8, BORROW_OFF = 0x388;   // Player2Utility static; byte at +0x388, low two bits == 2 means borrow on (read both ways: as a pointer, and in place)
+static const uint32_t RZ_LIST = 0x18;                                 // realizer descriptor: wanted-id list pointer (count at +0x2E)
 static const uint32_t CT_BASE = 0x168, CT_EXTRA = 0x16C, CT_STATES = 0x17C;   // controller implementation: slot counts and the per-slot state table
 
 struct MgrResult {
@@ -52,7 +56,7 @@ struct MgrResult {
     // realization (read only): which ids the engine has realized
     int maps = 0;                          // 1 = maps read, 2 = not readable
     uint32_t localReal = 0; int nIds = 0; uint16_t idPlayer[16] = {}; uint8_t idElem[16] = {};
-    int realizer = 0; uint16_t rzNew = 0, rzUnreal = 0, rzRest = 0, rzWanted = 0, rzTotal = 0, rzRealized = 0;   // realizer: 1 = read, 2 = not readable
+    int realizer = 0; uint16_t rzNew = 0, rzUnreal = 0, rzRest = 0, rzWanted = 0, rzTotal = 0;   // realizer: 1 = read, 2 = not readable
     // part 7 additions (read only)
     int modeVal = 0; bool modeRead = false;   // g_blockControlModeValue
     int grid = 0; int gridVariant = 0; int gridStep = 0; uint32_t gridTableRva = 0, gridMethodRva = 0;   // grid chain: 1 = reached the object and its first method, 2 = not reached (gridStep says where)
@@ -60,6 +64,11 @@ struct MgrResult {
     int info = 0; uint32_t m170 = 0, m17c = 0, m180 = 0, m184 = 0, m194 = 0, m198 = 0;   // info masks: 1 = read, 2 = not readable
     int sets = 0; uint8_t setExists = 0, setWanted = 0;   // the two bit sets as the prior-art layout describes them (unconfirmed); 1 = read, 2 = not readable
     int ctrl = 0; uint32_t ctrlBase = 0, ctrlExtra = 0; int nSlots = 0; uint32_t slotState[8] = {};   // parts-block controller slots: 1 = read, 2 = not readable
+    // part 8 additions
+    int stage = 0; bool stMbs = false, stCyprus = false, stFox = false;   // stage block controller static pointers: which are non-null (1 = read)
+    int borrowA = -1, borrowB = -1;           // avatar-borrow byte read as a pointer target / in place; -1 unread
+    int mapStep = 0;                          // why the id maps were not read: 1 pointer fields, 2 pointer null or invalid, 3 array read
+    int nRzIds = 0; uint16_t rzIds[4] = {};   // the ids the realizer wants (read from its list)
     char why[96] = "";                     // first thing that stopped the probe
 };
 
@@ -100,6 +109,17 @@ static inline void mgrProbe(const MgrEnv &e, MgrResult &r) {
             r.gridMethodRva = rva; r.grid = 1; r.gridVariant = variant; step = 6;
         }
         if (r.grid != 1) { r.grid = 2; r.gridStep = best; } else r.gridStep = 6;
+    }
+    // 1c. the stage block controller (the grid) and the avatar-borrow byte: static pointers and one byte, read only
+    {
+        uint64_t a = 0, b = 0, c = 0; int ok = 0;
+        if (mpU64(e, e.base + MP_STAGE_MBS, &a)) ok++;
+        if (mpU64(e, e.base + MP_STAGE_CYPRUS, &b)) ok++;
+        if (mpU64(e, e.base + MP_STAGE_FOX, &c)) ok++;
+        if (ok == 3) { r.stage = 1; r.stMbs = a != 0; r.stCyprus = b != 0; r.stFox = c != 0; } else r.stage = 2;
+        uint64_t ob = 0; uint8_t v = 0;
+        if (mpU64(e, e.base + MP_BORROW_OBJ, &ob) && mpHeapish(ob) && mpU8(e, ob + BORROW_OFF, &v)) r.borrowA = v;
+        if (mpU8(e, e.base + MP_BORROW_OBJ + BORROW_OFF, &v)) r.borrowB = v;
     }
     // 2. the block controller and the manager
     uint64_t B = 0, C = 0, cb = 0, M = 0;
@@ -145,12 +165,21 @@ static inline void mgrProbe(const MgrEnv &e, MgrResult &r) {
     // 4b. which ids are realized: the id maps and the realizer counts
     if (r.consistent) {
         uint32_t n = r.total < 16 ? r.total : 16; uint64_t m1 = 0, m2 = 0; uint32_t lr = 0;
-        bool okm = mpU64(e, M + MG_ID2PLAYER, &m1) && mpHeapish(m1) && mpU64(e, M + MG_ID2ELEM, &m2) && mpHeapish(m2) && mpU32(e, M + MG_LOCALREAL, &lr);
-        for (uint32_t k = 0; okm && k < n; k++) okm = e.rd(e.ctx, m1 + 2ull * k, &r.idPlayer[k], 2) && e.rd(e.ctx, m2 + k, &r.idElem[k], 1);
-        if (okm) { r.maps = 1; r.nIds = (int)n; r.localReal = lr; } else r.maps = 2;
+        bool okm = false;
+        if (!mpU64(e, M + MG_ID2PLAYER, &m1) || !mpU64(e, M + MG_ID2ELEM, &m2) || !mpU32(e, M + MG_LOCALREAL, &lr)) r.mapStep = 1;
+        else if (!(m1 > 0x10000ull && m1 < 0x0000800000000000ull) || !(m2 > 0x10000ull && m2 < 0x0000800000000000ull)) r.mapStep = 2;
+        else { okm = true; for (uint32_t k = 0; okm && k < n; k++) okm = e.rd(e.ctx, m1 + 2ull * k, &r.idPlayer[k], 2) && e.rd(e.ctx, m2 + k, &r.idElem[k], 1); if (!okm) r.mapStep = 3; }
+        if (okm) { r.maps = 1; r.nIds = (int)n; r.localReal = lr; r.mapStep = 0; } else r.maps = 2;
         uint64_t rz = 0;
         if (mpU64(e, M + MG_REALIZER, &rz) && mpHeapish(rz) && e.rd(e.ctx, rz + 0x28, &r.rzNew, 2) && e.rd(e.ctx, rz + 0x2A, &r.rzUnreal, 2) && e.rd(e.ctx, rz + 0x2C, &r.rzRest, 2) &&
-            e.rd(e.ctx, rz + 0x2E, &r.rzWanted, 2) && e.rd(e.ctx, rz + 0x3A, &r.rzTotal, 2) && e.rd(e.ctx, rz + 0x3C, &r.rzRealized, 2)) r.realizer = 1; else r.realizer = 2;
+            e.rd(e.ctx, rz + 0x2E, &r.rzWanted, 2) && e.rd(e.ctx, rz + 0x3A, &r.rzTotal, 2)) {
+            r.realizer = 1;
+            uint64_t lst = 0;
+            if (r.rzWanted >= 1 && r.rzWanted <= 4 && mpU64(e, rz + RZ_LIST, &lst) && lst > 0x10000ull && lst < 0x0000800000000000ull) {
+                int k = 0; for (; k < (int)r.rzWanted && e.rd(e.ctx, lst + 2ull * (uint32_t)k, &r.rzIds[k], 2); k++) {}
+                r.nRzIds = k;
+            }
+        } else r.realizer = 2;
     }
     // 5. two status bytes, read only
     uint8_t b = 0;
@@ -162,13 +191,15 @@ static inline void mgrProbe(const MgrEnv &e, MgrResult &r) {
 static inline bool mgrSame(const MgrResult &a, const MgrResult &b) {
     if (a.camera1 != b.camera1 || a.camera2 != b.camera2 || a.blockCtrl != b.blockCtrl || a.callback != b.callback || a.manager != b.manager || a.vtable != b.vtable) return false;
     if (a.flags != b.flags || a.total != b.total || a.realized != b.realized || a.capped != b.capped || a.local != b.local || a.consistent != b.consistent) return false;
-    if (a.maps != b.maps || a.nIds != b.nIds || a.localReal != b.localReal || a.realizer != b.realizer || a.rzNew != b.rzNew || a.rzUnreal != b.rzUnreal || a.rzRest != b.rzRest || a.rzWanted != b.rzWanted || a.rzTotal != b.rzTotal || a.rzRealized != b.rzRealized) return false;
+    if (a.maps != b.maps || a.nIds != b.nIds || a.localReal != b.localReal || a.realizer != b.realizer || a.rzNew != b.rzNew || a.rzUnreal != b.rzUnreal || a.rzRest != b.rzRest || a.rzWanted != b.rzWanted || a.rzTotal != b.rzTotal) return false;
     for (int k = 0; k < 16; k++) if (a.idPlayer[k] != b.idPlayer[k] || a.idElem[k] != b.idElem[k]) return false;
     if (a.nElems != b.nElems || a.statusOnline != b.statusOnline || a.statusNoTime != b.statusNoTime) return false;
     if (a.modeRead != b.modeRead || a.modeVal != b.modeVal || a.grid != b.grid || a.gridVariant != b.gridVariant || a.gridStep != b.gridStep || a.gridTableRva != b.gridTableRva || a.gridMethodRva != b.gridMethodRva) return false;
     if (a.ownerOk != b.ownerOk || a.info != b.info || a.m170 != b.m170 || a.m17c != b.m17c || a.m180 != b.m180 || a.m184 != b.m184 || a.m194 != b.m194 || a.m198 != b.m198) return false;
     if (a.sets != b.sets || a.setExists != b.setExists || a.setWanted != b.setWanted || a.ctrl != b.ctrl || a.ctrlBase != b.ctrlBase || a.ctrlExtra != b.ctrlExtra || a.nSlots != b.nSlots) return false;
     for (int k = 0; k < 8; k++) if (a.slotState[k] != b.slotState[k]) return false;
+    if (a.stage != b.stage || a.stMbs != b.stMbs || a.stCyprus != b.stCyprus || a.stFox != b.stFox || a.borrowA != b.borrowA || a.borrowB != b.borrowB || a.mapStep != b.mapStep || a.nRzIds != b.nRzIds) return false;
+    for (int k = 0; k < 4; k++) if (a.rzIds[k] != b.rzIds[k]) return false;
     for (int k = 0; k < 4; k++) if (a.elemPlayers[k] != b.elemPlayers[k] || a.elemFirst[k] != b.elemFirst[k]) return false;
     return true;
 }
@@ -196,9 +227,21 @@ static inline int mgrFormat(const MgrResult &r, char *out, size_t cap) {
             if (r.idPlayer[k] == 0xFFFF) n += snprintf(out + n, cap - (size_t)n, "id %d: not realized\n", k);
             else n += snprintf(out + n, cap - (size_t)n, "id %d: realized as player %u in element %u\n", k, (unsigned)r.idPlayer[k], (unsigned)r.idElem[k]);
         }
-    } else if (r.maps == 2 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "realization maps: not readable\n");
-    if (r.realizer == 1 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "realizer: new %u, unrealize %u, rest %u, wanted %u, total %u, realized %u\n", r.rzNew, r.rzUnreal, r.rzRest, r.rzWanted, r.rzTotal, r.rzRealized);
+    } else if (r.maps == 2 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "realization maps: not readable (step %d: 1 pointer fields, 2 pointer null or invalid, 3 array read)\n", r.mapStep);
+    if (r.realizer == 1 && (size_t)n < cap) {
+        n += snprintf(out + n, cap - (size_t)n, "realizer: new %u, unrealize %u, rest %u, wanted %u, total %u", r.rzNew, r.rzUnreal, r.rzRest, r.rzWanted, r.rzTotal);
+        if (r.nRzIds > 0 && (size_t)n < cap) { n += snprintf(out + n, cap - (size_t)n, ", wanted ids"); for (int k = 0; k < r.nRzIds && (size_t)n < cap; k++) n += snprintf(out + n, cap - (size_t)n, " %u", (unsigned)r.rzIds[k]); }
+        if ((size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "\n");
+    }
     else if (r.realizer == 2 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "realizer: not readable\n");
+    if (r.stage == 1 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "stage block controller (the grid): mbs %s, cyprus %s, main %s (the grid is the first present one)\n", r.stMbs ? "present" : "none", r.stCyprus ? "present" : "none", r.stFox ? "present" : "none");
+    if ((r.borrowA >= 0 || r.borrowB >= 0) && (size_t)n < cap) {
+        n += snprintf(out + n, cap - (size_t)n, "avatar-borrow byte: as pointer target ");
+        if (r.borrowA >= 0) n += snprintf(out + n, cap - (size_t)n, "0x%02X", r.borrowA); else n += snprintf(out + n, cap - (size_t)n, "unread");
+        n += snprintf(out + n, cap - (size_t)n, ", in place ");
+        if (r.borrowB >= 0) n += snprintf(out + n, cap - (size_t)n, "0x%02X", r.borrowB); else n += snprintf(out + n, cap - (size_t)n, "unread");
+        n += snprintf(out + n, cap - (size_t)n, " (low two bits == 2 means borrow on)\n");
+    }
     if (r.modeRead && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "block-control mode value: %d (0 = the new per-slot parts-block path)\n", r.modeVal);
     if (r.grid == 1 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "grid chain: reached (variant %d); class table at exe offset 0x%X, first method at exe offset 0x%X (read only; the method was not called)\n", r.gridVariant, r.gridTableRva, r.gridMethodRva);
     else if (r.grid == 2 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "grid chain: not reached (stopped at step %d of 5)\n", r.gridStep);
