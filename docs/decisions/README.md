@@ -40,6 +40,8 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0032](0032-packline-umbrella.md) | Packline as the one multiplayer supplement system: netcode, chat, HUD, data (voice reserved); names first, chat on the wire later | Accepted (2026-12-12) |
 | [0033](0033-lua-allowed.md) | A Lua layer is allowed (replaces point 4 of 0027); engine switches first natively, then Lua, raw writes last | Accepted |
 | [0034](0034-engine-hooks-allowed.md) | Engine hooks and unusual routes are allowed for more players; hard rules and the per-step "go" stay | Accepted |
+| [0035](0035-slot-route-a-first.md) | Slot route: hooks and Lua first, the data route designed as fallback and as the way to scale | Accepted |
+| [0036](0036-one-pc-lab.md) | One-PC lab: two game copies, our own link over loopback only; no fake Steam identity, no stand-in master server | Accepted |
 
 **Versioning note:** records written before ADR 0028 may use “0.1” or “Bronze 1-A” as earlier names for the first playable milestone. Current project language is **Bronze 1 (ALPHA)**; a suffix letter (for example Bronze 1-A) is a hotfix only. Historical records remain unchanged unless their current instructions need correction.
 

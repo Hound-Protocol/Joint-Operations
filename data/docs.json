@@ -296,6 +296,18 @@
       "path": "docs/decisions/0034-engine-hooks-allowed.md"
     },
     {
+      "id": "adr-0035",
+      "title": "0035 Slot Route A First",
+      "group": "Decisions",
+      "path": "docs/decisions/0035-slot-route-a-first.md"
+    },
+    {
+      "id": "adr-0036",
+      "title": "0036 One-PC Lab",
+      "group": "Decisions",
+      "path": "docs/decisions/0036-one-pc-lab.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",

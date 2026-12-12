@@ -2507,16 +2507,16 @@
       "completed": "2026-12-12"
     },
     {
-      "id": "F93",
-      "title": "Execution receipt helper (pure)",
-      "module": "hooks",
+      "id": "F94",
+      "title": "Plan update: ladder, slot-route decision, one-PC lab, run record template",
+      "module": "docs",
       "difficulty": "easy",
       "skills": "",
       "depends": [],
-      "goal": "Know that a Lua fragment we hand to the game reached its parser, without keeping Lua state",
-      "deliverable": "jo_receipt.h, receipt_test",
+      "goal": "Bring the DDT lessons into the plan",
+      "deliverable": "work order section 8, ADR 0035, ADR 0036, TEMPLATE-live-run.md",
       "acceptance": [
-        "22 host checks; token is restricted so it cannot break out of a Lua string; whole-word detection; not wired, game unchanged"
+        "links and indexes pass; no hard rule changed"
       ],
       "refs": [],
       "kind": "work",
@@ -2540,6 +2540,29 @@
       "deliverable": "jo_sha256.h, obsFormatChunkId and obsChunkMatches in jo_hookobs.h, T2 wiring, sha256_test",
       "acceptance": [
         "56 host checks pass incl. FIPS vectors; hook tests still 42; loader builds; hash only, content never logged; default off with observe=0"
+      ],
+      "refs": [],
+      "kind": "work",
+      "agents": [
+        "Claude"
+      ],
+      "status": "done",
+      "by": [
+        "Forge77"
+      ],
+      "completed": "2026-12-12"
+    },
+    {
+      "id": "F93",
+      "title": "Execution receipt helper (pure)",
+      "module": "hooks",
+      "difficulty": "easy",
+      "skills": "",
+      "depends": [],
+      "goal": "Know that a Lua fragment we hand to the game reached its parser, without keeping Lua state",
+      "deliverable": "jo_receipt.h, receipt_test",
+      "acceptance": [
+        "22 host checks; token is restricted so it cannot break out of a Lua string; whole-word detection; not wired, game unchanged"
       ],
       "refs": [],
       "kind": "work",
