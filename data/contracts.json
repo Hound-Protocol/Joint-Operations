@@ -2321,6 +2321,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F83",
+   "title": "Research: DDT offline route comparison",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Compare DDT's design documents with JO-INV-13 and list what we must prove",
+   "deliverable": "research/prior-art/ddt-offline-route-comparison.md, index entries, changelog line",
+   "acceptance": [
+    "Own words, no code; links resolve"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"

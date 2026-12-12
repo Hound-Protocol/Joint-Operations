@@ -113,6 +113,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F80 | Manager probe: watch for changes | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F81 | Manager probe: realization maps | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F82 | ADR 0033: Lua layer allowed | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F83 | Research: DDT offline route comparison | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1390,3 +1391,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - ADR present and linked; link check passes; no other rule changed
+
+## F83
+**Research: DDT offline route comparison**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Compare DDT's design documents with JO-INV-13 and list what we must prove
+
+**Deliverable.** research/prior-art/ddt-offline-route-comparison.md, index entries, changelog line
+
+**Acceptance criteria**
+- Own words, no code; links resolve
