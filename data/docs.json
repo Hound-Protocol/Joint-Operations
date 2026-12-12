@@ -320,6 +320,12 @@
       "path": "research/prior-art/diamond-dogs-together-implementation-audit.md"
     },
     {
+      "id": "r-ddt-offline-route-comparison",
+      "title": "DDT Offline Route Comparison",
+      "group": "Research",
+      "path": "research/prior-art/ddt-offline-route-comparison.md"
+    },
+    {
       "id": "r-v-framework",
       "title": "V Framework (prior art)",
       "group": "Research",

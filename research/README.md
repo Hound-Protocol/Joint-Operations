@@ -27,6 +27,7 @@ Findings are written in our own words. Sources are recorded with URL and date. N
 | [prior-art/dynamite.md](prior-art/dynamite.md) | Study of Dynamite, an existing MGSV multiplayer mod | Done |
 | [prior-art/diamond-dogs-together.md](prior-art/diamond-dogs-together.md) | DDT two-player co-op overview and prior-art findings | Desk research |
 | [prior-art/diamond-dogs-together-implementation-audit.md](prior-art/diamond-dogs-together-implementation-audit.md) | Native Player2 partner puppet, input isolation, job scheduling, world sync and four-player evidence limits | Source audit complete; JO runtime proof open |
+| [prior-art/ddt-offline-route-comparison.md](prior-art/ddt-offline-route-comparison.md) | DDT's offline second-player route (package, Lua switches, realize bits) compared with JO-INV-13 | Desk comparison; unproven on our build |
 
 
 | [fox2-player2-structural-investigation.md](fox2-player2-structural-investigation.md) | JO-INV-12: retail FOX2 structure, count-field mapping and runtime package-load trace | Count-field mapping confirmed for two supplied pairs; engine semantics and runtime load trace open |
