@@ -874,7 +874,8 @@ static void bzSnapNow(BzSnap &s, ULONGLONG now) {
     } else { s.sess = g_link.state == JL_CONNECTED ? 4 : 0; s.slot = 0; }
     s.relayed = g_link.relayed; s.players = s.sess == 2 || s.sess == 4 ? 2 : 1;
     if (g_link.state == JL_CONNECTED) { if (s.rtt < 0) s.rtt = g_link.pingAvg(); double lp = g_link.lossPct(); s.loss = lp < 0 ? -1.f : (float)lp; s.jitter = (int)(g_link.qJitter + .5); }
-    if (s.health == 0) g_bzOkAt = now; s.silentSec = (now - g_bzOkAt) / 1000.0;
+    if (s.health == 0) g_bzOkAt = now;
+    s.silentSec = (now - g_bzOkAt) / 1000.0;
 }
 static const ULONGLONG Q_PANEL_MS = JoLink::Q_MS + 15000;
 static DWORD WINAPI overlayThread(LPVOID) {
@@ -891,7 +892,8 @@ static DWORD WINAPI overlayThread(LPVOID) {
                                               L"Joint Operations HUD", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_self, nullptr);
     for (int i = 0; i < 11; i++) g_p71hud[i] = win[i].h;   // 7-1A: for the stacking check
     if (!win[0].h) logf("hud: windows could not be created (error %lu); sounds only", GetLastError());
-    else logf("hud: ready (%s; motion %s, backing %d%%, %s hides it)", stdac ? "scaled with the game's height" : "no per-monitor pixels on this Windows",
+    else logf("hud: style %s", g_hudBronze ? "bronze" : "probe");
+    if (win[0].h) logf("hud: ready (%s; motion %s, backing %d%%, %s hides it)", stdac ? "scaled with the game's height" : "no per-monitor pixels on this Windows",
               g_hudMotion ? "on" : "off", (int)(g_hudBacking * 100 + .5f), g_hudHideName);
     HDC screen = GetDC(nullptr), mem = CreateCompatibleDC(screen);
     g_hudBase = CreateCompatibleBitmap(screen, 1, 1); SelectObject(mem, g_hudBase);
@@ -1004,7 +1006,10 @@ static DWORD WINAPI overlayThread(LPVOID) {
             for (int i = 0; i < l.nlog; i++) if (strncmp(l.log[i].txt, "Link lost", 9) && strncmp(l.log[i].txt, "No link", 7)) lgv.log[lgv.nlog++] = l.log[i];   // the strip says these
             l.nlog = 0;
             hintWant = bz.hintOn && bannerStage >= 3 && g_ovShow && gameSeen; errsWant = bz.errsOn && g_ovShow && gameSeen;
-            if (hintWant) keepH = bz.hint; hh = keepH; if (errsWant) keepE = bz.errs; ee = keepE;
+            if (hintWant) keepH = bz.hint;
+            hh = keepH;
+            if (errsWant) keepE = bz.errs;
+            ee = keepE;
             hudLife(lh, hintWant, now, hh.a); hudLife(le, errsWant, now, ee.a);
         }
         // draw and place
