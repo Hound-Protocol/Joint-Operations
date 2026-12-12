@@ -344,6 +344,12 @@
       "path": "research/prior-art/ddt-docs-index.md"
     },
     {
+      "id": "r-shak-fox2-sample",
+      "title": "Shak's Player-Count Samples",
+      "group": "Research",
+      "path": "research/shak-fox2-player-count-sample.md"
+    },
+    {
       "id": "r-ddt-lessons",
       "title": "DDT Lessons and 16-Player Table",
       "group": "Research",
