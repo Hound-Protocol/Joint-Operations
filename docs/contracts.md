@@ -127,6 +127,12 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F94 | Plan update: ladder, slot-route decision, one-PC lab, run record template | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F93 | Execution receipt helper (pure) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F92 | Step switches: named run-time on/off steps (pure module) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F97 | ADR 0037: launcher, signed updates, web join | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F98 | Launcher core: find game on any setup, verify, install, rollback (pure, host-tested) | launcher | 🟡 Medium | — | planned | — |
+| F99 | Launcher window in the site style with console, step marks, Done | launcher | 🟡 Medium | — | planned | — |
+| F100 | jointops:// link handler for Windows and Linux | launcher | 🟡 Medium | — | planned | — |
+| F101 | Signed update manifest and release step | launcher | 🟡 Medium | — | planned | — |
+| F102 | Website banner: first-time install package | web | 🟡 Medium | — | planned | — |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1558,3 +1564,69 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - 30 host checks; exact-name match only; unknown names refused; all=off kills; no wiring yet so nothing in the game changes
+
+## F97
+**ADR 0037: launcher, signed updates, web join**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Decide the player entry path
+
+**Deliverable.** ADR 0037
+
+**Acceptance criteria**
+- links and index pass
+
+## F98
+**Launcher core: find game on any setup, verify, install, rollback (pure, host-tested)**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** See ADR 0037
+
+**Deliverable.** See ADR 0037
+
+**Acceptance criteria**
+- Host tests pass; nothing public without the lead's approval
+
+## F99
+**Launcher window in the site style with console, step marks, Done**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** See ADR 0037
+
+**Deliverable.** See ADR 0037
+
+**Acceptance criteria**
+- Host tests pass; nothing public without the lead's approval
+
+## F100
+**jointops:// link handler for Windows and Linux**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** See ADR 0037
+
+**Deliverable.** See ADR 0037
+
+**Acceptance criteria**
+- Host tests pass; nothing public without the lead's approval
+
+## F101
+**Signed update manifest and release step**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** See ADR 0037
+
+**Deliverable.** See ADR 0037
+
+**Acceptance criteria**
+- Host tests pass; nothing public without the lead's approval
+
+## F102
+**Website banner: first-time install package**  
+Module: web · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** See ADR 0037
+
+**Deliverable.** See ADR 0037
+
+**Acceptance criteria**
+- Host tests pass; nothing public without the lead's approval
