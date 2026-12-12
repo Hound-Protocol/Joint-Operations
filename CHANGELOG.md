@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Loader: new `jo_steps.h`, named run-time step switches (method idea from the DDT docs). Every state-changing experiment becomes a named step, off by default, switched from `[steps]` in `jointops.ini` or a trigger file, with an `all=off` kill switch and a status JSON writer. Exact-name match only. Pure module with 30 host checks; not wired to anything yet, so the game does not change. (F92)
 
 - CLAUDE.md: one line that points agents to the AI-assisted, not vibecoded rules (HP-POL-002 section 1a).
 
