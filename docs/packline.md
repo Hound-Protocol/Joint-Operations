@@ -130,6 +130,9 @@ Packets stay under 1,200 bytes. When more is waiting than fits, a **priority** f
 - Bad networks on purpose: `tc netem` on Linux, clumsy on Windows (100 ms, 200 ms, 5% loss, jitter).
 - Soak tests of 30 to 60 minutes, with the desync hash compared afterwards.
 - The probe kits keep measuring ping, loss and jitter on real tester connections.
+- **Seeded impairment tests (host, F96):** `native/loader/jo_impair.h` is a repeatable model of a bad link (even or burst loss, jitter, reordering, duplicates). `test/impair_test.cpp` runs Packline over it. Findings, labelled OBSERVED on the host model only:
+  - The session handshake and rosters complete in 20 of 20 seeds at 10 percent even loss and under burst loss.
+  - **The events lane assumes in-order delivery.** On a link that reorders, a late event is counted as a repeat and dropped, yet the sender is told it was acknowledged (5 of 21 events applied in the test). Under loss without reordering, some events are never applied and are not resent either (11 of 20 seeds applied all 10). This does not hurt the real Steam path, because channel 11 events are reliable and ordered there. It matters for any **unreliable** transport (the harness UDP path, or Steam Sockets later). Before such a transport carries events, the lane needs a small reorder window and a resend that follows what was actually applied. Not changed yet: it is a design decision for the lead.
 
 ## 11. Open questions
 - **Animation:** does sending the game's animation state ID reproduce what others see, or must we send more? (Probe 7 and later)

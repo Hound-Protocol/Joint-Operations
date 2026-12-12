@@ -2530,6 +2530,29 @@
       "completed": "2026-12-12"
     },
     {
+      "id": "F96",
+      "title": "Seeded link impairment model and Packline tests over bad links",
+      "module": "net",
+      "difficulty": "medium",
+      "skills": "",
+      "depends": [],
+      "goal": "Test Packline on repeatable bad links (loss, burst loss, jitter, reorder, duplicates) before any live two-PC run",
+      "deliverable": "jo_impair.h, impair_test.cpp, findings in docs/packline.md",
+      "acceptance": [
+        "model checks pass and are replayable by seed; Packline handshake survives 10 percent loss; known limits of the events lane recorded"
+      ],
+      "refs": [],
+      "kind": "work",
+      "agents": [
+        "Claude"
+      ],
+      "status": "done",
+      "by": [
+        "Forge77"
+      ],
+      "completed": "2026-12-12"
+    },
+    {
       "id": "F95",
       "title": "Run summary tool: one standard summary of a live run",
       "module": "testing",
