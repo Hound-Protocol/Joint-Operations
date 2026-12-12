@@ -116,6 +116,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F83 | Research: DDT offline route comparison | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F84 | Manager probe: info masks, slots, grid chain | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F85 | Manager probe: stage controller, borrow byte, map steps | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F89 | Hook planner: pinned inline hook, byte level | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1426,3 +1427,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass; source scan clean; no heap address in the log
+
+## F89
+**Hook planner: pinned inline hook, byte level**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Plan the bytes of a pinned inline hook, host-tested
+
+**Deliverable.** native/loader/jo_hook.h and test/hook_test.cpp
+
+**Acceptance criteria**
+- 30 host checks pass; loader builds; nothing is hooked
