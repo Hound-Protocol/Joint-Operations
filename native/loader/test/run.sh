@@ -21,3 +21,5 @@ g++ -std=c++17 -O1 -Wall -Wextra -o out/hook_test hook_test.cpp
 ./out/hook_test
 g++ -std=c++17 -O1 -Wall -Wextra -o out/steps_test steps_test.cpp
 ./out/steps_test
+g++ -std=c++17 -O1 -Wall -Wextra -o out/sha256_test sha256_test.cpp
+./out/sha256_test

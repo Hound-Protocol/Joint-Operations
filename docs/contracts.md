@@ -122,6 +122,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F89 | Hook planner: pinned inline hook, byte level | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F90 | Observer hooks: player-instance setup and Lua chunk load (log only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F92 | Step switches: named run-time on/off steps (pure module) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F91 | Chunk identity: SHA-256 in the observer's Lua line, exact-match helper | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1498,3 +1499,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - 30 host checks; exact-name match only; unknown names refused; all=off kills; no wiring yet so nothing in the game changes
+
+## F91
+**Chunk identity: SHA-256 in the observer's Lua line, exact-match helper**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Give each Lua chunk an exact identity (name, size, SHA-256) so a later step can check it is the chunk we mean
+
+**Deliverable.** jo_sha256.h, obsFormatChunkId and obsChunkMatches in jo_hookobs.h, T2 wiring, sha256_test
+
+**Acceptance criteria**
+- 56 host checks pass incl. FIPS vectors; hook tests still 42; loader builds; hash only, content never logged; default off with observe=0
