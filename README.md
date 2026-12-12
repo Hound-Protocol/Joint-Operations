@@ -71,7 +71,7 @@ Access works like keycards, from **LV1** (visitor) to **LV7** (owner), and every
 - **New to GitHub?** [GitHub Basics](docs/guides/HP-GDE-014-github-basics.md) takes you from no account to your first pull request.
 - **Build:** contracts open after 0.1. Start with the [Contributor Quick Start](docs/guides/HP-GDE-003-contributor-quick-start.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Hand-written and AI-assisted work are welcome and credited equally, under the [AI Use Policy](docs/guides/HP-POL-002-ai-use-policy.md). Generative AI art, music and voices are not accepted.
+Hand-written and AI-assisted work are welcome and credited equally, under the [AI Use Policy](docs/guides/HP-POL-002-ai-use-policy.md). Generative AI art, music and voices are not accepted. We are AI-assisted, not vibecoded: a person decides, claims carry evidence labels, and work that has not run live is marked as not run ([how we define it](docs/guides/HP-POL-002-ai-use-policy.md#1a-ai-assisted-not-vibecoded)).
 
 ## Documentation
 | Area | Start here |
