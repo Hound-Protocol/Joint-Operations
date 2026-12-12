@@ -34,10 +34,10 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0026](0026-versioning-tiers.md) | Versioning by tier: Bronze, Silver, Platinum, then Release; numbers for features, letters for hotfixes; replaces the mod's 0.x line and the word probe | Accepted |
 | [0027](0027-bronze-scope-and-native-build.md) | Bronze 1 scope: two players in open free roam, pairing by F9 to a linked Steam ID, native build on Packline, no Lua layer in Bronze | Accepted |
 | [0028](0028-stage-labels-and-version-rule.md) | Stage labels (Bronze ALPHA, Silver BETA, Platinum PRE-RELEASE, Release RELEASE); number = version, letter = hotfix; tags `bronze-1`, `bronze-1a` | Accepted |
-| [0029](0029-web-api-and-identity.md) | Web API and identity: a proposed session registry (`hp-registry`) next to `hp-auth`, signed-in GitHub or Steam accounts, versioned `/v1` | Draft — not accepted or implemented |
-| [0030](0030-test-harness.md) | Automated test harness: the game in containers, an in-loader command server, harness-only builds | Proposed — Phase 0 feasibility run passed; follow-on capabilities not approved |
-| [0031](0031-packline-versioning.md) | Packline versioning rule: bump the protocol number on a wire-format break, gate additive features by loader version | Proposed (waiting for the lead) |
-| [0032](0032-packline-umbrella.md) | Packline as the one multiplayer supplement system: netcode, chat, HUD, data (voice reserved); names first, chat on the wire later | Proposed (waiting for the lead) |
+| [0029](0029-web-api-and-identity.md) | Web API and identity: a proposed session registry (`hp-registry`) next to `hp-auth`, signed-in GitHub or Steam accounts, versioned `/v1` | Accepted (2026-12-12); nothing built yet |
+| [0030](0030-test-harness.md) | Automated test harness: the game in containers, an in-loader command server, harness-only builds | Accepted (2026-12-12); harness builds only |
+| [0031](0031-packline-versioning.md) | Packline versioning rule: bump the protocol number on a wire-format break, gate additive features by loader version | Accepted (2026-12-12) |
+| [0032](0032-packline-umbrella.md) | Packline as the one multiplayer supplement system: netcode, chat, HUD, data (voice reserved); names first, chat on the wire later | Accepted (2026-12-12) |
 | [0033](0033-lua-allowed.md) | A Lua layer is allowed (replaces point 4 of 0027); engine switches first natively, then Lua, raw writes last | Accepted |
 | [0034](0034-engine-hooks-allowed.md) | Engine hooks and unusual routes are allowed for more players; hard rules and the per-step "go" stay | Accepted |
 

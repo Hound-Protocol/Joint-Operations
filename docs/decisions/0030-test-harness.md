@@ -1,5 +1,5 @@
 # 0030: An automated test harness: the game in a container, driven by scripts
-Status: Proposed · Date: 2026-12-07 · Deciders: project lead
+Status: Accepted (lead's go, 2026-12-12; the harness abilities in point 4 are approved, harness builds only) · Date: 2026-12-07 · Deciders: project lead
 
 ## Context
 Every test answer waits for human testers: install, launch, play the steps, pack the report, post it. A round takes hours to a day, and a two-player answer needs two people online together. The loader is observation-only (ADR 0004, with one approved exception since 6-2E: it blanks input while the partner chat is open).
@@ -8,8 +8,8 @@ Phase 0 of the [harness plan](../test-harness-plan.md) ran on 2026-12-07 on the 
 
 What is still missing for useful tests is a way to start routines, read state and send controller and key input from a script. That is new code in the loader, so it needs a decision.
 
-## Proposed decision (not accepted)
-The feasibility run in Phase 0 proved that the unchanged published loader can start in a local container. The additional harness capabilities below are still a proposal and must not be built until the lead accepts this ADR.
+## Decision (accepted 2026-12-12)
+The feasibility run in Phase 0 proved that the unchanged published loader can start in a local container. The additional harness capabilities below were approved by the lead on 2026-12-12 (harness builds only, never in a release; the three run-time gates stay).
 
 1. **The harness would exist on the homelab only.** The game runs in containers started from the homelab's Docker. It never runs in GitHub's CI, never as a public service, and never holds game files in an image, a registry or the repository (rule 1).
 2. **Harness builds would be separate builds.** A loader and a controller stand-in built with `-DJO_HARNESS` (`build.sh --harness`). They are never published, never embedded in the Workbench, and never listed in `KNOWN_JO_LOADERS`. The publishing run fails if the published loader contains the string `harness:`.

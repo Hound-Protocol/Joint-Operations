@@ -5,6 +5,8 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+
+- Decisions: the lead accepted ADR 0029 (web API and identity), 0030 (test harness), 0031 (Packline versioning) and 0032 (Packline umbrella) on 2026-12-12. Nothing is built by this change.
 - **Pass-through observer hooks (default off).** `[hooks] observe=1` places two pinned inline hooks (player-instance setup, Lua chunk load) that only log names and numbers (package resource name, block size, chunk name, size, text or compiled) and then call the original unchanged. Each hook checks the exact first bytes recorded for build 1.0.15.4 and is not placed otherwise. Installed in DllMain before the game runs its own code. First code hook of the loader (ADR 0034, work order step D2); the loader stays dormant outside `mgsvtpp.exe`.
 - **Hook planner (`jo_hook.h`), host-tested, not used yet.** Byte-level plan for a pinned inline hook (ADR 0034): checks the target's first bytes match exactly, builds the trampoline, the island and the patch, refuses anything out of range. No Windows calls and no game access in it; nothing is hooked by this change.
 - **Work order: second body, drive first.** Plan D0 to D6: prove we can drive a second body in ACC (where one already exists), then spawn one in free roam by hooking the engine's own setup, then link it to Packline. Every hook has an off switch and a restore. Docs only; no step has run.
