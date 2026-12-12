@@ -118,6 +118,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F85 | Manager probe: stage controller, borrow byte, map steps | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F87 | ADR 0034: engine hooks and unusual routes allowed | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F86 | DDT note: parts 7 to 9 and first live probe | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F88 | Work order: second body, drive first | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1450,3 +1451,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Links resolve; no code or script text
+
+## F88
+**Work order: second body, drive first**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Write the plan D0 to D6 for a driven second body
+
+**Deliverable.** `docs/work-orders/second-body-drive-first.md`
+
+**Acceptance criteria**
+- Links resolve; hook rules from ADR 0034 listed

@@ -554,6 +554,12 @@
       "path": "docs/work-orders/two-player-display-day.md"
     },
     {
+      "id": "wo-second-body-drive-first",
+      "title": "Work order: second body, drive first",
+      "group": "Technical",
+      "path": "docs/work-orders/second-body-drive-first.md"
+    },
+    {
       "id": "bronze-handoff",
       "title": "Bronze 1 Engineering Handoff",
       "group": "Technical",

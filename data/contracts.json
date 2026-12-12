@@ -2436,6 +2436,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F88",
+   "title": "Work order: second body, drive first",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Write the plan D0 to D6 for a driven second body",
+   "deliverable": "docs/work-orders/second-body-drive-first.md",
+   "acceptance": [
+    "Links resolve; hook rules from ADR 0034 listed"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"
