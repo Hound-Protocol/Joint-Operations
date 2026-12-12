@@ -2252,6 +2252,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F80",
+   "title": "Manager probe: watch for changes",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Match player counts to scenes",
+   "deliverable": "jo_mgrprobe(_win).h, test",
+   "acceptance": [
+    "host tests pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"

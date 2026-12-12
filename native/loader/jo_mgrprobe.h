@@ -91,6 +91,15 @@ static inline void mgrProbe(const MgrEnv &e, MgrResult &r) {
     if (mpU8(e, e.base + MP_STATUS_NOTIME, &b)) r.statusNoTime = b;
 }
 
+// True when two results show the same state (used to log only changes). The text of "why" is ignored.
+static inline bool mgrSame(const MgrResult &a, const MgrResult &b) {
+    if (a.camera1 != b.camera1 || a.camera2 != b.camera2 || a.blockCtrl != b.blockCtrl || a.callback != b.callback || a.manager != b.manager || a.vtable != b.vtable) return false;
+    if (a.flags != b.flags || a.total != b.total || a.realized != b.realized || a.capped != b.capped || a.local != b.local || a.consistent != b.consistent) return false;
+    if (a.nElems != b.nElems || a.statusOnline != b.statusOnline || a.statusNoTime != b.statusNoTime) return false;
+    for (int k = 0; k < 4; k++) if (a.elemPlayers[k] != b.elemPlayers[k] || a.elemFirst[k] != b.elemFirst[k]) return false;
+    return true;
+}
+
 // One text block for the log. Counts, flags and yes/no only; no addresses.
 static inline int mgrFormat(const MgrResult &r, char *out, size_t cap) {
     auto yn = [](int v) { return v == 1 ? "yes" : v == 2 ? "NO" : "not reached"; };
