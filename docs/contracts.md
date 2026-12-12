@@ -121,8 +121,9 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F88 | Work order: second body, drive first | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F89 | Hook planner: pinned inline hook, byte level | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F90 | Observer hooks: player-instance setup and Lua chunk load (log only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
-| F94 | Plan update: ladder, slot-route decision, one-PC lab, run record template | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F91 | Chunk identity: SHA-256 in the observer's Lua line, exact-match helper | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F95 | Run summary tool: one standard summary of a live run | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F94 | Plan update: ladder, slot-route decision, one-PC lab, run record template | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F93 | Execution receipt helper (pure) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F92 | Step switches: named run-time on/off steps (pure module) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
@@ -1491,17 +1492,6 @@ Module: hooks · Difficulty: 🟡 Medium · Skills:
 **Acceptance criteria**
 - 42 host checks pass; loader builds without warnings; default off; exact-bytes check; nothing changed in arguments
 
-## F94
-**Plan update: ladder, slot-route decision, one-PC lab, run record template**  
-Module: docs · Difficulty: 🟢 Easy · Skills: 
-
-**Goal.** Bring the DDT lessons into the plan
-
-**Deliverable.** work order section 8, ADR 0035, ADR 0036, TEMPLATE-live-run.md
-
-**Acceptance criteria**
-- links and indexes pass; no hard rule changed
-
 ## F91
 **Chunk identity: SHA-256 in the observer's Lua line, exact-match helper**  
 Module: hooks · Difficulty: 🟡 Medium · Skills: 
@@ -1512,6 +1502,28 @@ Module: hooks · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - 56 host checks pass incl. FIPS vectors; hook tests still 42; loader builds; hash only, content never logged; default off with observe=0
+
+## F95
+**Run summary tool: one standard summary of a live run**  
+Module: testing · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Read jointops.log and manager-probe.log and print hooks, chunks, packages and probe facts in a fixed shape
+
+**Deliverable.** tools/run_summary.py with self-test
+
+**Acceptance criteria**
+- self-test passes; privacy: Steam IDs masked, no addresses or home folders; text only, never opens dumps; Linux and Windows
+
+## F94
+**Plan update: ladder, slot-route decision, one-PC lab, run record template**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Bring the DDT lessons into the plan
+
+**Deliverable.** work order section 8, ADR 0035, ADR 0036, TEMPLATE-live-run.md
+
+**Acceptance criteria**
+- links and indexes pass; no hard rule changed
 
 ## F93
 **Execution receipt helper (pure)**  
