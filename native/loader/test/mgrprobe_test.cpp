@@ -24,6 +24,16 @@ static void build(Fake &f, uint32_t total, uint32_t realized, uint32_t flags, ui
     for (uint32_t k = 0; k < 16; k++) { uint16_t pl = k < realized ? (uint16_t)k : 0xFFFF; f.put(MAP1 + 2 * k, &pl, 2); f.u8(MAP2 + k, k < realized ? (uint8_t)(k < 4 ? k : 3) : 0xFF); }
     { uint16_t v[6] = {0, 0, (uint16_t)realized, (uint16_t)realized, (uint16_t)total, (uint16_t)realized}; f.put(RZ + 0x28, &v[0], 2); f.put(RZ + 0x2A, &v[1], 2); f.put(RZ + 0x2C, &v[2], 2); f.put(RZ + 0x2E, &v[3], 2); f.put(RZ + 0x3A, &v[4], 2); f.put(RZ + 0x3C, &v[5], 2); }
     f.u8(BASE + MP_STATUS_ONLINE, 0); f.u8(BASE + MP_STATUS_NOTIME, 0);
+    // part 7: owner and info object, bit sets, parts-block controller, mode value, grid chain (variant 1)
+    uint64_t OW = M + MG_OWNER_IN_MGR, INF = 0x37000000ull, QS = 0x38000000ull, S0 = 0x39000000ull, SX = 0x3A000000ull, BS0 = 0x3B000000ull, BS8 = 0x3C000000ull;
+    f.u64(BASE + MP_P2_OWNER, OW); f.u64(OW + OW_INFO, INF);
+    f.u32(INF + IN_M170, realized >= 2 ? 3 : 1); f.u32(INF + IN_M17C, 0); f.u32(INF + IN_M180, 0); f.u32(INF + IN_M184, 0); f.u32(INF + IN_M194, 0); f.u32(INF + IN_M198, 0);
+    f.u64(INF + IN_QUARK, SX); f.u64(SX, BS0); f.u64(SX + 8, BS8); f.u8(BS0, realized >= 2 ? 3 : 1); f.u8(BS8, 1);
+    f.u32(C + CT_BASE, 1); f.u32(C + CT_EXTRA, realized >= 2 ? 1 : 0); f.u32(C + CT_STATES, 3); f.u32(C + CT_STATES + 4, realized >= 2 ? 1 : 0);
+    f.u32(BASE + MP_MODE_VALUE, 0);
+    uint64_t MOD = 0x3D000000ull, X = 0x3E000000ull, GP = 0x3F000000ull, TB = 0x40000000ull;
+    f.u64(BASE + MP_QMODULE, MOD); f.u64(MOD + 8, QS); f.u64(QS + 0x98, X); f.u64(X + 8, GP); f.u64(GP, BASE + 0x2300000); f.u64(0x2300000 + BASE, BASE + 0x9C1234);
+    (void)S0; (void)TB;
 }
 int main() {
     { Fake f; build(f, 1, 1, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);
@@ -53,6 +63,28 @@ int main() {
     { Fake f; build(f, 1, 1, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult a, b2; mgrProbe(e, a); mgrProbe(e, b2); CHECK(mgrSame(a, b2));
       Fake g; build(g, 2, 2, 0, MP_VT_PLAYER2); MgrEnv e2{BASE, SIZE, rd, &g}; MgrResult c; mgrProbe(e2, c); CHECK(!mgrSame(a, c));            // 1 player vs 2 players is a change
       Fake h; build(h, 1, 1, 0, MP_VT_PLAYER2); h.u8(BASE + MP_STATUS_NOTIME, 1); MgrEnv e3{BASE, SIZE, rd, &h}; MgrResult d; mgrProbe(e3, d); CHECK(!mgrSame(a, d)); }   // a status byte change counts
+    // part 7: info masks, bit sets, controller slots, mode value, grid chain
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);
+      CHECK(r.ownerOk == 1); CHECK(r.info == 1 && r.m170 == 3 && r.m194 == 0 && r.m198 == 0); CHECK(r.sets == 1 && r.setExists == 3 && r.setWanted == 1);
+      CHECK(r.ctrl == 1 && r.ctrlBase == 1 && r.ctrlExtra == 1 && r.nSlots == 2 && r.slotState[0] == 3 && r.slotState[1] == 1);
+      CHECK(r.modeRead && r.modeVal == 0); CHECK(r.grid == 1 && r.gridVariant == 1 && r.gridTableRva == 0x2300000 && r.gridMethodRva == 0x9C1234);
+      char t[4096]; mgrFormat(r, t, sizeof t);
+      CHECK(strstr(t, "block-control mode value: 0")); CHECK(strstr(t, "grid chain: reached (variant 1)")); CHECK(strstr(t, "sync-active +0x194 0x0, second +0x198 0x0"));
+      CHECK(strstr(t, "slot states 3 1")); CHECK(strstr(t, "owner object is the manager's owner (manager + 0x20): yes")); CHECK(strstr(t, "the method was not called")); }
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); f.u64(BASE + MP_P2_OWNER, 0x32000100ull); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.ownerOk == 2); }   // owner is somewhere else: said plainly
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); f.u64(0x3F000000ull, 0); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);                                   // grid object has no class table: not reached, no crash
+      CHECK(r.grid == 2 && r.gridStep == 4); char t[4096]; mgrFormat(r, t, sizeof t); CHECK(strstr(t, "grid chain: not reached (stopped at step 4 of 5)")); }
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); f.u64(BASE + MP_QMODULE, 0); f.u64(BASE + MP_QMODULE + 8, 0x38000000ull); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);   // second variant: the slot is the module itself
+      CHECK(r.grid == 1 && r.gridVariant == 2); }
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); f.u64(0x32000000ull + MG_OWNER_IN_MGR + OW_INFO, 0); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.info == 2 && r.sets == 0);   // unreadable info: no crash, rest still read
+      CHECK(r.maps == 1); char t[4096]; mgrFormat(r, t, sizeof t); CHECK(strstr(t, "info masks: not readable")); }
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); f.u32(0x31000000ull + CT_BASE, 99); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.ctrl == 2); }   // nonsense slot counts are refused
+    { Fake f; build(f, 1, 1, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult a; mgrProbe(e, a);                                                              // each new field counts as a change
+      Fake g1; build(g1, 1, 1, 0, MP_VT_PLAYER2); g1.u32(0x37000000ull + IN_M194, 2); MgrEnv e1{BASE, SIZE, rd, &g1}; MgrResult b1; mgrProbe(e1, b1); CHECK(!mgrSame(a, b1));
+      Fake g2; build(g2, 1, 1, 0, MP_VT_PLAYER2); g2.u32(0x31000000ull + CT_STATES, 1); MgrEnv e2{BASE, SIZE, rd, &g2}; MgrResult b2; mgrProbe(e2, b2); CHECK(!mgrSame(a, b2));
+      Fake g3; build(g3, 1, 1, 0, MP_VT_PLAYER2); g3.u32(BASE + MP_MODE_VALUE, 1); MgrEnv e3{BASE, SIZE, rd, &g3}; MgrResult b3; mgrProbe(e3, b3); CHECK(!mgrSame(a, b3));
+      Fake g4; build(g4, 1, 1, 0, MP_VT_PLAYER2); g4.u8(0x3B000000ull, 3); MgrEnv e4{BASE, SIZE, rd, &g4}; MgrResult b4; mgrProbe(e4, b4); CHECK(!mgrSame(a, b4)); }
+    { Fake f; MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.grid == 2 && !r.modeRead && r.info == 0); }                                              // nothing readable: no crash
     // the file must never write into the game or touch a status flag
     { std::ifstream in("../jo_mgrprobe.h"); std::stringstream ss; ss << in.rdbuf(); std::string s = ss.str(); size_t at = s.find("#pragma once"); s = s.substr(at);
       // strip comment lines so the rules text does not trigger the check

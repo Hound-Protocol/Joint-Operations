@@ -2344,6 +2344,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F84",
+   "title": "Manager probe: info masks, slots, grid chain",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Read the info masks, parts-block slots, mode value and grid chain to learn which realizer branch free roam takes (JO-INV-13 part 7 Q6)",
+   "deliverable": "jo_mgrprobe.h and jo_mgrprobe_win.h reads, 62 host checks, changelog line",
+   "acceptance": [
+    "Host tests pass; source scan finds no write, call or flag; log shows no heap address"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"

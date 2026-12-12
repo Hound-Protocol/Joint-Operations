@@ -114,6 +114,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F81 | Manager probe: realization maps | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F82 | ADR 0033: Lua layer allowed | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F83 | Research: DDT offline route comparison | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F84 | Manager probe: info masks, slots, grid chain | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1402,3 +1403,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Own words, no code; links resolve
+
+## F84
+**Manager probe: info masks, slots, grid chain**  
+Module: testing · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Read the info masks, parts-block slots, mode value and grid chain to learn which realizer branch free roam takes (JO-INV-13 part 7 Q6)
+
+**Deliverable.** jo_mgrprobe.h and jo_mgrprobe_win.h reads, 62 host checks, changelog line
+
+**Acceptance criteria**
+- Host tests pass; source scan finds no write, call or flag; log shows no heap address
