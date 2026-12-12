@@ -2551,6 +2551,29 @@
         "Forge77"
       ],
       "completed": "2026-12-12"
+    },
+    {
+      "id": "F92",
+      "title": "Step switches: named run-time on/off steps (pure module)",
+      "module": "hooks",
+      "difficulty": "easy",
+      "skills": "",
+      "depends": [],
+      "goal": "Every state-changing experiment is a named step, off by default, switchable from jointops.ini and a trigger file, with a kill switch",
+      "deliverable": "jo_steps.h, steps_test",
+      "acceptance": [
+        "30 host checks; exact-name match only; unknown names refused; all=off kills; no wiring yet so nothing in the game changes"
+      ],
+      "refs": [],
+      "kind": "work",
+      "agents": [
+        "Claude"
+      ],
+      "status": "done",
+      "by": [
+        "Forge77"
+      ],
+      "completed": "2026-12-12"
     }
   ],
   "updated": "2026-12-12"

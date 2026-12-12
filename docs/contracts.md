@@ -123,6 +123,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F90 | Observer hooks: player-instance setup and Lua chunk load (log only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F93 | Execution receipt helper (pure) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F91 | Chunk identity: SHA-256 in the observer's Lua line, exact-match helper | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F92 | Step switches: named run-time on/off steps (pure module) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1510,3 +1511,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - 56 host checks pass incl. FIPS vectors; hook tests still 42; loader builds; hash only, content never logged; default off with observe=0
+
+## F92
+**Step switches: named run-time on/off steps (pure module)**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Every state-changing experiment is a named step, off by default, switchable from jointops.ini and a trigger file, with a kill switch
+
+**Deliverable.** jo_steps.h, steps_test
+
+**Acceptance criteria**
+- 30 host checks; exact-name match only; unknown names refused; all=off kills; no wiring yet so nothing in the game changes
