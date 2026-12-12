@@ -55,3 +55,35 @@ Prior art (Diamond Dogs Together, "DDT") shows a second Player2 body in free roa
 ## Sources
 - Diamond Dogs Together, design documents in the source snapshot supplied by the lead (version 0.15.4 era), read 2026-12-12. Commit not pinned; see the [implementation audit](diamond-dogs-together-implementation-audit.md).
 - JO-INV-13 parts 1 to 5 and the manager-probe logs of 2026-12-12 (local reports, not committed).
+
+## Update 2026-12-12: what JO-INV-13 parts 7 to 9 and the first live probe add
+
+Our own findings, in our own words. Names, addresses and plain statements only. Nothing here authorises a game write.
+
+### How the engine makes two bodies offline (title, ACC)
+
+| Piece | What decides it | Confidence |
+|---|---|---|
+| Player count (1 or 2) | Scene data: a `TppPlayer2BlockControllerData` entity in the area pack. Free roam f30150 names the single-player package and one parts block. Two-player scenes (s10010_l01, heli area packs) name the two-player package and two parts blocks. | High |
+| Which packs a scene loads | A script table (`TppMissionList.lua`). | Medium |
+| Extra parts slot | Scene data only: a `TppPlayer2AdditionalPartsBlockData` entity. Its only caller is the data callback (0x1409E44A0). Lua can raise only the base slots. | High |
+| Bits 13 and 14 | Lua `SetAllInstanceActiveMode` and `SetOtherInstanceIsForMirrorMode`, or the native borrow branch. The setters are named only in `s10010_sequence.lua` and `heli_common_sequence.lua`. Low bits 2 of the borrow byte come only from `SetDoesAvatarResourceBorrow(true)`. | High |
+| Title scene | No title script sets them and no title pack holds the controller entity. Source unknown. | Unknown |
+| Second body | Probably a mirror-mode instance of the local player's own avatar. No network, session, Steam or Konami call seen in the functions read. | Medium-low |
+
+Parts 8 had a wrong "no script names the setters" result (scripts in packs are encrypted and were read raw). Part 9 corrects it.
+
+### What this changes in our plan
+
+- **Lua alone cannot make a second body in free roam.** The count (1/1 vs 2/2) and the extra slot are scene data inside the area pack, not Lua. Bits 13/14 only mark ids below the existing total, so with total 1 they add nothing.
+- Routes that could work, in the order ADR 0033 prefers:
+  1. Call or hook the engine's own native functions: the controller init (0x1409B9AA0 and the create/setup calls it makes) with two-player values, then the engine's own additional-slot creator (0x1409B1610) with the heli entity's numbers. Needs a code hook, so it needs the lead's "go".
+  2. A locally built pack (as DDT does) swapped in through the script table. Heavy, and the output must stay on the player's PC (ADR 0025).
+  3. Raw byte writes: last resort.
+- **Open:** what the engine does with two instances and only one parts slot (not realized, invisible or a fault). Needs a static read, then a live check.
+- **Input:** there is one shared pad. About 55 action classes take the pad path when the online bit is clear, so instance 1 would copy instance 0. No hook-free way to separate it. Level 3 stays gated and needs a hook (DDT swaps input around the partner's update).
+- **Lua entry:** the loader attaches before the exe's entry point (static import). A hook at `luaext_loadbuffer` (0x141A18520) sees `start.lua` first. The chunk name is "@" plus the start path (medium).
+
+### Live probe (first run, read only)
+
+Title and ACC: flags show bits 13/14, total 2/2, info +0x170 = 3, parts slots base 1 + extra 1. Free roam: total 1/1, no extra slot, bits clear. The online bit was clear in every sample, and no sample touched a network.
