@@ -2229,7 +2229,30 @@
     "Forge77"
    ],
    "completed": "2026-12-11"
+  },
+  {
+   "id": "F77",
+   "title": "Log the HUD style; fix two indents",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Test reports show which HUD ran",
+   "deliverable": "loader.cpp",
+   "acceptance": [
+    "host tests pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
- "updated": "2026-12-11"
+ "updated": "2026-12-12"
 }
