@@ -16,6 +16,7 @@ Read by Claude Code and other AI agents at the start of every session in this re
 8. **No force pushes**, and nobody pushes to `main`.
 
 ## How changes are made
+- **We are AI-assisted, not vibecoded** ([HP-POL-002 section 1a](docs/guides/HP-POL-002-ai-use-policy.md#1a-ai-assisted-not-vibecoded)). Agents: label every claim (CONFIRMED, OBSERVED, INFERRED, UNKNOWN), test on the host first, keep every game-touching step small and reversible, and say plainly what has not run live. Never present a plan or a guess as a result.
 - **Talk, verify, green light, then build.** For new features, describe the plan and wait for the lead's "go". Bug fixes and requested docs can go straight ahead.
 - **One pull request per change**; merge (squash) when every check passes. Branch from `main`.
 - Commits: author `TrueMan <trueman.truetown@gmail.com>`. Keep the AI attribution trailer (for Claude: `Co-Authored-By: Claude … <noreply@anthropic.com>`). Never add private AI chat/session URLs, session IDs or hosted artifact links to commit messages, pull request descriptions, issues or repository files. Never remove an AI tool's attribution trailer on purpose ([HP-POL-002](docs/guides/HP-POL-002-ai-use-policy.md)). Contributors outside the lead sign off (`git commit -s`, see [CONTRIBUTING.md](CONTRIBUTING.md)).

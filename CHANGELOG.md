@@ -6,6 +6,8 @@ The website has its own changelog in [joint-operations-web](https://github.com/H
 
 ## Unreleased
 
+- CLAUDE.md: one line that points agents to the AI-assisted, not vibecoded rules (HP-POL-002 section 1a).
+
 - Policy: HP-POL-002 version 1.2 adds section 1a, "AI-assisted, not vibecoded": the difference, six working rules, and honest status. README points to it.
 
 - Docs: status update on the first two-player display work order (settled items, what moved to ADR 0031 and the drive-first plan).
