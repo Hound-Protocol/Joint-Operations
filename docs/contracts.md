@@ -122,6 +122,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F89 | Hook planner: pinned inline hook, byte level | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F90 | Observer hooks: player-instance setup and Lua chunk load (log only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F91 | Chunk identity: SHA-256 in the observer's Lua line, exact-match helper | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F95 | Run summary tool: one standard summary of a live run | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1498,3 +1499,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - 56 host checks pass incl. FIPS vectors; hook tests still 42; loader builds; hash only, content never logged; default off with observe=0
+
+## F95
+**Run summary tool: one standard summary of a live run**  
+Module: testing · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Read jointops.log and manager-probe.log and print hooks, chunks, packages and probe facts in a fixed shape
+
+**Deliverable.** tools/run_summary.py with self-test
+
+**Acceptance criteria**
+- self-test passes; privacy: Steam IDs masked, no addresses or home folders; text only, never opens dumps; Linux and Windows

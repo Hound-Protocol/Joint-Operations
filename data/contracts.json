@@ -2528,6 +2528,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F95",
+   "title": "Run summary tool: one standard summary of a live run",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Read jointops.log and manager-probe.log and print hooks, chunks, packages and probe facts in a fixed shape",
+   "deliverable": "tools/run_summary.py with self-test",
+   "acceptance": [
+    "self-test passes; privacy: Steam IDs masked, no addresses or home folders; text only, never opens dumps; Linux and Windows"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"
