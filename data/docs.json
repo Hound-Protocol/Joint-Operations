@@ -290,6 +290,12 @@
       "path": "docs/decisions/0033-lua-allowed.md"
     },
     {
+      "id": "adr-0034",
+      "title": "0034 Engine Hooks Allowed",
+      "group": "Decisions",
+      "path": "docs/decisions/0034-engine-hooks-allowed.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",

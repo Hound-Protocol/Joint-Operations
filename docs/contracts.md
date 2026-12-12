@@ -116,6 +116,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F83 | Research: DDT offline route comparison | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F84 | Manager probe: info masks, slots, grid chain | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F85 | Manager probe: stage controller, borrow byte, map steps | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F87 | ADR 0034: engine hooks and unusual routes allowed | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1426,3 +1427,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass; source scan clean; no heap address in the log
+
+## F87
+**ADR 0034: engine hooks and unusual routes allowed**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record the lead's decision on hooks for more players
+
+**Deliverable.** ADR 0034, README row, docs index, changelog
+
+**Acceptance criteria**
+- Links resolve; hard rules restated
