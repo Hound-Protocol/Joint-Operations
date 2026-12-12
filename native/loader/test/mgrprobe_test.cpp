@@ -19,6 +19,10 @@ static void build(Fake &f, uint32_t total, uint32_t realized, uint32_t flags, ui
     uint32_t capped = realized < 4 ? realized : 4;
     f.u32(M + MG_FLAGS, flags); f.u32(M + MG_TOTAL, total); f.u32(M + MG_REALIZED, realized); f.u32(M + MG_CAPPED, capped); f.u32(M + MG_LOCAL, 0); f.u64(M + MG_ELEMS, E);
     for (uint32_t k = 0; k < capped; k++) { f.u32(E + k * MG_ELEM_STRIDE + EL_NPLAYERS, 1); f.u32(E + k * MG_ELEM_STRIDE + EL_FIRST, k); }
+    uint64_t M2 = M, MAP1 = 0x34000000ull, MAP2 = 0x35000000ull, RZ = 0x36000000ull;
+    f.u64(M2 + MG_ID2PLAYER, MAP1); f.u64(M2 + MG_ID2ELEM, MAP2); f.u32(M2 + MG_LOCALREAL, 0); f.u64(M2 + MG_REALIZER, RZ);
+    for (uint32_t k = 0; k < 16; k++) { uint16_t pl = k < realized ? (uint16_t)k : 0xFFFF; f.put(MAP1 + 2 * k, &pl, 2); f.u8(MAP2 + k, k < realized ? (uint8_t)(k < 4 ? k : 3) : 0xFF); }
+    { uint16_t v[6] = {0, 0, (uint16_t)realized, (uint16_t)realized, (uint16_t)total, (uint16_t)realized}; f.put(RZ + 0x28, &v[0], 2); f.put(RZ + 0x2A, &v[1], 2); f.put(RZ + 0x2C, &v[2], 2); f.put(RZ + 0x2E, &v[3], 2); f.put(RZ + 0x3A, &v[4], 2); f.put(RZ + 0x3C, &v[5], 2); }
     f.u8(BASE + MP_STATUS_ONLINE, 0); f.u8(BASE + MP_STATUS_NOTIME, 0);
 }
 int main() {
@@ -26,6 +30,14 @@ int main() {
       CHECK(r.camera1 == 1 && r.camera2 == 1); CHECK(r.blockCtrl == 1 && r.callback == 1 && r.manager == 1 && r.vtable == 2);
       CHECK(r.total == 1 && r.realized == 1 && r.capped == 1 && r.local == 0 && r.consistent == 1);
       CHECK(r.nElems == 1 && r.elemPlayers[0] == 1 && r.elemFirst[0] == 0); CHECK(r.statusOnline == 0 && r.statusNoTime == 0); CHECK(!r.why[0]); }
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);                                                    // two players: both ids realized
+      CHECK(r.maps == 1 && r.nIds == 2 && r.idPlayer[0] == 0 && r.idPlayer[1] == 1 && r.idElem[1] == 1); CHECK(r.realizer == 1 && r.rzWanted == 2 && r.rzTotal == 2);
+      char t[2048]; mgrFormat(r, t, sizeof t); CHECK(strstr(t, "id 1: realized as player 1 in element 1")); }
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); uint16_t nr = 0xFFFF; f.put(0x34000000ull + 2, &nr, 2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);   // counted but not realized
+      char t[2048]; mgrFormat(r, t, sizeof t); CHECK(strstr(t, "id 1: not realized")); }
+    { Fake f; build(f, 1, 1, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult a, b2; mgrProbe(e, a); Fake g; build(g, 1, 1, 0, MP_VT_PLAYER2); uint16_t nr = 7; g.put(0x36000000ull + 0x2E, &nr, 2);
+      MgrEnv e2{BASE, SIZE, rd, &g}; mgrProbe(e2, b2); CHECK(!mgrSame(a, b2)); }                                                                               // a realizer count change is a change
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); f.u64(0x32000000ull + MG_ID2PLAYER, 0); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.maps == 2); }   // unreadable maps: no crash
     { Fake f; build(f, 6, 6, 0x100, MP_VT_IFACE); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r);
       CHECK(r.vtable == 1 && r.capped == 4 && r.nElems == 4 && r.consistent == 1); CHECK(r.flags & 0x100); }
     { Fake f; build(f, 2, 3, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.consistent == 0 && r.nElems == 0); }   // realized above total

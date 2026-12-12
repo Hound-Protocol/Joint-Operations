@@ -29,6 +29,8 @@ static const uint32_t MP_STATUS_ONLINE = 0x2BD6B40;      // S_IS_ONLINE byte (re
 static const uint32_t MP_STATUS_NOTIME = 0x2BD6960;      // S_IS_NO_TIME_ELAPSE_MISSION byte
 // manager fields
 static const uint32_t MG_FLAGS = 0x224, MG_TOTAL = 0x228, MG_REALIZED = 0x22C, MG_CAPPED = 0x230, MG_LOCAL = 0x234, MG_ELEMS = 0x398;
+// realization maps (JO-INV-13 part 3; offsets from the decompile, leads until this probe confirms them)
+static const uint32_t MG_ID2PLAYER = 0x90, MG_ID2ELEM = 0x98, MG_LOCALREAL = 0x238, MG_REALIZER = 0xC0;   // realizer: +0x28 new, +0x2A unrealize, +0x2C rest, +0x2E wanted, +0x3A total, +0x3C realized (u16)
 static const uint32_t MG_ELEM_STRIDE = 0x6A8, EL_NPLAYERS = 0x08, EL_FIRST = 0x0C;
 
 struct MgrResult {
@@ -39,6 +41,10 @@ struct MgrResult {
     int consistent = 0;                    // counts agree with each other
     int nElems = 0; uint32_t elemPlayers[4] = {0, 0, 0, 0}, elemFirst[4] = {0, 0, 0, 0};
     int statusOnline = -1, statusNoTime = -1;   // -1 unread
+    // realization (read only): which ids the engine has realized
+    int maps = 0;                          // 1 = maps read, 2 = not readable
+    uint32_t localReal = 0; int nIds = 0; uint16_t idPlayer[16] = {}; uint8_t idElem[16] = {};
+    int realizer = 0; uint16_t rzNew = 0, rzUnreal = 0, rzRest = 0, rzWanted = 0, rzTotal = 0, rzRealized = 0;   // realizer: 1 = read, 2 = not readable
     char why[96] = "";                     // first thing that stopped the probe
 };
 
@@ -85,6 +91,16 @@ static inline void mgrProbe(const MgrEnv &e, MgrResult &r) {
             r.nElems++;
         }
     }
+    // 4b. which ids are realized: the id maps and the realizer counts
+    if (r.consistent) {
+        uint32_t n = r.total < 16 ? r.total : 16; uint64_t m1 = 0, m2 = 0; uint32_t lr = 0;
+        bool okm = mpU64(e, M + MG_ID2PLAYER, &m1) && mpHeapish(m1) && mpU64(e, M + MG_ID2ELEM, &m2) && mpHeapish(m2) && mpU32(e, M + MG_LOCALREAL, &lr);
+        for (uint32_t k = 0; okm && k < n; k++) okm = e.rd(e.ctx, m1 + 2ull * k, &r.idPlayer[k], 2) && e.rd(e.ctx, m2 + k, &r.idElem[k], 1);
+        if (okm) { r.maps = 1; r.nIds = (int)n; r.localReal = lr; } else r.maps = 2;
+        uint64_t rz = 0;
+        if (mpU64(e, M + MG_REALIZER, &rz) && mpHeapish(rz) && e.rd(e.ctx, rz + 0x28, &r.rzNew, 2) && e.rd(e.ctx, rz + 0x2A, &r.rzUnreal, 2) && e.rd(e.ctx, rz + 0x2C, &r.rzRest, 2) &&
+            e.rd(e.ctx, rz + 0x2E, &r.rzWanted, 2) && e.rd(e.ctx, rz + 0x3A, &r.rzTotal, 2) && e.rd(e.ctx, rz + 0x3C, &r.rzRealized, 2)) r.realizer = 1; else r.realizer = 2;
+    }
     // 5. two status bytes, read only
     uint8_t b = 0;
     if (mpU8(e, e.base + MP_STATUS_ONLINE, &b)) r.statusOnline = b;
@@ -95,6 +111,8 @@ static inline void mgrProbe(const MgrEnv &e, MgrResult &r) {
 static inline bool mgrSame(const MgrResult &a, const MgrResult &b) {
     if (a.camera1 != b.camera1 || a.camera2 != b.camera2 || a.blockCtrl != b.blockCtrl || a.callback != b.callback || a.manager != b.manager || a.vtable != b.vtable) return false;
     if (a.flags != b.flags || a.total != b.total || a.realized != b.realized || a.capped != b.capped || a.local != b.local || a.consistent != b.consistent) return false;
+    if (a.maps != b.maps || a.nIds != b.nIds || a.localReal != b.localReal || a.realizer != b.realizer || a.rzNew != b.rzNew || a.rzUnreal != b.rzUnreal || a.rzRest != b.rzRest || a.rzWanted != b.rzWanted || a.rzTotal != b.rzTotal || a.rzRealized != b.rzRealized) return false;
+    for (int k = 0; k < 16; k++) if (a.idPlayer[k] != b.idPlayer[k] || a.idElem[k] != b.idElem[k]) return false;
     if (a.nElems != b.nElems || a.statusOnline != b.statusOnline || a.statusNoTime != b.statusNoTime) return false;
     for (int k = 0; k < 4; k++) if (a.elemPlayers[k] != b.elemPlayers[k] || a.elemFirst[k] != b.elemFirst[k]) return false;
     return true;
@@ -117,6 +135,15 @@ static inline int mgrFormat(const MgrResult &r, char *out, size_t cap) {
         for (int k = 0; k < r.nElems && (size_t)n < cap; k++)
             n += snprintf(out + n, cap - (size_t)n, "element %d: serves %u player(s), first player index %u\n", k, r.elemPlayers[k], r.elemFirst[k]);
     }
+    if (r.maps == 1) {
+        n += snprintf(out + n, cap - (size_t)n, "realized local index: %u\n", r.localReal);
+        for (int k = 0; k < r.nIds && (size_t)n < cap; k++) {
+            if (r.idPlayer[k] == 0xFFFF) n += snprintf(out + n, cap - (size_t)n, "id %d: not realized\n", k);
+            else n += snprintf(out + n, cap - (size_t)n, "id %d: realized as player %u in element %u\n", k, (unsigned)r.idPlayer[k], (unsigned)r.idElem[k]);
+        }
+    } else if (r.maps == 2 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "realization maps: not readable\n");
+    if (r.realizer == 1 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "realizer: new %u, unrealize %u, rest %u, wanted %u, total %u, realized %u\n", r.rzNew, r.rzUnreal, r.rzRest, r.rzWanted, r.rzTotal, r.rzRealized);
+    else if (r.realizer == 2 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "realizer: not readable\n");
     if (r.statusOnline >= 0 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "status S_IS_ONLINE byte: %d\nstatus S_IS_NO_TIME_ELAPSE_MISSION byte: %d\n", r.statusOnline, r.statusNoTime);
     if (r.why[0] && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "stopped: %s\n", r.why);
     return n;
