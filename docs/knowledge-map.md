@@ -112,6 +112,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | Player2 input adapter and local identity ownership | [Player2 input and identity](../research/player2-input-and-identity.md) |
 | Infinite Heaven's reserve-soldier pool and vanilla-data caveats | [Reserve-soldier pool](../research/reserve-soldier-pool.md) |
 | DDT's native partner-puppet, input isolation and experimental four-player allocation | [DDT implementation audit](../research/prior-art/diamond-dogs-together-implementation-audit.md) |
+| DDT methods we adopt, the slot-route decision and the 16-player table | [DDT lessons](../research/prior-art/ddt-lessons.md), [DDT docs index](../research/prior-art/ddt-docs-index.md) |
 | What a session must keep in sync, and in which order we build it | [State inventory](../research/state-inventory.md) (draft) |
 | The enemy AI: perception, alert phases, reinforcements | [Enemy AI](../research/ai-system.md) |
 | Existing mods and loaders | [Modding ecosystem](../research/modding-ecosystem.md), [Dynamite study](../research/prior-art/dynamite.md), [DDT implementation audit](../research/prior-art/diamond-dogs-together-implementation-audit.md) |

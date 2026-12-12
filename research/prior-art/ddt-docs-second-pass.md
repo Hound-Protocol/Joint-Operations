@@ -1,6 +1,6 @@
 # Prior art: Diamond Dogs Together, second pass over its docs folder
 
-Author: TrueMan, with Claude (AI agent) · Date: 2026-12-12 · Method: public docs folder of TrollTaylor/diamond-dogs-together, read only. Own words, no code and no addresses copied. About 75 documents exist; the first audit ([implementation audit](diamond-dogs-together-implementation-audit.md)) used 8. This pass read four more: the offline partner spike plan, the single-PC testing guide, the Lua bootstrap note and the allocation bridge note.
+Author: TrueMan, with Claude (AI agent) · Date: 2026-12-12 · Method: public docs folder of TrollTaylor/diamond-dogs-together, read only. Own words, no code and no addresses copied. About 75 documents exist; the first audit ([implementation audit](diamond-dogs-together-implementation-audit.md)) used 8. This pass read four more (a later pass read more, see the end): the offline partner spike plan, the single-PC testing guide, the Lua bootstrap note and the allocation bridge note.
 
 ## Licence and our rule
 Same as before: no stated licence on main, some parts derived from Dynamite (GPLv3 with Commons Clause). We learn mechanisms and working methods. We copy nothing.
@@ -21,5 +21,5 @@ Same as before: no stated licence on main, some parts derived from Dynamite (GPL
 - Their lab uses a stand-in master server and a faked Steam identity. We do not. Our one-PC lab must use our own loopback transport (the partner simulator, PR #206) and never touch Steam or any Konami endpoint (hard rule 3).
 - Their shipped partner is driven by the remote player's real controller input, not by Warp. So Warp-per-tick is a stopgap for us, and input injection is where we end up. This matches step 5 of the drive-first plan.
 
-## Not yet read (candidates for a third pass)
-Join-fix specs, host session trial, game heap trial, outgoing scene cleanup, mission thread handoff, player team rules, respawn, shared damage, the two-PC test record and the friend test. The test records show what a real two-PC log looks like, which will help us write ours.
+## Later pass
+The remaining documents were swept the same day. See the [index of every document](ddt-docs-index.md) and the [lessons and 16-player table](ddt-lessons.md).

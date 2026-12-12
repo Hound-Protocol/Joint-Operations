@@ -6,7 +6,7 @@ The website has its own changelog in [joint-operations-web](https://github.com/H
 
 ## Unreleased
 
-- Research: second pass over the Diamond Dogs Together docs (what confirms our findings, what we adopt, what is not yet read).
+- Research: sweep of the Diamond Dogs Together docs: an index of all 70 entries with read depth and tags, a lessons note (15 methods, the slot-route choice, a 16-player table), and the second-pass note.
 
 - Policy: HP-POL-002 version 1.2 adds section 1a, "AI-assisted, not vibecoded": the difference, six working rules, and honest status. README points to it.
 
