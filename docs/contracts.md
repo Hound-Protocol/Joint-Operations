@@ -117,6 +117,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F84 | Manager probe: info masks, slots, grid chain | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F85 | Manager probe: stage controller, borrow byte, map steps | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F87 | ADR 0034: engine hooks and unusual routes allowed | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F86 | DDT note: parts 7 to 9 and first live probe | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1438,3 +1439,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Links resolve; hard rules restated
+
+## F86
+**DDT note: parts 7 to 9 and first live probe**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record the offline two-body findings in our own words
+
+**Deliverable.** Update section in the DDT comparison note
+
+**Acceptance criteria**
+- Links resolve; no code or script text

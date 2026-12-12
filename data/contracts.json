@@ -2413,6 +2413,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F86",
+   "title": "DDT note: parts 7 to 9 and first live probe",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record the offline two-body findings in our own words",
+   "deliverable": "Update section in the DDT comparison note",
+   "acceptance": [
+    "Links resolve; no code or script text"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"
