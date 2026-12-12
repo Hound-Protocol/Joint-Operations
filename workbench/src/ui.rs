@@ -12,20 +12,20 @@ use std::path::PathBuf;
 use std::sync::{mpsc, Arc};
 
 // ---- palette (website: --bg, --bg-2, --fg, --fg-2, --dim, --gd, --amb, --ok, --bad) ----
-const BG: Color32 = Color32::from_rgb(0x0c, 0x0f, 0x10);
-const BG2: Color32 = Color32::from_rgb(0x12, 0x17, 0x1a);
-const PANEL: Color32 = Color32::from_rgb(0x16, 0x1d, 0x20);
-const PANEL_HI: Color32 = Color32::from_rgb(0x1c, 0x25, 0x29);
-const LINE: Color32 = Color32::from_rgb(0x26, 0x31, 0x36);
-const GD: Color32 = Color32::from_rgb(0x4d, 0x5a, 0x60);
-const FG: Color32 = Color32::from_rgb(0xe9, 0xed, 0xee);
-const FG2: Color32 = Color32::from_rgb(0xc9, 0xd0, 0xd2);
-const DIM: Color32 = Color32::from_rgb(0x8b, 0x95, 0x99);
-const AMB: Color32 = Color32::from_rgb(0xc9, 0xa2, 0x4a);
-const AMB_HI: Color32 = Color32::from_rgb(0xdd, 0xb6, 0x5c);
-const OK: Color32 = Color32::from_rgb(0x7f, 0xbf, 0x8a);
-const WARN: Color32 = Color32::from_rgb(0xd4, 0xae, 0x52);
-const BAD: Color32 = Color32::from_rgb(0xd7, 0x7a, 0x6e);
+pub(crate) const BG: Color32 = Color32::from_rgb(0x0c, 0x0f, 0x10);
+pub(crate) const BG2: Color32 = Color32::from_rgb(0x12, 0x17, 0x1a);
+pub(crate) const PANEL: Color32 = Color32::from_rgb(0x16, 0x1d, 0x20);
+pub(crate) const PANEL_HI: Color32 = Color32::from_rgb(0x1c, 0x25, 0x29);
+pub(crate) const LINE: Color32 = Color32::from_rgb(0x26, 0x31, 0x36);
+pub(crate) const GD: Color32 = Color32::from_rgb(0x4d, 0x5a, 0x60);
+pub(crate) const FG: Color32 = Color32::from_rgb(0xe9, 0xed, 0xee);
+pub(crate) const FG2: Color32 = Color32::from_rgb(0xc9, 0xd0, 0xd2);
+pub(crate) const DIM: Color32 = Color32::from_rgb(0x8b, 0x95, 0x99);
+pub(crate) const AMB: Color32 = Color32::from_rgb(0xc9, 0xa2, 0x4a);
+pub(crate) const AMB_HI: Color32 = Color32::from_rgb(0xdd, 0xb6, 0x5c);
+pub(crate) const OK: Color32 = Color32::from_rgb(0x7f, 0xbf, 0x8a);
+pub(crate) const WARN: Color32 = Color32::from_rgb(0xd4, 0xae, 0x52);
+pub(crate) const BAD: Color32 = Color32::from_rgb(0xd7, 0x7a, 0x6e);
 
 const W: f32 = 780.0;
 const H: f32 = 930.0;
@@ -46,27 +46,27 @@ pub fn run() -> eframe::Result {
     eframe::run_native("JO_Workbench", opts, Box::new(|cc| Ok(Box::new(App::new(cc)))))
 }
 
-fn mono(size: f32) -> FontId {
+pub(crate) fn mono(size: f32) -> FontId {
     FontId::new(size, FontFamily::Monospace)
 }
-fn mono_b(size: f32) -> FontId {
+pub(crate) fn mono_b(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("mono-b".into()))
 }
-fn head(size: f32) -> FontId {
+pub(crate) fn head(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("head".into()))
 }
-fn body(size: f32) -> FontId {
+pub(crate) fn body(size: f32) -> FontId {
     FontId::new(size, FontFamily::Proportional)
 }
 
 /// Text with letter spacing, for the small capital labels.
-fn spaced(text: &str, font: FontId, color: Color32, spacing: f32) -> LayoutJob {
+pub(crate) fn spaced(text: &str, font: FontId, color: Color32, spacing: f32) -> LayoutJob {
     let mut j = LayoutJob::default();
     j.append(text, 0.0, TextFormat { font_id: font, color, extra_letter_spacing: spacing, ..Default::default() });
     j
 }
 
-fn setup(ctx: &egui::Context) {
+pub(crate) fn setup(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default(); // egui's own fonts stay as fallback for rare symbols
     let add = |f: &mut FontDefinitions, name: &str, bytes: &'static [u8]| {
         f.font_data.insert(name.into(), Arc::new(FontData::from_static(bytes)));

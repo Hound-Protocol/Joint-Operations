@@ -128,11 +128,11 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F93 | Execution receipt helper (pure) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F92 | Step switches: named run-time on/off steps (pure module) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F97 | ADR 0037: launcher, signed updates, web join | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F98 | Launcher core: find game on any setup, verify, install, rollback (pure, host-tested) | launcher | 🟡 Medium | — | planned | — |
-| F99 | Launcher window in the site style with console, step marks, Done | launcher | 🟡 Medium | — | planned | — |
-| F100 | jointops:// link handler for Windows and Linux | launcher | 🟡 Medium | — | planned | — |
-| F101 | Signed update manifest and release step | launcher | 🟡 Medium | — | planned | — |
-| F102 | Website banner: first-time install package | web | 🟡 Medium | — | planned | — |
+| F98 | Launcher core: find game on any setup, verify, install, rollback (pure, host-tested) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F99 | Launcher window in the site style with console, step marks, Done | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F100 | jointops:// link handler for Windows and Linux | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F101 | Signed update manifest and release step | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F102 | Website banner: first-time install package | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
