@@ -109,6 +109,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F72 | Bronze S4: Packline Events lane (delivery, JOIN/LEAVE) | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F74 | Packline: one snapshot per tick (false desync mismatch) | net | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F76 | Draft ADR 0032 (Packline umbrella) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F79 | Fix cut-off no-partner hint text | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1342,3 +1343,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - links resolve
+
+## F79
+**Fix cut-off no-partner hint text**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Hint text fits its field
+
+**Deliverable.** jo_hudbronze.h, preview, simulator, golden
+
+**Acceptance criteria**
+- host tests and check.py pass

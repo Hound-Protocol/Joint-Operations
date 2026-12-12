@@ -2229,7 +2229,30 @@
     "Forge77"
    ],
    "completed": "2026-12-11"
+  },
+  {
+   "id": "F79",
+   "title": "Fix cut-off no-partner hint text",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Hint text fits its field",
+   "deliverable": "jo_hudbronze.h, preview, simulator, golden",
+   "acceptance": [
+    "host tests and check.py pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
- "updated": "2026-12-11"
+ "updated": "2026-12-12"
 }
