@@ -133,7 +133,8 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F100 | jointops:// link handler for Windows and Linux | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F101 | Signed update manifest and release step | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F102 | Website banner: first-time install package | web | 🟡 Medium | — | done | Forge77 (with Claude) |
-| F104 | Rename docs/ to Lexicon/ and keep the website working | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F104 | Rename Lexicon/ to Lexicon/ and keep the website working | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F103 | Release manifest builder, signing script, launcher update apply and uninstall window | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1633,7 +1634,7 @@ Module: web · Difficulty: 🟡 Medium · Skills:
 - Host tests pass; nothing public without the lead's approval
 
 ## F104
-**Rename docs/ to Lexicon/ and keep the website working**  
+**Rename Lexicon/ to Lexicon/ and keep the website working**  
 Module: docs · Difficulty: 🟢 Easy · Skills: 
 
 **Goal.** All project documents live in the Lexicon folder.
@@ -1642,3 +1643,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - check_links, guides_index, contracts_md pass; website builds all 141 document pages from Lexicon
+
+## F103
+**Release manifest builder, signing script, launcher update apply and uninstall window**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Updates reach players through a signed manifest; the loader can be removed from a window.
+
+**Deliverable.** tools/make_manifest.py, tools/publish_manifest.sh, launcher applies signed updates with rollback, --uninstall window
+
+**Acceptance criteria**
+- make_manifest self-test passes; 23 launcher tests pass; Linux and Windows builds

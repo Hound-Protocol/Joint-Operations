@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 
 pub const LAUNCHER_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const LINK_SCHEME: &str = "jointops";
-pub const MANIFEST_URL: &str = "https://github.com/Hound-Protocol/Joint-Operations/releases/latest/download/manifest.json";
-pub const MANIFEST_SIG_URL: &str = "https://github.com/Hound-Protocol/Joint-Operations/releases/latest/download/manifest.json.sig";
+pub const MANIFEST_URL: &str = "https://github.com/Hound-Protocol/Joint-Operations/releases/download/manifest/manifest.json";
+pub const MANIFEST_SIG_URL: &str = "https://github.com/Hound-Protocol/Joint-Operations/releases/download/manifest/manifest.json.sig";
 /// The public half of the manifest signing key. Empty until the lead creates the key (`jo-sign keygen`) and pastes the hex here.
 /// While it is empty, update checks are skipped and the console says so: an unsigned manifest is never trusted.
 pub const MANIFEST_PUBKEY_HEX: &str = "";
@@ -229,6 +229,12 @@ pub fn verify_manifest(body: &[u8], sig_hex: &str, pubkey_hex: &str) -> Result<M
     Ok(Manifest { channel: s("channel")?, loader: s("loader")?, min_launcher: s("min_launcher")?, files })
 }
 
+/// The two loader files a manifest must carry, as (sha256, url). Anything else in the manifest is ignored.
+pub fn loader_entries(m: &Manifest) -> Result<[(String, String); 2], String> {
+    let get = |n: &str| m.files.iter().find(|f| f.0 == n).map(|f| (f.1.clone(), f.2.clone())).ok_or(format!("the manifest has no {n}"));
+    Ok([get("dinput8.dll")?, get(XINPUT_NAME)?])
+}
+
 pub fn version_tuple(v: &str) -> Option<(u32, u32, u32)> {
     let mut it = v.trim_start_matches('v').split('.').map(|p| p.parse::<u32>().ok());
     Some((it.next()??, it.next()??, it.next().unwrap_or(Some(0))?))
@@ -397,6 +403,7 @@ pub const STEP_LOADER: &str = "Install the loader";
 pub const STEP_VERIFY: &str = "Check the installed files";
 pub const STEP_UPDATE: &str = "Check for a newer loader";
 pub const STEP_PROTON: &str = "Proton launch option";
+pub const STEP_REMOVE: &str = "Remove the loader";
 pub const STEP_LINK: &str = "Register the join link";
 
 /// How the game folder was chosen: automatically, or by the user's Browse button.
@@ -493,11 +500,35 @@ pub fn check_update(rep: &mut Report, g: &GameInstall) {
         Err(e) => rep.set(STEP_UPDATE, Mark::Warn(e), ""),
         Ok(m) => match plan_update(installed.as_deref(), &m) {
             UpdatePlan::UpToDate => rep.set(STEP_UPDATE, Mark::Pass, format!("loader {} is current", m.loader)),
-            UpdatePlan::Update { to } => rep.set(STEP_UPDATE, Mark::Warn(format!("loader {to} is available; it will be applied by the next launcher release")), ""),
+            UpdatePlan::Update { to } => match apply_manifest_update(g, &m, &to) {
+                Ok(()) => rep.set(STEP_UPDATE, Mark::Pass, format!("loader updated to {to}")),
+                Err(e) => rep.set(STEP_UPDATE, Mark::Warn(format!("update to {to} not applied: {e}. The installed loader was kept")), ""),
+            },
             UpdatePlan::LauncherTooOld { need } => rep.set(STEP_UPDATE, Mark::Warn(format!("this launcher is too old, need {need}")), ""),
             UpdatePlan::NotStable => rep.set(STEP_UPDATE, Mark::Warn("the manifest is not on the stable channel".into()), ""),
         },
     }
+}
+
+/// Downloads the manifest's loader files, checks each against the signed hash, installs them, re-checks the files on disk,
+/// and puts the old files back if anything differs. Never runs while the game runs (install_loader_files refuses).
+pub fn apply_manifest_update(g: &GameInstall, m: &Manifest, version: &str) -> Result<(), String> {
+    let [(h1, u1), (h2, u2)] = loader_entries(m)?;
+    let a = http_get(&u1, 16 << 20)?;
+    let b = http_get(&u2, 16 << 20)?;
+    if sha256_bytes(&a) != h1 || sha256_bytes(&b) != h2 {
+        return Err("a download does not match the signed hash: refused".into());
+    }
+    let old_a = fs::read(g.dir.join("dinput8.dll")).ok();
+    let old_b = fs::read(g.dir.join(XINPUT_NAME)).ok();
+    install_loader_files(g, version, &a, &b)?;
+    let ok = sha256_file(&g.dir.join("dinput8.dll")).ok().as_deref() == Some(h1.as_str()) && sha256_file(&g.dir.join(XINPUT_NAME)).ok().as_deref() == Some(h2.as_str());
+    if !ok {
+        if let Some(o) = old_a { let _ = fs::write(g.dir.join("dinput8.dll"), o); }
+        if let Some(o) = old_b { let _ = fs::write(g.dir.join(XINPUT_NAME), o); }
+        return Err("the files on disk did not match after writing; the old loader was put back".into());
+    }
+    Ok(())
 }
 
 fn http_text(url: &str) -> Result<String, String> {
@@ -572,6 +603,15 @@ mod tests {
         }
         let body = br#"{"v":2,"channel":"stable","loader":"1.0.0","min_launcher":"0.1.0","files":[]}"#.to_vec();
         assert!(verify_manifest(&body, &sig_hex(&sk, &body), &pk).unwrap_err().contains("newer"));
+    }
+
+    #[test]
+    fn loader_entries_need_both_files() {
+        let f = |n: &str| (n.to_string(), "ab".repeat(32), format!("{RELEASE_DOWNLOADS}loader-v1/{n}"));
+        let mut m = Manifest { channel: "stable".into(), loader: "1.0.0".into(), min_launcher: "0.1.0".into(), files: vec![f("dinput8.dll"), f(XINPUT_NAME)] };
+        assert!(loader_entries(&m).is_ok());
+        m.files.pop();
+        assert!(loader_entries(&m).unwrap_err().contains("xinput"));
     }
 
     #[test]

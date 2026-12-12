@@ -31,7 +31,7 @@ fn main() {
                 std::process::exit(1);
             }
         },
-        Some("--uninstall") => {
+        Some("--uninstall") if args.get(1).map(String::as_str) == Some("--yes") => {
             let Some(g) = find_game() else {
                 eprintln!("MGSV was not found in any Steam library.");
                 std::process::exit(2);
@@ -44,12 +44,13 @@ fn main() {
                 }
             }
         }
+        Some("--uninstall") => std::process::exit(launcher_ui::run_remove()),
         Some("--help") | Some("-h") => println!(
-            "JO-Launcher {LAUNCHER_VERSION}\n\n  (no arguments)        install the loader if needed, then start the game\n  jointops://join/<id>  join a session (asks first)\n  --register            register jointops:// links\n  --uninstall           remove the loader and restore the backup\n  --version"
+            "JO-Launcher {LAUNCHER_VERSION}\n\n  (no arguments)        install the loader if needed, then start the game\n  jointops://join/<id>  join a session (asks first)\n  --register            register jointops:// links\n  --uninstall           open the window that removes the loader and restores the backup\n  --uninstall --yes     the same, no window\n  --version"
         ),
         Some(a) if a.starts_with(&format!("{LINK_SCHEME}://")) => {
             let parsed = parse_join_link(a);
-            std::process::exit(launcher_ui::run(Some(parsed)));
+            std::process::exit(launcher_ui::run(Some(parsed), false));
         }
         Some(_) => {
             eprintln!("unknown argument; try --help");
@@ -63,7 +64,7 @@ fn main() {
                     std::process::exit(if launch().is_ok() { 0 } else { 1 });
                 }
             }
-            std::process::exit(launcher_ui::run(None));
+            std::process::exit(launcher_ui::run(None, false));
         }
     }
 }

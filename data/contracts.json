@@ -2784,7 +2784,7 @@
   },
   {
    "id": "F104",
-   "title": "Rename docs/ to Lexicon/ and keep the website working",
+   "title": "Rename Lexicon/ to Lexicon/ and keep the website working",
    "module": "docs",
    "difficulty": "easy",
    "skills": "",
@@ -2793,6 +2793,29 @@
    "deliverable": "Folder renamed, every path and tool updated, website tools accept the new name",
    "acceptance": [
     "check_links, guides_index, contracts_md pass; website builds all 141 document pages from Lexicon"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
+  },
+  {
+   "id": "F103",
+   "title": "Release manifest builder, signing script, launcher update apply and uninstall window",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Updates reach players through a signed manifest; the loader can be removed from a window.",
+   "deliverable": "tools/make_manifest.py, tools/publish_manifest.sh, launcher applies signed updates with rollback, --uninstall window",
+   "acceptance": [
+    "make_manifest self-test passes; 23 launcher tests pass; Linux and Windows builds"
    ],
    "refs": [],
    "kind": "work",
