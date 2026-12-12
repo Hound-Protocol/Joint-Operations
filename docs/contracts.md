@@ -111,6 +111,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F76 | Draft ADR 0032 (Packline umbrella) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F79 | Fix cut-off no-partner hint text | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F80 | Manager probe: watch for changes | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F81 | Manager probe: realization maps | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1363,6 +1364,17 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 **Goal.** Match player counts to scenes
 
 **Deliverable.** jo_mgrprobe(_win).h, test
+
+**Acceptance criteria**
+- host tests pass
+
+## F81
+**Manager probe: realization maps**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** See which player ids are realized per scene
+
+**Deliverable.** jo_mgrprobe.h, test
 
 **Acceptance criteria**
 - host tests pass
