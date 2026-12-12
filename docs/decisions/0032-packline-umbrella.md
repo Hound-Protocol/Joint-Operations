@@ -1,5 +1,5 @@
 # 0032: Packline as the one multiplayer supplement system
-Status: Proposed · Date: 2026-12-11 · Deciders: project lead
+Status: Accepted (lead's go, 2026-12-12) · Date: 2026-12-11 · Deciders: project lead
 
 ## Context
 Everything that makes two players share a game is split over several pieces today:
@@ -13,7 +13,7 @@ Everything that makes two players share a game is split over several pieces toda
 
 Each part has its own names and its own version rule. A new reader cannot tell which part belongs to "the multiplayer supplement". ADR 0031 fixes versioning for Packline only.
 
-## Decision (proposed)
+## Decision (accepted 2026-12-12)
 1. **Packline is the umbrella name** for all supplement systems that make a game session shared. It has four parts: **netcode**, **chat**, **HUD** and **data**. Voice is reserved (no work planned).
 2. **Phase 1, names and docs only.** Docs, headers and the HUD Workbench use the four part names. No wire change, no protocol bump, no behaviour change.
 3. **Phase 2, chat on a Packline lane.** Chat moves from link channel 10 to a lane inside channel 11. This changes the wire, so it follows ADR 0031: a protocol bump and the lead's go.
