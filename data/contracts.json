@@ -2298,6 +2298,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F82",
+   "title": "ADR 0033: Lua layer allowed",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record the lead's decision that Lua may be used, replacing point 4 of ADR 0027",
+   "deliverable": "docs/decisions/0033-lua-allowed.md, README row, docs index, changelog line",
+   "acceptance": [
+    "ADR present and linked; link check passes; no other rule changed"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"

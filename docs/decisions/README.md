@@ -38,6 +38,7 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0030](0030-test-harness.md) | Automated test harness: the game in containers, an in-loader command server, harness-only builds | Proposed — Phase 0 feasibility run passed; follow-on capabilities not approved |
 | [0031](0031-packline-versioning.md) | Packline versioning rule: bump the protocol number on a wire-format break, gate additive features by loader version | Proposed (waiting for the lead) |
 | [0032](0032-packline-umbrella.md) | Packline as the one multiplayer supplement system: netcode, chat, HUD, data (voice reserved); names first, chat on the wire later | Proposed (waiting for the lead) |
+| [0033](0033-lua-allowed.md) | A Lua layer is allowed (replaces point 4 of 0027); engine switches first natively, then Lua, raw writes last | Accepted |
 
 **Versioning note:** records written before ADR 0028 may use “0.1” or “Bronze 1-A” as earlier names for the first playable milestone. Current project language is **Bronze 1 (ALPHA)**; a suffix letter (for example Bronze 1-A) is a hotfix only. Historical records remain unchanged unless their current instructions need correction.
 

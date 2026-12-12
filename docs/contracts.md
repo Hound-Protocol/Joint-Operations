@@ -112,6 +112,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F79 | Fix cut-off no-partner hint text | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F80 | Manager probe: watch for changes | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F81 | Manager probe: realization maps | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F82 | ADR 0033: Lua layer allowed | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1378,3 +1379,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - host tests pass
+
+## F82
+**ADR 0033: Lua layer allowed**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record the lead's decision that Lua may be used, replacing point 4 of ADR 0027
+
+**Deliverable.** docs/decisions/0033-lua-allowed.md, README row, docs index, changelog line
+
+**Acceptance criteria**
+- ADR present and linked; link check passes; no other rule changed
