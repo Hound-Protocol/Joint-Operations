@@ -2392,6 +2392,75 @@
    "completed": "2026-12-12"
   },
   {
+   "id": "F87",
+   "title": "ADR 0034: engine hooks and unusual routes allowed",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record the lead's decision on hooks for more players",
+   "deliverable": "ADR 0034, README row, docs index, changelog",
+   "acceptance": [
+    "Links resolve; hard rules restated"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
+  },
+  {
+   "id": "F86",
+   "title": "DDT note: parts 7 to 9 and first live probe",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record the offline two-body findings in our own words",
+   "deliverable": "Update section in the DDT comparison note",
+   "acceptance": [
+    "Links resolve; no code or script text"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
+  },
+  {
+   "id": "F88",
+   "title": "Work order: second body, drive first",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Write the plan D0 to D6 for a driven second body",
+   "deliverable": "docs/work-orders/second-body-drive-first.md",
+   "acceptance": [
+    "Links resolve; hook rules from ADR 0034 listed"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
+  },
+  {
    "id": "F89",
    "title": "Hook planner: pinned inline hook, byte level",
    "module": "hooks",

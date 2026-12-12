@@ -116,6 +116,9 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F83 | Research: DDT offline route comparison | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F84 | Manager probe: info masks, slots, grid chain | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F85 | Manager probe: stage controller, borrow byte, map steps | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F87 | ADR 0034: engine hooks and unusual routes allowed | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F86 | DDT note: parts 7 to 9 and first live probe | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F88 | Work order: second body, drive first | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F89 | Hook planner: pinned inline hook, byte level | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
@@ -1427,6 +1430,39 @@ Module: testing · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass; source scan clean; no heap address in the log
+
+## F87
+**ADR 0034: engine hooks and unusual routes allowed**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record the lead's decision on hooks for more players
+
+**Deliverable.** ADR 0034, README row, docs index, changelog
+
+**Acceptance criteria**
+- Links resolve; hard rules restated
+
+## F86
+**DDT note: parts 7 to 9 and first live probe**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record the offline two-body findings in our own words
+
+**Deliverable.** Update section in the DDT comparison note
+
+**Acceptance criteria**
+- Links resolve; no code or script text
+
+## F88
+**Work order: second body, drive first**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Write the plan D0 to D6 for a driven second body
+
+**Deliverable.** `docs/work-orders/second-body-drive-first.md`
+
+**Acceptance criteria**
+- Links resolve; hook rules from ADR 0034 listed
 
 ## F89
 **Hook planner: pinned inline hook, byte level**  

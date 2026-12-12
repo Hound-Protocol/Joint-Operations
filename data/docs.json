@@ -290,6 +290,12 @@
       "path": "docs/decisions/0033-lua-allowed.md"
     },
     {
+      "id": "adr-0034",
+      "title": "0034 Engine Hooks Allowed",
+      "group": "Decisions",
+      "path": "docs/decisions/0034-engine-hooks-allowed.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",
@@ -546,6 +552,12 @@
       "title": "First two-player display: work order",
       "group": "Technical",
       "path": "docs/work-orders/two-player-display-day.md"
+    },
+    {
+      "id": "wo-second-body-drive-first",
+      "title": "Work order: second body, drive first",
+      "group": "Technical",
+      "path": "docs/work-orders/second-body-drive-first.md"
     },
     {
       "id": "bronze-handoff",
