@@ -2231,16 +2231,16 @@
    "completed": "2026-12-11"
   },
   {
-   "id": "F77",
-   "title": "Log the HUD style; fix two indents",
+   "id": "F78",
+   "title": "Read-only Player2 manager probe (S5b)",
    "module": "hooks",
-   "difficulty": "easy",
+   "difficulty": "medium",
    "skills": "",
    "depends": [],
-   "goal": "Test reports show which HUD ran",
-   "deliverable": "loader.cpp",
+   "goal": "Learn how many players free roam has, read only",
+   "deliverable": "jo_mgrprobe.h, jo_mgrprobe_win.h, host test",
    "acceptance": [
-    "host tests pass"
+    "host tests pass; no write call in the probe"
    ],
    "refs": [],
    "kind": "work",

@@ -109,7 +109,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F72 | Bronze S4: Packline Events lane (delivery, JOIN/LEAVE) | net | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F74 | Packline: one snapshot per tick (false desync mismatch) | net | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F76 | Draft ADR 0032 (Packline umbrella) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F77 | Log the HUD style; fix two indents | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F78 | Read-only Player2 manager probe (S5b) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1344,13 +1344,13 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 **Acceptance criteria**
 - links resolve
 
-## F77
-**Log the HUD style; fix two indents**  
-Module: hooks · Difficulty: 🟢 Easy · Skills: 
+## F78
+**Read-only Player2 manager probe (S5b)**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
 
-**Goal.** Test reports show which HUD ran
+**Goal.** Learn how many players free roam has, read only
 
-**Deliverable.** loader.cpp
+**Deliverable.** jo_mgrprobe.h, jo_mgrprobe_win.h, host test
 
 **Acceptance criteria**
-- host tests pass
+- host tests pass; no write call in the probe
