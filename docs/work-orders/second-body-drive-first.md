@@ -47,3 +47,22 @@ Solve "drive a body" and "get a body in free roam" separately. Driving is the le
 - It does not claim 16 players.
 - It does not use the engine's online route, MGO or FOB.
 - It does not ship any game-derived file. Anything built from game data stays on the player's PC (ADR 0025).
+
+## 7. Update after JO-INV-13 part 10 (static, 2026-12-12)
+
+Our findings, in our own words. Names, addresses and plain statements only.
+
+| Finding | Meaning for the plan | Confidence |
+|---|---|---|
+| With total 2 but only one parts slot, instance 1 is **not realized**. The engine wants id 1 only if bit 13 is set **and** the id's slot exists (state not 0). No fault or assert found. | Two things must be true for a visible second body: the two-player package (total 2) and a second slot that exists. | Medium-high |
+| `RequestToSetup` does nothing in this build. The entity's parts block count has no effect. Slot counts come from Lua `CreateResidentPartsBlock` (base) and the additional-parts entity (extra). | Corrects part 9. The extra slot is not a package matter. | High |
+| `RequestToCreateInstance` (0x1409B59D0) copies five settings at call time: package path, instance block size, common motion type, parts type names, initial parts type. | **D4 hook:** one hook on this call that hands the engine a settings block with the two-player values (package path, block size 1,126,400, two parts type names). Smallest hook so far. | Medium-high |
+| The additional-slot creator takes count, size (0 = resident size), flag. It creates once, needs no setup call, and uses the base count to number its slots. Calling it late probably works. | D4 option A: call it natively after the resident block exists. | High (args), low-medium (late call) |
+| New open option: base slots are set by Lua `CreateResidentPartsBlock`. A base count of 2 may make slot 1 exist without the extra creator. | D4 option B (Lua first, ADR 0033). Part 11 checks whether the resident creator can be called again and what state it gives slot 1. | Unknown |
+| `Warp` (0x1409CEAE0, manager virtual slot 54) takes an instance index, position, quaternion and a flag. It works per instance, even for unrealized ids, and sets facing. | **D3 puppet mode is solid.** Call the engine's own warp for instance 1 each tick. This is route (a) in ADR 0034. | High |
+| The pad is polled once per frame before the per-instance work. The pad object has override fields (buttons, sticks, triggers) used by its own readers. | A save/run/restore swap around one instance is not proven. The hook point is unknown and needs a live trace. | Unknown |
+| Total up to 16 is valid. The body count is clamped to 4. Keep realized at 4 or fewer or the loops may index past the array. Which ids are realized cannot be chosen from a list offline; it follows the local index, bit 13 and which slots exist. | D6: choose who is realized by controlling which slots exist. Hypothesis. | Medium |
+
+Consequence for step order:
+- D3 (drive test) starts with Warp in ACC. Input leakage is a known gap: with a shared pad, instance 1 may also act on your buttons (crouch, fire) while Warp moves it. A live trace of who reads the pad is a separate step.
+- D4 gets two spawn options (A: extra-slot creator, B: base count from Lua) plus the one settings hook for the package.
