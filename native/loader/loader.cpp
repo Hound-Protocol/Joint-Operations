@@ -843,6 +843,7 @@ static bool hudLeftRows(HudLeft &l, ULONGLONG now) {
 #include "jo_probe71.h"  // 7-1A: the guided routine (camera hunt, class census, pose watch, clock, frame times, environment, area)
 #include "jo_chat.h"
 #include "jo_route.h"
+#include "jo_mgrprobe_win.h"   // S5b: read-only Player2 manager probe, default off
 #include "jo_hudbronze.h"   // S6: what the Bronze HUD shows (pure, host-tested)
 #include "jo_pkglue.h"   // S4: Packline movement lane and the smoothed partner position   // S5a: Bronze route scan, read only, off unless [bronze] route_scan=1
 
@@ -1194,7 +1195,7 @@ static DWORD WINAPI worker(LPVOID) {
     g_link.log = logf; g_link.source = "game"; g_link.version = JO_VERSION;
     { HANDLE lt = CreateThread(nullptr, 0, linkThread, nullptr, 0, nullptr); if (lt) CloseHandle(lt); }
     { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); chatStart(ini); }   // 0.8.0
-    { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); routeScanStart(ini); pkStart(ini); }   // S5a: read only, default off; S4: Packline lane
+    { wchar_t ini[MAX_PATH]; swprintf(ini, MAX_PATH, L"%ls\\jointops.ini", g_dir); routeScanStart(ini); mgrProbeStart(ini); pkStart(ini); }   // S5a: read only, default off; S4: Packline lane
     bool linkPartner = partnerFromIni() != 0;
     static bool ovStarted = false;
     auto startOverlay = [&]() { if (ovStarted) return; ovStarted = true; hudStart(); };   // 0.6.0: the HUD is already up (unless show=0)

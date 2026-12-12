@@ -2229,7 +2229,30 @@
     "Forge77"
    ],
    "completed": "2026-12-11"
+  },
+  {
+   "id": "F78",
+   "title": "Read-only Player2 manager probe (S5b)",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Learn how many players free roam has, read only",
+   "deliverable": "jo_mgrprobe.h, jo_mgrprobe_win.h, host test",
+   "acceptance": [
+    "host tests pass; no write call in the probe"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
- "updated": "2026-12-11"
+ "updated": "2026-12-12"
 }
