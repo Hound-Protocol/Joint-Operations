@@ -25,11 +25,11 @@ Prior art (Diamond Dogs Together, "DDT") shows a second Player2 body in free roa
 |---|---|---|---|
 | Where counts come from | Scene data total and realized counts are copied into the object descriptor and fixed at allocation (part 3) | Count comes from the pack list and package | Agree. A package route changes the scene data. (INFERRED) |
 | Who realizes a body | Realizer driver, two branches (part 5 Q3) | Same policy function, same two conditions | Agree |
-| Bit 13 | Set only on the avatar-borrow branch, no native caller (part 5 Q1) | Set by `SetAllInstanceActiveMode` | Not contradictory: two different ways to reach the same bit. UNKNOWN which one we want. |
-| Bit 14 | Same branch as bit 13 | Set by the mirror-mode call | Same as above |
+| Bit 13 | Set by the Lua call `SetAllInstanceActiveMode` (no guard) and by the avatar-borrow branch; no native caller (part 6 Q2, correcting part 5) | Set by `SetAllInstanceActiveMode` | CONFIRMED on our exe |
+| Bit 14 | Set by the Lua call `SetOtherInstanceIsForMirrorMode` (no guard) and by the avatar-borrow branch (part 6 Q2) | Set by the mirror-mode call | CONFIRMED on our exe |
 | Masks +0x194 and +0x198 | Only the online sync path writes them (part 2, part 5) | No offline writer; native code needed | Agree |
 | Online bit | Never set; would need a session (part 2) | Never set | Agree |
-| Pad / input | Pad operator serves the local index only; binding of id 1 UNKNOWN (part 5 Q4) | Remote input is injected through the Player2 pad path in a short, guarded window | DDT answers the question in design only. We must verify. |
+| Pad / input | One pad class with no per-player pad; id 1 would read the same input if it reads the pad at all; selection logic UNKNOWN (part 6 Q5) | Remote input is injected through the Player2 pad path in a short, guarded window | Consistent: a single pad is why DDT needs a guarded window. Still unverified. |
 | Local index | Always 0 offline | Always 0 | Agree |
 | More than 2 | Manager showed a cap of at most 4 realized | Four-slot work unproven | 16 is not supported by either source |
 
@@ -46,6 +46,19 @@ Prior art (Diamond Dogs Together, "DDT") shows a second Player2 body in free roa
 5. How id 1 is bound to input, and what the camera does. (static first)
 6. That the avatar for slot 1 needs no Konami online data. Part 5 found none on the borrow path; DDT's character work must be checked the same way. (static, rule 3)
 7. Anything beyond two players. (separate plan, Silver)
+
+## Verification on our exe (JO-INV-13 part 6)
+| DDT claim | Result |
+|---|---|
+| The Lua chunk loader is at RVA 0x1A178E0 | CONFIRMED, but it drops the chunk name. Name-based swapping has to happen one level up (`luaext_loadbuffer`, the file loader) or through the startup-script global. |
+| Startup order | CONFIRMED: startup-script global first, then `init.lua`, then `start.lua`, all in engine boot phase 4. |
+| `Tpp.lua` and `TppPackList.lua` exist as chunks | UNKNOWN. The names are not in the exe; they live in the game archives. A live chunk-name log or a local archive listing would show them. |
+| Bits 13 and 14 from Lua with no guard | CONFIRMED |
+| Never set the online bit | Consistent: the sync and active-state paths are gated on it |
+| Realizer reads the same set as PreUpdate | CONFIRMED (same object); whether `PreUpdate` runs offline UNKNOWN |
+| Part-block check for id 1 | True once slot 1's parts block is requested or created, or when a global block-control mode value is non-zero. DDT's note that the parts request only proceeds while that value is zero is consistent. Who creates slot 1 offline is the missing piece. |
+| Camera | Follows the local index only (OBSERVED) |
+| Rule 3 | No network, session, Steam or Konami call on the offline route functions read (name scan, not a proof over every callee) |
 
 ## Safe next steps
 - **Static part 6** (read only, on the lead's PC): items 1, 2 (names only), 4 and 5 above.
