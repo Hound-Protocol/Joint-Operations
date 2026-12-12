@@ -122,6 +122,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F89 | Hook planner: pinned inline hook, byte level | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F90 | Observer hooks: player-instance setup and Lua chunk load (log only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F91 | Chunk identity: SHA-256 in the observer's Lua line, exact-match helper | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F96 | Seeded link impairment model and Packline tests over bad links | net | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1498,3 +1499,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - 56 host checks pass incl. FIPS vectors; hook tests still 42; loader builds; hash only, content never logged; default off with observe=0
+
+## F96
+**Seeded link impairment model and Packline tests over bad links**  
+Module: net · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Test Packline on repeatable bad links (loss, burst loss, jitter, reorder, duplicates) before any live two-PC run
+
+**Deliverable.** jo_impair.h, impair_test.cpp, findings in docs/packline.md
+
+**Acceptance criteria**
+- model checks pass and are replayable by seed; Packline handshake survives 10 percent loss; known limits of the events lane recorded
