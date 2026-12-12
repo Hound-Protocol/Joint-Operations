@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Loader: new `jo_receipt.h`, execution receipts (method idea from the DDT docs). A unique token inside a Lua fragment tells us the game parsed it, using the chunk load we already watch. Tokens are restricted so they cannot break out of a Lua string. It proves "parsed", not "had the effect". Pure module, 22 host checks, not wired yet. (F93)
 - Loader: new `jo_steps.h`, named run-time step switches (method idea from the DDT docs). Every state-changing experiment becomes a named step, off by default, switched from `[steps]` in `jointops.ini` or a trigger file, with an `all=off` kill switch and a status JSON writer. Exact-name match only. Pure module with 30 host checks; not wired to anything yet, so the game does not change. (F92)
 - Observer: the Lua chunk line now also carries the chunk's length (already there) and its SHA-256, so a later step can check "this is exactly the chunk we mean" (name, size and hash). The hash is read in 4 KB blocks; content is never logged. New `jo_sha256.h` with 56 host checks (FIPS vectors, any block size). Only active with `[hooks] observe=1`. (F91)
 
