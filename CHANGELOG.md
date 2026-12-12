@@ -6,6 +6,8 @@ The website has its own changelog in [joint-operations-web](https://github.com/H
 
 ## Unreleased
 
+- Docs: status update on the first two-player display work order (settled items, what moved to ADR 0031 and the drive-first plan).
+
 - Decisions: the lead accepted ADR 0029 (web API and identity), 0030 (test harness), 0031 (Packline versioning) and 0032 (Packline umbrella) on 2026-12-12. Nothing is built by this change.
 - **Pass-through observer hooks (default off).** `[hooks] observe=1` places two pinned inline hooks (player-instance setup, Lua chunk load) that only log names and numbers (package resource name, block size, chunk name, size, text or compiled) and then call the original unchanged. Each hook checks the exact first bytes recorded for build 1.0.15.4 and is not placed otherwise. Installed in DllMain before the game runs its own code. First code hook of the loader (ADR 0034, work order step D2); the loader stays dormant outside `mgsvtpp.exe`.
 - **Hook planner (`jo_hook.h`), host-tested, not used yet.** Byte-level plan for a pinned inline hook (ADR 0034): checks the target's first bytes match exactly, builds the trampoline, the island and the patch, refuses anything out of range. No Windows calls and no game access in it; nothing is hooked by this change.
