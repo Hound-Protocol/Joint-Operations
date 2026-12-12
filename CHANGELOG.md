@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Loader: new `jo_receipt.h`, execution receipts (method idea from the DDT docs). A unique token inside a Lua fragment tells us the game parsed it, using the chunk load we already watch. Tokens are restricted so they cannot break out of a Lua string. It proves "parsed", not "had the effect". Pure module, 22 host checks, not wired yet. (F93)
 
 - CLAUDE.md: one line that points agents to the AI-assisted, not vibecoded rules (HP-POL-002 section 1a).
 

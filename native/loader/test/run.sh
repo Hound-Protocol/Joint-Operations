@@ -19,3 +19,5 @@ g++ -std=c++17 -O1 -Wall -Wextra -o out/mgrprobe_test mgrprobe_test.cpp
 ./out/mgrprobe_test
 g++ -std=c++17 -O1 -Wall -Wextra -o out/hook_test hook_test.cpp
 ./out/hook_test
+g++ -std=c++17 -O1 -Wall -Wextra -o out/receipt_test receipt_test.cpp
+./out/receipt_test

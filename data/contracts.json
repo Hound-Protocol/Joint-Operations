@@ -2505,6 +2505,29 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F93",
+   "title": "Execution receipt helper (pure)",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Know that a Lua fragment we hand to the game reached its parser, without keeping Lua state",
+   "deliverable": "jo_receipt.h, receipt_test",
+   "acceptance": [
+    "22 host checks; token is restricted so it cannot break out of a Lua string; whole-word detection; not wired, game unchanged"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"
