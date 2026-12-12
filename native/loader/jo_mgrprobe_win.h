@@ -12,7 +12,7 @@ static bool mpWinRead(void *, uint64_t addr, void *out, size_t n) {
 
 static void mgrProbeLog(const char *txt, int n) {
     if (n < 0) return;
-    if ((size_t)n >= 2048) n = 2047;
+    if ((size_t)n >= 4096) n = 4095;
     wchar_t p[MAX_PATH]; swprintf(p, MAX_PATH, L"%ls\\manager-probe.log", g_dir);
     HANDLE h = CreateFileW(p, FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (h == INVALID_HANDLE_VALUE) return;
@@ -32,7 +32,7 @@ static DWORD WINAPI mgrProbeThread(LPVOID) {
         MgrResult r; mgrProbe(e, r);
         if (!have || !mgrSame(r, last)) {
             unsigned sec = (unsigned)((GetTickCount64() - t0) / 1000);
-            char txt[2048]; int n = snprintf(txt, sizeof txt, "probe t+%02u:%02u (loader %s) change %d\n", sec / 60, sec % 60, JO_VERSION, ++changes);
+            char txt[4096]; int n = snprintf(txt, sizeof txt, "probe t+%02u:%02u (loader %s) change %d\n", sec / 60, sec % 60, JO_VERSION, ++changes);
             if (n > 0 && (size_t)n < sizeof txt) n += mgrFormat(r, txt + n, sizeof txt - (size_t)n);
             mgrProbeLog(txt, n);
             last = r; have = true;
