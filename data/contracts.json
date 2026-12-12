@@ -2772,7 +2772,15 @@
     "Host tests pass; nothing public without the lead's approval"
    ],
    "refs": [],
-   "kind": "work"
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-12"
   }
  ],
  "updated": "2026-12-12"

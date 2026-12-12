@@ -132,7 +132,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F99 | Launcher window in the site style with console, step marks, Done | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F100 | jointops:// link handler for Windows and Linux | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F101 | Signed update manifest and release step | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
-| F102 | Website banner: first-time install package | web | 🟡 Medium | — | planned | — |
+| F102 | Website banner: first-time install package | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
