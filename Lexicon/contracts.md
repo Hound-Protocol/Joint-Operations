@@ -137,6 +137,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F103 | Release manifest builder, signing script, launcher update apply and uninstall window | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F105 | Note: Shak's player-count samples | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F106 | Notes: MGO3 vs TPP player systems, more-than-two-players theory | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F107 | Per-hook observer switches | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1678,3 +1679,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - check_links passes
+
+## F107
+**Per-hook observer switches**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Test the observer hooks one at a time after a black-screen run
+
+**Deliverable.** [hooks] t1 and t2 switches in loader
+
+**Acceptance criteria**
+- Loader builds; tests pass; default unchanged
