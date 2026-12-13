@@ -231,5 +231,8 @@ static inline int obsFormatLuaArgs(char *out, size_t cap, long n, bool ok, int c
     return snprintf(out, cap, "hook: player instance setup #%ld values on the Lua stack of the calling function, count %d: %s%s", n, count < 0 ? 0 : count, shown ? list : "none", count > 8 ? ", more not shown" : "");
 }
 // which thread runs the setup: the caller chains differ above frame 8, and E3f's crash stacks suggest the difference is the thread (main or a job worker)
-static inline int obsFormatThread(char *out, size_t cap, long n, uint32_t tid) { return snprintf(out, cap, "hook: player instance setup #%ld runs on thread %u", n, (unsigned)tid); }
+static inline int obsFormatThread(char *out, size_t cap, long n, uint32_t tid, const char *start) {
+    if (!start || !start[0]) return snprintf(out, cap, "hook: player instance setup #%ld runs on thread %u, start not known", n, (unsigned)tid);
+    return snprintf(out, cap, "hook: player instance setup #%ld runs on thread %u, which starts at %s", n, (unsigned)tid, start);
+}
 }   // namespace johook

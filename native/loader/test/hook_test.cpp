@@ -161,8 +161,10 @@ int main() {
         for (int i = 0; i < 11; i++) { a[i].tt = 3; a[i].num = i; }
         obsFormatLuaArgs(l, sizeof l, 2, true, 11, a); CHECK(strstr(l, "count 11:") && strstr(l, "number 7") && !strstr(l, "number 8") && strstr(l, "more not shown"));   // at most 8 values described
         memset(sm, 'Q', sizeof sm); obsFormatLuaArgs(sm, 30, 2, true, 11, a); CHECK(sm[29] == 0 && sm[30] == 'Q'); }
-    { char l[200], sm[40]; obsFormatThread(l, sizeof l, 3, 340u); CHECK(!strcmp(l, "hook: player instance setup #3 runs on thread 340"));
-      memset(sm, 'Q', sizeof sm); obsFormatThread(sm, 20, 3, 4000000000u); CHECK(sm[19] == 0 && sm[20] == 'Q'); }
+    { char l[200], sm[40]; obsFormatThread(l, sizeof l, 3, 340u, "MSVCR110.dll+0x24094"); CHECK(!strcmp(l, "hook: player instance setup #3 runs on thread 340, which starts at MSVCR110.dll+0x24094"));
+      obsFormatThread(l, sizeof l, 1, 5u, nullptr); CHECK(strstr(l, "thread 5") && strstr(l, "start not known"));
+      obsFormatThread(l, sizeof l, 1, 5u, ""); CHECK(strstr(l, "start not known"));
+      memset(sm, 'Q', sizeof sm); obsFormatThread(sm, 20, 3, 4000000000u, "x"); CHECK(sm[19] == 0 && sm[20] == 'Q'); }
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }
