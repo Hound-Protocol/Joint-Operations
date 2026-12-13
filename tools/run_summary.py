@@ -13,8 +13,8 @@ import re
 import sys
 
 STAMP = re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}  (.*)$")
-HOOK_PLACED = re.compile(r"^hook (\S+): placed \((\d+) bytes, observer only\)$")
-HOOK_NOT = re.compile(r"^hook (\S+): (.*): not placed$")
+HOOK_PLACED = re.compile(r"^hook (.+?): placed \((\d+) bytes, observer only\)$")
+HOOK_NOT = re.compile(r"^hook (.+?): (.*): not placed$")
 CHUNK = re.compile(r"^hook: lua chunk #(\d+) name=(.*?) size=(\d+) kind=(\w+)(?: sha256=([0-9a-fA-F]{64}|unread))?$")
 CREATE = re.compile(r"^hook: player instance setup #(\d+) package=(.*?) block size=(\S+)$")
 STEAMID = re.compile(r"\b7656\d{13}\b")
