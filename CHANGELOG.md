@@ -8,6 +8,7 @@ The website has its own changelog in [joint-operations-web](https://github.com/H
 - Tools: `run_summary.py` now reads hook names that contain spaces. Test record `research/test-runs/2026-12-13-linux-observer-hooks.md`.
 
 - Loader: `[hooks] t1=0` and `[hooks] t2=0` leave one observer hook out, so a boot test can place them one at a time.
+- Loader: the chunk observer (T2) now passes the call through a small register-saving thunk that jumps to the original, so the game sees the exact registers and stack it would see without us, whatever the function's true argument count. This fixes the black screen at Lua chunk 115 seen on Bazzite. New test switches: `[hooks] hash=0`, `quiet=1`.
 
 - Research (F105, F106): Shak's third sample set and vehicle-table caveat folded into the FOX2 count addendum (the separate note is removed); new notes comparing MGO3 and TPP player systems and a five-layer theory for more than two players. Static, nothing built or run.
 - Documents folder renamed: `Lexicon/` is now `Lexicon/` (F104). All links, data files, tools and workflows point to the new path; old `Lexicon/` GitHub links will not resolve, use `Lexicon/`. The website builds from either name and shows the same 141 documents. The module name `docs` for contracts is unchanged.

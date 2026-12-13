@@ -2896,6 +2896,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F108",
+   "title": "Fix T2 observer hang with a thunk",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "The chunk observer must not hang the game",
+   "deliverable": "Register-preserving thunk for T2; hash and quiet switches",
+   "acceptance": [
+    "Game reaches the menu and free roam on Bazzite with T1+T2 on; host tests pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
