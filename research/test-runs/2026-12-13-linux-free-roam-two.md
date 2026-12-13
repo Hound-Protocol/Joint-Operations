@@ -142,3 +142,19 @@ Setups: #1 two_players (17:43:42), #2 single_player (17:44:21, free roam), #3 tw
 ### Next step (F119, read only)
 The T1 thread line now includes the start address of the thread (module and offset). This closes the question whether the setups run on the game's worker threads.
 
+## E3h: where does each setup's thread start? (DLL prefix 75f266ca59214a86, run 18:10 to 18:13 UTC, read only, 0 faults)
+Setups: #1 two_players (18:11:11), #2 single_player (18:11:47, free roam), #3 two_players (18:12:56). The game closed normally (18:13:14). `free_roam_two` was 0.
+
+### OBSERVED (E3h)
+- Setup #1 ran on thread 340, which starts at `mgsvtpp.exe+0x69b5f80` (the entry point of the game: the main thread). Its chain is `+0x2e699 ... +0x1a05df4`.
+- Setups #2 and #3 ran on threads 412 and 388, which start at `MSVCR110.dll+0x24094` (the 29 worker threads). Their chain is `+0x2c24f +0x279c1`.
+- All three package names are read correctly now (normal layout 2). Block sizes and shapes as before. Word 7 is non-zero only in setup #3 (E3g and E3h).
+- Manager probe: two players, then one, then two. `S_IS_ONLINE` stays 0.
+
+### INFERRED (E3h)
+- The setup is a job. It runs on the main thread or on a worker, and the two chains are only the two kinds of thread. The package is not chosen by the thread or by the call path.
+- So the package is chosen earlier, by whoever builds the job and its settings block, on a different stack than the one we see.
+
+### UNKNOWN (E3h)
+- Who builds the settings block, and where the choice (two or single) is made. Word 7 (non-zero only at the third setup) may be a hint.
+

@@ -151,6 +151,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F118 | Remove the T3 observer; T1 logs the thread; E3f record | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F119 | T1 observer logs where the setup thread starts; E3g record | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F120 | T1 observer: package name check no longer takes a pointer for text | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F121 | E3h test record: setups run as jobs, chain depends on the thread | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1846,3 +1847,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass, build reproducible, read only
+
+## F121
+**E3h test record: setups run as jobs, chain depends on the thread**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record E3h: which thread runs each setup
+
+**Deliverable.** E3h section in the free-roam test record
+
+**Acceptance criteria**
+- Links resolve, contracts index up to date

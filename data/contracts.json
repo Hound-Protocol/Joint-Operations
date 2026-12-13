@@ -3195,6 +3195,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F121",
+   "title": "E3h test record: setups run as jobs, chain depends on the thread",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record E3h: which thread runs each setup",
+   "deliverable": "E3h section in the free-roam test record",
+   "acceptance": [
+    "Links resolve, contracts index up to date"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
