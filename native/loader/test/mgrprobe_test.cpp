@@ -107,5 +107,20 @@ int main() {
       std::string code; std::istringstream is(s); std::string ln; while (std::getline(is, ln)) { size_t c = ln.find("//"); code += (c == std::string::npos ? ln : ln.substr(0, c)) + "\n"; }
       const char *bad[] = {"WriteProcessMemory", "VirtualProtect", "memcpy", "SetStatus", "IsSet", "NtWrite", "CreateRemoteThread", "InterlockedExchange", "*(uint"};
       for (auto b : bad) CHECK(code.find(b) == std::string::npos); }
+    // E3l: do the manager and its info object stay the same objects between looks? Never prints an address.
+    { Fake f; build(f, 2, 2, 0, MP_VT_PLAYER2); MgrEnv e{BASE, SIZE, rd, &f}; MgrResult a, b; mgrProbe(e, a); mgrProbe(e, b);
+      CHECK(a.mgrAddr == 0x32000000ull && a.infoAddr == 0x37000000ull);
+      CHECK(mgrObjectsState(false, a, b) == 0);                       // first look
+      CHECK(mgrObjectsState(true, a, b) == 1);                        // both the same
+      MgrResult c = b; c.infoAddr = 0x37000100ull; CHECK(mgrObjectsState(true, a, c) == 2);   // info object is a new one
+      MgrResult d = b; d.mgrAddr = 0x32000200ull; CHECK(mgrObjectsState(true, a, d) == 3);    // manager is a new one
+      char t[256]; mgrObjectsLine(0, t, sizeof t); CHECK(strstr(t, "first look"));
+      mgrObjectsLine(1, t, sizeof t); CHECK(strstr(t, "manager same as last look: yes") && strstr(t, "info object same: yes"));
+      mgrObjectsLine(2, t, sizeof t); CHECK(strstr(t, "manager same as last look: yes") && strstr(t, "info object same: NO"));
+      mgrObjectsLine(3, t, sizeof t); CHECK(strstr(t, "manager same as last look: NO"));
+      CHECK(!strstr(t, "0x3")); }
+    { Fake f; MgrEnv e{BASE, SIZE, rd, &f}; MgrResult r; mgrProbe(e, r); CHECK(r.mgrAddr == 0 && r.infoAddr == 0); }   // nothing readable: no addresses kept
+    CHECK(mgrProbeIntervalMs(false) == 5000 && mgrProbeIntervalMs(true) == 1000);
+    CHECK(mgrProbeLooks(false) == 360 && mgrProbeLooks(true) == 1800);                                                  // both cover 30 minutes
     printf(fails ? "FAILED %d of %d\n" : "mgrprobe tests: %d passed, 0 failed\n", fails ? fails : total, total); return fails ? 1 : 0;
 }

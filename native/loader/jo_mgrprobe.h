@@ -63,6 +63,7 @@ struct MgrResult {
     int ownerOk = 0;                          // 1 = the system object's owner is manager + 0x20, 2 = it is not, 0 = unread
     int info = 0; uint32_t m170 = 0, m17c = 0, m180 = 0, m184 = 0, m194 = 0, m198 = 0;   // info masks: 1 = read, 2 = not readable
     int sets = 0; uint8_t setExists = 0, setWanted = 0;   // the two bit sets as the prior-art layout describes them (unconfirmed); 1 = read, 2 = not readable
+    uint64_t mgrAddr = 0, infoAddr = 0;       // E3l: kept only to compare two looks (are they the same objects?); never printed
     int ctrl = 0; uint32_t ctrlBase = 0, ctrlExtra = 0; int nSlots = 0; uint32_t slotState[8] = {};   // parts-block controller slots: 1 = read, 2 = not readable
     // part 8 additions
     int stage = 0; bool stMbs = false, stCyprus = false, stFox = false;   // stage block controller static pointers: which are non-null (1 = read)
@@ -136,6 +137,7 @@ static inline void mgrProbe(const MgrEnv &e, MgrResult &r) {
     // 3. the fields
     if (!mpU32(e, M + MG_FLAGS, &r.flags) || !mpU32(e, M + MG_TOTAL, &r.total) || !mpU32(e, M + MG_REALIZED, &r.realized) ||
         !mpU32(e, M + MG_CAPPED, &r.capped) || !mpU32(e, M + MG_LOCAL, &r.local)) { mpFail(r, "manager fields not readable"); return; }
+    r.mgrAddr = M;
     r.consistent = r.total <= 16 && r.realized <= r.total && r.capped <= 4 && r.capped == (r.realized < 4 ? r.realized : 4) && r.local <= 16;
     // 3b. the owner (cross-check), the info object and its masks, and the parts-block controller slots (part 7; read only)
     {
@@ -144,6 +146,7 @@ static inline void mgrProbe(const MgrEnv &e, MgrResult &r) {
         if (mpU64(e, M + MG_OWNER_IN_MGR + OW_INFO, &inf) && mpHeapish(inf) &&
             mpU32(e, inf + IN_M170, &r.m170) && mpU32(e, inf + IN_M17C, &r.m17c) && mpU32(e, inf + IN_M180, &r.m180) &&
             mpU32(e, inf + IN_M184, &r.m184) && mpU32(e, inf + IN_M194, &r.m194) && mpU32(e, inf + IN_M198, &r.m198)) r.info = 1; else r.info = 2;
+        if (r.info == 1) r.infoAddr = inf;
         uint64_t Sx = 0, s0 = 0, s8 = 0;
         if (r.info == 1 && mpU64(e, inf + IN_QUARK, &Sx) && mpHeapish(Sx) && mpU64(e, Sx, &s0) && mpHeapish(s0) && mpU64(e, Sx + 8, &s8) && mpHeapish(s8) &&
             mpU8(e, s0, &r.setExists) && mpU8(e, s8, &r.setWanted)) r.sets = 1; else if (r.info == 1) r.sets = 2;
@@ -203,6 +206,21 @@ static inline bool mgrSame(const MgrResult &a, const MgrResult &b) {
     for (int k = 0; k < 4; k++) if (a.elemPlayers[k] != b.elemPlayers[k] || a.elemFirst[k] != b.elemFirst[k]) return false;
     return true;
 }
+
+// E3l: are the manager and its info object the same objects as at the last look? 0 first look, 1 both same, 2 info object new, 3 manager new.
+static inline int mgrObjectsState(bool havePrev, const MgrResult &prev, const MgrResult &cur) {
+    if (!havePrev) return 0;
+    if (cur.mgrAddr != prev.mgrAddr) return 3;
+    if (cur.infoAddr != prev.infoAddr) return 2;
+    return 1;
+}
+static inline int mgrObjectsLine(int state, char *out, size_t cap) {
+    if (state == 0) return snprintf(out, cap, "objects: first look");
+    return snprintf(out, cap, "objects: manager same as last look: %s, info object same: %s", state == 3 ? "NO" : "yes", state == 1 ? "yes" : "NO");
+}
+// the look rate: 5 s normally, 1 s with [bronze] manager_probe_fast=1; both cover 30 minutes
+static inline int mgrProbeIntervalMs(bool fast) { return fast ? 1000 : 5000; }
+static inline int mgrProbeLooks(bool fast) { return fast ? 1800 : 360; }
 
 // One text block for the log. Counts, flags and yes/no only; no addresses.
 static inline int mgrFormat(const MgrResult &r, char *out, size_t cap) {
