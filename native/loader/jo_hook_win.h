@@ -1,8 +1,7 @@
 // jo_hook_win.h: the Windows side of the pass-through observer (ADR 0034, work order second-body-drive-first, step D2).
-// It places TWO inline hooks (and a third, T3, only when [hooks] t3=1), each of which only LOGS names and numbers and then calls the original with the same arguments:
+// It places TWO inline hooks, each of which only LOGS names and numbers and then calls the original with the same arguments:
 //   T1 player-instance setup (RequestToCreateInstance, RVA 0x9B59D0): logs the package resource name and the block size.
 //   T2 Lua chunk load (luaext_loadbuffer, RVA 0x1A18520): logs the chunk name, size, and "text" or "compiled" (never the content).
-//   T3 script function (RVA 0x33B60, in the caller chain of T1; off unless [hooks] t3=1): logs its arguments (numbers, booleans, string length and hash).
 // Off unless [hooks] observe=1 in jointops.ini. It changes no game data and no arguments, except the one experiment behind [hooks] free_roam_two=1 (default 0; hkFreeRoam, E3a). Installed once, in DllMain, before the game
 // runs its own code (the loader is a static import, so it attaches before the entry point). Each hook is pinned: if the first bytes of the
 // target are not exactly the bytes recorded for build 1.0.15.4, that hook is NOT placed and the log says so.
@@ -122,25 +121,6 @@ static bool hkLuaArgs(uintptr_t L, johook::LuaArg *a, int cap, int *count) {
     }
     return true;
 }
-// ---- T3: the script function in the caller chain (RVA 0x33B60, found by E3d/E3e; a Lua-callable function: rcx is the Lua state). Observer only (F117). ----
-// Each call notes its own arguments (numbers and booleans; strings only as length and hash) and its stack address, then calls the original with the
-// same state. T1 looks the note up, so the log shows the arguments of the very call the player-instance setup runs inside. Off unless [hooks] t3=1.
-typedef int (*HkT3)(void *);
-static HkT3 g_hkT3Orig = nullptr;
-static volatile LONG g_hkT3Calls = 0, g_hkBindLock = 0;
-static johook::BindSlot g_hkBind[johook::BIND_SLOTS];
-static void hkBindLock() { while (InterlockedCompareExchange(&g_hkBindLock, 1, 0) != 0) YieldProcessor(); }
-static void hkBindUnlock() { InterlockedExchange(&g_hkBindLock, 0); }
-static int hkT3(void *L) {
-    LONG k = InterlockedIncrement(&g_hkT3Calls);
-    uint32_t tid = GetCurrentThreadId(); uint64_t sp = (uint64_t)(uintptr_t)__builtin_frame_address(0);
-    johook::LuaArg a[8]; int c = 0; bool ok = hkLuaArgs((uintptr_t)L, a, 8, &c);
-    hkBindLock(); johook::obsBindPush(g_hkBind, tid, sp, (long)k, ok, c, a); hkBindUnlock();
-    if (johook::obsBindShouldLog((long)k)) { char l[500]; johook::obsFormatBindSeen(l, sizeof l, (long)k, tid, ok, c, a); logf("%s", l); }
-    int r = g_hkT3Orig(L);
-    hkBindLock(); johook::obsBindPop(g_hkBind, tid, sp); hkBindUnlock();
-    return r;
-}
 // reference values of the first two-players call (kept in memory only; never logged)
 static uint64_t g_hkRefW[12] = {0}, g_hkRefStr = 0; static bool g_hkHaveRef = false;
 static uint64_t g_hkLastH[2][3] = {{0}}; static bool g_hkHaveH[2] = {false, false};   // last holder words per package (0 single, 1 two); kept in memory only
@@ -194,7 +174,8 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
         char line[256]; johook::obsFormatCreate(line, sizeof line, n, pOk, path, bsOk, bs); logf("%s", line);
         // read only: which game code calls this setup? Offsets into the game image only (a frame outside the image is "x")
         { uint64_t cb = 0, cs = 0, fr[johook::OBS_MAX_FRAMES]; int cn = hkImage(&cb, &cs) ? hkCallers(fr, johook::OBS_MAX_FRAMES) : 0;
-          char cl[420]; johook::obsFormatCallers(cl, sizeof cl, n, fr, cn, cb, cs); logf("%s", cl); }
+          char cl[420]; johook::obsFormatCallers(cl, sizeof cl, n, fr, cn, cb, cs); logf("%s", cl);
+          char tl[100]; johook::obsFormatThread(tl, sizeof tl, n, GetCurrentThreadId()); logf("%s", tl); }
         // read only: where those callers' functions start, the first 16 bytes of the nearest five, and the values the calling script passed (Lua stack)
         { uint64_t cb = 0, cs = 0, fr[johook::OBS_MAX_FRAMES], st[johook::OBS_MAX_FRAMES]; int cn = hkImage(&cb, &cs) ? hkCallers(fr, johook::OBS_MAX_FRAMES) : 0;
           for (int i = 0; i < cn; i++) st[i] = hkFuncStart(fr[i]);
@@ -205,11 +186,6 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
           }
           johook::LuaArg la[8]; int lc = 0; bool lok = hkLuaArgs(g_hkLua, la, 8, &lc);
           char ll[500]; johook::obsFormatLuaArgs(ll, sizeof ll, n, lok, lc, la); logf("%s", ll); }
-        if (g_hkT3Orig) {   // T3 placed: the arguments of the call of the script function this setup runs inside
-            johook::BindEntry be; bool have = false;
-            hkBindLock(); const johook::BindEntry *f = johook::obsBindFind(g_hkBind, GetCurrentThreadId(), (uint64_t)(uintptr_t)__builtin_frame_address(0)); if (f) { be = *f; have = true; } hkBindUnlock();
-            char bw[500]; johook::obsFormatBindFound(bw, sizeof bw, n, have ? &be : nullptr); logf("%s", bw);
-        }
         // read only: the shape of the settings block (kinds of values, never a heap address), what its pointers lead to,
         // whether the values repeat from the first two-players call, and the chain that leads to the package name
         uint64_t w[12] = {0}; uint64_t ib = 0, isz = 0;
@@ -311,13 +287,12 @@ extern "C" void hkT2Obs(void *L, const uint8_t *buf, size_t size, int seed, uint
 // Called once from DllMain after the log is open. Does nothing unless [hooks] observe=1. [hooks] t1=0 / t2=0 leave one hook out.
 static void hooksStart(const wchar_t *ini) {
     if (!GetPrivateProfileIntW(L"hooks", L"observe", 0, ini)) { logf("hooks: off ([hooks] observe=0): no code of the game was changed"); return; }
-    logf("hooks: observer on ([hooks] observe=1): pinned hooks (T1, T2, and T3 only when [hooks] t3=1) that only log names and numbers; the game's data and arguments are not changed unless [hooks] free_roam_two=1");
+    logf("hooks: observer on ([hooks] observe=1): two pinned hooks that only log names and numbers; the game's data and arguments are not changed unless [hooks] free_roam_two=1");
     uint64_t base = (uint64_t)(uintptr_t)GetModuleHandleW(nullptr);
     if (base != 0x140000000ull) { logf("hooks: the game is not at its usual address: no hook placed"); return; }
     static const johook::Spec T1 = {"T1 player-instance setup", 0x9B59D0, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20}, 6};
     static const johook::Spec T2 = {"T2 lua chunk load", 0x1A18520, {0x48, 0x89, 0x5C, 0x24, 0x08}, 5};
-    static const johook::Spec T3 = {"T3 script function", 0x33B60, {0x40, 0x55, 0x56, 0x57, 0x41, 0x54}, 6};
-    void *o1 = nullptr, *o2 = nullptr, *o3 = nullptr;
+    void *o1 = nullptr, *o2 = nullptr;
     // One switch per hook, so a test can place only one of them: [hooks] t1=0 or t2=0 (both default to 1 when observe=1).
     g_hkHash = GetPrivateProfileIntW(L"hooks", L"hash", 1, ini) != 0;
     if (!g_hkHash) logf("hook T2 lua chunk load: hash off ([hooks] hash=0): chunk bytes are not read");
@@ -332,7 +307,4 @@ static void hooksStart(const wchar_t *ini) {
     if (!want2) logf("hook T2 lua chunk load: off ([hooks] t2=0): not placed");
     if (want1 && hkInstall(T1, base, (void *)hkT1, &o1)) g_hkT1Orig = (HkT1)o1;
     if (want2 && hkInstall(T2, base, (void *)hkT2Thunk, &o2)) g_hkT2OrigPtr = o2;
-    bool want3 = GetPrivateProfileIntW(L"hooks", L"t3", 0, ini) != 0;
-    if (!want3) logf("hook T3 script function: off ([hooks] t3=0, the default): not placed");
-    else if (hkInstall(T3, base, (void *)hkT3, &o3)) g_hkT3Orig = (HkT3)o3;
 }

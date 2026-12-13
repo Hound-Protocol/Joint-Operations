@@ -3126,6 +3126,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F118",
+   "title": "Remove the T3 observer; T1 logs the thread; E3f record",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "T3 crashed the game at start (it passed one argument to a function that takes more): remove it, record E3f, log the thread of each setup",
+   "deliverable": "T3 code removed, thread line in the T1 observer, E3f test record",
+   "acceptance": [
+    "Host tests pass, build reproducible, no T3 left in the loader"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
