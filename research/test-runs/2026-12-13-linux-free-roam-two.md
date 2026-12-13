@@ -166,6 +166,7 @@ Setups: #1 two_players (18:46:00, main thread), #2 single_player (18:46:58, free
 - 0 faults. The game ran about 4 minutes in free roam after the swap (state changes, free-roam scripts loaded, normal exit). E3a, which also wrote words 3 and 5, closed the game right after the swap.
 - Manager after the swap (first look 18:47:00, no change until the next load at 18:51:05): flags the same as a normal single-player setup, but total 2, realized 2, elements 2, local index 0. Player 0 is realized. Player 1 is not realized: realizer "rest 1, wanted 1, wanted ids 0". Info mask +0x170 is 0 (normal two players: 0x3). Parts-block controller: base slots 1, extra slots 0 (normal two players: extra slots 1).
 - `S_IS_ONLINE` stays 0. Setup #3 has word 7 non-zero again.
+- The tester saw nothing odd on screen in free roam: no second character (reported by the lead).
 
 ### INFERRED (E3i)
 - The package name, hash and block size decide how many elements the manager gets. The game accepted the two-players package in free roam without the pair words.
