@@ -152,6 +152,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F119 | T1 observer logs where the setup thread starts; E3g record | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F120 | T1 observer: package name check no longer takes a pointer for text | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F121 | E3h test record: setups run as jobs, chain depends on the thread | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F122 | E3a2: partial swap mode (four values) behind free_roam_two_mode=1 | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1858,3 +1859,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Links resolve, contracts index up to date
+
+## F122
+**E3a2: partial swap mode (four values) behind free_roam_two_mode=1**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Bisect the E3a crash: swap name text, holder length, hash and block size only
+
+**Deliverable.** free_roam_two_mode switch (default 0 = E3a), host tests, reproducible build
+
+**Acceptance criteria**
+- Host suites pass, default behaviour unchanged, build hash identical twice

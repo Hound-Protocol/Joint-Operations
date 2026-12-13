@@ -84,7 +84,7 @@ int main() {
         swapMakeRef(&in.ref, SW_TWO_PATH, 60, true, SW_TWO_SIZE, 0xABCDEF0123456789ull, SW_PAIR22, SW_PAIR22);
         memcpy(in.text, SW_SINGLE_PATH, 62); in.textLen = 62; in.nul = true; in.sizeWord = SW_SINGLE_SIZE; in.settingsW = in.holderW = in.textW = true;
         CHECK(swapDecide(in) == SWAP_GO);
-        SwapOut o; swapPlan(in.ref, &o);
+        SwapOut o; swapPlan(in.ref, 0, &o);
         CHECK(o.writeLen == 61 && !strcmp(o.text, SW_TWO_PATH) && o.text[60] == 0);   // 60 characters plus the terminator: fits inside the old 62
         CHECK(o.holderW1 == 60 && o.holderW2 == 0xABCDEF0123456789ull && o.sizeWord == 1126400 && o.w3 == SW_PAIR22 && o.w5 == SW_PAIR22);
         { SwapIn x = in; x.enabled = false; CHECK(swapDecide(x) == SWAP_OFF); }
@@ -108,6 +108,15 @@ int main() {
       swapFormatLine(l, sizeof l, 8, SWAP_NOREF, false); CHECK(strstr(l, "#8: not done: no two-players reference captured yet") && !strstr(l, "swapped"));
       swapFormatLine(l, sizeof l, 8, SWAP_NOT_WRITABLE, false); CHECK(strstr(l, "not done:") && strstr(l, "not writable"));
       for (int v = 1; v <= 5; v++) { swapFormatLine(l, sizeof l, 1, (SwapVerdict)v, false); CHECK(strstr(l, "not done:") && !strstr(l, "swapped")); } }
+    // ---- E3a2: partial swap mode 1 = four values (text, holder length, hash, size); words 3 and 5 stay as the game made them ----
+    {   SwapRef ref; swapMakeRef(&ref, SW_TWO_PATH, 60, true, SW_TWO_SIZE, 0xABCDEF0123456789ull, SW_PAIR22, SW_PAIR22);
+        SwapOut a, b; swapPlan(ref, 0, &a); swapPlan(ref, 1, &b);
+        CHECK(a.writeInline && a.valueCount == 6);                                   // mode 0 is E3a, unchanged
+        CHECK(!b.writeInline && b.valueCount == 4);                                  // mode 1 leaves words 3 and 5 alone
+        CHECK(b.writeLen == 61 && !memcmp(b.text, SW_TWO_PATH, 61) && b.holderW1 == 60 && b.holderW2 == 0xABCDEF0123456789ull && b.sizeWord == SW_TWO_SIZE);
+        SwapOut c; swapPlan(ref, 7, &c); CHECK(c.writeInline && c.valueCount == 6);   // an unknown mode falls back to E3a
+        char l[300]; swapFormatLine(l, sizeof l, 3, SWAP_GO, true, 4); CHECK(!strcmp(l, "hook: free roam two #3: swapped 4 values to the two-players package (read-back ok)"));
+        swapFormatLine(l, sizeof l, 3, SWAP_GO, true); CHECK(strstr(l, "swapped 6 values")); }
     // ---- scan of Lua chunks for package name pieces (read only): single_player, two_player, game_obj, .fpk; also across 4 KB block borders ----
     {   NeedleScan sc; obsScanInit(&sc); const char *t = "xx single_player_game_obj.fpk yy two_players_game_obj.fpk zz single_player_game_obj.fpk";
         obsScanBlock(&sc, (const uint8_t *)t, strlen(t)); CHECK(sc.single == 2 && sc.two == 1 && sc.obj == 3 && sc.fpk == 3);
