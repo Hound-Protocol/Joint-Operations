@@ -3333,6 +3333,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F127",
+   "title": "Manager probe: 1 s look rate and same-object check (read only)",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "See the order and timing of manager changes during a load, and whether the manager and info objects are rebuilt",
+   "deliverable": "[bronze] manager_probe_fast=1 and an objects line in manager-probe.log; host tests",
+   "acceptance": [
+    "Host tests pass, build reproducible, nothing in the game is written"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
