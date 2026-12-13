@@ -105,8 +105,8 @@ static DWORD WINAPI hkDrain(LPVOID) {
 }
 static int hkT2(void *L, const uint8_t *buf, size_t size, int seed, const char *name) {
     LONG n = InterlockedIncrement(&g_hkT2Calls);
-    if (g_hkQuiet == 1) return g_hkT2Orig(L, buf, size, seed, name);
-    if (g_hkQuiet == 2 || g_hkQuiet == 3) {
+    if (g_hkQuiet == 1 || g_hkQuiet == 4) return g_hkT2Orig(L, buf, size, seed, name);   // 4 = like 1, but the loader thread runs
+    if (g_hkQuiet == 2 || g_hkQuiet == 3 || g_hkQuiet == 5) {   // 5 = the ring is written, no loader thread
         if (n <= 200) {
             HkSlot &s = g_hkRing[n & 255];
             if (!s.ready) { s.got = 0; s.ptr = name; if (g_hkQuiet == 2 && name) for (size_t len = sizeof s.nb; len >= 16 && !s.got; len /= 2) if (hkRead(name, s.nb, len)) s.got = len;
@@ -146,7 +146,7 @@ static void hooksStart(const wchar_t *ini) {
     if (!g_hkHash) logf("hook T2 lua chunk load: hash off ([hooks] hash=0): chunk bytes are not read");
     g_hkQuiet = (int)GetPrivateProfileIntW(L"hooks", L"quiet", 0, ini);
     if (g_hkQuiet) logf("hook T2 lua chunk load: quiet=%d ([hooks] quiet): 1 counts and forwards only; 2 copies name and size to a ring that a loader thread logs; 3 stores only the pointer and size, the loader thread reads the name", g_hkQuiet);
-    if (g_hkQuiet == 2 || g_hkQuiet == 3) { HANDLE dt = CreateThread(nullptr, 0, hkDrain, nullptr, 0, nullptr); if (dt) CloseHandle(dt); }
+    if (g_hkQuiet == 2 || g_hkQuiet == 3 || g_hkQuiet == 4) { HANDLE dt = CreateThread(nullptr, 0, hkDrain, nullptr, 0, nullptr); if (dt) CloseHandle(dt); }
     bool want1 = GetPrivateProfileIntW(L"hooks", L"t1", 1, ini) != 0, want2 = GetPrivateProfileIntW(L"hooks", L"t2", 1, ini) != 0;
     if (!want1) logf("hook T1 player-instance setup: off ([hooks] t1=0): not placed");
     if (!want2) logf("hook T2 lua chunk load: off ([hooks] t2=0): not placed");
