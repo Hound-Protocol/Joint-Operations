@@ -65,6 +65,10 @@ int main() {
       obsFormatIdentity(l, sizeof l, 4, 2, 1, 0, -1); CHECK(strstr(l, "name string unknown")); }
     { char l[400]; obsFormatChain(l, sizeof l, 2, true, true, false, true, "num 7, zero"); CHECK(!strcmp(l, "hook: player instance setup #2 name chain: settings block writable=yes, holder writable=yes, string in game image=no, string writable=yes, 16 bytes before the text: num 7, zero"));
       obsFormatChain(l, sizeof l, 2, false, false, true, false, "unread"); CHECK(strstr(l, "settings block writable=no") && strstr(l, "string in game image=yes") && strstr(l, "string writable=no")); }
+    { char l[500]; obsFormatHolder(l, sizeof l, 3, 60, true, "other", "other", 1, 1, 0, 0);
+      CHECK(strstr(l, "text length 60 (terminator found)") && strstr(l, "same package as last call: word 1 same, word 2 same") && strstr(l, "other package: word 1 different, word 2 different"));
+      obsFormatHolder(l, sizeof l, 1, 62, false, "zero", "num 5", -1, -1, -1, -1);
+      CHECK(strstr(l, "terminator not found") && strstr(l, "word 1 no earlier call, word 2 no earlier call") && strstr(l, "are zero, num 5")); }
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }

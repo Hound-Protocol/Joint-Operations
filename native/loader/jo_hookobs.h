@@ -97,4 +97,13 @@ static inline int obsFormatChain(char *out, size_t cap, long n, bool settingsW, 
     return snprintf(out, cap, "hook: player instance setup #%ld name chain: settings block writable=%s, holder writable=%s, string in game image=%s, string writable=%s, 16 bytes before the text: %s",
                     n, settingsW ? "yes" : "no", holderW ? "yes" : "no", strInExe ? "yes" : "no", strW ? "yes" : "no", before);
 }
+// holder object behind settings word 0: {string pointer, word 1, word 2}. Logs the real text length (and whether a terminator follows) and whether
+// holder words 1 and 2 repeat: against the last call with the SAME package and against the last call with the OTHER package.
+// state per word: -1 no earlier call, 0 differs, 1 same. Values are never logged, only kinds and yes/no.
+static inline const char *obsSameWord(int st) { return st < 0 ? "no earlier call" : st ? "same" : "different"; }
+static inline int obsFormatHolder(char *out, size_t cap, long n, int textLen, bool nulFound, const char *k1, const char *k2,
+                                  int same1, int same2, int other1, int other2) {
+    return snprintf(out, cap, "hook: player instance setup #%ld holder: text length %d (terminator %s), holder words 1 2 are %s, %s; same package as last call: word 1 %s, word 2 %s; other package: word 1 %s, word 2 %s",
+                    n, textLen, nulFound ? "found" : "not found", k1, k2, obsSameWord(same1), obsSameWord(same2), obsSameWord(other1), obsSameWord(other2));
+}
 }   // namespace johook

@@ -78,6 +78,7 @@ static bool hkImage(uint64_t *base, uint64_t *size) {
 }
 // reference values of the first two-players call (kept in memory only; never logged)
 static uint64_t g_hkRefW[12] = {0}, g_hkRefStr = 0; static bool g_hkHaveRef = false;
+static uint64_t g_hkLastH[2][3] = {{0}}; static bool g_hkHaveH[2] = {false, false};   // last holder words per package (0 single, 1 two); kept in memory only
 // is this word a readable pointer outside the game image? (a small number can also be a readable address: callers decide by position)
 static bool hkIsPtr(uint64_t v, uint64_t ib, uint64_t isz) { uint64_t probe = 0; return v > 0x10000 && !(v >= ib && v < ib + isz) && hkRead((const void *)(uintptr_t)v, &probe, 8); }
 static void hkKind(uint64_t v, uint64_t ib, uint64_t isz, char *out, size_t cap) { johook::obsFormatWord(out, cap, v, ib, isz, hkIsPtr(v, ib, isz)); }
@@ -135,6 +136,18 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
             if (isTwo && !g_hkHaveRef) { memcpy(g_hkRefW, w, sizeof w); g_hkRefStr = strPtr; g_hkHaveRef = true; state = 1; }
             else if (g_hkHaveRef) { state = 2; for (int i = 0; i < 12; i++) { if (w[i] == g_hkRefW[i]) sameMask |= 1u << i; else diffMask |= 1u << i; } if (strPtr && g_hkRefStr) nameSame = strPtr == g_hkRefStr; }
             char il[320]; johook::obsFormatIdentity(il, sizeof il, n, state, sameMask, diffMask, nameSame); logf("%s", il);
+            // holder words 1 and 2 (hash test): do they repeat for the same package and differ between packages?
+            uint64_t hv[3] = {0};
+            if (layoutUsed == 2 && hkIsPtr(w[0], ib, isz) && hkRead((const void *)(uintptr_t)w[0], hv, sizeof hv) && strPtr > 0x10000) {
+                uint8_t tb[128]; size_t tgot = 0; for (size_t len = sizeof tb; len >= 8 && !tgot; len /= 2) if (hkRead((const void *)(uintptr_t)strPtr, tb, len)) tgot = len;
+                size_t tl = 0; while (tl < tgot && tb[tl]) tl++;
+                int me = isTwo ? 1 : 0, ot = 1 - me; int s1 = -1, s2 = -1, o1 = -1, o2 = -1;
+                if (g_hkHaveH[me]) { s1 = hv[1] == g_hkLastH[me][1]; s2 = hv[2] == g_hkLastH[me][2]; }
+                if (g_hkHaveH[ot]) { o1 = hv[1] == g_hkLastH[ot][1]; o2 = hv[2] == g_hkLastH[ot][2]; }
+                char k1[40], k2[40]; hkKind(hv[1], ib, isz, k1, sizeof k1); hkKind(hv[2], ib, isz, k2, sizeof k2);
+                char hl[400]; johook::obsFormatHolder(hl, sizeof hl, n, (int)tl, tl < tgot, k1, k2, s1, s2, o1, o2); logf("%s", hl);
+                memcpy(g_hkLastH[me], hv, sizeof hv); g_hkHaveH[me] = true;
+            }
         }
     }
     return g_hkT1Orig(ctrl, out, settings);

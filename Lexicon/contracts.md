@@ -141,6 +141,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F108 | Fix T2 observer hang with a thunk | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F109 | T1 observer logs the shape of the settings block (read only) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F110 | T1 observer: settings identity and name chain | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F111 | T1 observer: holder hash test | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1726,3 +1727,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass; live run logs identity and chain lines with 0 faults
+
+## F111
+**T1 observer: holder hash test**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Learn, read only, whether the two holder values behind the package text are path hashes
+
+**Deliverable.** Observer holder line with host tests; test record for E2b and E2c
+
+**Acceptance criteria**
+- Host tests pass; live run logs holder lines with 0 faults
