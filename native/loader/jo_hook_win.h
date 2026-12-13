@@ -85,7 +85,7 @@ static HkT2 g_hkT2Orig = nullptr;
 static int g_hkQuiet = 0;      // [hooks] quiet: 1 = count and forward only; 2 = copy name and size into a ring, a loader thread writes the log (no log call on the game thread)
 // (old comment)  // [hooks] quiet=1: T2 only counts and forwards, no read, no log, small stack
 static bool g_hkHash = true;   // [hooks] hash=0 skips reading the chunk bytes (name and size only)
-struct HkSlot { volatile LONG ready; LONG n; size_t size; uint8_t nb[96]; size_t got; };
+struct HkSlot { volatile LONG ready; LONG n; size_t size; uint8_t nb[96]; size_t got; const char *ptr; };
 static HkSlot g_hkRing[256]; static volatile LONG g_hkDropped = 0;
 static DWORD WINAPI hkDrain(LPVOID) {
     LONG next = 1;
@@ -95,6 +95,7 @@ static DWORD WINAPI hkDrain(LPVOID) {
             HkSlot &s = g_hkRing[next & 255];
             if (!s.ready || s.n != next) break;
             char nm[96] = ""; bool nOk = false;
+            if (g_hkQuiet == 3 && s.ptr) { for (size_t len = sizeof s.nb; len >= 16 && !s.got; len /= 2) if (hkRead(s.ptr, s.nb, len)) s.got = len; }   // quiet=3: the name is read here, on the loader thread, so it may be stale
             if (s.got) { size_t k = johook::obsCleanName(s.nb, s.got, nm, sizeof nm); nOk = k > 0; }
             char line[320]; johook::obsFormatChunk(line, sizeof line, s.n, nm, nOk, s.size, -1); logf("%s (ring)", line);
             s.ready = 0; next++;
@@ -105,10 +106,10 @@ static DWORD WINAPI hkDrain(LPVOID) {
 static int hkT2(void *L, const uint8_t *buf, size_t size, int seed, const char *name) {
     LONG n = InterlockedIncrement(&g_hkT2Calls);
     if (g_hkQuiet == 1) return g_hkT2Orig(L, buf, size, seed, name);
-    if (g_hkQuiet == 2) {
+    if (g_hkQuiet == 2 || g_hkQuiet == 3) {
         if (n <= 200) {
             HkSlot &s = g_hkRing[n & 255];
-            if (!s.ready) { s.got = 0; if (name) for (size_t len = sizeof s.nb; len >= 16 && !s.got; len /= 2) if (hkRead(name, s.nb, len)) s.got = len;
+            if (!s.ready) { s.got = 0; s.ptr = name; if (g_hkQuiet == 2 && name) for (size_t len = sizeof s.nb; len >= 16 && !s.got; len /= 2) if (hkRead(name, s.nb, len)) s.got = len;
                             s.n = n; s.size = size; MemoryBarrier(); s.ready = 1; }
             else InterlockedIncrement(&g_hkDropped);
         }
@@ -144,8 +145,8 @@ static void hooksStart(const wchar_t *ini) {
     g_hkHash = GetPrivateProfileIntW(L"hooks", L"hash", 1, ini) != 0;
     if (!g_hkHash) logf("hook T2 lua chunk load: hash off ([hooks] hash=0): chunk bytes are not read");
     g_hkQuiet = (int)GetPrivateProfileIntW(L"hooks", L"quiet", 0, ini);
-    if (g_hkQuiet) logf("hook T2 lua chunk load: quiet=%d ([hooks] quiet): 1 counts and forwards only; 2 copies name and size to a ring that a loader thread logs", g_hkQuiet);
-    if (g_hkQuiet == 2) { HANDLE dt = CreateThread(nullptr, 0, hkDrain, nullptr, 0, nullptr); if (dt) CloseHandle(dt); }
+    if (g_hkQuiet) logf("hook T2 lua chunk load: quiet=%d ([hooks] quiet): 1 counts and forwards only; 2 copies name and size to a ring that a loader thread logs; 3 stores only the pointer and size, the loader thread reads the name", g_hkQuiet);
+    if (g_hkQuiet == 2 || g_hkQuiet == 3) { HANDLE dt = CreateThread(nullptr, 0, hkDrain, nullptr, 0, nullptr); if (dt) CloseHandle(dt); }
     bool want1 = GetPrivateProfileIntW(L"hooks", L"t1", 1, ini) != 0, want2 = GetPrivateProfileIntW(L"hooks", L"t2", 1, ini) != 0;
     if (!want1) logf("hook T1 player-instance setup: off ([hooks] t1=0): not placed");
     if (!want2) logf("hook T2 lua chunk load: off ([hooks] t2=0): not placed");
