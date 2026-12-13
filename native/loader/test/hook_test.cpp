@@ -165,6 +165,9 @@ int main() {
       obsFormatThread(l, sizeof l, 1, 5u, nullptr); CHECK(strstr(l, "thread 5") && strstr(l, "start not known"));
       obsFormatThread(l, sizeof l, 1, 5u, ""); CHECK(strstr(l, "start not known"));
       memset(sm, 'Q', sizeof sm); obsFormatThread(sm, 20, 3, 4000000000u, "x"); CHECK(sm[19] == 0 && sm[20] == 'Q'); }
+    { const char *real = "/Assets/tpp/pack/player/game_object/two_players_game_obj.fpk";
+      CHECK(obsLooksLikePackage(real, strlen(real))); CHECK(!obsLooksLikePackage("</f2", 4)); CHECK(!obsLooksLikePackage("a/b.c", 5));
+      CHECK(!obsLooksLikePackage("abcdefghijklmnopqrstuvwxyz", 26)); CHECK(!obsLooksLikePackage("/////////////////", 17)); CHECK(obsLooksLikePackage("x/y/zzzzzzzzzzzz.fpk", 20)); }
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }

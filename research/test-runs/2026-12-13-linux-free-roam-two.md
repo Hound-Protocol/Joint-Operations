@@ -126,16 +126,17 @@ Setups: #1 two_players (17:43:42), #2 single_player (17:44:21, free roam), #3 tw
 ### OBSERVED (E3g)
 - All three setups had the same caller chain, `... +0x32cd7 +0x2c24f +0x279c1` (the chain that ended in the worker threads in E3f). In E3d and E3e, setup #1 had the other chain (`+0x2e699 ...`). So setup #1 and setup #3 have each been seen on both chains, and setup #2 on one only (four runs).
 - The three setups ran on three different threads: 396, 384, 392.
-- Setup #3 is different from every earlier #3. The name layout is 1 (not 2). Word 0 points straight at the text `</f2`, not at a path, and word 7 is not zero (zero in #1). Block size 1126400 and the `pair 2 2` words 3 and 5 are the same as setup #1.
+- Setup #3 logged `package=</f2` and name layout 1 (not 2), and word 7 is not zero (zero in #1). Block size 1126400 and the `pair 2 2` words 3 and 5 are the same as setup #1.
 - Manager probe: two players, then one (free roam), then two. `S_IS_ONLINE` stays 0.
 
 ### INFERRED (E3g)
 - The chain does not depend on the package or on the order of the setups. It looks like a property of the thread that runs the job (the chain ending in worker threads in E3f). The setup threads are probably game worker threads; the log does not show their start address yet (F119 adds it).
 - The package is carried by the job's data, not by the thread or the call path.
-- In setup #3 the name is not the usual path text. Our "package" label for #3 came from the block size only. The text reading is not reliable for layout 1.
+- The text `</f2` in setup #3 is most likely not a name. The four bytes `3C 2F 66 32` followed by zeros read as the 64-bit number 0x32662F3C, an address in the game's heap. So word 0 points to the usual holder, whose first word is that address, and our name check took the address for text (it saw a slash and four characters). The setup is then the normal layout 2, and the name layout 1 was a misreading. Later corrected by F120.
+- Word 7 is not zero in setup #3 (zero in #1). That difference is real.
 
 ### UNKNOWN (E3g)
-- What `</f2` is, and why setup #3 used layout 1 this time but the normal path text in E3d and E3e (how the lead left free roam was not recorded).
+- What word 7 holds in setup #3, and why it was zero in #1.
 - Where the job that carries the package is built.
 
 ### Next step (F119, read only)

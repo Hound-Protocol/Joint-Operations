@@ -3172,6 +3172,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F120",
+   "title": "T1 observer: package name check no longer takes a pointer for text",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "E3g setup #3 logged package=</f2: a pointer value read as text. Make the name check stricter",
+   "deliverable": "obsLooksLikePackage (host-tested) used by the T1 observer; E3g record corrected",
+   "acceptance": [
+    "Host tests pass, build reproducible, read only"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
