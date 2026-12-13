@@ -146,6 +146,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F113 | Loader: T2 counts package names inside Lua chunks (read only) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F114 | Loader: T2 scan counts package name pieces | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F115 | T1 observer: callers of the player-instance setup | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F116 | T1 observer: function starts and Lua stack values | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1786,3 +1787,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Hook tests pass; log shows nearest-first offsets into the game image; nothing in the game is changed
+
+## F116
+**T1 observer: function starts and Lua stack values**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Show whether the script passes the package choice or native state decides it
+
+**Deliverable.** Read-only function-start, start-bytes and Lua-stack lines in the T1 observer, host tests, E3d test record
+
+**Acceptance criteria**
+- Hook tests pass; log lines appear for each setup; nothing in the game is changed

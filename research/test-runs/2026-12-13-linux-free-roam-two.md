@@ -56,6 +56,21 @@ Setups: #1 two_players (15:34:40), #2 single_player (15:35:46, free roam), #3 tw
 - Which native function decides the package, and what input it uses (a count, a flag, a mission or location id).
 - Whether the call to the player-instance setup comes from the same place for the single and the two-players package.
 
+## E3d: who calls the player-instance setup? (DLL prefix af77a6b24890f93f, run 16:27 to 16:31 UTC, read only, 0 faults)
+Setups: #1 two_players (16:28:11), #2 single_player (16:28:57, free roam), #3 two_players (16:30:51). The game closed normally. `free_roam_two` was 0.
+
+### OBSERVED (E3d)
+- Caller chains (offsets into the game image, nearest first). All three setups share the first 8 frames: `+0x9b9ad8 +0xdf99e +0x6ebbe +0x6d676 +0x33e0f +0x1a4da21 +0x323ba +0x32cd7`. Frame 5 (`+0x1a4da21`) is in the Lua region, as in the E3a crash chain.
+- They differ from frame 8. Setups #1 and #3 (two players) continue `+0x2e699 +0x6486d +0x6459c +0x3df1 +0x1a05df4`. Setup #2 (single player, free roam) continues `+0x2c24f +0x279c1`. Frames outside the image are shown as `x`.
+- Manager probe as before: two players, then the manager is rebuilt at #2 (total 1), and again at #3 (total 2). `S_IS_ONLINE` stays 0.
+
+### INFERRED (E3d)
+- Frames 0 to 4 are native code called from the Lua VM: the function at frame 4 is a Lua-callable function (a script binding) that leads to the setup. The same binding serves both packages, so the choice is made inside it or in what it reads, or in the values the script passes. Frames 6 and 7 are the engine's script-call code.
+- The free-roam script run is started from a different engine path (from frame 8) than the title and heli runs.
+
+### UNKNOWN (E3d)
+- Whether the two packages differ by a value passed from the script, or by native state read inside frames 0 to 4.
+
 ### Next step
-Read only: log the game-code callers of the player-instance setup (offsets into the game image, nearest first) for every call. If the free-roam call has a different caller than the other two, the choice is made by the code path; if all three share a caller, the choice is data upstream of it.
+Read only (F116): log where each caller's function starts, its first 16 bytes (nearest five), and the values on the Lua stack of the calling function (numbers and booleans; strings only as length and hash). If the values differ between the setups, the script passes the choice; if they are the same, it is native state.
 

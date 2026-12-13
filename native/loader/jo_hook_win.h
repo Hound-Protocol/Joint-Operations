@@ -13,6 +13,7 @@
 static uint8_t *g_hkMem = nullptr;     // one page near the module: islands and trampolines
 static size_t g_hkUsed = 0;
 static volatile LONG g_hkT1Calls = 0, g_hkT2Calls = 0;
+static volatile uintptr_t g_hkLua = 0;   // the Lua state of the latest chunk load seen by T2 (memory only; never logged)
 
 static bool hkRead(const void *a, void *out, size_t n) { SIZE_T got = 0; return ReadProcessMemory(GetCurrentProcess(), a, out, n, &got) && got == n; }
 
@@ -91,6 +92,35 @@ static bool hkImage(uint64_t *base, uint64_t *size) {
     if (!hkRead((const void *)(uintptr_t)(b + (uint32_t)dh.e_lfanew), &nh, sizeof nh) || nh.Signature != IMAGE_NT_SIGNATURE) return false;
     *base = b; *size = nh.OptionalHeader.SizeOfImage; return true;
 }
+// read only: where the function that contains this return address starts (from Windows' unwind tables); 0 when not found
+static uint64_t hkFuncStart(uint64_t ret) {
+    DWORD64 base = 0; PRUNTIME_FUNCTION fn = ret > 1 ? RtlLookupFunctionEntry(ret - 1, &base, nullptr) : nullptr;
+    return fn ? base + fn->BeginAddress : 0;
+}
+// read only: the values on the Lua stack of the running C function, from the Lua 5.1 state (top at +16, base at +24; a value is 16 bytes: payload, int type tag at +8;
+// a string object has its length at +16 and its text at +24). False when the layout does not look right. Strings are never logged, only length and hash.
+static bool hkLuaArgs(uintptr_t L, johook::LuaArg *a, int cap, int *count) {
+    uint64_t top = 0, base = 0; *count = 0;
+    if (!L || !hkRead((const void *)(L + 16), &top, 8) || !hkRead((const void *)(L + 24), &base, 8)) return false;
+    if (base < 0x10000 || top < base || ((top - base) & 15) || (top - base) > 16 * 256) return false;
+    int n = (int)((top - base) / 16); *count = n;
+    for (int i = 0; i < n && i < cap; i++) {
+        uint8_t v[16]; int tt = 0; memset(&a[i], 0, sizeof a[i]);
+        if (!hkRead((const void *)(uintptr_t)(base + 16 * (uint64_t)i), v, 16)) return false;
+        memcpy(&tt, v + 8, 4); if (tt < 0 || tt > 8) return false;
+        a[i].tt = tt;
+        if (tt == 3) memcpy(&a[i].num, v, 8);
+        else if (tt == 1) { int bv = 0; memcpy(&bv, v, 4); a[i].boolv = bv != 0; }
+        else if (tt == 4) {
+            uint64_t sp = 0, len = 0; memcpy(&sp, v, 8); a[i].len = -1;
+            if (sp > 0x10000 && hkRead((const void *)(uintptr_t)(sp + 16), &len, 8) && len <= 4096) {
+                uint8_t sb[256]; size_t m = len < sizeof sb ? (size_t)len : sizeof sb;
+                if (m == 0 || hkRead((const void *)(uintptr_t)(sp + 24), sb, m)) { a[i].len = (long long)len; a[i].hash = johook::obsFnv(sb, m); }
+            }
+        }
+    }
+    return true;
+}
 // reference values of the first two-players call (kept in memory only; never logged)
 static uint64_t g_hkRefW[12] = {0}, g_hkRefStr = 0; static bool g_hkHaveRef = false;
 static uint64_t g_hkLastH[2][3] = {{0}}; static bool g_hkHaveH[2] = {false, false};   // last holder words per package (0 single, 1 two); kept in memory only
@@ -145,6 +175,16 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
         // read only: which game code calls this setup? Offsets into the game image only (a frame outside the image is "x")
         { uint64_t cb = 0, cs = 0, fr[johook::OBS_MAX_FRAMES]; int cn = hkImage(&cb, &cs) ? hkCallers(fr, johook::OBS_MAX_FRAMES) : 0;
           char cl[420]; johook::obsFormatCallers(cl, sizeof cl, n, fr, cn, cb, cs); logf("%s", cl); }
+        // read only: where those callers' functions start, the first 16 bytes of the nearest five, and the values the calling script passed (Lua stack)
+        { uint64_t cb = 0, cs = 0, fr[johook::OBS_MAX_FRAMES], st[johook::OBS_MAX_FRAMES]; int cn = hkImage(&cb, &cs) ? hkCallers(fr, johook::OBS_MAX_FRAMES) : 0;
+          for (int i = 0; i < cn; i++) st[i] = hkFuncStart(fr[i]);
+          char fl[420]; johook::obsFormatFuncStarts(fl, sizeof fl, n, st, cn, cb, cs); logf("%s", fl);
+          for (int i = 0; i < cn && i < 5; i++) {
+              uint8_t fb[16]; size_t got = (st[i] && hkRead((const void *)(uintptr_t)st[i], fb, 16)) ? 16 : 0;
+              char bl[200]; johook::obsFormatStartBytes(bl, sizeof bl, n, i, fb, got); logf("%s", bl);
+          }
+          johook::LuaArg la[8]; int lc = 0; bool lok = hkLuaArgs(g_hkLua, la, 8, &lc);
+          char ll[500]; johook::obsFormatLuaArgs(ll, sizeof ll, n, lok, lc, la); logf("%s", ll); }
         // read only: the shape of the settings block (kinds of values, never a heap address), what its pointers lead to,
         // whether the values repeat from the first two-players call, and the chain that leads to the package name
         uint64_t w[12] = {0}; uint64_t ib = 0, isz = 0;
@@ -221,6 +261,7 @@ asm(".text\n.globl hkT2Thunk\nhkT2Thunk:\n"
     "jmp qword ptr [rip + g_hkT2OrigPtr]\n"
     ".att_syntax\n");
 extern "C" void hkT2Obs(void *L, const uint8_t *buf, size_t size, int seed, uint64_t entryRsp) {
+    g_hkLua = (uintptr_t)L;
     (void)L; (void)seed;
     LONG n = InterlockedIncrement(&g_hkT2Calls);
     if (g_hkQuiet == 1) return;
