@@ -230,4 +230,48 @@ static inline int obsFormatLuaArgs(char *out, size_t cap, long n, bool ok, int c
     for (int i = 0; i < shown; i++) obsAppendLuaArg(list, sizeof list, &used, a[i]);
     return snprintf(out, cap, "hook: player instance setup #%ld values on the Lua stack of the calling function, count %d: %s%s", n, count < 0 ? 0 : count, shown ? list : "none", count > 8 ? ", more not shown" : "");
 }
+// ---- T3: observer on the script function found in the caller chain (F117). Pure part: which call is the one the setup runs inside. ----
+// Each call of that function notes its arguments and its stack address (the stack grows down). A setup that runs inside a call has a deeper stack
+// address than that call, so the nearest noted call with a higher address is the one it runs inside. A call that returned is removed; a call that
+// never returned (a script error unwinds past it) is removed when a shallower call starts. Nothing here reads game memory.
+static const int BIND_SLOTS = 16, BIND_DEPTH = 4;
+struct BindEntry { uint64_t addr; long k; bool ok; int count; LuaArg a[8]; };
+struct BindSlot { uint32_t tid; int n; BindEntry e[BIND_DEPTH]; };
+static inline void obsBindDrop(BindSlot *s, uint64_t addr) { while (s->n > 0 && s->e[s->n - 1].addr <= addr) s->n--; }
+static inline void obsBindPush(BindSlot *tab, uint32_t tid, uint64_t addr, long k, bool ok, int count, const LuaArg *a) {
+    if (!tab || tid == 0) return;
+    BindSlot *s = &tab[tid % BIND_SLOTS];
+    if (s->tid != tid) { s->tid = tid; s->n = 0; }
+    obsBindDrop(s, addr);
+    if (s->n == BIND_DEPTH) { for (int i = 1; i < BIND_DEPTH; i++) s->e[i - 1] = s->e[i]; s->n--; }   // the outermost note makes room
+    BindEntry &e = s->e[s->n++]; memset(&e, 0, sizeof e);
+    e.addr = addr; e.k = k; e.ok = ok; e.count = count < 0 ? 0 : count;
+    if (ok && a) for (int i = 0; i < 8 && i < e.count; i++) e.a[i] = a[i];
+}
+static inline void obsBindPop(BindSlot *tab, uint32_t tid, uint64_t addr) {
+    if (!tab || tid == 0) return;
+    BindSlot *s = &tab[tid % BIND_SLOTS];
+    if (s->tid == tid) obsBindDrop(s, addr);
+}
+static inline const BindEntry *obsBindFind(const BindSlot *tab, uint32_t tid, uint64_t sp) {
+    if (!tab || tid == 0) return nullptr;
+    const BindSlot *s = &tab[tid % BIND_SLOTS];
+    if (s->tid != tid) return nullptr;
+    for (int i = s->n - 1; i >= 0; i--) if (s->e[i].addr > sp) return &s->e[i];
+    return nullptr;
+}
+static inline bool obsBindShouldLog(long k) { return k >= 1 && (k <= 30 || k % 5000 == 0); }
+static inline int obsFormatBindFound(char *out, size_t cap, long n, const BindEntry *e) {
+    if (!e) return snprintf(out, cap, "hook: player instance setup #%ld no call of the script function on this thread's stack (T3 off, or the setup was not called from it)", n);
+    if (!e->ok) return snprintf(out, cap, "hook: player instance setup #%ld binding call #%ld arguments not read (layout not recognised)", n, e->k);
+    char list[400] = ""; size_t used = 0; int shown = e->count > 8 ? 8 : e->count;
+    for (int i = 0; i < shown; i++) obsAppendLuaArg(list, sizeof list, &used, e->a[i]);
+    return snprintf(out, cap, "hook: player instance setup #%ld binding call #%ld arguments, count %d: %s%s", n, e->k, e->count, shown ? list : "none", e->count > 8 ? ", more not shown" : "");
+}
+static inline int obsFormatBindSeen(char *out, size_t cap, long k, uint32_t tid, bool ok, int count, const LuaArg *a) {
+    if (!ok || !a) return snprintf(out, cap, "hook: binding call #%ld thread %u arguments not read (layout not recognised)", k, (unsigned)tid);
+    char list[400] = ""; size_t used = 0; int c = count < 0 ? 0 : count, shown = c > 8 ? 8 : c;
+    for (int i = 0; i < shown; i++) obsAppendLuaArg(list, sizeof list, &used, a[i]);
+    return snprintf(out, cap, "hook: binding call #%ld thread %u arguments, count %d: %s%s", k, (unsigned)tid, c, shown ? list : "none", c > 8 ? ", more not shown" : "");
+}
 }   // namespace johook

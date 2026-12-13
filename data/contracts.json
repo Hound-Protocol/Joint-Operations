@@ -3103,6 +3103,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F117",
+   "title": "T3 observer: arguments of the script function in the caller chain",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Read the arguments of the script function that leads to the player-instance setup, and record E3e",
+   "deliverable": "[hooks] t3=1 observer with host-tested helpers, E3e test record",
+   "acceptance": [
+    "Host tests pass, build reproducible, the observer changes no game data"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
