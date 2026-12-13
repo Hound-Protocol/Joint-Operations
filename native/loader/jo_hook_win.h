@@ -57,11 +57,23 @@ static bool hkInstall(const johook::Spec &s, uint64_t base, void *hookFn, void *
 // ---- T1: player-instance setup. rcx controller, rdx out status, r8 instance settings. We read two things and call the original. ----
 typedef void *(*HkT1)(void *, void *, void *);
 static HkT1 g_hkT1Orig = nullptr;
+// can the memory at p be written? (read-only question to the system; nothing is changed)
+static bool hkWritable(const void *p) {
+    MEMORY_BASIC_INFORMATION mbi; if (!VirtualQuery(p, &mbi, sizeof mbi) || mbi.State != MEM_COMMIT) return false;
+    DWORD pr = mbi.Protect & 0xFF; return pr == PAGE_READWRITE || pr == PAGE_WRITECOPY || pr == PAGE_EXECUTE_READWRITE || pr == PAGE_EXECUTE_WRITECOPY;
+}
+// the game image: base and size, from the module's own headers
+static bool hkImage(uint64_t *base, uint64_t *size) {
+    uint64_t b = (uint64_t)(uintptr_t)GetModuleHandleW(nullptr); IMAGE_DOS_HEADER dh; IMAGE_NT_HEADERS64 nh;
+    if (!b || !hkRead((const void *)(uintptr_t)b, &dh, sizeof dh) || dh.e_magic != IMAGE_DOS_SIGNATURE) return false;
+    if (!hkRead((const void *)(uintptr_t)(b + (uint32_t)dh.e_lfanew), &nh, sizeof nh) || nh.Signature != IMAGE_NT_SIGNATURE) return false;
+    *base = b; *size = nh.OptionalHeader.SizeOfImage; return true;
+}
 static void *hkT1(void *ctrl, void *out, void *settings) {
     LONG n = InterlockedIncrement(&g_hkT1Calls);
     if (johook::obsShouldLog(n)) {
         uint32_t bs = 0; bool bsOk = settings && hkRead((const uint8_t *)settings + 8, &bs, 4);
-        char path[96] = ""; bool pOk = false; uint8_t buf[96];
+        char path[96] = ""; bool pOk = false; uint8_t buf[96]; int layoutUsed = 0;
         // the layout of the shared string is not settled: try the pointer, the pointer behind it, and the bytes in place
         for (int layout = 0; layout < 3 && !pOk && settings; layout++) {
             const void *src = nullptr; uint64_t q = 0;
@@ -72,9 +84,32 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
             size_t got = 0; for (size_t len = sizeof buf; len >= 16 && !got; len /= 2) if (hkRead(src, buf, len)) got = len;
             if (!got) continue;
             size_t k = johook::obsCleanName(buf, got, path, sizeof path);
-            if (johook::obsLooksLikeName(path, k)) pOk = true;
+            if (johook::obsLooksLikeName(path, k)) { pOk = true; layoutUsed = layout + 1; }
         }
         char line[256]; johook::obsFormatCreate(line, sizeof line, n, pOk, path, bsOk, bs); logf("%s", line);
+        // read only: the shape of the settings block (kinds of values, never a heap address) and what its pointers lead to
+        uint64_t w[12] = {0}; uint64_t ib = 0, isz = 0;
+        if (settings && hkRead(settings, w, sizeof w) && hkImage(&ib, &isz)) {
+            char words[512] = ""; size_t used = 0;
+            for (int i = 0; i < 12; i++) {
+                uint64_t probe = 0; bool rd = w[i] > 0x10000 && !(w[i] >= ib && w[i] < ib + isz) && hkRead((const void *)(uintptr_t)w[i], &probe, 8);
+                char one[40]; johook::obsFormatWord(one, sizeof one, w[i], ib, isz, rd);
+                used += (size_t)snprintf(words + used, sizeof words - used, "%s%d=%s", i ? ", " : "", i, one); if (used >= sizeof words) break;
+            }
+            char sl[640]; johook::obsFormatShape(sl, sizeof sl, n, layoutUsed, words); logf("%s", sl);
+            for (int i = 0; i < 12; i++) {
+                uint64_t probe = 0; if (!(w[i] > 0x10000 && !(w[i] >= ib && w[i] < ib + isz) && hkRead((const void *)(uintptr_t)w[i], &probe, 8))) continue;
+                uint8_t pk[64]; size_t got = 0; for (size_t len = sizeof pk; len >= 8 && !got; len /= 2) if (hkRead((const void *)(uintptr_t)w[i], pk, len)) got = len;
+                if (!got) continue;
+                char nm[64]; size_t k = johook::obsCleanName(pk, got, nm, sizeof nm); bool wr = hkWritable((const void *)(uintptr_t)w[i]);
+                char pl[192];
+                if (k >= 3) johook::obsFormatPeek(pl, sizeof pl, n, i, true, nm, wr);
+                else { char inner[160] = ""; size_t u = 0; uint64_t pw[3] = {0};
+                       if (got >= 24) { memcpy(pw, pk, 24); for (int j = 0; j < 3; j++) { uint64_t pr2 = 0; bool r2 = pw[j] > 0x10000 && !(pw[j] >= ib && pw[j] < ib + isz) && hkRead((const void *)(uintptr_t)pw[j], &pr2, 8); char o2[40]; johook::obsFormatWord(o2, sizeof o2, pw[j], ib, isz, r2); u += (size_t)snprintf(inner + u, sizeof inner - u, "%s%s", j ? ", " : "", o2); } }
+                       johook::obsFormatPeek(pl, sizeof pl, n, i, false, inner, wr); }
+                logf("%s", pl);
+            }
+        }
     }
     return g_hkT1Orig(ctrl, out, settings);
 }

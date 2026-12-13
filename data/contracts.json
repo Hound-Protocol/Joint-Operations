@@ -2919,6 +2919,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F109",
+   "title": "T1 observer logs the shape of the settings block (read only)",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Learn the layout of the player-instance setup settings and whether its package name can be replaced in place, before any swap is built (E3).",
+   "deliverable": "Observer lines: kind of each of 12 settings words, the layout that gave the package name, names behind pointers, and whether that memory is writable. Host tests.",
+   "acceptance": [
+    "Host tests pass; build reproducible; no heap address is ever logged; observe=1 logs the new lines on the player-instance setup calls only."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
