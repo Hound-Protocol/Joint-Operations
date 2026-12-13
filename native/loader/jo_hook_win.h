@@ -101,7 +101,7 @@ static int hkT2(void *L, const uint8_t *buf, size_t size, int seed, const char *
     return g_hkT2Orig(L, buf, size, seed, name);
 }
 
-// Called once from DllMain after the log is open. Does nothing unless [hooks] observe=1.
+// Called once from DllMain after the log is open. Does nothing unless [hooks] observe=1. [hooks] t1=0 / t2=0 leave one hook out.
 static void hooksStart(const wchar_t *ini) {
     if (!GetPrivateProfileIntW(L"hooks", L"observe", 0, ini)) { logf("hooks: off ([hooks] observe=0): no code of the game was changed"); return; }
     logf("hooks: observer on ([hooks] observe=1): two pinned hooks that only log names and numbers; the game's data and arguments are not changed");
@@ -110,6 +110,10 @@ static void hooksStart(const wchar_t *ini) {
     static const johook::Spec T1 = {"T1 player-instance setup", 0x9B59D0, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20}, 6};
     static const johook::Spec T2 = {"T2 lua chunk load", 0x1A18520, {0x48, 0x89, 0x5C, 0x24, 0x08}, 5};
     void *o1 = nullptr, *o2 = nullptr;
-    if (hkInstall(T1, base, (void *)hkT1, &o1)) g_hkT1Orig = (HkT1)o1;
-    if (hkInstall(T2, base, (void *)hkT2, &o2)) g_hkT2Orig = (HkT2)o2;
+    // One switch per hook, so a test can place only one of them: [hooks] t1=0 or t2=0 (both default to 1 when observe=1).
+    bool want1 = GetPrivateProfileIntW(L"hooks", L"t1", 1, ini) != 0, want2 = GetPrivateProfileIntW(L"hooks", L"t2", 1, ini) != 0;
+    if (!want1) logf("hook T1 player-instance setup: off ([hooks] t1=0): not placed");
+    if (!want2) logf("hook T2 lua chunk load: off ([hooks] t2=0): not placed");
+    if (want1 && hkInstall(T1, base, (void *)hkT1, &o1)) g_hkT1Orig = (HkT1)o1;
+    if (want2 && hkInstall(T2, base, (void *)hkT2, &o2)) g_hkT2Orig = (HkT2)o2;
 }
