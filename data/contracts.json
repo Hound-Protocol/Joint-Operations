@@ -3264,6 +3264,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F124",
+   "title": "E3a3: per-word swap modes 2 and 3 (four values plus word 3 or word 5)",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Bisect the E3a crash one settings word at a time",
+   "deliverable": "free_roam_two_mode 2 and 3, host tests, reproducible build",
+   "acceptance": [
+    "Host suites pass, modes 0 and 1 unchanged, build hash identical twice"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"

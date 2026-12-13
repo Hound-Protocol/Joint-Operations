@@ -154,6 +154,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F121 | E3h test record: setups run as jobs, chain depends on the thread | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F122 | E3a2: partial swap mode (four values) behind free_roam_two_mode=1 | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F123 | E3i test record: four-value swap survives, manager gets two elements | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F124 | E3a3: per-word swap modes 2 and 3 (four values plus word 3 or word 5) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1882,3 +1883,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Links resolve, contracts index up to date
+
+## F124
+**E3a3: per-word swap modes 2 and 3 (four values plus word 3 or word 5)**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Bisect the E3a crash one settings word at a time
+
+**Deliverable.** free_roam_two_mode 2 and 3, host tests, reproducible build
+
+**Acceptance criteria**
+- Host suites pass, modes 0 and 1 unchanged, build hash identical twice

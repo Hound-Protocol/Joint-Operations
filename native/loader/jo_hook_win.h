@@ -148,10 +148,10 @@ static void hkFreeRoam(LONG n, void *settings) {
     if (v != johook::SWAP_GO) { if (johook::obsShouldLog(n) && v != johook::SWAP_NOT_SINGLE) { johook::swapFormatLine(line, sizeof line, n, v, false); logf("%s", line); } return; }
     InterlockedIncrement(&g_hkSwDone);   // counted before the writes: a failed attempt is not repeated
     johook::SwapOut o; johook::swapPlan(g_hkSwRef, g_hkSwMode, &o); uint8_t *sb = (uint8_t *)settings, *hb = (uint8_t *)(uintptr_t)w[0];
-    bool ok = hkWrite(sb + 8, &o.sizeWord, 8) && (!o.writeInline || (hkWrite(sb + 24, &o.w3, 8) && hkWrite(sb + 40, &o.w5, 8))) && hkWrite(hb + 16, &o.holderW2, 8) && hkWrite(hb + 8, &o.holderW1, 8) && hkWrite((void *)(uintptr_t)hv[0], o.text, o.writeLen);
+    bool ok = hkWrite(sb + 8, &o.sizeWord, 8) && (!o.writeW3 || hkWrite(sb + 24, &o.w3, 8)) && (!o.writeW5 || hkWrite(sb + 40, &o.w5, 8)) && hkWrite(hb + 16, &o.holderW2, 8) && hkWrite(hb + 8, &o.holderW1, 8) && hkWrite((void *)(uintptr_t)hv[0], o.text, o.writeLen);
     uint64_t r1 = 0, r3 = 0, r5 = 0, h1 = 0, h2 = 0; uint8_t rt[64] = {0};
-    bool back = ok && hkRead(sb + 8, &r1, 8) && (!o.writeInline || (hkRead(sb + 24, &r3, 8) && hkRead(sb + 40, &r5, 8))) && hkRead(hb + 8, &h1, 8) && hkRead(hb + 16, &h2, 8) && hkRead((const void *)(uintptr_t)hv[0], rt, o.writeLen)
-                && r1 == o.sizeWord && (!o.writeInline || (r3 == o.w3 && r5 == o.w5)) && h1 == o.holderW1 && h2 == o.holderW2 && memcmp(rt, o.text, o.writeLen) == 0;
+    bool back = ok && hkRead(sb + 8, &r1, 8) && (!o.writeW3 || hkRead(sb + 24, &r3, 8)) && (!o.writeW5 || hkRead(sb + 40, &r5, 8)) && hkRead(hb + 8, &h1, 8) && hkRead(hb + 16, &h2, 8) && hkRead((const void *)(uintptr_t)hv[0], rt, o.writeLen)
+                && r1 == o.sizeWord && (!o.writeW3 || r3 == o.w3) && (!o.writeW5 || r5 == o.w5) && h1 == o.holderW1 && h2 == o.holderW2 && memcmp(rt, o.text, o.writeLen) == 0;
     johook::swapFormatLine(line, sizeof line, n, v, back, o.valueCount); logf("%s", line);
 }
 static void *hkT1(void *ctrl, void *out, void *settings) {
@@ -302,9 +302,9 @@ static void hooksStart(const wchar_t *ini) {
     g_hkQuiet = (int)GetPrivateProfileIntW(L"hooks", L"quiet", 0, ini);
     if (g_hkQuiet) logf("hook T2 lua chunk load: quiet=%d ([hooks] quiet=1): the observer only counts", g_hkQuiet);
     g_hkSwOn = GetPrivateProfileIntW(L"hooks", L"free_roam_two", 0, ini) != 0;
-    g_hkSwMode = (int)GetPrivateProfileIntW(L"hooks", L"free_roam_two_mode", 0, ini);   // 0 = six values (E3a), 1 = four values (E3a2)
+    g_hkSwMode = (int)GetPrivateProfileIntW(L"hooks", L"free_roam_two_mode", 0, ini);   // 0 = six values (E3a), 1 = four (E3a2), 2 = four + word 3, 3 = four + word 5 (E3a3)
     g_hkSwMax = (int)GetPrivateProfileIntW(L"hooks", L"free_roam_two_max", 1, ini); if (g_hkSwMax < 0) g_hkSwMax = 0; if (g_hkSwMax > 10) g_hkSwMax = 10;
-    if (g_hkSwOn) logf("hooks: free_roam_two=1 ([hooks] free_roam_two): ONE experiment, up to %d swap(s) per run, mode %d: the single-player package request that follows a two-players one is changed to the two-players package (%d values, exact checks, read back); anything else is left alone", g_hkSwMax, g_hkSwMode, g_hkSwMode == 1 ? 4 : 6);
+    if (g_hkSwOn) logf("hooks: free_roam_two=1 ([hooks] free_roam_two): ONE experiment, up to %d swap(s) per run, mode %d: the single-player package request that follows a two-players one is changed to the two-players package (%d values, exact checks, read back); anything else is left alone", g_hkSwMax, g_hkSwMode, (g_hkSwMode == 1 ? 4 : (g_hkSwMode == 2 || g_hkSwMode == 3) ? 5 : 6));
     bool want1 = GetPrivateProfileIntW(L"hooks", L"t1", 1, ini) != 0, want2 = GetPrivateProfileIntW(L"hooks", L"t2", 1, ini) != 0;
     if (!want1) logf("hook T1 player-instance setup: off ([hooks] t1=0): not placed");
     if (g_hkSwOn && !want1) { g_hkSwOn = 0; logf("hooks: free_roam_two needs t1=1: switched off"); }

@@ -120,7 +120,7 @@ static const char SW_TWO_PATH[]    = "/Assets/tpp/pack/player/game_object/two_pl
 static const uint64_t SW_SINGLE_SIZE = 563200, SW_TWO_SIZE = 1126400, SW_PAIR22 = 0x200000002ull;      // settings word 1 per package; words 3 and 5 as "pair 2 2"
 struct SwapRef { bool have; uint64_t hash, w3, w5; };                      // values copied from an earlier two-players call (memory only, never logged)
 struct SwapIn  { bool enabled; int done, max; SwapRef ref; char text[64]; size_t textLen; bool nul; uint64_t sizeWord; bool settingsW, holderW, textW; };
-struct SwapOut { char text[64]; size_t writeLen; uint64_t holderW1, holderW2, sizeWord, w3, w5; bool writeInline; int valueCount; };
+struct SwapOut { char text[64]; size_t writeLen; uint64_t holderW1, holderW2, sizeWord, w3, w5; bool writeW3, writeW5; int valueCount; };
 enum SwapVerdict { SWAP_GO = 0, SWAP_OFF, SWAP_LIMIT, SWAP_NOREF, SWAP_NOT_SINGLE, SWAP_SIZE, SWAP_NOT_WRITABLE };
 // keep a reference only from a call that is exactly what E2d saw for two players: the right text, length 60 with terminator, block size, a hash, words 3 and 5 as pair 2 2
 static inline bool swapMakeRef(SwapRef *r, const char *text, size_t textLen, bool nul, uint64_t sizeWord, uint64_t hash, uint64_t w3, uint64_t w5) {
@@ -137,11 +137,13 @@ static inline SwapVerdict swapDecide(const SwapIn &in) {
     return SWAP_GO;
 }
 // the six values to write: text (60 characters plus terminator, inside the old 62), holder length, holder hash, settings size, settings words 3 and 5
-// E3a2: mode 1 writes only four of them (text, holder length, hash, size) and leaves settings words 3 and 5 as the game made them; any other mode is E3a (six)
+// E3a2/E3a3: mode 1 writes only four of them (text, holder length, hash, size) and leaves settings words 3 and 5 as the game made them; mode 2 adds word 3, mode 3 adds word 5;
+// any other mode is E3a (all six)
 static inline void swapPlan(const SwapRef &ref, int mode, SwapOut *o) {
     memset(o, 0, sizeof *o); memcpy(o->text, SW_TWO_PATH, 61); o->writeLen = 61;
     o->holderW1 = 60; o->holderW2 = ref.hash; o->sizeWord = SW_TWO_SIZE; o->w3 = ref.w3; o->w5 = ref.w5;
-    o->writeInline = mode != 1; o->valueCount = o->writeInline ? 6 : 4;
+    o->writeW3 = mode != 1 && mode != 3; o->writeW5 = mode != 1 && mode != 2;
+    o->valueCount = 4 + (o->writeW3 ? 1 : 0) + (o->writeW5 ? 1 : 0);
 }
 static inline const char *swapWhy(SwapVerdict v) {
     switch (v) {
