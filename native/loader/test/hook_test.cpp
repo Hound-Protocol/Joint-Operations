@@ -69,6 +69,45 @@ int main() {
       CHECK(strstr(l, "text length 60 (terminator found)") && strstr(l, "same package as last call: word 1 same, word 2 same") && strstr(l, "other package: word 1 different, word 2 different"));
       obsFormatHolder(l, sizeof l, 1, 62, false, "zero", "num 5", -1, -1, -1, -1);
       CHECK(strstr(l, "terminator not found") && strstr(l, "word 1 no earlier call, word 2 no earlier call") && strstr(l, "are zero, num 5")); }
+    // ---- E3a: free-roam two-players swap (pure decision, plan and log line; no game memory here) ----
+    CHECK(strlen(SW_SINGLE_PATH) == 62 && strlen(SW_TWO_PATH) == 60 && SW_SINGLE_SIZE == 563200 && SW_TWO_SIZE == 1126400 && SW_PAIR22 == 0x200000002ull);
+    {   // the reference comes from a two-players call and is only kept when every part matches what E2d saw
+        SwapRef r; CHECK(swapMakeRef(&r, SW_TWO_PATH, 60, true, SW_TWO_SIZE, 0x1122334455667788ull, SW_PAIR22, SW_PAIR22) && r.have && r.hash == 0x1122334455667788ull && r.w3 == SW_PAIR22 && r.w5 == SW_PAIR22);
+        CHECK(!swapMakeRef(&r, SW_SINGLE_PATH, 62, true, SW_SINGLE_SIZE, 0x1122334455667788ull, SW_PAIR22, SW_PAIR22));   // single-player call is no reference
+        CHECK(!swapMakeRef(&r, SW_TWO_PATH, 60, false, SW_TWO_SIZE, 0x11ull, SW_PAIR22, SW_PAIR22));                      // no terminator
+        CHECK(!swapMakeRef(&r, SW_TWO_PATH, 60, true, SW_TWO_SIZE, 0, SW_PAIR22, SW_PAIR22));                             // zero hash
+        CHECK(!swapMakeRef(&r, SW_TWO_PATH, 60, true, SW_SINGLE_SIZE, 0x11ull, SW_PAIR22, SW_PAIR22));                    // wrong block size
+        CHECK(!swapMakeRef(&r, SW_TWO_PATH, 60, true, SW_TWO_SIZE, 0x11ull, SW_PAIR22, 0x300000002ull));                  // word 5 not pair 2 2
+        CHECK(!swapMakeRef(&r, SW_TWO_PATH, 59, true, SW_TWO_SIZE, 0x11ull, SW_PAIR22, SW_PAIR22));                       // length not 60
+    }
+    {   SwapIn in; memset(&in, 0, sizeof in); in.enabled = true; in.max = 1; in.done = 0;
+        swapMakeRef(&in.ref, SW_TWO_PATH, 60, true, SW_TWO_SIZE, 0xABCDEF0123456789ull, SW_PAIR22, SW_PAIR22);
+        memcpy(in.text, SW_SINGLE_PATH, 62); in.textLen = 62; in.nul = true; in.sizeWord = SW_SINGLE_SIZE; in.settingsW = in.holderW = in.textW = true;
+        CHECK(swapDecide(in) == SWAP_GO);
+        SwapOut o; swapPlan(in.ref, &o);
+        CHECK(o.writeLen == 61 && !strcmp(o.text, SW_TWO_PATH) && o.text[60] == 0);   // 60 characters plus the terminator: fits inside the old 62
+        CHECK(o.holderW1 == 60 && o.holderW2 == 0xABCDEF0123456789ull && o.sizeWord == 1126400 && o.w3 == SW_PAIR22 && o.w5 == SW_PAIR22);
+        { SwapIn x = in; x.enabled = false; CHECK(swapDecide(x) == SWAP_OFF); }
+        { SwapIn x = in; x.done = 1; CHECK(swapDecide(x) == SWAP_LIMIT); }
+        { SwapIn x = in; x.max = 0; CHECK(swapDecide(x) == SWAP_LIMIT); }
+        { SwapIn x = in; x.ref.have = false; CHECK(swapDecide(x) == SWAP_NOREF); }
+        { SwapIn x = in; memcpy(x.text, SW_TWO_PATH, 61); x.textLen = 60; CHECK(swapDecide(x) == SWAP_NOT_SINGLE); }        // already two players
+        { SwapIn x = in; x.text[61] = 'X'; CHECK(swapDecide(x) == SWAP_NOT_SINGLE); }                                         // one character off
+        { SwapIn x = in; x.nul = false; CHECK(swapDecide(x) == SWAP_NOT_SINGLE); }
+        { SwapIn x = in; x.textLen = 61; CHECK(swapDecide(x) == SWAP_NOT_SINGLE); }
+        { SwapIn x = in; x.sizeWord = 1126400; CHECK(swapDecide(x) == SWAP_SIZE); }
+        { SwapIn x = in; x.sizeWord = 563201; CHECK(swapDecide(x) == SWAP_SIZE); }
+        { SwapIn x = in; x.settingsW = false; CHECK(swapDecide(x) == SWAP_NOT_WRITABLE); }
+        { SwapIn x = in; x.holderW = false; CHECK(swapDecide(x) == SWAP_NOT_WRITABLE); }
+        { SwapIn x = in; x.textW = false; CHECK(swapDecide(x) == SWAP_NOT_WRITABLE); }
+        { SwapIn x = in; x.enabled = false; x.done = 5; x.ref.have = false; CHECK(swapDecide(x) == SWAP_OFF); }              // the first refusal reason wins, in a fixed order
+    }
+    { char l[300];
+      swapFormatLine(l, sizeof l, 7, SWAP_GO, true); CHECK(!strcmp(l, "hook: free roam two #7: swapped 6 values to the two-players package (read-back ok)"));
+      swapFormatLine(l, sizeof l, 7, SWAP_GO, false); CHECK(strstr(l, "swapped 6 values") && strstr(l, "read-back FAILED"));
+      swapFormatLine(l, sizeof l, 8, SWAP_NOREF, false); CHECK(strstr(l, "#8: not done: no two-players reference captured yet") && !strstr(l, "swapped"));
+      swapFormatLine(l, sizeof l, 8, SWAP_NOT_WRITABLE, false); CHECK(strstr(l, "not done:") && strstr(l, "not writable"));
+      for (int v = 1; v <= 5; v++) { swapFormatLine(l, sizeof l, 1, (SwapVerdict)v, false); CHECK(strstr(l, "not done:") && !strstr(l, "swapped")); } }
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }
