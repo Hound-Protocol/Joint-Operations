@@ -120,6 +120,21 @@ int main() {
         NeedleScan big; obsScanInit(&big); static uint8_t mem[9000]; memset(mem, 'x', sizeof mem); memcpy(mem + 4090, "game_obj", 8); memcpy(mem + 8185, "single_player", 13); obsScanBlock(&big, mem, sizeof mem); CHECK(big.obj == 1 && big.single == 1);   // one call with more than one internal block
         char l[300]; obsFormatScan(l, sizeof l, 7, "@Tpp/x.lua", true, 1, 2, 3, 4); CHECK(!strcmp(l, "hook: lua chunk #7 name=@Tpp/x.lua names packages: single_player 1, two_player 2, game_obj 3, .fpk 4"));
         obsFormatScan(l, sizeof l, 8, "", false, 0, 1, 1, 0); CHECK(strstr(l, "name=(none or not readable)") && strstr(l, "two_player 1")); }
+    // ---- caller chain of the player-instance setup (read only): return addresses as offsets into the game image, nearest first; outside the image is "x" ----
+    {   const uint64_t base = 0x140000000ull, size = 0x3000000ull; char l[400];
+        uint64_t a[4] = {base + 0x9B6A10, base + 0x1A4DA21, 0x7FFE12345678ull, base + 0xA};
+        obsFormatCallers(l, sizeof l, 3, a, 4, base, size);
+        CHECK(!strcmp(l, "hook: player instance setup #3 callers (game image offsets, nearest first): +0x9b6a10 +0x1a4da21 x +0xa"));
+        uint64_t e[4] = {base - 1, base, base + size - 1, base + size};                                // the image borders: the last byte is in, one past is out
+        obsFormatCallers(l, sizeof l, 1, e, 4, base, size); CHECK(strstr(l, ": x +0x0 +0x2ffffff x") && !strstr(l, "0x3000000"));
+        obsFormatCallers(l, sizeof l, 2, a, 0, base, size); CHECK(strstr(l, "#2 callers") && strstr(l, "none captured") && !strstr(l, "+0x"));
+        obsFormatCallers(l, sizeof l, 2, nullptr, 5, base, size); CHECK(strstr(l, "none captured"));    // no array: nothing is read
+        uint64_t many[40]; for (int i = 0; i < 40; i++) many[i] = base + 0x100 + (uint64_t)i;
+        obsFormatCallers(l, sizeof l, 4, many, 40, base, size); int toks = 0; for (const char *q = l; (q = strstr(q, "+0x")); q++) toks++; CHECK(toks == 16);   // at most 16 frames
+        obsFormatCallers(l, sizeof l, 4, many, 40, base, 0); CHECK(!strstr(l, "+0x") && strstr(l, " x x x"));   // an unknown image size: every frame is outside
+        char small[48]; memset(small, 'Q', sizeof small); int r = obsFormatCallers(small, 40, 5, many, 16, base, size);                  // a buffer too small: cut, terminated, nothing written past cap
+        CHECK(strlen(small) < 40 && small[39] == 0 && small[40] == 'Q' && small[47] == 'Q' && r > 0);
+        memset(small, 'Q', sizeof small); obsFormatCallers(small, 0, 5, many, 16, base, size); CHECK(small[0] == 'Q'); }
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }

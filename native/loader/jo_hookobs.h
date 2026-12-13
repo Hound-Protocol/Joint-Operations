@@ -170,4 +170,21 @@ static inline void obsScanBlock(NeedleScan *s, const uint8_t *blk, size_t n) {
 static inline int obsFormatScan(char *out, size_t cap, long n, const char *name, bool nameKnown, int single, int two, int obj, int fpk) {
     return snprintf(out, cap, "hook: lua chunk #%ld name=%s names packages: single_player %d, two_player %d, game_obj %d, .fpk %d", n, nameKnown ? name : "(none or not readable)", single, two, obj, fpk);
 }
+// ---- caller chain of the player-instance setup (read only): which game code calls it? Only offsets into the game image are logged; a frame outside it is "x". ----
+static const int OBS_MAX_FRAMES = 16;
+static inline void obsAppendFrame(char *buf, size_t cap, size_t *used, uint64_t ret, uint64_t imgBase, uint64_t imgSize) {
+    char tok[32];
+    if (ret >= imgBase && ret - imgBase < imgSize) snprintf(tok, sizeof tok, "+0x%llx", (unsigned long long)(ret - imgBase)); else snprintf(tok, sizeof tok, "x");
+    if (*used + 1 >= cap) return;
+    int r = snprintf(buf + *used, cap - *used, "%s%s", *used ? " " : "", tok);
+    if (r < 0) return;
+    size_t add = (size_t)r, room = cap - *used - 1; *used += add > room ? room : add;
+}
+static inline int obsFormatCallers(char *out, size_t cap, long n, const uint64_t *ret, int count, uint64_t imgBase, uint64_t imgSize) {
+    char list[400] = ""; size_t used = 0;
+    if (!ret || count < 0) count = 0;
+    if (count > OBS_MAX_FRAMES) count = OBS_MAX_FRAMES;
+    for (int i = 0; i < count; i++) obsAppendFrame(list, sizeof list, &used, ret[i], imgBase, imgSize);
+    return snprintf(out, cap, "hook: player instance setup #%ld callers (game image offsets, nearest first): %s", n, count ? list : "none captured");
+}
 }   // namespace johook

@@ -64,6 +64,21 @@ static void hkAppend(char *buf, size_t cap, size_t *used, const char *fmt, const
     if (r < 0) return;
     *used += (size_t)r; if (*used > cap - 1) *used = cap - 1;
 }
+// read only: the return addresses above this function, nearest first, from Windows' own unwind tables (the same walk the crash report uses).
+// Frames inside this DLL are skipped, so the first one is the game code that called the hooked function.
+__attribute__((noinline)) static int hkCallers(uint64_t *out, int cap) {
+    CONTEXT c; RtlCaptureContext(&c);
+    MEMORY_BASIC_INFORMATION mi; void *self = VirtualQuery((const void *)&hkCallers, &mi, sizeof mi) ? mi.AllocationBase : nullptr;
+    int n = 0;
+    for (int i = 0; i < 40 && c.Rip && n < cap; i++) {
+        bool ours = self && VirtualQuery((const void *)c.Rip, &mi, sizeof mi) && mi.AllocationBase == self;
+        if (!ours) out[n++] = c.Rip;
+        DWORD64 base = 0; PRUNTIME_FUNCTION fn = RtlLookupFunctionEntry(c.Rip, &base, nullptr);
+        if (fn) { PVOID hd = nullptr; DWORD64 est = 0; RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, c.Rip, fn, &c, &hd, &est, nullptr); }
+        else { DWORD64 ret = 0; SIZE_T got = 0; if (!ReadProcessMemory(GetCurrentProcess(), (LPCVOID)c.Rsp, &ret, sizeof ret, &got) || got != sizeof ret) break; c.Rip = ret; c.Rsp += 8; }
+    }
+    return n;
+}
 // can the memory at p be written? (read-only question to the system; nothing is changed)
 static bool hkWritable(const void *p) {
     MEMORY_BASIC_INFORMATION mbi; if (!VirtualQuery(p, &mbi, sizeof mbi) || mbi.State != MEM_COMMIT) return false;
@@ -127,6 +142,9 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
             if (johook::obsLooksLikeName(path, k)) { pOk = true; layoutUsed = layout + 1; }
         }
         char line[256]; johook::obsFormatCreate(line, sizeof line, n, pOk, path, bsOk, bs); logf("%s", line);
+        // read only: which game code calls this setup? Offsets into the game image only (a frame outside the image is "x")
+        { uint64_t cb = 0, cs = 0, fr[johook::OBS_MAX_FRAMES]; int cn = hkImage(&cb, &cs) ? hkCallers(fr, johook::OBS_MAX_FRAMES) : 0;
+          char cl[420]; johook::obsFormatCallers(cl, sizeof cl, n, fr, cn, cb, cs); logf("%s", cl); }
         // read only: the shape of the settings block (kinds of values, never a heap address), what its pointers lead to,
         // whether the values repeat from the first two-players call, and the chain that leads to the package name
         uint64_t w[12] = {0}; uint64_t ib = 0, isz = 0;
