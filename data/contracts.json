@@ -3034,6 +3034,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F114",
+   "title": "Loader: T2 scan counts package name pieces",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Find which script chooses the player package after the first scan found no full names",
+   "deliverable": "Scan counts single_player, two_player, game_obj, .fpk; host tests; changelog; E3b record",
+   "acceptance": [
+    "Host tests cover block-border splits and multi-block calls; build reproducible; read only"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"

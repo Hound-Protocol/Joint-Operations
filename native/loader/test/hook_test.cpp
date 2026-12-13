@@ -108,16 +108,18 @@ int main() {
       swapFormatLine(l, sizeof l, 8, SWAP_NOREF, false); CHECK(strstr(l, "#8: not done: no two-players reference captured yet") && !strstr(l, "swapped"));
       swapFormatLine(l, sizeof l, 8, SWAP_NOT_WRITABLE, false); CHECK(strstr(l, "not done:") && strstr(l, "not writable"));
       for (int v = 1; v <= 5; v++) { swapFormatLine(l, sizeof l, 1, (SwapVerdict)v, false); CHECK(strstr(l, "not done:") && !strstr(l, "swapped")); } }
-    // ---- package-path scan of Lua chunks (read only): count the two package names in a chunk, also across 4 KB block borders ----
+    // ---- scan of Lua chunks for package name pieces (read only): single_player, two_player, game_obj, .fpk; also across 4 KB block borders ----
     {   NeedleScan sc; obsScanInit(&sc); const char *t = "xx single_player_game_obj.fpk yy two_players_game_obj.fpk zz single_player_game_obj.fpk";
-        obsScanBlock(&sc, (const uint8_t *)t, strlen(t)); CHECK(sc.single == 2 && sc.two == 1 && sc.fpk == 3);
-        NeedleScan b; obsScanInit(&b); const char *u = "aaa two_players_game_obj.fpk bbb"; size_t L = strlen(u);
-        for (size_t cut = 1; cut < L; cut++) { obsScanInit(&b); obsScanBlock(&b, (const uint8_t *)u, cut); obsScanBlock(&b, (const uint8_t *)u + cut, L - cut); CHECK(b.two == 1 && b.fpk == 1 && b.single == 0); }   // every possible split: counted once
-        NeedleScan d; obsScanInit(&d); for (size_t i = 0; i < L; i++) obsScanBlock(&d, (const uint8_t *)u + i, 1); CHECK(d.two == 1);                       // one byte at a time
-        NeedleScan e; obsScanInit(&e); const uint8_t bin[] = {0, 1, 2, 'g', 'a', 'm', 'e', '_', 'o', 'b', 'j'}; obsScanBlock(&e, bin, sizeof bin); CHECK(e.single == 0 && e.two == 0 && e.fpk == 0);
-        NeedleScan f; obsScanInit(&f); obsScanBlock(&f, nullptr, 0); obsScanBlock(&f, (const uint8_t *)"two_players_game_obj", 20); CHECK(f.two == 1 && f.fpk == 0);   // needle without ".fpk": only the first count rises
-        char l[300]; obsFormatScan(l, sizeof l, 7, "@Tpp/x.lua", true, 1, 2, 3); CHECK(!strcmp(l, "hook: lua chunk #7 name=@Tpp/x.lua names packages: single_player 1, two_players 2, game_obj.fpk total 3"));
-        obsFormatScan(l, sizeof l, 8, "", false, 0, 1, 1); CHECK(strstr(l, "name=(none or not readable)") && strstr(l, "two_players 1")); }
+        obsScanBlock(&sc, (const uint8_t *)t, strlen(t)); CHECK(sc.single == 2 && sc.two == 1 && sc.obj == 3 && sc.fpk == 3);
+        NeedleScan b; const char *u = "aaa two_players_game_obj.fpk bbb"; size_t L = strlen(u);
+        for (size_t cut = 1; cut < L; cut++) { obsScanInit(&b); obsScanBlock(&b, (const uint8_t *)u, cut); obsScanBlock(&b, (const uint8_t *)u + cut, L - cut); CHECK(b.two == 1 && b.obj == 1 && b.fpk == 1 && b.single == 0); }   // every possible split: counted once
+        NeedleScan d; obsScanInit(&d); for (size_t i = 0; i < L; i++) obsScanBlock(&d, (const uint8_t *)u + i, 1); CHECK(d.two == 1 && d.obj == 1 && d.fpk == 1);   // one byte at a time
+        NeedleScan e; obsScanInit(&e); const uint8_t bin[] = {0, 1, 2, 'g', 'a', 'm', 'e', '_', 'o', 'b', 'j', 0xFF}; obsScanBlock(&e, bin, sizeof bin); CHECK(e.single == 0 && e.two == 0 && e.fpk == 0 && e.obj == 1);   // found inside binary too
+        NeedleScan f; obsScanInit(&f); obsScanBlock(&f, nullptr, 0); obsScanBlock(&f, (const uint8_t *)"two_player", 10); CHECK(f.two == 1 && f.obj == 0 && f.fpk == 0 && f.single == 0);   // the short form counts
+        NeedleScan g; obsScanInit(&g); obsScanBlock(&g, (const uint8_t *)"two_players one_player single_players", 38); CHECK(g.two == 1 && g.single == 1);
+        NeedleScan big; obsScanInit(&big); static uint8_t mem[9000]; memset(mem, 'x', sizeof mem); memcpy(mem + 4090, "game_obj", 8); memcpy(mem + 8185, "single_player", 13); obsScanBlock(&big, mem, sizeof mem); CHECK(big.obj == 1 && big.single == 1);   // one call with more than one internal block
+        char l[300]; obsFormatScan(l, sizeof l, 7, "@Tpp/x.lua", true, 1, 2, 3, 4); CHECK(!strcmp(l, "hook: lua chunk #7 name=@Tpp/x.lua names packages: single_player 1, two_player 2, game_obj 3, .fpk 4"));
+        obsFormatScan(l, sizeof l, 8, "", false, 0, 1, 1, 0); CHECK(strstr(l, "name=(none or not readable)") && strstr(l, "two_player 1")); }
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }

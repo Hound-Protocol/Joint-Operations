@@ -221,7 +221,7 @@ extern "C" void hkT2Obs(void *L, const uint8_t *buf, size_t size, int seed, uint
         if (hOk) { uint8_t d[32]; josha::final(hc, d); josha::toHex(d, hx); }
     }
     char line[320]; johook::obsFormatChunkId(line, sizeof line, n, nm, nOk, size, fb, hOk ? hx : ""); logf("%s", line);
-    if (hOk && (scan.single || scan.two || scan.fpk)) { char sl[300]; johook::obsFormatScan(sl, sizeof sl, n, nm, nOk, scan.single, scan.two, scan.fpk); logf("%s", sl); }   // read only: counts of package names inside the chunk
+    if (hOk && (scan.single || scan.two || scan.obj || scan.fpk)) { char sl[300]; johook::obsFormatScan(sl, sizeof sl, n, nm, nOk, scan.single, scan.two, scan.obj, scan.fpk); logf("%s", sl); }   // read only: counts of package names inside the chunk
 }
 
 // Called once from DllMain after the log is open. Does nothing unless [hooks] observe=1. [hooks] t1=0 / t2=0 leave one hook out.

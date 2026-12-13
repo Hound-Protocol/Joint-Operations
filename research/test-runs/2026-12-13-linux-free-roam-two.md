@@ -25,3 +25,18 @@ Build 1.0.15.4, loader 0.20.0, DLL prefix 66812367aa8f9fe5, `[hooks] observe=1`,
 
 ## After the run
 - `free_roam_two` was 0 again. Dumps are kept local only.
+
+## E3b: where is the package chosen? (DLL prefix 3653e7a4f7c25145, run 15:10 to 15:16 UTC, read only, 0 faults)
+Setups: #1 two_players (15:11:23, title and heli), #2 single_player (15:12:46, free roam), #3 two_players (15:15:30, after free roam). The game closed normally.
+
+### OBSERVED (E3b)
+- The chunk scan covered all 189 Lua chunks (every one hashed). No chunk contained the full names `single_player_game_obj`, `two_players_game_obj` or `game_obj.fpk`. The scan had no live positive control: it was only tested on the host.
+- Manager probe at the free-roam setup: the manager callback does not match for one read (the manager is being rebuilt), then `total 1, realized 1, realized local index 65535, id 0 not realized` (flags 0xE5), then the normal single-player state (flags 0x18487). After setup #3 the manager is back at total 2, realized 2.
+
+### INFERRED (E3b)
+- The full package path is not a literal in any script. Either a script builds it from pieces, or native code or data builds it from a short key.
+- The manager is rebuilt at each package setup, so its count is decided by what that setup requests.
+
+### UNKNOWN (E3b)
+- Which script or native code picks the package, and whether the two-players package is in memory during free roam.
+
