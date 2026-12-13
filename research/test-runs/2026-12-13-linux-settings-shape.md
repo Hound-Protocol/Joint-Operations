@@ -27,5 +27,27 @@ Build 1.0.15.4, loader 0.20.0, `[hooks] observe=1`, `manager_probe=0`. Read only
 - Whether the engine reads the text or a hash, and what words 4, 6, 9 and the `pair 2 2` words mean.
 - Whether a swapped free-roam setup would give two players, one, or crash.
 
+
+## E2d: holder hash test (DLL prefix 91ed972e5fc278fa, run 14:23 to 14:32 UTC, 0 faults)
+| # | Time | Package | Holder text length |
+|---|---|---|---|
+| 1 | 14:24:09 | two_players | 60 |
+| 2 | 14:25:51 | single_player | 62 |
+| 3 | 14:28:33 | two_players | 60 |
+| 4 | 14:29:22 | single_player | 62 |
+| 5 | 14:31:07 | two_players | 60 |
+| 6 | 14:31:35 | two_players | 60 (no script load since #5) |
+
+### OBSERVED (E2d)
+- The terminator was found in all 6 calls. The real path lengths are 60 (two players) and 62 (single player).
+- Holder word 2 equals the previous call with the same package in all 4 comparisons and differs from the other package every time. It is a large number, not a pointer.
+- Holder word 1 reads as `pair 60 ...` or `num 60` for two players, differs between packages, and is "other" in some calls.
+
+### INFERRED (E2d)
+- The holder is {text pointer, text length (low half of word 1), path hash (word 2)}. The upper half of word 1 looks like noise.
+- A swap must change text, length and hash together. The hash can be copied by value from an earlier two-players call.
+
+### UNKNOWN (E2d)
+- Whether the engine uses the text or the hash, what words 4, 6, 7 and 9 mean, and whether a free-roam load survives the two-players package. E3a (`[hooks] free_roam_two=1`) is the first test of this.
 ## Not tested
 - No game state was changed. Host tests do not count as live proof.

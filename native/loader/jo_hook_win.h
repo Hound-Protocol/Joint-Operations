@@ -2,7 +2,7 @@
 // It places TWO inline hooks, each of which only LOGS names and numbers and then calls the original with the same arguments:
 //   T1 player-instance setup (RequestToCreateInstance, RVA 0x9B59D0): logs the package resource name and the block size.
 //   T2 Lua chunk load (luaext_loadbuffer, RVA 0x1A18520): logs the chunk name, size, and "text" or "compiled" (never the content).
-// Off unless [hooks] observe=1 in jointops.ini. It changes no game data and no arguments. Installed once, in DllMain, before the game
+// Off unless [hooks] observe=1 in jointops.ini. It changes no game data and no arguments, except the one experiment behind [hooks] free_roam_two=1 (default 0; hkFreeRoam, E3a). Installed once, in DllMain, before the game
 // runs its own code (the loader is a static import, so it attaches before the entry point). Each hook is pinned: if the first bytes of the
 // target are not exactly the bytes recorded for build 1.0.15.4, that hook is NOT placed and the log says so.
 #pragma once
@@ -82,6 +82,33 @@ static uint64_t g_hkLastH[2][3] = {{0}}; static bool g_hkHaveH[2] = {false, fals
 // is this word a readable pointer outside the game image? (a small number can also be a readable address: callers decide by position)
 static bool hkIsPtr(uint64_t v, uint64_t ib, uint64_t isz) { uint64_t probe = 0; return v > 0x10000 && !(v >= ib && v < ib + isz) && hkRead((const void *)(uintptr_t)v, &probe, 8); }
 static void hkKind(uint64_t v, uint64_t ib, uint64_t isz, char *out, size_t cap) { johook::obsFormatWord(out, cap, v, ib, isz, hkIsPtr(v, ib, isz)); }
+// ---- E3a: free-roam two-players swap. Off unless [hooks] free_roam_two=1. Changes six values in the arguments of ONE call (see jo_hookobs.h). ----
+static int g_hkSwOn = 0, g_hkSwMax = 1; static volatile LONG g_hkSwDone = 0; static johook::SwapRef g_hkSwRef = {false, 0, 0, 0};
+static bool hkWrite(void *dst, const void *src, size_t n) { SIZE_T got = 0; return WriteProcessMemory(GetCurrentProcess(), dst, src, n, &got) && got == n; }
+// runs on every T1 call after the observer (so the observer logs the call as the game sent it). Keeps the first exact two-players call as the reference;
+// on the single-player call that follows it changes six values and reads them back. Any doubt: it does nothing and says why.
+static void hkFreeRoam(LONG n, void *settings) {
+    if (!g_hkSwOn || !settings) return;
+    uint64_t w[12] = {0}, hv[3] = {0};
+    if (!hkRead(settings, w, sizeof w) || w[0] <= 0x10000 || !hkRead((const void *)(uintptr_t)w[0], hv, sizeof hv) || hv[0] <= 0x10000) return;
+    char text[64] = ""; uint8_t tb[64] = {0}; size_t got = 0;
+    for (size_t len = sizeof tb; len >= 8 && !got; len /= 2) if (hkRead((const void *)(uintptr_t)hv[0], tb, len)) got = len;
+    size_t tl = 0; while (tl < got && tb[tl]) tl++;
+    bool nul = tl < got; memcpy(text, tb, tl < 63 ? tl : 63);
+    if (!g_hkSwRef.have) { johook::SwapRef r = {false, 0, 0, 0}; if (johook::swapMakeRef(&r, text, tl, nul, w[1], hv[2], w[3], w[5])) g_hkSwRef = r; }
+    johook::SwapIn in; memset(&in, 0, sizeof in);
+    in.enabled = true; in.done = (int)g_hkSwDone; in.max = g_hkSwMax; in.ref = g_hkSwRef; memcpy(in.text, text, sizeof in.text); in.textLen = tl; in.nul = nul; in.sizeWord = w[1];
+    in.settingsW = hkWritable(settings); in.holderW = hkWritable((const void *)(uintptr_t)w[0]); in.textW = hkWritable((const void *)(uintptr_t)hv[0]) && hkWritable((const void *)(uintptr_t)(hv[0] + 60));
+    johook::SwapVerdict v = johook::swapDecide(in); char line[300];
+    if (v != johook::SWAP_GO) { if (johook::obsShouldLog(n) && v != johook::SWAP_NOT_SINGLE) { johook::swapFormatLine(line, sizeof line, n, v, false); logf("%s", line); } return; }
+    InterlockedIncrement(&g_hkSwDone);   // counted before the writes: a failed attempt is not repeated
+    johook::SwapOut o; johook::swapPlan(g_hkSwRef, &o); uint8_t *sb = (uint8_t *)settings, *hb = (uint8_t *)(uintptr_t)w[0];
+    bool ok = hkWrite(sb + 8, &o.sizeWord, 8) && hkWrite(sb + 24, &o.w3, 8) && hkWrite(sb + 40, &o.w5, 8) && hkWrite(hb + 16, &o.holderW2, 8) && hkWrite(hb + 8, &o.holderW1, 8) && hkWrite((void *)(uintptr_t)hv[0], o.text, o.writeLen);
+    uint64_t r1 = 0, r3 = 0, r5 = 0, h1 = 0, h2 = 0; uint8_t rt[64] = {0};
+    bool back = ok && hkRead(sb + 8, &r1, 8) && hkRead(sb + 24, &r3, 8) && hkRead(sb + 40, &r5, 8) && hkRead(hb + 8, &h1, 8) && hkRead(hb + 16, &h2, 8) && hkRead((const void *)(uintptr_t)hv[0], rt, o.writeLen)
+                && r1 == o.sizeWord && r3 == o.w3 && r5 == o.w5 && h1 == o.holderW1 && h2 == o.holderW2 && memcmp(rt, o.text, o.writeLen) == 0;
+    johook::swapFormatLine(line, sizeof line, n, v, back); logf("%s", line);
+}
 static void *hkT1(void *ctrl, void *out, void *settings) {
     LONG n = InterlockedIncrement(&g_hkT1Calls);
     if (johook::obsShouldLog(n)) {
@@ -150,6 +177,7 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
             }
         }
     }
+    hkFreeRoam(n, settings);
     return g_hkT1Orig(ctrl, out, settings);
 }
 
@@ -197,7 +225,7 @@ extern "C" void hkT2Obs(void *L, const uint8_t *buf, size_t size, int seed, uint
 // Called once from DllMain after the log is open. Does nothing unless [hooks] observe=1. [hooks] t1=0 / t2=0 leave one hook out.
 static void hooksStart(const wchar_t *ini) {
     if (!GetPrivateProfileIntW(L"hooks", L"observe", 0, ini)) { logf("hooks: off ([hooks] observe=0): no code of the game was changed"); return; }
-    logf("hooks: observer on ([hooks] observe=1): two pinned hooks that only log names and numbers; the game's data and arguments are not changed");
+    logf("hooks: observer on ([hooks] observe=1): two pinned hooks that only log names and numbers; the game's data and arguments are not changed unless [hooks] free_roam_two=1");
     uint64_t base = (uint64_t)(uintptr_t)GetModuleHandleW(nullptr);
     if (base != 0x140000000ull) { logf("hooks: the game is not at its usual address: no hook placed"); return; }
     static const johook::Spec T1 = {"T1 player-instance setup", 0x9B59D0, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20}, 6};
@@ -208,8 +236,12 @@ static void hooksStart(const wchar_t *ini) {
     if (!g_hkHash) logf("hook T2 lua chunk load: hash off ([hooks] hash=0): chunk bytes are not read");
     g_hkQuiet = (int)GetPrivateProfileIntW(L"hooks", L"quiet", 0, ini);
     if (g_hkQuiet) logf("hook T2 lua chunk load: quiet=%d ([hooks] quiet=1): the observer only counts", g_hkQuiet);
+    g_hkSwOn = GetPrivateProfileIntW(L"hooks", L"free_roam_two", 0, ini) != 0;
+    g_hkSwMax = (int)GetPrivateProfileIntW(L"hooks", L"free_roam_two_max", 1, ini); if (g_hkSwMax < 0) g_hkSwMax = 0; if (g_hkSwMax > 10) g_hkSwMax = 10;
+    if (g_hkSwOn) logf("hooks: free_roam_two=1 ([hooks] free_roam_two): ONE experiment, up to %d swap(s) per run: the single-player package request that follows a two-players one is changed to the two-players package (6 values, exact checks, read back); anything else is left alone", g_hkSwMax);
     bool want1 = GetPrivateProfileIntW(L"hooks", L"t1", 1, ini) != 0, want2 = GetPrivateProfileIntW(L"hooks", L"t2", 1, ini) != 0;
     if (!want1) logf("hook T1 player-instance setup: off ([hooks] t1=0): not placed");
+    if (g_hkSwOn && !want1) { g_hkSwOn = 0; logf("hooks: free_roam_two needs t1=1: switched off"); }
     if (!want2) logf("hook T2 lua chunk load: off ([hooks] t2=0): not placed");
     if (want1 && hkInstall(T1, base, (void *)hkT1, &o1)) g_hkT1Orig = (HkT1)o1;
     if (want2 && hkInstall(T2, base, (void *)hkT2Thunk, &o2)) g_hkT2OrigPtr = o2;

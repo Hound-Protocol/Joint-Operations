@@ -2988,6 +2988,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F112",
+   "title": "Loader: free_roam_two swap (E3a), off by default",
+   "module": "hooks",
+   "difficulty": "hard",
+   "skills": "",
+   "depends": [],
+   "goal": "At the free-roam load, change the single-player package request to the two-players one (six values) and see whether the Player2 manager reports two players",
+   "deliverable": "Switch [hooks] free_roam_two, pure decision and plan helpers with host tests, Windows wiring, changelog",
+   "acceptance": [
+    "Host tests cover every refusal and the six writes; build is reproducible; switch is off by default; live run is a separate step that needs the lead's go"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"

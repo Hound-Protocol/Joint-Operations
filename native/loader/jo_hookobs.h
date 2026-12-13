@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 namespace johook {
 // leading printable ASCII (0x20 to 0x7E) up to a NUL or the end; returns its length (0 when the first byte is not printable)
@@ -105,5 +106,48 @@ static inline int obsFormatHolder(char *out, size_t cap, long n, int textLen, bo
                                   int same1, int same2, int other1, int other2) {
     return snprintf(out, cap, "hook: player instance setup #%ld holder: text length %d (terminator %s), holder words 1 2 are %s, %s; same package as last call: word 1 %s, word 2 %s; other package: word 1 %s, word 2 %s",
                     n, textLen, nulFound ? "found" : "not found", k1, k2, obsSameWord(same1), obsSameWord(same2), obsSameWord(other1), obsSameWord(other2));
+}
+// ---- E3a: free-roam two-players swap (ADR 0034 step b: hook and change the arguments). Pure decision, plan and log line; the Windows side
+// reads the game's memory into SwapIn, calls swapDecide, and only on SWAP_GO writes the six values from swapPlan. Off unless [hooks] free_roam_two=1.
+static const char SW_SINGLE_PATH[] = "/Assets/tpp/pack/player/game_object/single_player_game_obj.fpk";   // 62 characters
+static const char SW_TWO_PATH[]    = "/Assets/tpp/pack/player/game_object/two_players_game_obj.fpk";     // 60 characters
+static const uint64_t SW_SINGLE_SIZE = 563200, SW_TWO_SIZE = 1126400, SW_PAIR22 = 0x200000002ull;      // settings word 1 per package; words 3 and 5 as "pair 2 2"
+struct SwapRef { bool have; uint64_t hash, w3, w5; };                      // values copied from an earlier two-players call (memory only, never logged)
+struct SwapIn  { bool enabled; int done, max; SwapRef ref; char text[64]; size_t textLen; bool nul; uint64_t sizeWord; bool settingsW, holderW, textW; };
+struct SwapOut { char text[64]; size_t writeLen; uint64_t holderW1, holderW2, sizeWord, w3, w5; };
+enum SwapVerdict { SWAP_GO = 0, SWAP_OFF, SWAP_LIMIT, SWAP_NOREF, SWAP_NOT_SINGLE, SWAP_SIZE, SWAP_NOT_WRITABLE };
+// keep a reference only from a call that is exactly what E2d saw for two players: the right text, length 60 with terminator, block size, a hash, words 3 and 5 as pair 2 2
+static inline bool swapMakeRef(SwapRef *r, const char *text, size_t textLen, bool nul, uint64_t sizeWord, uint64_t hash, uint64_t w3, uint64_t w5) {
+    if (textLen != 60 || !nul || strncmp(text, SW_TWO_PATH, 60) != 0 || sizeWord != SW_TWO_SIZE || hash == 0 || w3 != SW_PAIR22 || w5 != SW_PAIR22) return false;
+    r->have = true; r->hash = hash; r->w3 = w3; r->w5 = w5; return true;
+}
+static inline SwapVerdict swapDecide(const SwapIn &in) {
+    if (!in.enabled) return SWAP_OFF;
+    if (in.done >= in.max) return SWAP_LIMIT;
+    if (!in.ref.have) return SWAP_NOREF;
+    if (in.textLen != 62 || !in.nul || memcmp(in.text, SW_SINGLE_PATH, 62) != 0) return SWAP_NOT_SINGLE;
+    if (in.sizeWord != SW_SINGLE_SIZE) return SWAP_SIZE;
+    if (!in.settingsW || !in.holderW || !in.textW) return SWAP_NOT_WRITABLE;
+    return SWAP_GO;
+}
+// the six values to write: text (60 characters plus terminator, inside the old 62), holder length, holder hash, settings size, settings words 3 and 5
+static inline void swapPlan(const SwapRef &ref, SwapOut *o) {
+    memset(o, 0, sizeof *o); memcpy(o->text, SW_TWO_PATH, 61); o->writeLen = 61;
+    o->holderW1 = 60; o->holderW2 = ref.hash; o->sizeWord = SW_TWO_SIZE; o->w3 = ref.w3; o->w5 = ref.w5;
+}
+static inline const char *swapWhy(SwapVerdict v) {
+    switch (v) {
+        case SWAP_OFF: return "the switch is off";
+        case SWAP_LIMIT: return "the swap limit for this run is reached";
+        case SWAP_NOREF: return "no two-players reference captured yet";
+        case SWAP_NOT_SINGLE: return "this call is not the single-player package, exactly";
+        case SWAP_SIZE: return "settings word 1 is not the single-player block size";
+        case SWAP_NOT_WRITABLE: return "the settings block, holder or text is not writable";
+        default: return "";
+    }
+}
+static inline int swapFormatLine(char *out, size_t cap, long n, SwapVerdict v, bool readBackOk) {
+    if (v == SWAP_GO) return snprintf(out, cap, "hook: free roam two #%ld: swapped 6 values to the two-players package (read-back %s)", n, readBackOk ? "ok" : "FAILED");
+    return snprintf(out, cap, "hook: free roam two #%ld: not done: %s", n, swapWhy(v));
 }
 }   // namespace johook

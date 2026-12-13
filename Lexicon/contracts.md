@@ -142,6 +142,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F109 | T1 observer logs the shape of the settings block (read only) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F110 | T1 observer: settings identity and name chain | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F111 | T1 observer: holder hash test | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F112 | Loader: free_roam_two swap (E3a), off by default | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1738,3 +1739,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass; live run logs holder lines with 0 faults
+
+## F112
+**Loader: free_roam_two swap (E3a), off by default**  
+Module: hooks · Difficulty: 🔴 Hard · Skills: 
+
+**Goal.** At the free-roam load, change the single-player package request to the two-players one (six values) and see whether the Player2 manager reports two players
+
+**Deliverable.** Switch [hooks] free_roam_two, pure decision and plan helpers with host tests, Windows wiring, changelog
+
+**Acceptance criteria**
+- Host tests cover every refusal and the six writes; build is reproducible; switch is off by default; live run is a separate step that needs the lead's go
