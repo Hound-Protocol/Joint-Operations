@@ -76,6 +76,11 @@ static bool hkImage(uint64_t *base, uint64_t *size) {
     if (!hkRead((const void *)(uintptr_t)(b + (uint32_t)dh.e_lfanew), &nh, sizeof nh) || nh.Signature != IMAGE_NT_SIGNATURE) return false;
     *base = b; *size = nh.OptionalHeader.SizeOfImage; return true;
 }
+// reference values of the first two-players call (kept in memory only; never logged)
+static uint64_t g_hkRefW[12] = {0}, g_hkRefStr = 0; static bool g_hkHaveRef = false;
+// is this word a readable pointer outside the game image? (a small number can also be a readable address: callers decide by position)
+static bool hkIsPtr(uint64_t v, uint64_t ib, uint64_t isz) { uint64_t probe = 0; return v > 0x10000 && !(v >= ib && v < ib + isz) && hkRead((const void *)(uintptr_t)v, &probe, 8); }
+static void hkKind(uint64_t v, uint64_t ib, uint64_t isz, char *out, size_t cap) { johook::obsFormatWord(out, cap, v, ib, isz, hkIsPtr(v, ib, isz)); }
 static void *hkT1(void *ctrl, void *out, void *settings) {
     LONG n = InterlockedIncrement(&g_hkT1Calls);
     if (johook::obsShouldLog(n)) {
@@ -94,28 +99,42 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
             if (johook::obsLooksLikeName(path, k)) { pOk = true; layoutUsed = layout + 1; }
         }
         char line[256]; johook::obsFormatCreate(line, sizeof line, n, pOk, path, bsOk, bs); logf("%s", line);
-        // read only: the shape of the settings block (kinds of values, never a heap address) and what its pointers lead to
+        // read only: the shape of the settings block (kinds of values, never a heap address), what its pointers lead to,
+        // whether the values repeat from the first two-players call, and the chain that leads to the package name
         uint64_t w[12] = {0}; uint64_t ib = 0, isz = 0;
         if (settings && hkRead(settings, w, sizeof w) && hkImage(&ib, &isz)) {
             char words[512] = ""; size_t used = 0;
             for (int i = 0; i < 12; i++) {
-                uint64_t probe = 0; bool rd = w[i] > 0x10000 && !(w[i] >= ib && w[i] < ib + isz) && hkRead((const void *)(uintptr_t)w[i], &probe, 8);
-                char one[40]; johook::obsFormatWord(one, sizeof one, w[i], ib, isz, rd);
-                { char idx[12]; snprintf(idx, sizeof idx, "%d", i); char pre[16]; snprintf(pre, sizeof pre, "%s%s=", i ? ", " : "", idx); hkAppend(words, sizeof words, &used, "%s%s", pre, one); }
+                char one[40];
+                if (i == 1 && w[i] <= 0xFFFFFFFFull) snprintf(one, sizeof one, "size %llu", (unsigned long long)w[i]);   // word 1 is the block size (a number, even when it also happens to be a readable low address)
+                else hkKind(w[i], ib, isz, one, sizeof one);
+                char idx[12]; snprintf(idx, sizeof idx, "%d", i); char pre[16]; snprintf(pre, sizeof pre, "%s%s=", i ? ", " : "", idx); hkAppend(words, sizeof words, &used, "%s%s", pre, one);
             }
             char sl[640]; johook::obsFormatShape(sl, sizeof sl, n, layoutUsed, words); logf("%s", sl);
             for (int i = 0; i < 12; i++) {
-                uint64_t probe = 0; if (!(w[i] > 0x10000 && !(w[i] >= ib && w[i] < ib + isz) && hkRead((const void *)(uintptr_t)w[i], &probe, 8))) continue;
+                if (i == 1 || !hkIsPtr(w[i], ib, isz)) continue;
                 uint8_t pk[64]; size_t got = 0; for (size_t len = sizeof pk; len >= 8 && !got; len /= 2) if (hkRead((const void *)(uintptr_t)w[i], pk, len)) got = len;
                 if (!got) continue;
                 char nm[64]; size_t k = johook::obsCleanName(pk, got, nm, sizeof nm); bool wr = hkWritable((const void *)(uintptr_t)w[i]);
                 char pl[192];
-                if (k >= 3) johook::obsFormatPeek(pl, sizeof pl, n, i, true, nm, wr);
+                if (johook::obsLooksLikeName(nm, k)) johook::obsFormatPeek(pl, sizeof pl, n, i, true, nm, wr);
                 else { char inner[160] = ""; size_t u = 0; uint64_t pw[3] = {0};
-                       if (got >= 24) { memcpy(pw, pk, 24); for (int j = 0; j < 3; j++) { uint64_t pr2 = 0; bool r2 = pw[j] > 0x10000 && !(pw[j] >= ib && pw[j] < ib + isz) && hkRead((const void *)(uintptr_t)pw[j], &pr2, 8); char o2[40]; johook::obsFormatWord(o2, sizeof o2, pw[j], ib, isz, r2); hkAppend(inner, sizeof inner, &u, "%s%s", j ? ", " : "", o2); } }
+                       if (got >= 24) { memcpy(pw, pk, 24); for (int j = 0; j < 3; j++) { char o2[40]; hkKind(pw[j], ib, isz, o2, sizeof o2); hkAppend(inner, sizeof inner, &u, "%s%s", j ? ", " : "", o2); } }
                        johook::obsFormatPeek(pl, sizeof pl, n, i, false, inner, wr); }
                 logf("%s", pl);
             }
+            // the name chain (layout 2: settings word 0 -> holder object -> first word is the string pointer)
+            uint64_t strPtr = 0;
+            if (layoutUsed == 2 && hkIsPtr(w[0], ib, isz) && hkRead((const void *)(uintptr_t)w[0], &strPtr, 8) && strPtr > 0x10000) {
+                bool inExe = strPtr >= ib && strPtr < ib + isz; char before[96] = "unread"; uint64_t hd[2] = {0};
+                if (hkRead((const void *)(uintptr_t)(strPtr - 16), hd, 16)) { char a1[40], a2[40]; hkKind(hd[0], ib, isz, a1, sizeof a1); hkKind(hd[1], ib, isz, a2, sizeof a2); snprintf(before, sizeof before, "%s, %s", a1, a2); }
+                char cl[320]; johook::obsFormatChain(cl, sizeof cl, n, hkWritable(settings), hkWritable((const void *)(uintptr_t)w[0]), inExe, hkWritable((const void *)(uintptr_t)strPtr), before); logf("%s", cl);
+            }
+            // identity against the first two-players call: which words and the name string hold the same values (values are never logged)
+            bool isTwo = strstr(path, "two_players") != nullptr; int state = 0; unsigned sameMask = 0, diffMask = 0; int nameSame = -1;
+            if (isTwo && !g_hkHaveRef) { memcpy(g_hkRefW, w, sizeof w); g_hkRefStr = strPtr; g_hkHaveRef = true; state = 1; }
+            else if (g_hkHaveRef) { state = 2; for (int i = 0; i < 12; i++) { if (w[i] == g_hkRefW[i]) sameMask |= 1u << i; else diffMask |= 1u << i; } if (strPtr && g_hkRefStr) nameSame = strPtr == g_hkRefStr; }
+            char il[320]; johook::obsFormatIdentity(il, sizeof il, n, state, sameMask, diffMask, nameSame); logf("%s", il);
         }
     }
     return g_hkT1Orig(ctrl, out, settings);

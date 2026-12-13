@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Loader: with `[hooks] observe=1`, the T1 observer now also logs, read only, whether each settings word and the package-name string equal the first two-players call (word numbers only, never values), the name chain (settings block, holder object and string: writable? string inside the game image? kinds of the 16 bytes before the text), word 1 as `size N`, and text peeks only when they look like a name. Nothing is changed.
 - Loader: with `[hooks] observe=1`, the player-instance setup observer (T1) also logs the shape of the settings block: the kind of each of 12 words, the layout that gave the package name, the names behind pointers and whether that memory is writable. Read only; no heap address is logged. It prepares the free-roam package swap (E3). Contract F109.
 - Tools: `run_summary.py` now reads hook names that contain spaces. Test record `research/test-runs/2026-12-13-linux-observer-hooks.md`.
 

@@ -140,6 +140,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F107 | Per-hook observer switches | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F108 | Fix T2 observer hang with a thunk | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F109 | T1 observer logs the shape of the settings block (read only) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F110 | T1 observer: settings identity and name chain | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1714,3 +1715,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass; build reproducible; no heap address is ever logged; observe=1 logs the new lines on the player-instance setup calls only.
+
+## F110
+**T1 observer: settings identity and name chain**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Learn, read only, whether the package name string and settings words repeat between player-instance setups and whether they are writable
+
+**Deliverable.** Observer log lines (identity, name chain) with host tests
+
+**Acceptance criteria**
+- Host tests pass; live run logs identity and chain lines with 0 faults

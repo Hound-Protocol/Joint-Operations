@@ -2942,6 +2942,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F110",
+   "title": "T1 observer: settings identity and name chain",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Learn, read only, whether the package name string and settings words repeat between player-instance setups and whether they are writable",
+   "deliverable": "Observer log lines (identity, name chain) with host tests",
+   "acceptance": [
+    "Host tests pass; live run logs identity and chain lines with 0 faults"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"

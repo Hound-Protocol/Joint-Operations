@@ -58,6 +58,13 @@ int main() {
     { char l[240]; obsFormatShape(l, sizeof l, 2, 1, "ptr, num 563200"); CHECK(!strcmp(l, "hook: player instance setup #2 settings shape: name layout=1; words: ptr, num 563200"));
       obsFormatPeek(l, sizeof l, 2, 0, true, "/x/y.fpk", false); CHECK(!strcmp(l, "hook: player instance setup #2 word 0 points to text \"/x/y.fpk\" (read-only)"));
       obsFormatPeek(l, sizeof l, 2, 3, false, "zero, ptr", true); CHECK(strstr(l, "words") && strstr(l, "(writable)")); }
+    { char l[300]; obsFormatIdentity(l, sizeof l, 2, 0, 0, 0, -1); CHECK(strstr(l, "no two-players call seen yet"));
+      obsFormatIdentity(l, sizeof l, 1, 1, 0, 0, -1); CHECK(strstr(l, "first two-players call (kept"));
+      obsFormatIdentity(l, sizeof l, 3, 2, 0x155u, 0xAAu, 1); CHECK(strstr(l, "same words [0 2 4 6 8]") && strstr(l, "different words [1 3 5 7]") && strstr(l, "name string same"));
+      obsFormatIdentity(l, sizeof l, 4, 2, 0, 0xFFFu, 0); CHECK(strstr(l, "same words []") && strstr(l, "different words [0 1 2 3 4 5 6 7 8 9 10 11]") && strstr(l, "name string different"));
+      obsFormatIdentity(l, sizeof l, 4, 2, 1, 0, -1); CHECK(strstr(l, "name string unknown")); }
+    { char l[400]; obsFormatChain(l, sizeof l, 2, true, true, false, true, "num 7, zero"); CHECK(!strcmp(l, "hook: player instance setup #2 name chain: settings block writable=yes, holder writable=yes, string in game image=no, string writable=yes, 16 bytes before the text: num 7, zero"));
+      obsFormatChain(l, sizeof l, 2, false, false, true, false, "unread"); CHECK(strstr(l, "settings block writable=no") && strstr(l, "string in game image=yes") && strstr(l, "string writable=no")); }
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }
