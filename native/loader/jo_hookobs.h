@@ -120,7 +120,7 @@ static const char SW_TWO_PATH[]    = "/Assets/tpp/pack/player/game_object/two_pl
 static const uint64_t SW_SINGLE_SIZE = 563200, SW_TWO_SIZE = 1126400, SW_PAIR22 = 0x200000002ull;      // settings word 1 per package; words 3 and 5 as "pair 2 2"
 struct SwapRef { bool have; uint64_t hash, w3, w5; };                      // values copied from an earlier two-players call (memory only, never logged)
 struct SwapIn  { bool enabled; int done, max; SwapRef ref; char text[64]; size_t textLen; bool nul; uint64_t sizeWord; bool settingsW, holderW, textW; };
-struct SwapOut { char text[64]; size_t writeLen; uint64_t holderW1, holderW2, sizeWord, w3, w5; };
+struct SwapOut { char text[64]; size_t writeLen; uint64_t holderW1, holderW2, sizeWord, w3, w5; bool writeInline; int valueCount; };
 enum SwapVerdict { SWAP_GO = 0, SWAP_OFF, SWAP_LIMIT, SWAP_NOREF, SWAP_NOT_SINGLE, SWAP_SIZE, SWAP_NOT_WRITABLE };
 // keep a reference only from a call that is exactly what E2d saw for two players: the right text, length 60 with terminator, block size, a hash, words 3 and 5 as pair 2 2
 static inline bool swapMakeRef(SwapRef *r, const char *text, size_t textLen, bool nul, uint64_t sizeWord, uint64_t hash, uint64_t w3, uint64_t w5) {
@@ -137,9 +137,11 @@ static inline SwapVerdict swapDecide(const SwapIn &in) {
     return SWAP_GO;
 }
 // the six values to write: text (60 characters plus terminator, inside the old 62), holder length, holder hash, settings size, settings words 3 and 5
-static inline void swapPlan(const SwapRef &ref, SwapOut *o) {
+// E3a2: mode 1 writes only four of them (text, holder length, hash, size) and leaves settings words 3 and 5 as the game made them; any other mode is E3a (six)
+static inline void swapPlan(const SwapRef &ref, int mode, SwapOut *o) {
     memset(o, 0, sizeof *o); memcpy(o->text, SW_TWO_PATH, 61); o->writeLen = 61;
     o->holderW1 = 60; o->holderW2 = ref.hash; o->sizeWord = SW_TWO_SIZE; o->w3 = ref.w3; o->w5 = ref.w5;
+    o->writeInline = mode != 1; o->valueCount = o->writeInline ? 6 : 4;
 }
 static inline const char *swapWhy(SwapVerdict v) {
     switch (v) {
@@ -152,8 +154,8 @@ static inline const char *swapWhy(SwapVerdict v) {
         default: return "";
     }
 }
-static inline int swapFormatLine(char *out, size_t cap, long n, SwapVerdict v, bool readBackOk) {
-    if (v == SWAP_GO) return snprintf(out, cap, "hook: free roam two #%ld: swapped 6 values to the two-players package (read-back %s)", n, readBackOk ? "ok" : "FAILED");
+static inline int swapFormatLine(char *out, size_t cap, long n, SwapVerdict v, bool readBackOk, int values = 6) {
+    if (v == SWAP_GO) return snprintf(out, cap, "hook: free roam two #%ld: swapped %d values to the two-players package (read-back %s)", n, values, readBackOk ? "ok" : "FAILED");
     return snprintf(out, cap, "hook: free roam two #%ld: not done: %s", n, swapWhy(v));
 }
 // ---- read-only scan of a Lua chunk for pieces of the package names: where does the game choose the player package? Only counts are kept; the content is never logged. ----

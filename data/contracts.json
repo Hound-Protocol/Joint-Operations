@@ -3218,6 +3218,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F122",
+   "title": "E3a2: partial swap mode (four values) behind free_roam_two_mode=1",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Bisect the E3a crash: swap name text, holder length, hash and block size only",
+   "deliverable": "free_roam_two_mode switch (default 0 = E3a), host tests, reproducible build",
+   "acceptance": [
+    "Host suites pass, default behaviour unchanged, build hash identical twice"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"

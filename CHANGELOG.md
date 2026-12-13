@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Loader: new switch `[hooks] free_roam_two_mode` (default 0 = the six-value swap of E3a, unchanged). Mode 1 changes only four values (name text, holder length, hash, block size) and leaves settings words 3 and 5 as the game made them. Still off unless `free_roam_two=1` (F122).
 - Research: E3h test record: setup #1 ran on the game's main thread, #2 and #3 on worker threads, with the two caller chains to match (F121).
 - Loader: the T1 observer reads the package name with a stricter check (at least 16 characters, with a slash and a dot). In one run a pointer value that read as the text `</f2` was logged as the package name (F120).
 - Loader: with `[hooks] observe=1`, the T1 observer's thread line also says where that thread starts (module and offset), so a game worker thread can be told from another thread (F119).
