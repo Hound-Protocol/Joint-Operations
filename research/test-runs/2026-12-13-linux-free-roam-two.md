@@ -190,3 +190,21 @@ Setups: #1 two_players (19:11:33), #2 single_player (19:12:19, free roam, swappe
 ### UNKNOWN (E3j)
 - What word 5 does on its own (next run, mode 3).
 
+## E3k: four values plus word 5 at the free-roam setup (DLL prefix 02ebc7ada3cc102d, run 19:20 to 19:22 UTC, `free_roam_two=1`, mode 3)
+Setups: #1 two_players (19:21:33), #2 single_player (19:22:07, free roam, swapped). The game closed at 19:22:08 (crash).
+
+### OBSERVED (E3k)
+- At setup #2 the loader changed 5 values (the four of E3i plus settings word 5). Log line: `swapped 5 values ... (read-back ok)` at 19:22:07.496.
+- About 1.3 s later: access violation 0xc0000005 at `mgsvtpp.exe+0x1d6ce` (thread 408), the game closed. A second identical fault followed during shutdown. Same place as E3a (six values).
+- Crash call chain (offsets): +0x1d6ce, +0x1d4d7, +0x71386, +0x750af, +0x9b16c6, +0x9b59f9, then the shared setup callers (+0x9b9ad8 ...). Frame +0x9b59f9 is just after the start of the player-instance setup function (start +0x9b59d0).
+- The manager probe never saw a state after the swap (the game was gone). The last sample before: t+00:10 callback address does not match (load).
+- A crash dump was written on the tester's PC. It stays local and is not attached.
+
+### INFERRED (E3k)
+- Word 5 alone reproduces the E3a crash. Word 3 alone is safe (E3j). The crash is therefore tied to word 5 and is not caused by word 3.
+- The crash happens inside the setup function itself, shortly after it starts, so the engine reads word 5 early.
+
+### UNKNOWN (E3k)
+- Why the two-players inline value in word 5 is not accepted when the single-player block follows. What the engine expects there (a pointer to a valid object, or the inline pair) is not confirmed.
+- Whether a swap with word 5 made safe (right shape) would add the second player.
+

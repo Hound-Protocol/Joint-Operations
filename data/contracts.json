@@ -3310,6 +3310,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F126",
+   "title": "E3k test record: word 5 added to the swap crashes the game",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record E3k: mode 3 in free roam",
+   "deliverable": "E3k section in the free-roam test record",
+   "acceptance": [
+    "Links resolve, contracts index up to date"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"

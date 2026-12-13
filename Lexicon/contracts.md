@@ -156,6 +156,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F123 | E3i test record: four-value swap survives, manager gets two elements | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F124 | E3a3: per-word swap modes 2 and 3 (four values plus word 3 or word 5) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F125 | E3j test record: word 3 added to the swap, no crash, no change in who is wanted | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F126 | E3k test record: word 5 added to the swap crashes the game | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1903,6 +1904,17 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 **Goal.** Record E3j: mode 2 in free roam
 
 **Deliverable.** E3j section in the free-roam test record
+
+**Acceptance criteria**
+- Links resolve, contracts index up to date
+
+## F126
+**E3k test record: word 5 added to the swap crashes the game**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record E3k: mode 3 in free roam
+
+**Deliverable.** E3k section in the free-roam test record
 
 **Acceptance criteria**
 - Links resolve, contracts index up to date
