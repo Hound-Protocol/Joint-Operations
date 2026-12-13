@@ -2873,7 +2873,30 @@
     "Forge77"
    ],
    "completed": "2026-12-12"
+  },
+  {
+   "id": "F107",
+   "title": "Per-hook observer switches",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Test the observer hooks one at a time after a black-screen run",
+   "deliverable": "[hooks] t1 and t2 switches in loader",
+   "acceptance": [
+    "Loader builds; tests pass; default unchanged"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
- "updated": "2026-12-12"
+ "updated": "2026-12-13"
 }
