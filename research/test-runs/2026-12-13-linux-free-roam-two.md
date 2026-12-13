@@ -74,3 +74,25 @@ Setups: #1 two_players (16:28:11), #2 single_player (16:28:57, free roam), #3 tw
 ### Next step
 Read only (F116): log where each caller's function starts, its first 16 bytes (nearest five), and the values on the Lua stack of the calling function (numbers and booleans; strings only as length and hash). If the values differ between the setups, the script passes the choice; if they are the same, it is native state.
 
+## E3e: what does the script function receive? (DLL prefix 42c096f8ca626631, run 16:49 to 16:55 UTC, read only, 0 faults)
+Setups: #1 two_players (16:50:02), #2 single_player (16:50:36, free roam), #3 two_players (16:55:03). The game closed normally (16:55:19). `free_roam_two` was 0.
+
+### OBSERVED (E3e)
+- Function starts of the first eight callers (offsets into the game image): `+0x9b9aa0 +0xdf980 +0x6e4e0 +0x6d660 +0x33b60 +0x1a4d9a0 +0x32370 +0x32bb0` are the same in all three setups. Frame 8 differs: `+0x2e660` (setup #1) and `+0x2c1f0` (setups #2 and #3).
+- The first 16 bytes of the functions of frames 0 to 4 are the same in all three setups (they are in the lead's log; not copied here).
+- **Setup #3 (two players) had the same caller chain as setup #2 (single player, free roam):** `+0x2c24f +0x279c1` after the shared eight frames. In E3d, setup #3 followed setup #1's chain instead. So the chain after frame 8 does not decide the package: one chain asked for the single package in #2 and for the two-players package in #3.
+- The Lua stack reading says `count 0: none` for all three setups. The layout check passed (the read was accepted), but no values were found.
+- Manager probe as before: total 2, then 1 at the free-roam setup, then 2. `S_IS_ONLINE` stays 0.
+
+### INFERRED (E3e)
+- The package is not chosen by the path from frame 8 upward. It is chosen by a value or by state that is read inside, or passed into, the shared frames 0 to 7.
+- The reading of the Lua stack is not an answer. The state stored by the chunk observer (T2) is the state of the last chunk load, which is probably not the state the script function was called with. So "count 0" says nothing about what the script passed.
+- The function at frame 4 (`+0x33b60`) still looks like a script-callable function: the first bytes are a standard prologue that saves registers, and its caller is in the Lua region.
+
+### UNKNOWN (E3e)
+- What the script passes into the function at frame 4 (the arguments were never read from the right state).
+- Whether the package follows those arguments, or native state.
+- Why setup #3 took the free-roam chain in this run but the title chain in E3d (the way the session was left may differ; not recorded).
+
+### Next step (F117, read only)
+New observer T3 on the function at frame 4 (`[hooks] t3=1`, default off, pinned by its first six bytes). On each call it reads its own arguments from the state it receives (numbers and booleans; strings only as length and hash), and notes them with its stack address. T1 then logs the arguments of the very call the setup runs inside. If they differ between #1, #2 and #3, the script passes the choice. If they are the same, native state decides. The change is read only.
