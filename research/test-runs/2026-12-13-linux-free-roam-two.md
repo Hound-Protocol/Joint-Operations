@@ -158,3 +158,19 @@ Setups: #1 two_players (18:11:11), #2 single_player (18:11:47, free roam), #3 tw
 ### UNKNOWN (E3h)
 - Who builds the settings block, and where the choice (two or single) is made. Word 7 (non-zero only at the third setup) may be a hint.
 
+## E3i: four-value swap at the free-roam setup (DLL prefix 2dc7c7c982f23169, run 18:45 to 18:51 UTC, `free_roam_two=1`, mode 1)
+Setups: #1 two_players (18:46:00, main thread), #2 single_player (18:46:58, free roam, worker thread, swapped), #3 two_players (18:51:06, main thread, swap limit reached). Game closed normally 18:51:23. The block set `free_roam_two=0` again afterwards. No crash dump was made.
+
+### OBSERVED (E3i)
+- At setup #2 the loader changed four values (name text, holder length, holder hash, block size). Settings words 3 and 5 were left as the game made them. Read-back: ok.
+- 0 faults. The game ran about 4 minutes in free roam after the swap (state changes, free-roam scripts loaded, normal exit). E3a, which also wrote words 3 and 5, closed the game right after the swap.
+- Manager after the swap (first look 18:47:00, no change until the next load at 18:51:05): flags the same as a normal single-player setup, but total 2, realized 2, elements 2, local index 0. Player 0 is realized. Player 1 is not realized: realizer "rest 1, wanted 1, wanted ids 0". Info mask +0x170 is 0 (normal two players: 0x3). Parts-block controller: base slots 1, extra slots 0 (normal two players: extra slots 1).
+- `S_IS_ONLINE` stays 0. Setup #3 has word 7 non-zero again.
+
+### INFERRED (E3i)
+- The package name, hash and block size decide how many elements the manager gets. The game accepted the two-players package in free roam without the pair words.
+- "Who is wanted" (wanted ids, mask +0x170, extra parts slot) did not follow. It probably comes from settings words 3 and 5 (pair 2 2), or from something set up later. E3a wrote those words and the game closed, so the crash probably comes from asking for the second player while words 4, 6 and 9 still have the single-player shape.
+
+### UNKNOWN (E3i)
+- What writes the wanted ids and the +0x170 mask, and when. Whether a second character exists in the world (nobody looked at the screen for it; the manager says it is not realized).
+
