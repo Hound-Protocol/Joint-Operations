@@ -3287,6 +3287,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F125",
+   "title": "E3j test record: word 3 added to the swap, no crash, no change in who is wanted",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record E3j: mode 2 in free roam",
+   "deliverable": "E3j section in the free-roam test record",
+   "acceptance": [
+    "Links resolve, contracts index up to date"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"

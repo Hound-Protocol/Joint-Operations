@@ -175,3 +175,18 @@ Setups: #1 two_players (18:46:00, main thread), #2 single_player (18:46:58, free
 ### UNKNOWN (E3i)
 - What writes the wanted ids and the +0x170 mask, and when. Whether a second character exists in the world (nobody looked at the screen for it; the manager says it is not realized).
 
+## E3j: four values plus word 3 at the free-roam setup (DLL prefix 02ebc7ada3cc102d, run 19:10 to 19:14 UTC, `free_roam_two=1`, mode 2)
+Setups: #1 two_players (19:11:33), #2 single_player (19:12:19, free roam, swapped), #3 two_players (19:13:54). Game closed normally 19:14:14. The block set `free_roam_two=0` again afterwards.
+
+### OBSERVED (E3j)
+- At setup #2 the loader changed 5 values (the four of E3i plus settings word 3, written as `pair 2 2`). Read-back: ok. 0 faults, normal exit.
+- Manager after the swap: the same as in E3i. Flags like single player (0x18487), total 2, realized 2, elements 2; player 0 realized, player 1 not realized (rest 1, wanted 1, wanted ids 0); mask +0x170 = 0; parts-block extra slots 0. It stayed so until the next load.
+- Word 3 alone did not crash and did not change who is wanted.
+
+### INFERRED (E3j)
+- The E3a crash (all six values) did not come from word 3. It probably came from word 5, or from words 3 and 5 together.
+- Word 3 is not what sets the wanted ids or the +0x170 mask.
+
+### UNKNOWN (E3j)
+- What word 5 does on its own (next run, mode 3).
+

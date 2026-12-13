@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Research: E3j test record. Adding settings word 3 to the four-value swap (mode 2) did not crash the game and did not change who is wanted (F125).
 - Loader: `[hooks] free_roam_two_mode` 2 adds settings word 3 to the four-value swap, mode 3 adds word 5 (modes 0 and 1 unchanged). Off unless `free_roam_two=1` (F124).
 - Research: E3i test record. The four-value swap (F122) at the free-roam setup did not crash the game. The Player2 manager was built with two elements, but the second player was not realized (F123).
 - Loader: new switch `[hooks] free_roam_two_mode` (default 0 = the six-value swap of E3a, unchanged). Mode 1 changes only four values (name text, holder length, hash, block size) and leaves settings words 3 and 5 as the game made them. Still off unless `free_roam_two=1` (F122).
