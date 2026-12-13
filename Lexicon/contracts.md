@@ -138,6 +138,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F105 | Note: Shak's player-count samples | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F106 | Notes: MGO3 vs TPP player systems, more-than-two-players theory | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F107 | Per-hook observer switches | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F108 | Fix T2 observer hang with a thunk | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1690,3 +1691,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Loader builds; tests pass; default unchanged
+
+## F108
+**Fix T2 observer hang with a thunk**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** The chunk observer must not hang the game
+
+**Deliverable.** Register-preserving thunk for T2; hash and quiet switches
+
+**Acceptance criteria**
+- Game reaches the menu and free roam on Bazzite with T1+T2 on; host tests pass
