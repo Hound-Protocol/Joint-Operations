@@ -144,6 +144,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F111 | T1 observer: holder hash test | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F112 | Loader: free_roam_two swap (E3a), off by default | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F113 | Loader: T2 counts package names inside Lua chunks (read only) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F114 | Loader: T2 scan counts package name pieces | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1762,3 +1763,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests cover block-border splits; build reproducible; nothing in the game is changed; live run needs the lead's go
+
+## F114
+**Loader: T2 scan counts package name pieces**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Find which script chooses the player package after the first scan found no full names
+
+**Deliverable.** Scan counts single_player, two_player, game_obj, .fpk; host tests; changelog; E3b record
+
+**Acceptance criteria**
+- Host tests cover block-border splits and multi-block calls; build reproducible; read only
