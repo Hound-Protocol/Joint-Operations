@@ -57,6 +57,13 @@ static bool hkInstall(const johook::Spec &s, uint64_t base, void *hookFn, void *
 // ---- T1: player-instance setup. rcx controller, rdx out status, r8 instance settings. We read two things and call the original. ----
 typedef void *(*HkT1)(void *, void *, void *);
 static HkT1 g_hkT1Orig = nullptr;
+// append to a text buffer without ever passing a size that has run past the end
+static void hkAppend(char *buf, size_t cap, size_t *used, const char *fmt, const char *a, const char *b) {
+    if (*used >= cap) return;
+    int r = snprintf(buf + *used, cap - *used, fmt, a, b);
+    if (r < 0) return;
+    *used += (size_t)r; if (*used > cap - 1) *used = cap - 1;
+}
 // can the memory at p be written? (read-only question to the system; nothing is changed)
 static bool hkWritable(const void *p) {
     MEMORY_BASIC_INFORMATION mbi; if (!VirtualQuery(p, &mbi, sizeof mbi) || mbi.State != MEM_COMMIT) return false;
@@ -94,7 +101,7 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
             for (int i = 0; i < 12; i++) {
                 uint64_t probe = 0; bool rd = w[i] > 0x10000 && !(w[i] >= ib && w[i] < ib + isz) && hkRead((const void *)(uintptr_t)w[i], &probe, 8);
                 char one[40]; johook::obsFormatWord(one, sizeof one, w[i], ib, isz, rd);
-                used += (size_t)snprintf(words + used, sizeof words - used, "%s%d=%s", i ? ", " : "", i, one); if (used >= sizeof words) break;
+                { char idx[12]; snprintf(idx, sizeof idx, "%d", i); char pre[16]; snprintf(pre, sizeof pre, "%s%s=", i ? ", " : "", idx); hkAppend(words, sizeof words, &used, "%s%s", pre, one); }
             }
             char sl[640]; johook::obsFormatShape(sl, sizeof sl, n, layoutUsed, words); logf("%s", sl);
             for (int i = 0; i < 12; i++) {
@@ -105,7 +112,7 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
                 char pl[192];
                 if (k >= 3) johook::obsFormatPeek(pl, sizeof pl, n, i, true, nm, wr);
                 else { char inner[160] = ""; size_t u = 0; uint64_t pw[3] = {0};
-                       if (got >= 24) { memcpy(pw, pk, 24); for (int j = 0; j < 3; j++) { uint64_t pr2 = 0; bool r2 = pw[j] > 0x10000 && !(pw[j] >= ib && pw[j] < ib + isz) && hkRead((const void *)(uintptr_t)pw[j], &pr2, 8); char o2[40]; johook::obsFormatWord(o2, sizeof o2, pw[j], ib, isz, r2); u += (size_t)snprintf(inner + u, sizeof inner - u, "%s%s", j ? ", " : "", o2); } }
+                       if (got >= 24) { memcpy(pw, pk, 24); for (int j = 0; j < 3; j++) { uint64_t pr2 = 0; bool r2 = pw[j] > 0x10000 && !(pw[j] >= ib && pw[j] < ib + isz) && hkRead((const void *)(uintptr_t)pw[j], &pr2, 8); char o2[40]; johook::obsFormatWord(o2, sizeof o2, pw[j], ib, isz, r2); hkAppend(inner, sizeof inner, &u, "%s%s", j ? ", " : "", o2); } }
                        johook::obsFormatPeek(pl, sizeof pl, n, i, false, inner, wr); }
                 logf("%s", pl);
             }
