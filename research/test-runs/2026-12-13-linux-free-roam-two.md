@@ -40,3 +40,22 @@ Setups: #1 two_players (15:11:23, title and heli), #2 single_player (15:12:46, f
 ### UNKNOWN (E3b)
 - Which script or native code picks the package, and whether the two-players package is in memory during free roam.
 
+## E3c: which scripts mention the name pieces? (DLL prefix 7d27946fd2d4e59a, run 15:33 to 15:38 UTC, read only, 0 faults)
+Setups: #1 two_players (15:34:40), #2 single_player (15:35:46, free roam), #3 two_players (15:37:15). The game closed normally (15:37:58). `free_roam_two` was 0.
+
+### OBSERVED (E3c)
+- The scan covered all 189 Lua chunks. This time it has a live positive control: `.fpk` appears in 13 chunks (2030 times in total) and `game_obj` in 3 chunks, one time each (`Tpp/start.lua`, `Tpp/System/start2nd.lua`, and the Player2 initialize script). So the scanner works on the live game.
+- `single_player` and `two_player` appear in no chunk at all (0 of 189).
+- Manager probe: two players until the free-roam setup; `callback matches: NO` for one read at the free-roam setup (15:35:45); then `total 1` (flags 0x18487); `callback matches: NO` again at the third setup (15:37:15); then `total 2` (flags 0x3E4A5, then 0x3E487). `S_IS_ONLINE` stays 0. This run did not show the short 0xE5 state seen in E3b (reads are about 5 s apart, so it can fall between two reads).
+
+### INFERRED (E3c)
+- No script holds the text `single_player` or `two_player`. The choice of the package is therefore made in native code or from data, not from a script literal. A script may still pass a number or a flag that native code turns into a name.
+- `game_obj` in three scripts is most likely the folder name `game_object` in a path. The scan counts only; it says nothing about what the script does with it.
+
+### UNKNOWN (E3c)
+- Which native function decides the package, and what input it uses (a count, a flag, a mission or location id).
+- Whether the call to the player-instance setup comes from the same place for the single and the two-players package.
+
+### Next step
+Read only: log the game-code callers of the player-instance setup (offsets into the game image, nearest first) for every call. If the free-roam call has a different caller than the other two, the choice is made by the code path; if all three share a caller, the choice is data upstream of it.
+

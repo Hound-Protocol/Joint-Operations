@@ -3057,6 +3057,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F115",
+   "title": "T1 observer: callers of the player-instance setup",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Find which game code calls the player-instance setup for the single and the two-players package",
+   "deliverable": "Read-only caller chain line in the T1 observer, host tests, E3c test record",
+   "acceptance": [
+    "Hook tests pass; log shows nearest-first offsets into the game image; nothing in the game is changed"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
