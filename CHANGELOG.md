@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Website (Site 2.5.4): the test-kit (probe) panel on the Download page is closed; it now says Bronze 1 (Alpha) is being built and points to Discord (F128).
 - Loader: the manager probe can look every second (`[bronze] manager_probe_fast=1`, default off) and each block says whether the manager and its info object are the same objects as at the last look. Read only, no addresses logged (F127).
 - Research: E3k test record. Adding settings word 5 to the four-value swap (mode 3) crashes the game at the same place as the six-value swap (F126).
 - Research: E3j test record. Adding settings word 3 to the four-value swap (mode 2) did not crash the game and did not change who is wanted (F125).
