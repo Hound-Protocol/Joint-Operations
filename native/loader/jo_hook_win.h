@@ -82,6 +82,7 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
 // ---- T2: Lua chunk load. rcx Lua state, rdx buffer, r8 size, r9 seed, fifth (stack) chunk name. Name, size, kind and SHA-256 are logged. ----
 typedef int (*HkT2)(void *, const uint8_t *, size_t, int, const char *);
 static HkT2 g_hkT2Orig = nullptr;
+static bool g_hkHash = true;   // [hooks] hash=0 skips reading the chunk bytes (name and size only)
 static int hkT2(void *L, const uint8_t *buf, size_t size, int seed, const char *name) {
     LONG n = InterlockedIncrement(&g_hkT2Calls);
     if (johook::obsShouldLog(n)) {
@@ -90,7 +91,7 @@ static int hkT2(void *L, const uint8_t *buf, size_t size, int seed, const char *
                     if (got) { size_t k = johook::obsCleanName(nb, got, nm, sizeof nm); nOk = k > 0; } }
         int fb = -1; uint8_t b0 = 0; if (buf && hkRead(buf, &b0, 1)) fb = b0;
         // the chunk's identity (name, size, SHA-256) is read in 4 KB blocks through the safe reader; content is never logged
-        char hx[65] = ""; bool hOk = buf && size > 0 && size <= (8u << 20);
+        char hx[65] = ""; bool hOk = g_hkHash && buf && size > 0 && size <= (8u << 20);
         if (hOk) {
             josha::Ctx hc; josha::init(hc); uint8_t blk[4096];
             for (size_t off = 0; off < size && hOk; off += sizeof blk) { size_t m = size - off < sizeof blk ? size - off : sizeof blk; if (hkRead(buf + off, blk, m)) josha::update(hc, blk, m); else hOk = false; }
@@ -111,6 +112,8 @@ static void hooksStart(const wchar_t *ini) {
     static const johook::Spec T2 = {"T2 lua chunk load", 0x1A18520, {0x48, 0x89, 0x5C, 0x24, 0x08}, 5};
     void *o1 = nullptr, *o2 = nullptr;
     // One switch per hook, so a test can place only one of them: [hooks] t1=0 or t2=0 (both default to 1 when observe=1).
+    g_hkHash = GetPrivateProfileIntW(L"hooks", L"hash", 1, ini) != 0;
+    if (!g_hkHash) logf("hook T2 lua chunk load: hash off ([hooks] hash=0): chunk bytes are not read");
     bool want1 = GetPrivateProfileIntW(L"hooks", L"t1", 1, ini) != 0, want2 = GetPrivateProfileIntW(L"hooks", L"t2", 1, ini) != 0;
     if (!want1) logf("hook T1 player-instance setup: off ([hooks] t1=0): not placed");
     if (!want2) logf("hook T2 lua chunk load: off ([hooks] t2=0): not placed");
