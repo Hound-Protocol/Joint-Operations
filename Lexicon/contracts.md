@@ -158,6 +158,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F125 | E3j test record: word 3 added to the swap, no crash, no change in who is wanted | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F126 | E3k test record: word 5 added to the swap crashes the game | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F127 | Manager probe: 1 s look rate and same-object check (read only) | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F128 | Website: close the test-kit panel, point to Discord (Site 2.5.4) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1930,3 +1931,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass, build reproducible, nothing in the game is written
+
+## F128
+**Website: close the test-kit panel, point to Discord (Site 2.5.4)**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Players were using the probe test kits from the website; close them
+
+**Deliverable.** Download page panel and sessions banner say Bronze 1 (Alpha) is being built and point to Discord; no kit is offered
+
+**Acceptance criteria**
+- Smoke test passes for the download page, no kit file or kit steps on the page

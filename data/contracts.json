@@ -3356,6 +3356,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F128",
+   "title": "Website: close the test-kit panel, point to Discord (Site 2.5.4)",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Players were using the probe test kits from the website; close them",
+   "deliverable": "Download page panel and sessions banner say Bronze 1 (Alpha) is being built and point to Discord; no kit is offered",
+   "acceptance": [
+    "Smoke test passes for the download page, no kit file or kit steps on the page"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
