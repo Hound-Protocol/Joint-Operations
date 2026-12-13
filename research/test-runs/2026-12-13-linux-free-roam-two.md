@@ -94,5 +94,28 @@ Setups: #1 two_players (16:50:02), #2 single_player (16:50:36, free roam), #3 tw
 - Whether the package follows those arguments, or native state.
 - Why setup #3 took the free-roam chain in this run but the title chain in E3d (the way the session was left may differ; not recorded).
 
-### Next step (F117, read only)
+### Next step (F117, read only) (not run as planned: see E3f)
 New observer T3 on the function at frame 4 (`[hooks] t3=1`, default off, pinned by its first six bytes). On each call it reads its own arguments from the state it receives (numbers and booleans; strings only as length and hash), and notes them with its stack address. T1 then logs the arguments of the very call the setup runs inside. If they differ between #1, #2 and #3, the script passes the choice. If they are the same, native state decides. The change is read only.
+
+## E3f: T3 on the frame-4 function (DLL prefix 0b810cbbf1e06948, run 17:17 UTC): the game crashed one second after start
+Setup: `[hooks] observe=1 t1=1 t2=1 t3=1`, `free_roam_two=0`. No setup was reached.
+
+### OBSERVED (E3f)
+- T3 was placed. The function at `+0x33b60` was called 17 times within 1 ms at startup, from 5 threads. T3 could not read arguments in any of the 17 calls.
+- Then the game crashed: code 0xc0000005, reading 0x10, at `mgsvtpp.exe+0xde93b` (threads 392 and 408) and `+0xde714` (thread 340). Registers at the faults: `rcx=0`, `rdx=0x28`, `r8=0`. Callers: `+0x6e663 +0x6d676 +0x33e0f`, then our DLL, then `+0x1a4da21 +0x323ba +0x32cd7`.
+- The crash stacks end differently by thread. Threads 392 and 408 end `+0x2c24f +0x279c1` then `MSVCR110.dll`, which is where the 29 worker threads start (`threads (start)`: `MSVCR110.dll+0x24094 x29`). Thread 340 ends `+0x2e699 +0x6486d +0x6459c +0x3df1 +0x1a05df4` then `kernel32.dll`.
+- Manager probe, run to the end of the short session: nothing new.
+
+### INFERRED (E3f)
+- The crash is most likely the hook's fault. The hook was written for a function that takes one argument, and it passed only `rcx` on. The function at `+0x33b60` takes more arguments, so `rdx`, `r8` and `r9` were lost. This fits `r8=0` at the fault. The log does not prove it.
+- `+0x33b60` is not a Lua-callable function. It is called from worker threads at startup. It looks like a generic job or task runner, and the player-instance setup is one of the jobs it runs. The first six bytes of the function are a plain register-saving prologue, which fits.
+- The two chains above frame 8 are two kinds of thread, not two paths of the script. `+0x2c24f +0x279c1` is a worker thread (started through `MSVCR110`). `+0x2e699 ... +0x1a05df4` is a thread started by `kernel32`. This explains why setup #3 had a different chain in E3d and in E3e: the job ran on a different thread. It replaces the E3d inference that the free-roam script run starts from a different engine path.
+- The label "Lua region" for `+0x1a4da21` (E3d, E3e) is not supported. The same area contains a thread entry (`+0x1a05df4`). Treat that frame as engine code of unknown purpose.
+- The earlier "script binding" idea for frame 4 is dropped. The choice of package is carried by data in the job. Where that data is built is still unknown.
+
+### UNKNOWN (E3f)
+- Which thread each setup (#1, #2, #3) runs on in a normal session.
+- Where the job that carries the package is built, and from what.
+
+### Next step (F118, read only)
+T3 is removed. The T1 observer logs the thread id of each setup, so the next normal run shows whether #1 runs on the main thread and #2 on a worker, and whether #3 changes. The thread ids can be matched to the `threads (start)` lines. After that, the plan moves up the chain to where the job is built, with a hook that forwards every register (an assembly thunk like T2), not a plain function.

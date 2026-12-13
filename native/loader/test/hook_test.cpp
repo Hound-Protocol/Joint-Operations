@@ -161,41 +161,8 @@ int main() {
         for (int i = 0; i < 11; i++) { a[i].tt = 3; a[i].num = i; }
         obsFormatLuaArgs(l, sizeof l, 2, true, 11, a); CHECK(strstr(l, "count 11:") && strstr(l, "number 7") && !strstr(l, "number 8") && strstr(l, "more not shown"));   // at most 8 values described
         memset(sm, 'Q', sizeof sm); obsFormatLuaArgs(sm, 30, 2, true, 11, a); CHECK(sm[29] == 0 && sm[30] == 'Q'); }
-    // ---- T3 binding observer: per-thread record of the script function's calls (F117) ----
-    { BindSlot tab[BIND_SLOTS]; memset(tab, 0, sizeof tab);
-      LuaArg a[8]; memset(a, 0, sizeof a); a[0].tt = 3; a[0].num = 2; a[1].tt = 1; a[1].boolv = 1;
-      obsBindPush(tab, 7, 5000, 1, true, 2, a);
-      const BindEntry *f = obsBindFind(tab, 7, 4000); CHECK(f && f->k == 1 && f->count == 2 && f->ok);
-      CHECK(!obsBindFind(tab, 7, 6000));                                    // the setup is not below that call
-      CHECK(!obsBindFind(tab, 8, 4000));                                    // another thread
-      a[0].num = 9; obsBindPush(tab, 7, 4500, 2, true, 1, a);              // a call inside the first one
-      f = obsBindFind(tab, 7, 4000); CHECK(f && f->k == 2 && f->a[0].num == 9);   // nearest one
-      obsBindPop(tab, 7, 4500); f = obsBindFind(tab, 7, 4000); CHECK(f && f->k == 1);   // returned: gone
-      obsBindPush(tab, 7, 4500, 3, true, 0, a); obsBindPush(tab, 7, 4800, 4, false, 0, a);   // 4500 never returned (error), a shallower call came
-      f = obsBindFind(tab, 7, 4000); CHECK(f && f->k == 4 && !f->ok);
-      obsBindPop(tab, 7, 4800); f = obsBindFind(tab, 7, 4000); CHECK(f && f->k == 1);        // the dead one was dropped, not kept
-      obsBindPop(tab, 7, 5000); CHECK(!obsBindFind(tab, 7, 4000));
-      obsBindPush(tab, 7, 5000, 5, true, 0, a); obsBindPush(tab, 7 + BIND_SLOTS, 100, 6, true, 0, a);   // same slot, other thread
-      CHECK(!obsBindFind(tab, 7, 50) && obsBindFind(tab, 7 + BIND_SLOTS, 50) && obsBindFind(tab, 7 + BIND_SLOTS, 50)->k == 6);
-      obsBindPush(tab, 0, 900, 7, true, 0, a); CHECK(!obsBindFind(tab, 0, 10));                // thread id 0 is never stored
-      BindSlot t2[BIND_SLOTS]; memset(t2, 0, sizeof t2);
-      for (int i = 0; i < 6; i++) obsBindPush(t2, 3, 9000 - 100 * (uint64_t)i, 10 + i, true, 0, a);   // nested deeper than the room
-      f = obsBindFind(t2, 3, 10); CHECK(f && f->k == 15);                                       // the nearest is kept
-      obsBindPop(t2, 3, 9000 - 500); obsBindPop(t2, 3, 9000 - 400); obsBindPop(t2, 3, 9000 - 300); obsBindPop(t2, 3, 9000 - 200);
-      f = obsBindFind(t2, 3, 10); CHECK(!f || f->k <= 11);                                      // the oldest may have been dropped, never a wrong one
-      LuaArg b[10]; memset(b, 0, sizeof b); for (int i = 0; i < 10; i++) { b[i].tt = 3; b[i].num = i; }
-      BindSlot t3[BIND_SLOTS]; memset(t3, 0, sizeof t3); obsBindPush(t3, 4, 700, 1, true, 10, b);
-      f = obsBindFind(t3, 4, 1); CHECK(f && f->count == 10 && f->a[7].num == 7);                // count kept, at most 8 values stored
-      char l[600]; char sm[64];
-      obsFormatBindFound(l, sizeof l, 2, f);
-      CHECK(strstr(l, "player instance setup #2") && strstr(l, "binding call #1") && strstr(l, "count 10:") && strstr(l, "number 7") && !strstr(l, "number 8") && strstr(l, "more not shown"));
-      obsFormatBindFound(l, sizeof l, 2, nullptr); CHECK(strstr(l, "no call of the script function") && !strstr(l, "count"));
-      BindEntry bad; memset(&bad, 0, sizeof bad); bad.k = 9; bad.ok = false; obsFormatBindFound(l, sizeof l, 3, &bad); CHECK(strstr(l, "binding call #9") && strstr(l, "not read") && !strstr(l, "count"));
-      BindEntry none; memset(&none, 0, sizeof none); none.k = 4; none.ok = true; obsFormatBindFound(l, sizeof l, 3, &none); CHECK(strstr(l, "count 0: none"));
-      memset(sm, 'Q', sizeof sm); obsFormatBindFound(sm, 20, 3, f); CHECK(sm[19] == 0 && sm[20] == 'Q');
-      obsFormatBindSeen(l, sizeof l, 12, 345, true, 2, a); CHECK(strstr(l, "binding call #12") && strstr(l, "thread 345") && strstr(l, "count 2: number 9, boolean true"));
-      obsFormatBindSeen(l, sizeof l, 13, 345, false, 0, a); CHECK(strstr(l, "binding call #13") && strstr(l, "not read"));
-      CHECK(obsBindShouldLog(1) && obsBindShouldLog(30) && !obsBindShouldLog(31) && !obsBindShouldLog(0) && obsBindShouldLog(5000) && !obsBindShouldLog(5001)); }
+    { char l[200], sm[40]; obsFormatThread(l, sizeof l, 3, 340u); CHECK(!strcmp(l, "hook: player instance setup #3 runs on thread 340"));
+      memset(sm, 'Q', sizeof sm); obsFormatThread(sm, 20, 3, 4000000000u); CHECK(sm[19] == 0 && sm[20] == 'Q'); }
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }
