@@ -150,4 +150,24 @@ static inline int swapFormatLine(char *out, size_t cap, long n, SwapVerdict v, b
     if (v == SWAP_GO) return snprintf(out, cap, "hook: free roam two #%ld: swapped 6 values to the two-players package (read-back %s)", n, readBackOk ? "ok" : "FAILED");
     return snprintf(out, cap, "hook: free roam two #%ld: not done: %s", n, swapWhy(v));
 }
+// ---- read-only scan of a Lua chunk for package path names: where does the game choose the player package? Only counts are kept; the content is never logged. ----
+struct NeedleScan { int single, two, fpk; uint8_t tail[24]; size_t tailLen; };
+static inline void obsScanInit(NeedleScan *s) { memset(s, 0, sizeof *s); }
+// feed the chunk in blocks of any size; a name that crosses a block border is counted once (the last 21 bytes are carried over)
+static inline void obsScanBlock(NeedleScan *s, const uint8_t *blk, size_t n) {
+    static const char *const nd[3] = {"single_player_game_obj", "two_players_game_obj", "game_obj.fpk"};
+    while (blk && n) {
+        size_t m = n < 4096 ? n : 4096; uint8_t buf[24 + 4096]; memcpy(buf, s->tail, s->tailLen); memcpy(buf + s->tailLen, blk, m);
+        size_t tot = s->tailLen + m;
+        for (int k = 0; k < 3; k++) {
+            size_t L = strlen(nd[k]);
+            for (size_t i = 0; i + L <= tot; i++) if (i + L > s->tailLen && memcmp(buf + i, nd[k], L) == 0) { if (k == 0) s->single++; else if (k == 1) s->two++; else s->fpk++; }
+        }
+        size_t keep = tot < 21 ? tot : 21; memcpy(s->tail, buf + tot - keep, keep); s->tailLen = keep;
+        blk += m; n -= m;
+    }
+}
+static inline int obsFormatScan(char *out, size_t cap, long n, const char *name, bool nameKnown, int single, int two, int fpk) {
+    return snprintf(out, cap, "hook: lua chunk #%ld name=%s names packages: single_player %d, two_players %d, game_obj.fpk total %d", n, nameKnown ? name : "(none or not readable)", single, two, fpk);
+}
 }   // namespace johook

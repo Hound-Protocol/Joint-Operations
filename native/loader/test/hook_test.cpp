@@ -108,6 +108,16 @@ int main() {
       swapFormatLine(l, sizeof l, 8, SWAP_NOREF, false); CHECK(strstr(l, "#8: not done: no two-players reference captured yet") && !strstr(l, "swapped"));
       swapFormatLine(l, sizeof l, 8, SWAP_NOT_WRITABLE, false); CHECK(strstr(l, "not done:") && strstr(l, "not writable"));
       for (int v = 1; v <= 5; v++) { swapFormatLine(l, sizeof l, 1, (SwapVerdict)v, false); CHECK(strstr(l, "not done:") && !strstr(l, "swapped")); } }
+    // ---- package-path scan of Lua chunks (read only): count the two package names in a chunk, also across 4 KB block borders ----
+    {   NeedleScan sc; obsScanInit(&sc); const char *t = "xx single_player_game_obj.fpk yy two_players_game_obj.fpk zz single_player_game_obj.fpk";
+        obsScanBlock(&sc, (const uint8_t *)t, strlen(t)); CHECK(sc.single == 2 && sc.two == 1 && sc.fpk == 3);
+        NeedleScan b; obsScanInit(&b); const char *u = "aaa two_players_game_obj.fpk bbb"; size_t L = strlen(u);
+        for (size_t cut = 1; cut < L; cut++) { obsScanInit(&b); obsScanBlock(&b, (const uint8_t *)u, cut); obsScanBlock(&b, (const uint8_t *)u + cut, L - cut); CHECK(b.two == 1 && b.fpk == 1 && b.single == 0); }   // every possible split: counted once
+        NeedleScan d; obsScanInit(&d); for (size_t i = 0; i < L; i++) obsScanBlock(&d, (const uint8_t *)u + i, 1); CHECK(d.two == 1);                       // one byte at a time
+        NeedleScan e; obsScanInit(&e); const uint8_t bin[] = {0, 1, 2, 'g', 'a', 'm', 'e', '_', 'o', 'b', 'j'}; obsScanBlock(&e, bin, sizeof bin); CHECK(e.single == 0 && e.two == 0 && e.fpk == 0);
+        NeedleScan f; obsScanInit(&f); obsScanBlock(&f, nullptr, 0); obsScanBlock(&f, (const uint8_t *)"two_players_game_obj", 20); CHECK(f.two == 1 && f.fpk == 0);   // needle without ".fpk": only the first count rises
+        char l[300]; obsFormatScan(l, sizeof l, 7, "@Tpp/x.lua", true, 1, 2, 3); CHECK(!strcmp(l, "hook: lua chunk #7 name=@Tpp/x.lua names packages: single_player 1, two_players 2, game_obj.fpk total 3"));
+        obsFormatScan(l, sizeof l, 8, "", false, 0, 1, 1); CHECK(strstr(l, "name=(none or not readable)") && strstr(l, "two_players 1")); }
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }

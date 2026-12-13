@@ -3011,6 +3011,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F113",
+   "title": "Loader: T2 counts package names inside Lua chunks (read only)",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Find where the game chooses the player package, after the E3a crash",
+   "deliverable": "Streaming needle scan in the chunk hash loop, host tests, changelog, E3a test record",
+   "acceptance": [
+    "Host tests cover block-border splits; build reproducible; nothing in the game is changed; live run needs the lead's go"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"

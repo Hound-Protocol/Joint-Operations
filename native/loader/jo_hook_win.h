@@ -213,13 +213,15 @@ extern "C" void hkT2Obs(void *L, const uint8_t *buf, size_t size, int seed, uint
                 if (got) { size_t k = johook::obsCleanName(nb, got, nm, sizeof nm); nOk = k > 0; } }
     int fb = -1; uint8_t b0 = 0; if (buf && hkRead(buf, &b0, 1)) fb = b0;
     // the chunk's identity (name, size, SHA-256) is read in 4 KB blocks through the safe reader; content is never logged
+    johook::NeedleScan scan; johook::obsScanInit(&scan);
     char hx[65] = ""; bool hOk = g_hkHash && buf && size > 0 && size <= (8u << 20);
     if (hOk) {
-        josha::Ctx hc; josha::init(hc); uint8_t blk[4096];
-        for (size_t off = 0; off < size && hOk; off += sizeof blk) { size_t m = size - off < sizeof blk ? size - off : sizeof blk; if (hkRead(buf + off, blk, m)) josha::update(hc, blk, m); else hOk = false; }
+        josha::Ctx hc; josha::init(hc); uint8_t blk[4096]; johook::obsScanInit(&scan);
+        for (size_t off = 0; off < size && hOk; off += sizeof blk) { size_t m = size - off < sizeof blk ? size - off : sizeof blk; if (hkRead(buf + off, blk, m)) { josha::update(hc, blk, m); johook::obsScanBlock(&scan, blk, m); } else hOk = false; }
         if (hOk) { uint8_t d[32]; josha::final(hc, d); josha::toHex(d, hx); }
     }
     char line[320]; johook::obsFormatChunkId(line, sizeof line, n, nm, nOk, size, fb, hOk ? hx : ""); logf("%s", line);
+    if (hOk && (scan.single || scan.two || scan.fpk)) { char sl[300]; johook::obsFormatScan(sl, sizeof sl, n, nm, nOk, scan.single, scan.two, scan.fpk); logf("%s", sl); }   // read only: counts of package names inside the chunk
 }
 
 // Called once from DllMain after the log is open. Does nothing unless [hooks] observe=1. [hooks] t1=0 / t2=0 leave one hook out.
