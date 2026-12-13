@@ -71,4 +71,22 @@ static inline int obsFormatShape(char *out, size_t cap, long n, int layout, cons
 static inline int obsFormatPeek(char *out, size_t cap, long n, int wordIdx, bool isText, const char *textOrWords, bool writable) {
     return snprintf(out, cap, "hook: player instance setup #%ld word %d points to %s \"%s\" (%s)", n, wordIdx, isText ? "text" : "words", textOrWords, writable ? "writable" : "read-only");
 }
+// which settings words (and the name string) are the same values as in the first two-players call. State 0: no two-players call seen yet;
+// 1: this call is the first two-players call (kept as the reference); 2: compared. Only word numbers and yes/no are logged, never a value.
+static inline int obsFormatIdentity(char *out, size_t cap, long n, int state, unsigned sameMask, unsigned diffMask, int nameSame) {
+    if (state == 0) return snprintf(out, cap, "hook: player instance setup #%ld identity: no two-players call seen yet", n);
+    if (state == 1) return snprintf(out, cap, "hook: player instance setup #%ld identity: this is the first two-players call (kept as the reference)", n);
+    char a[80] = "", b[80] = ""; size_t ua = 0, ub = 0;
+    for (int i = 0; i < 12; i++) {
+        if (sameMask & (1u << i)) ua += (size_t)snprintf(a + ua, sizeof a - ua, "%s%d", ua ? " " : "", i);
+        if (diffMask & (1u << i)) ub += (size_t)snprintf(b + ub, sizeof b - ub, "%s%d", ub ? " " : "", i);
+    }
+    return snprintf(out, cap, "hook: player instance setup #%ld identity against the first two-players call: same words [%s], different words [%s], name string %s",
+                    n, a, b, nameSame < 0 ? "unknown" : nameSame ? "same" : "different");
+}
+// the chain that leads to the package name (settings word 0 -> holder object -> string): can each part be written, is the string in the game image
+static inline int obsFormatChain(char *out, size_t cap, long n, bool settingsW, bool holderW, bool strInExe, bool strW, const char *before) {
+    return snprintf(out, cap, "hook: player instance setup #%ld name chain: settings block writable=%s, holder writable=%s, string in game image=%s, string writable=%s, 16 bytes before the text: %s",
+                    n, settingsW ? "yes" : "no", holderW ? "yes" : "no", strInExe ? "yes" : "no", strW ? "yes" : "no", before);
+}
 }   // namespace johook
