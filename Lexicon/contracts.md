@@ -149,6 +149,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F116 | T1 observer: function starts and Lua stack values | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F117 | T3 observer: arguments of the script function in the caller chain | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F118 | Remove the T3 observer; T1 logs the thread; E3f record | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F119 | T1 observer logs where the setup thread starts; E3g record | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1822,3 +1823,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass, build reproducible, no T3 left in the loader
+
+## F119
+**T1 observer logs where the setup thread starts; E3g record**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Show whether each setup runs on a worker thread, and record E3g
+
+**Deliverable.** Thread start line in the T1 observer, E3g test record
+
+**Acceptance criteria**
+- Host tests pass, build reproducible, read only

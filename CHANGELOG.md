@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Loader: with `[hooks] observe=1`, the T1 observer's thread line also says where that thread starts (module and offset), so a game worker thread can be told from another thread (F119).
 - Loader: the T3 observer (added in #254) is removed again: it passed one argument to a game function that takes more, and the game crashed a second after start (E3f). With `[hooks] observe=1`, the T1 observer now also logs the thread each player-instance setup runs on (F118).
 - Loader: with `[hooks] observe=1`, the T1 observer also logs where each caller's function starts, the first 16 bytes of the nearest five functions, and the values on the Lua stack of the calling script function (numbers and booleans; a string only as length and hash). Read only. Records the E3d result: all three setups share eight caller frames; they differ from the ninth.
 - Loader: with `[hooks] observe=1`, the T1 observer also logs the game-code callers of each player-instance setup (offsets into the game image, nearest first, from Windows' unwind tables; a frame outside the image is `x`). Read only; no addresses of heap data. Records the E3c result (no script holds `single_player` or `two_player`; the scanner now has a live positive control).

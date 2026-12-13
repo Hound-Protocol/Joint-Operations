@@ -119,3 +119,25 @@ Setup: `[hooks] observe=1 t1=1 t2=1 t3=1`, `free_roam_two=0`. No setup was reach
 
 ### Next step (F118, read only)
 T3 is removed. The T1 observer logs the thread id of each setup, so the next normal run shows whether #1 runs on the main thread and #2 on a worker, and whether #3 changes. The thread ids can be matched to the `threads (start)` lines. After that, the plan moves up the chain to where the job is built, with a hook that forwards every register (an assembly thunk like T2), not a plain function.
+
+## E3g: which thread runs each setup? (DLL prefix 587feecd8fc1d8b7, run 17:42 to 17:47 UTC, read only, 0 faults)
+Setups: #1 two_players (17:43:42), #2 single_player (17:44:21, free roam), #3 two players by block size (17:46:46). The game closed normally (17:47:06). `free_roam_two` was 0.
+
+### OBSERVED (E3g)
+- All three setups had the same caller chain, `... +0x32cd7 +0x2c24f +0x279c1` (the chain that ended in the worker threads in E3f). In E3d and E3e, setup #1 had the other chain (`+0x2e699 ...`). So setup #1 and setup #3 have each been seen on both chains, and setup #2 on one only (four runs).
+- The three setups ran on three different threads: 396, 384, 392.
+- Setup #3 is different from every earlier #3. The name layout is 1 (not 2). Word 0 points straight at the text `</f2`, not at a path, and word 7 is not zero (zero in #1). Block size 1126400 and the `pair 2 2` words 3 and 5 are the same as setup #1.
+- Manager probe: two players, then one (free roam), then two. `S_IS_ONLINE` stays 0.
+
+### INFERRED (E3g)
+- The chain does not depend on the package or on the order of the setups. It looks like a property of the thread that runs the job (the chain ending in worker threads in E3f). The setup threads are probably game worker threads; the log does not show their start address yet (F119 adds it).
+- The package is carried by the job's data, not by the thread or the call path.
+- In setup #3 the name is not the usual path text. Our "package" label for #3 came from the block size only. The text reading is not reliable for layout 1.
+
+### UNKNOWN (E3g)
+- What `</f2` is, and why setup #3 used layout 1 this time but the normal path text in E3d and E3e (how the lead left free roam was not recorded).
+- Where the job that carries the package is built.
+
+### Next step (F119, read only)
+The T1 thread line now includes the start address of the thread (module and offset). This closes the question whether the setups run on the game's worker threads.
+

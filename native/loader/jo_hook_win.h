@@ -175,7 +175,10 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
         // read only: which game code calls this setup? Offsets into the game image only (a frame outside the image is "x")
         { uint64_t cb = 0, cs = 0, fr[johook::OBS_MAX_FRAMES]; int cn = hkImage(&cb, &cs) ? hkCallers(fr, johook::OBS_MAX_FRAMES) : 0;
           char cl[420]; johook::obsFormatCallers(cl, sizeof cl, n, fr, cn, cb, cs); logf("%s", cl);
-          char tl[100]; johook::obsFormatThread(tl, sizeof tl, n, GetCurrentThreadId()); logf("%s", tl); }
+          typedef LONG (NTAPI *HkQIT)(HANDLE, int, PVOID, ULONG, PULONG);
+          static HkQIT q = (HkQIT)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationThread");
+          ULONG_PTR ts = 0; char tw[MAX_PATH + 40] = ""; if (q && q(GetCurrentThread(), 9 /* ThreadQuerySetWin32StartAddress */, &ts, sizeof ts, nullptr) == 0 && ts) where((void *)ts, tw, sizeof tw);
+          char tl[MAX_PATH + 140]; johook::obsFormatThread(tl, sizeof tl, n, GetCurrentThreadId(), tw); logf("%s", tl); }
         // read only: where those callers' functions start, the first 16 bytes of the nearest five, and the values the calling script passed (Lua stack)
         { uint64_t cb = 0, cs = 0, fr[johook::OBS_MAX_FRAMES], st[johook::OBS_MAX_FRAMES]; int cn = hkImage(&cb, &cs) ? hkCallers(fr, johook::OBS_MAX_FRAMES) : 0;
           for (int i = 0; i < cn; i++) st[i] = hkFuncStart(fr[i]);

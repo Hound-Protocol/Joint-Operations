@@ -3149,6 +3149,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F119",
+   "title": "T1 observer logs where the setup thread starts; E3g record",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Show whether each setup runs on a worker thread, and record E3g",
+   "deliverable": "Thread start line in the T1 observer, E3g test record",
+   "acceptance": [
+    "Host tests pass, build reproducible, read only"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
