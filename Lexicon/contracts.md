@@ -139,6 +139,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F106 | Notes: MGO3 vs TPP player systems, more-than-two-players theory | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F107 | Per-hook observer switches | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F108 | Fix T2 observer hang with a thunk | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F109 | T1 observer logs the shape of the settings block (read only) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1702,3 +1703,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Game reaches the menu and free roam on Bazzite with T1+T2 on; host tests pass
+
+## F109
+**T1 observer logs the shape of the settings block (read only)**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Learn the layout of the player-instance setup settings and whether its package name can be replaced in place, before any swap is built (E3).
+
+**Deliverable.** Observer lines: kind of each of 12 settings words, the layout that gave the package name, names behind pointers, and whether that memory is writable. Host tests.
+
+**Acceptance criteria**
+- Host tests pass; build reproducible; no heap address is ever logged; observe=1 logs the new lines on the player-instance setup calls only.

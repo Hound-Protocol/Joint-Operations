@@ -46,6 +46,18 @@ int main() {
     { char l[200]; obsFormatCreate(l, sizeof l, 1, true, "/x/y.fpk", true, 563200); CHECK(!strcmp(l, "hook: player instance setup #1 package=/x/y.fpk block size=563200"));
       obsFormatCreate(l, sizeof l, 2, false, "", false, 0); CHECK(strstr(l, "not readable in the layouts tried") && strstr(l, "block size=unread")); }
     { char l[40], nm[80]; memset(nm, 'a', 79); nm[79] = 0; int n = obsFormatChunk(l, sizeof l, 5, nm, true, 1, 'x'); CHECK(n > 0 && strlen(l) < sizeof l); }   // always cut safely
+    { char o[48]; uint64_t B = 0x140000000ull, Z = 0x9E00000ull;
+      obsFormatWord(o, sizeof o, 0, B, Z, false); CHECK(!strcmp(o, "zero"));
+      obsFormatWord(o, sizeof o, B + 0x22A8548ull, B, Z, true); CHECK(!strcmp(o, "exe+0x22A8548"));            // inside the image: offset only, even if readable
+      obsFormatWord(o, sizeof o, 0x1F6D12275219ull, B, Z, true); CHECK(!strcmp(o, "ptr") && !strstr(o, "1F6D"));  // heap pointer: never printed
+      obsFormatWord(o, sizeof o, 563200, B, Z, false); CHECK(!strcmp(o, "num 563200"));
+      obsFormatWord(o, sizeof o, (7ull << 32) | 3, B, Z, false); CHECK(!strcmp(o, "pair 3 7"));
+      obsFormatWord(o, sizeof o, 0x1F6D12275219ull, B, Z, false); CHECK(!strcmp(o, "other") && !strstr(o, "1F6D"));  // unreadable big value: not printed
+      obsFormatWord(o, sizeof o, B + Z, B, Z, false); CHECK(strcmp(o, "zero") && strncmp(o, "exe", 3));       // one past the image is not the image
+    }
+    { char l[240]; obsFormatShape(l, sizeof l, 2, 1, "ptr, num 563200"); CHECK(!strcmp(l, "hook: player instance setup #2 settings shape: name layout=1; words: ptr, num 563200"));
+      obsFormatPeek(l, sizeof l, 2, 0, true, "/x/y.fpk", false); CHECK(!strcmp(l, "hook: player instance setup #2 word 0 points to text \"/x/y.fpk\" (read-only)"));
+      obsFormatPeek(l, sizeof l, 2, 3, false, "zero, ptr", true); CHECK(strstr(l, "words") && strstr(l, "(writable)")); }
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }

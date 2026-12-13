@@ -51,4 +51,24 @@ static inline int obsFormatCreate(char *out, size_t cap, long n, bool pathKnown,
     char sz[24]; if (sizeKnown) snprintf(sz, sizeof sz, "%u", (unsigned)blockSize); else snprintf(sz, sizeof sz, "unread");
     return snprintf(out, cap, "hook: player instance setup #%ld package=%s block size=%s", n, pathKnown ? path : "(not readable in the layouts tried)", sz);
 }
+
+// ---- shape of the T1 settings block (read only): what kind of value each 8-byte word holds. Never a heap address. ----
+// zero | num N (below 2^32 and not a pointer) | exe+0xRVA (inside the game image) | ptr (readable memory elsewhere) | pair A B (two small numbers) | other
+static inline int obsFormatWord(char *out, size_t cap, uint64_t w, uint64_t imgBase, uint64_t imgSize, bool readable) {
+    if (w == 0) return snprintf(out, cap, "zero");
+    if (w >= imgBase && w < imgBase + imgSize) return snprintf(out, cap, "exe+0x%llX", (unsigned long long)(w - imgBase));
+    if (readable) return snprintf(out, cap, "ptr");
+    if (w <= 0xFFFFFFFFull) return snprintf(out, cap, "num %llu", (unsigned long long)w);
+    uint64_t lo = w & 0xFFFFFFFFull, hi = w >> 32;
+    if (hi < 0x100000ull && lo < 0x100000ull) return snprintf(out, cap, "pair %llu %llu", (unsigned long long)lo, (unsigned long long)hi);
+    return snprintf(out, cap, "other");
+}
+// one line: the layout that gave the package name (0 none, 1 pointer, 2 pointer behind pointer, 3 bytes in place) and the words
+static inline int obsFormatShape(char *out, size_t cap, long n, int layout, const char *words) {
+    return snprintf(out, cap, "hook: player instance setup #%ld settings shape: name layout=%d; words: %s", n, layout, words);
+}
+// one line for a pointer word's target: a short name, or the first words; and whether that memory can be written
+static inline int obsFormatPeek(char *out, size_t cap, long n, int wordIdx, bool isText, const char *textOrWords, bool writable) {
+    return snprintf(out, cap, "hook: player instance setup #%ld word %d points to %s \"%s\" (%s)", n, wordIdx, isText ? "text" : "words", textOrWords, writable ? "writable" : "read-only");
+}
 }   // namespace johook
