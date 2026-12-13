@@ -180,11 +180,54 @@ static inline void obsAppendFrame(char *buf, size_t cap, size_t *used, uint64_t 
     if (r < 0) return;
     size_t add = (size_t)r, room = cap - *used - 1; *used += add > room ? room : add;
 }
-static inline int obsFormatCallers(char *out, size_t cap, long n, const uint64_t *ret, int count, uint64_t imgBase, uint64_t imgSize) {
+static inline int obsFormatOffsets(char *out, size_t cap, long n, const char *what, const uint64_t *ret, int count, uint64_t imgBase, uint64_t imgSize) {
     char list[400] = ""; size_t used = 0;
     if (!ret || count < 0) count = 0;
     if (count > OBS_MAX_FRAMES) count = OBS_MAX_FRAMES;
     for (int i = 0; i < count; i++) obsAppendFrame(list, sizeof list, &used, ret[i], imgBase, imgSize);
-    return snprintf(out, cap, "hook: player instance setup #%ld callers (game image offsets, nearest first): %s", n, count ? list : "none captured");
+    return snprintf(out, cap, "hook: player instance setup #%ld %s: %s", n, what, count ? list : "none captured");
+}
+static inline int obsFormatCallers(char *out, size_t cap, long n, const uint64_t *ret, int count, uint64_t imgBase, uint64_t imgSize) {
+    return obsFormatOffsets(out, cap, n, "callers (game image offsets, nearest first)", ret, count, imgBase, imgSize);
+}
+// where each caller's function starts (same order as the callers; 0 = not found, shown as x)
+static inline int obsFormatFuncStarts(char *out, size_t cap, long n, const uint64_t *start, int count, uint64_t imgBase, uint64_t imgSize) {
+    return obsFormatOffsets(out, cap, n, "function starts (game image offsets, same order as the callers)", start, count, imgBase, imgSize);
+}
+// the first bytes (at most 16) of one caller's function: a short fingerprint, so a later hook can be matched exactly
+static inline int obsFormatStartBytes(char *out, size_t cap, long n, int frame, const uint8_t *b, size_t len) {
+    if (!b || len == 0) return snprintf(out, cap, "hook: player instance setup #%ld first bytes of the function of caller %d: not readable", n, frame);
+    if (len > 16) len = 16;
+    char hex[64] = ""; size_t used = 0;
+    for (size_t i = 0; i < len; i++) { if (used + 4 >= sizeof hex) break; int r = snprintf(hex + used, sizeof hex - used, "%s%02x", i ? " " : "", b[i]); if (r < 0) break; used += (size_t)r; }
+    return snprintf(out, cap, "hook: player instance setup #%ld first %d bytes of the function of caller %d: %s", n, (int)len, frame, hex);
+}
+// ---- the values on the Lua stack of the running C function (Lua 5.1 layout, read only). Numbers and booleans are logged; a string only as its length and a hash. ----
+static inline uint32_t obsFnv(const uint8_t *p, size_t n) { uint32_t h = 2166136261u; for (size_t i = 0; p && i < n; i++) { h ^= p[i]; h *= 16777619u; } return h; }
+struct LuaArg { int tt; double num; int boolv; long long len; uint32_t hash; };
+static inline void obsAppendLuaArg(char *buf, size_t cap, size_t *used, const LuaArg &a) {
+    char tok[64];
+    switch (a.tt) {
+        case 0: snprintf(tok, sizeof tok, "nil"); break;
+        case 1: snprintf(tok, sizeof tok, "boolean %s", a.boolv ? "true" : "false"); break;
+        case 2: snprintf(tok, sizeof tok, "lightuserdata"); break;
+        case 3: snprintf(tok, sizeof tok, "number %.6g", a.num); break;
+        case 4: if (a.len < 0) snprintf(tok, sizeof tok, "string unreadable"); else snprintf(tok, sizeof tok, "string length %lld hash %08x", a.len, (unsigned)a.hash); break;
+        case 5: snprintf(tok, sizeof tok, "table"); break;
+        case 6: snprintf(tok, sizeof tok, "function"); break;
+        case 7: snprintf(tok, sizeof tok, "userdata"); break;
+        case 8: snprintf(tok, sizeof tok, "thread"); break;
+        default: snprintf(tok, sizeof tok, "type %d", a.tt); break;
+    }
+    if (*used + 1 >= cap) return;
+    int r = snprintf(buf + *used, cap - *used, "%s%s", *used ? ", " : "", tok);
+    if (r < 0) return;
+    size_t add = (size_t)r, room = cap - *used - 1; *used += add > room ? room : add;
+}
+static inline int obsFormatLuaArgs(char *out, size_t cap, long n, bool ok, int count, const LuaArg *a) {
+    if (!ok || !a) return snprintf(out, cap, "hook: player instance setup #%ld Lua stack not read (state unknown or layout not recognised)", n);
+    char list[400] = ""; size_t used = 0; int shown = count < 0 ? 0 : count > 8 ? 8 : count;
+    for (int i = 0; i < shown; i++) obsAppendLuaArg(list, sizeof list, &used, a[i]);
+    return snprintf(out, cap, "hook: player instance setup #%ld values on the Lua stack of the calling function, count %d: %s%s", n, count < 0 ? 0 : count, shown ? list : "none", count > 8 ? ", more not shown" : "");
 }
 }   // namespace johook

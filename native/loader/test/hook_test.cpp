@@ -135,6 +135,32 @@ int main() {
         char small[48]; memset(small, 'Q', sizeof small); int r = obsFormatCallers(small, 40, 5, many, 16, base, size);                  // a buffer too small: cut, terminated, nothing written past cap
         CHECK(strlen(small) < 40 && small[39] == 0 && small[40] == 'Q' && small[47] == 'Q' && r > 0);
         memset(small, 'Q', sizeof small); obsFormatCallers(small, 0, 5, many, 16, base, size); CHECK(small[0] == 'Q'); }
+    // ---- E3e: function starts of the callers, their first bytes, and the values on the Lua stack of the calling function (read only) ----
+    {   const uint64_t base = 0x140000000ull, size = 0x3000000ull; char l[500];
+        uint64_t st[3] = {base + 0x9B9A00, 0, base + 0x33DD0};
+        obsFormatFuncStarts(l, sizeof l, 3, st, 3, base, size);
+        CHECK(!strcmp(l, "hook: player instance setup #3 function starts (game image offsets, same order as the callers): +0x9b9a00 x +0x33dd0"));
+        const uint8_t b[16] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x57, 0x48, 0x83, 0xec, 0x20, 0x40, 0xb7, 0x01, 0xe8, 0x2e, 0x63};
+        obsFormatStartBytes(l, sizeof l, 3, 4, b, 16);
+        CHECK(!strcmp(l, "hook: player instance setup #3 first 16 bytes of the function of caller 4: 48 89 5c 24 08 57 48 83 ec 20 40 b7 01 e8 2e 63"));
+        obsFormatStartBytes(l, sizeof l, 3, 4, b, 0); CHECK(strstr(l, "caller 4") && strstr(l, "not readable"));
+        obsFormatStartBytes(l, sizeof l, 3, 4, nullptr, 16); CHECK(strstr(l, "not readable"));
+        obsFormatStartBytes(l, sizeof l, 3, 4, b, 99); CHECK(strstr(l, "first 16 bytes"));             // never more than 16 bytes
+        char sm[40]; memset(sm, 'Q', sizeof sm); obsFormatStartBytes(sm, 30, 3, 4, b, 16); CHECK(sm[29] == 0 && sm[30] == 'Q' && sm[39] == 'Q');
+        CHECK(obsFnv((const uint8_t *)"", 0) == 2166136261u); CHECK(obsFnv((const uint8_t *)"a", 1) == 0xE40C292Cu);
+        LuaArg a[11]; memset(a, 0, sizeof a);
+        a[0].tt = 3; a[0].num = 2; a[1].tt = 1; a[1].boolv = 1; a[2].tt = 4; a[2].len = 12; a[2].hash = 0x1a2b3c4d; a[3].tt = 0; a[4].tt = 5;
+        obsFormatLuaArgs(l, sizeof l, 3, true, 5, a);
+        CHECK(!strcmp(l, "hook: player instance setup #3 values on the Lua stack of the calling function, count 5: number 2, boolean true, string length 12 hash 1a2b3c4d, nil, table"));
+        obsFormatLuaArgs(l, sizeof l, 3, true, 0, a); CHECK(strstr(l, "count 0: none"));
+        obsFormatLuaArgs(l, sizeof l, 3, false, 5, a); CHECK(strstr(l, "not read") && !strstr(l, "count"));
+        LuaArg c[4]; memset(c, 0, sizeof c); c[0].tt = 6; c[1].tt = 7; c[2].tt = 8; c[3].tt = 99; obsFormatLuaArgs(l, sizeof l, 1, true, 4, c);
+        CHECK(strstr(l, "function, userdata, thread, type 99"));
+        LuaArg d[2]; memset(d, 0, sizeof d); d[0].tt = 3; d[0].num = 0.5; d[1].tt = 1; obsFormatLuaArgs(l, sizeof l, 1, true, 2, d); CHECK(strstr(l, "number 0.5, boolean false"));
+        LuaArg e[1]; memset(e, 0, sizeof e); e[0].tt = 4; e[0].len = -1; obsFormatLuaArgs(l, sizeof l, 1, true, 1, e); CHECK(strstr(l, "string unreadable") && !strstr(l, "hash"));
+        for (int i = 0; i < 11; i++) { a[i].tt = 3; a[i].num = i; }
+        obsFormatLuaArgs(l, sizeof l, 2, true, 11, a); CHECK(strstr(l, "count 11:") && strstr(l, "number 7") && !strstr(l, "number 8") && strstr(l, "more not shown"));   // at most 8 values described
+        memset(sm, 'Q', sizeof sm); obsFormatLuaArgs(sm, 30, 2, true, 11, a); CHECK(sm[29] == 0 && sm[30] == 'Q'); }
     printf("hook tests: %d passed, %d failed\n", total - fails, fails);
     return fails ? 1 : 0;
 }

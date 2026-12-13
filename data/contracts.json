@@ -3080,6 +3080,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F116",
+   "title": "T1 observer: function starts and Lua stack values",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Show whether the script passes the package choice or native state decides it",
+   "deliverable": "Read-only function-start, start-bytes and Lua-stack lines in the T1 observer, host tests, E3d test record",
+   "acceptance": [
+    "Hook tests pass; log lines appear for each setup; nothing in the game is changed"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
