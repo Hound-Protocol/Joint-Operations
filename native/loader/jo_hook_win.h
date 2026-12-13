@@ -82,9 +82,11 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
 // ---- T2: Lua chunk load. rcx Lua state, rdx buffer, r8 size, r9 seed, fifth (stack) chunk name. Name, size, kind and SHA-256 are logged. ----
 typedef int (*HkT2)(void *, const uint8_t *, size_t, int, const char *);
 static HkT2 g_hkT2Orig = nullptr;
+static bool g_hkQuiet = false; // [hooks] quiet=1: T2 only counts and forwards, no read, no log, small stack
 static bool g_hkHash = true;   // [hooks] hash=0 skips reading the chunk bytes (name and size only)
 static int hkT2(void *L, const uint8_t *buf, size_t size, int seed, const char *name) {
     LONG n = InterlockedIncrement(&g_hkT2Calls);
+    if (g_hkQuiet) return g_hkT2Orig(L, buf, size, seed, name);
     if (johook::obsShouldLog(n)) {
         char nm[96] = ""; bool nOk = false; uint8_t nb[96];
         if (name) { size_t got = 0; for (size_t len = sizeof nb; len >= 16 && !got; len /= 2) if (hkRead(name, nb, len)) got = len;
@@ -114,6 +116,8 @@ static void hooksStart(const wchar_t *ini) {
     // One switch per hook, so a test can place only one of them: [hooks] t1=0 or t2=0 (both default to 1 when observe=1).
     g_hkHash = GetPrivateProfileIntW(L"hooks", L"hash", 1, ini) != 0;
     if (!g_hkHash) logf("hook T2 lua chunk load: hash off ([hooks] hash=0): chunk bytes are not read");
+    g_hkQuiet = GetPrivateProfileIntW(L"hooks", L"quiet", 0, ini) != 0;
+    if (g_hkQuiet) logf("hook T2 lua chunk load: quiet ([hooks] quiet=1): the hook only counts and forwards the call; no chunk lines");
     bool want1 = GetPrivateProfileIntW(L"hooks", L"t1", 1, ini) != 0, want2 = GetPrivateProfileIntW(L"hooks", L"t2", 1, ini) != 0;
     if (!want1) logf("hook T1 player-instance setup: off ([hooks] t1=0): not placed");
     if (!want2) logf("hook T2 lua chunk load: off ([hooks] t2=0): not placed");
