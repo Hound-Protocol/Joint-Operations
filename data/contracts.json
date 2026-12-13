@@ -2965,6 +2965,29 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F111",
+   "title": "T1 observer: holder hash test",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Learn, read only, whether the two holder values behind the package text are path hashes",
+   "deliverable": "Observer holder line with host tests; test record for E2b and E2c",
+   "acceptance": [
+    "Host tests pass; live run logs holder lines with 0 faults"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-13"
   }
  ],
  "updated": "2026-12-13"
