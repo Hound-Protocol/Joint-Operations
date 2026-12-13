@@ -5,7 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
-- Loader: `[hooks] quiet=1` makes the chunk hook only count and forward; `quiet=2` copies name and size to a ring that a loader thread logs; `quiet=3` stores only the pointer; `quiet=4` runs the loader thread only; `quiet=5` writes the ring only. `[hooks] hash=0` makes the chunk hook log name and size only. `[hooks] t1=0` and `[hooks] t2=0` leave one observer hook out, so a boot test can place them one at a time.
+- Loader: the chunk observer (T2) now passes the call through a small register-saving thunk that jumps to the original, so the game sees the exact registers and stack it would see without us, whatever the function's true argument count. Test switches: `[hooks] t1=0`, `t2=0`, `hash=0`, `quiet=1` (count only).
 
 - Research (F105, F106): Shak's third sample set and vehicle-table caveat folded into the FOX2 count addendum (the separate note is removed); new notes comparing MGO3 and TPP player systems and a five-layer theory for more than two players. Static, nothing built or run.
 - Documents folder renamed: `Lexicon/` is now `Lexicon/` (F104). All links, data files, tools and workflows point to the new path; old `Lexicon/` GitHub links will not resolve, use `Lexicon/`. The website builds from either name and shows the same 141 documents. The module name `docs` for contracts is unchanged.

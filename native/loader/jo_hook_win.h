@@ -79,57 +79,45 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
     return g_hkT1Orig(ctrl, out, settings);
 }
 
-// ---- T2: Lua chunk load. rcx Lua state, rdx buffer, r8 size, r9 seed, fifth (stack) chunk name. Name, size, kind and SHA-256 are logged. ----
-typedef int (*HkT2)(void *, const uint8_t *, size_t, int, const char *);
-static HkT2 g_hkT2Orig = nullptr;
-static int g_hkQuiet = 0;      // [hooks] quiet: 1 = count and forward only; 2 = copy name and size into a ring, a loader thread writes the log (no log call on the game thread)
-// (old comment)  // [hooks] quiet=1: T2 only counts and forwards, no read, no log, small stack
 static bool g_hkHash = true;   // [hooks] hash=0 skips reading the chunk bytes (name and size only)
-struct HkSlot { volatile LONG ready; LONG n; size_t size; uint8_t nb[96]; size_t got; const char *ptr; };
-static HkSlot g_hkRing[256]; static volatile LONG g_hkDropped = 0;
-static DWORD WINAPI hkDrain(LPVOID) {
-    LONG next = 1;
-    for (;;) {
-        Sleep(50);
-        for (;;) {
-            HkSlot &s = g_hkRing[next & 255];
-            if (!s.ready || s.n != next) break;
-            char nm[96] = ""; bool nOk = false;
-            if (g_hkQuiet == 3 && s.ptr) { for (size_t len = sizeof s.nb; len >= 16 && !s.got; len /= 2) if (hkRead(s.ptr, s.nb, len)) s.got = len; }   // quiet=3: the name is read here, on the loader thread, so it may be stale
-            if (s.got) { size_t k = johook::obsCleanName(s.nb, s.got, nm, sizeof nm); nOk = k > 0; }
-            char line[320]; johook::obsFormatChunk(line, sizeof line, s.n, nm, nOk, s.size, -1); logf("%s (ring)", line);
-            s.ready = 0; next++;
-        }
-    }
-    return 0;
-}
-static int hkT2(void *L, const uint8_t *buf, size_t size, int seed, const char *name) {
+// ---- T2: Lua chunk load. rcx Lua state, rdx buffer, r8 size, r9 seed, fifth (stack) chunk name. Name, size, kind and SHA-256 are logged. ----
+// Pass-through by a thunk: the island jumps to hkT2Thunk, which saves the argument registers, calls our observer with the registers and the
+// ENTRY stack pointer, restores everything, and then JUMPS to the trampoline. The original therefore sees exactly the registers and stack it
+// would have seen without us, whatever its true argument count is (the signature is only "medium" confidence). The observer never changes anything.
+static int g_hkQuiet = 0;      // [hooks] quiet=1: the observer only counts (a pure pass-through)
+extern "C" void *g_hkT2OrigPtr;
+void *g_hkT2OrigPtr = nullptr;
+extern "C" void hkT2Obs(void *L, const uint8_t *buf, size_t size, int seed, uint64_t entryRsp);
+extern "C" void hkT2Thunk(void);
+asm(".text\n.globl hkT2Thunk\nhkT2Thunk:\n"
+    ".intel_syntax noprefix\n"
+    "push rcx\npush rdx\npush r8\npush r9\npush r10\npush r11\n"
+    "sub rsp, 0x28\n"
+    "lea rax, [rsp + 0x28 + 48]\n"          // the stack pointer at entry (return address on top)
+    "mov [rsp + 0x20], rax\n"               // fifth argument of hkT2Obs
+    "call hkT2Obs\n"
+    "add rsp, 0x28\n"
+    "pop r11\npop r10\npop r9\npop r8\npop rdx\npop rcx\n"
+    "jmp qword ptr [rip + g_hkT2OrigPtr]\n"
+    ".att_syntax\n");
+extern "C" void hkT2Obs(void *L, const uint8_t *buf, size_t size, int seed, uint64_t entryRsp) {
+    (void)L; (void)seed;
     LONG n = InterlockedIncrement(&g_hkT2Calls);
-    if (g_hkQuiet == 1 || g_hkQuiet == 4) return g_hkT2Orig(L, buf, size, seed, name);   // 4 = like 1, but the loader thread runs
-    if (g_hkQuiet == 2 || g_hkQuiet == 3 || g_hkQuiet == 5) {   // 5 = the ring is written, no loader thread
-        if (n <= 200) {
-            HkSlot &s = g_hkRing[n & 255];
-            if (!s.ready) { s.got = 0; s.ptr = name; if (g_hkQuiet == 2 && name) for (size_t len = sizeof s.nb; len >= 16 && !s.got; len /= 2) if (hkRead(name, s.nb, len)) s.got = len;
-                            s.n = n; s.size = size; MemoryBarrier(); s.ready = 1; }
-            else InterlockedIncrement(&g_hkDropped);
-        }
-        return g_hkT2Orig(L, buf, size, seed, name);
+    if (g_hkQuiet == 1) return;
+    if (!johook::obsShouldLog(n)) return;
+    const char *name = nullptr; { uint64_t q = 0; if (hkRead((const void *)(uintptr_t)(entryRsp + 0x28), &q, 8)) name = (const char *)(uintptr_t)q; }
+    char nm[96] = ""; bool nOk = false; uint8_t nb[96];
+    if (name) { size_t got = 0; for (size_t len = sizeof nb; len >= 16 && !got; len /= 2) if (hkRead(name, nb, len)) got = len;
+                if (got) { size_t k = johook::obsCleanName(nb, got, nm, sizeof nm); nOk = k > 0; } }
+    int fb = -1; uint8_t b0 = 0; if (buf && hkRead(buf, &b0, 1)) fb = b0;
+    // the chunk's identity (name, size, SHA-256) is read in 4 KB blocks through the safe reader; content is never logged
+    char hx[65] = ""; bool hOk = g_hkHash && buf && size > 0 && size <= (8u << 20);
+    if (hOk) {
+        josha::Ctx hc; josha::init(hc); uint8_t blk[4096];
+        for (size_t off = 0; off < size && hOk; off += sizeof blk) { size_t m = size - off < sizeof blk ? size - off : sizeof blk; if (hkRead(buf + off, blk, m)) josha::update(hc, blk, m); else hOk = false; }
+        if (hOk) { uint8_t d[32]; josha::final(hc, d); josha::toHex(d, hx); }
     }
-    if (johook::obsShouldLog(n)) {
-        char nm[96] = ""; bool nOk = false; uint8_t nb[96];
-        if (name) { size_t got = 0; for (size_t len = sizeof nb; len >= 16 && !got; len /= 2) if (hkRead(name, nb, len)) got = len;
-                    if (got) { size_t k = johook::obsCleanName(nb, got, nm, sizeof nm); nOk = k > 0; } }
-        int fb = -1; uint8_t b0 = 0; if (buf && hkRead(buf, &b0, 1)) fb = b0;
-        // the chunk's identity (name, size, SHA-256) is read in 4 KB blocks through the safe reader; content is never logged
-        char hx[65] = ""; bool hOk = g_hkHash && buf && size > 0 && size <= (8u << 20);
-        if (hOk) {
-            josha::Ctx hc; josha::init(hc); uint8_t blk[4096];
-            for (size_t off = 0; off < size && hOk; off += sizeof blk) { size_t m = size - off < sizeof blk ? size - off : sizeof blk; if (hkRead(buf + off, blk, m)) josha::update(hc, blk, m); else hOk = false; }
-            if (hOk) { uint8_t d[32]; josha::final(hc, d); josha::toHex(d, hx); }
-        }
-        char line[320]; johook::obsFormatChunkId(line, sizeof line, n, nm, nOk, size, fb, hOk ? hx : ""); logf("%s", line);
-    }
-    return g_hkT2Orig(L, buf, size, seed, name);
+    char line[320]; johook::obsFormatChunkId(line, sizeof line, n, nm, nOk, size, fb, hOk ? hx : ""); logf("%s", line);
 }
 
 // Called once from DllMain after the log is open. Does nothing unless [hooks] observe=1. [hooks] t1=0 / t2=0 leave one hook out.
@@ -145,11 +133,10 @@ static void hooksStart(const wchar_t *ini) {
     g_hkHash = GetPrivateProfileIntW(L"hooks", L"hash", 1, ini) != 0;
     if (!g_hkHash) logf("hook T2 lua chunk load: hash off ([hooks] hash=0): chunk bytes are not read");
     g_hkQuiet = (int)GetPrivateProfileIntW(L"hooks", L"quiet", 0, ini);
-    if (g_hkQuiet) logf("hook T2 lua chunk load: quiet=%d ([hooks] quiet): 1 counts and forwards only; 2 copies name and size to a ring that a loader thread logs; 3 stores only the pointer and size, the loader thread reads the name", g_hkQuiet);
-    if (g_hkQuiet == 2 || g_hkQuiet == 3 || g_hkQuiet == 4) { HANDLE dt = CreateThread(nullptr, 0, hkDrain, nullptr, 0, nullptr); if (dt) CloseHandle(dt); }
+    if (g_hkQuiet) logf("hook T2 lua chunk load: quiet=%d ([hooks] quiet=1): the observer only counts", g_hkQuiet);
     bool want1 = GetPrivateProfileIntW(L"hooks", L"t1", 1, ini) != 0, want2 = GetPrivateProfileIntW(L"hooks", L"t2", 1, ini) != 0;
     if (!want1) logf("hook T1 player-instance setup: off ([hooks] t1=0): not placed");
     if (!want2) logf("hook T2 lua chunk load: off ([hooks] t2=0): not placed");
     if (want1 && hkInstall(T1, base, (void *)hkT1, &o1)) g_hkT1Orig = (HkT1)o1;
-    if (want2 && hkInstall(T2, base, (void *)hkT2, &o2)) g_hkT2Orig = (HkT2)o2;
+    if (want2 && hkInstall(T2, base, (void *)hkT2Thunk, &o2)) g_hkT2OrigPtr = o2;
 }
