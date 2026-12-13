@@ -150,6 +150,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F117 | T3 observer: arguments of the script function in the caller chain | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F118 | Remove the T3 observer; T1 logs the thread; E3f record | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F119 | T1 observer logs where the setup thread starts; E3g record | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F120 | T1 observer: package name check no longer takes a pointer for text | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1831,6 +1832,17 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 **Goal.** Show whether each setup runs on a worker thread, and record E3g
 
 **Deliverable.** Thread start line in the T1 observer, E3g test record
+
+**Acceptance criteria**
+- Host tests pass, build reproducible, read only
+
+## F120
+**T1 observer: package name check no longer takes a pointer for text**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** E3g setup #3 logged package=</f2: a pointer value read as text. Make the name check stricter
+
+**Deliverable.** obsLooksLikePackage (host-tested) used by the T1 observer; E3g record corrected
 
 **Acceptance criteria**
 - Host tests pass, build reproducible, read only

@@ -21,6 +21,12 @@ static inline bool obsLooksLikeName(const char *s, size_t len) {
     for (size_t i = 0; i < len; i++) if (s[i] == '/' || s[i] == '.') return true;
     return false;
 }
+// a package name for the player-instance setup: long, with a slash and a dot. A short pointer value that happens to read as text (E3g saw "</f2") is not one.
+static inline bool obsLooksLikePackage(const char *s, size_t len) {
+    if (len < 16) return false;
+    bool slash = false, dot = false; for (size_t i = 0; i < len; i++) { if (s[i] == '/') slash = true; if (s[i] == '.') dot = true; }
+    return slash && dot;
+}
 // a Lua chunk that starts with 0x1B or 0x1C is compiled; anything else is text. Only the kind is logged, never the content.
 static inline const char *obsChunkKind(uint8_t first) { return first == 0x1B || first == 0x1C ? "compiled" : "text"; }
 // log the first 200 calls, then every 1000th (n counts from 1)

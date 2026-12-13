@@ -169,7 +169,7 @@ static void *hkT1(void *ctrl, void *out, void *settings) {
             size_t got = 0; for (size_t len = sizeof buf; len >= 16 && !got; len /= 2) if (hkRead(src, buf, len)) got = len;
             if (!got) continue;
             size_t k = johook::obsCleanName(buf, got, path, sizeof path);
-            if (johook::obsLooksLikeName(path, k)) { pOk = true; layoutUsed = layout + 1; }
+            if (johook::obsLooksLikePackage(path, k)) { pOk = true; layoutUsed = layout + 1; }
         }
         char line[256]; johook::obsFormatCreate(line, sizeof line, n, pOk, path, bsOk, bs); logf("%s", line);
         // read only: which game code calls this setup? Offsets into the game image only (a frame outside the image is "x")
