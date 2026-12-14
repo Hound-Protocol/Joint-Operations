@@ -3425,6 +3425,52 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F131",
+   "title": "Website: handbook PDFs print the public address, not 127.0.0.1 (Site 2.5.6)",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "The Current version link in every handbook PDF footer is correct",
+   "deliverable": "PDF footer uses the public site address; team smoke check updated to the simplified Team page",
+   "acceptance": [
+    "A guide rendered on a local server shows the public address in its footer; smoke test shows no new failure"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
+  },
+  {
+   "id": "F132",
+   "title": "Website: add Aaron Zhivkov, Security Unit Chief, to the team roster (Site 2.5.7)",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Roster lists the Security Unit Chief",
+   "deliverable": "Team member entry with portrait and bio; Administration members list updated",
+   "acceptance": [
+    "Team page shows the new member; images stay within the page policy"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
