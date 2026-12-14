@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Roadmap: Phase 2 (Bronze 1) now carries a "Status: active." line, so the website shows it as the current phase (F137).
 - Site 2.5.10 (F136): a hash change is routed once (it was routed twice, which wiped sign-in messages and the docs match highlight); pull requests now run the browser test in Chromium.
 - Site 2.5.9 (F135): new Hound Protocol logo across the website (traced from the lead's picture until the original vector file is added).
 - Site 2.5.8 (F134): flat page background, plainer wording for the Security Unit Chief.
