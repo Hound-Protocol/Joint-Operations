@@ -164,6 +164,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F131 | Website: handbook PDFs print the public address, not 127.0.0.1 (Site 2.5.6) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F132 | Website: add Aaron Zhivkov, Security Unit Chief, to the team roster (Site 2.5.7) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F133 | Roadmap audit: record finished work, fix stale lines | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F134 | Site 2.5.8: flat background, security chief wording | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2002,3 +2003,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Links resolve, indexes up to date, no open item marked done without evidence
+
+## F134
+**Site 2.5.8: flat background, security chief wording**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Remove the azure background glow and use plainer wording for the Security Unit Chief
+
+**Deliverable.** Website release 2.5.8
+
+**Acceptance criteria**
+- Stage background is flat, bio has no Mother Base reference, site build passes

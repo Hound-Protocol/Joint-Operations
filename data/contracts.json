@@ -3494,6 +3494,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F134",
+   "title": "Site 2.5.8: flat background, security chief wording",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Remove the azure background glow and use plainer wording for the Security Unit Chief",
+   "deliverable": "Website release 2.5.8",
+   "acceptance": [
+    "Stage background is flat, bio has no Mother Base reference, site build passes"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
