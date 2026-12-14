@@ -48,7 +48,7 @@ jobs:
           [ "$c" = "$(sha256sum native/xinput/out/xinput1_3.dll | cut -d' ' -f1)" ]
       - name: Attest
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             workbench/dist/JO_Workbench.exe
