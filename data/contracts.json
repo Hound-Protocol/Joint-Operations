@@ -3839,6 +3839,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F149",
+   "title": "Research: E3o controller watch run record",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record what the E3o controller watch saw.",
+   "deliverable": "research/test-runs/2026-12-14-linux-e3o.md and a changelog line.",
+   "acceptance": [
+    "Findings labelled OBSERVED, INFERRED, UNKNOWN; no addresses or user data."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
