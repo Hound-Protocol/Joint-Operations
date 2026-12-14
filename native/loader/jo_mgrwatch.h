@@ -20,6 +20,8 @@ static inline unsigned mwWindowMs(int set) { return set == 2 ? MW_WINDOW_MS_SET2
 static const int MW_MAX_WINDOWS = 16;
 static const long MW_BUSY_TOTAL = 20000;              // hits in one window; above this the window ends early
 static const unsigned MW_REARM_MS = 2000;             // watch is set again in every thread this often (new threads)
+static const unsigned MW_REARM_MS_SET2 = 500;         // set 2 (E3p): shorter gap, and each re-arm checks whether a thread had lost the watch
+static inline unsigned mwRearmMs(int set) { return set == 2 ? MW_REARM_MS_SET2 : MW_REARM_MS; }
 // Two field sets. Set 1 (E3m): who writes the mask, the flag word and the wanted count. Set 2 (E3n): who creates and activates the second
 // parts-block slot: the controller's extra-slot count (+0x16C) and the states of slot 0 (+0x17C) and slot 1 (+0x180).
 static const char *const MW_NAMES[3][MW_FIELDS] = { { "", "", "" },
@@ -117,7 +119,7 @@ static inline MwAct mwNext(MwState &st, const MgrResult &r, uint64_t nowMs, bool
     bool isNew = obj && (!st.have || a != st.mgr || (b != 0 && b != st.info));
     if (st.active) {
         if (busy || nowMs - st.startMs >= mwWindowMs(set) || isNew) return MW_END;
-        if (nowMs - st.lastArmMs >= MW_REARM_MS) return MW_REARM;
+        if (nowMs - st.lastArmMs >= mwRearmMs(set)) return MW_REARM;
         return MW_NONE;
     }
     if (isNew && st.windows < MW_MAX_WINDOWS) return MW_ARM;

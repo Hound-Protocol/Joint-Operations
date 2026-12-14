@@ -49,6 +49,7 @@ int main() {
         c1.manager = 1; c1.vtable = 2; c1.mgrAddr = 0x7000; CHECK(mwNext(s2, c1, 200, false, 2) == MW_NONE);       // the manager shows up after the controller: same window
         MgrResult c1b = c1; c1b.mgrAddr = 0x8000; CHECK(mwNext(s2, c1b, 300, false, 2) == MW_END);                  // a rebuilt manager on the same controller: new window
         s2.lastArmMs = 25000; CHECK(mwNext(s2, c1, 25000, false, 2) == MW_NONE);                                                           // set 2 windows last 60 s
+        s2.lastArmMs = 25000; CHECK(mwNext(s2, c1, 25400, false, 2) == MW_NONE); CHECK(mwNext(s2, c1, 25500, false, 2) == MW_REARM); CHECK(mwRearmMs(1) == 2000 && mwRearmMs(2) == 500);
         CHECK(mwNext(s2, c1, 60000, false, 2) == MW_END); CHECK(mwWindowMs(1) == 25000 && mwWindowMs(2) == 60000); }
       CHECK(mwNext(st, none, 0, false) == MW_NONE);                  // no manager: nothing to do
       CHECK(mwNext(st, a, 0, false) == MW_ARM);

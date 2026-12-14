@@ -3862,6 +3862,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F150",
+   "title": "E3p: watch re-arm every 500 ms and count threads that lost the watch",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Find out why the first setup writes (extra-slot count, slot requests) are not caught: does the game or Wine clear the debug registers?",
+   "deliverable": "Set 2: re-arm every 500 ms, each re-arm checks whether a thread had lost the watch, window summary of re-arms, lost watches and new threads. Read only, off by default.",
+   "acceptance": [
+    "Host tests pass; build reproducible; DLL prefix e95d85196c8aee9f."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

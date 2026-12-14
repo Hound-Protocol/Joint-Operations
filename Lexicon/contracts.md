@@ -180,6 +180,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F147 | Research: E3n controller watch run record | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F148 | Licence headers on all source files | legal | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F149 | Research: E3o controller watch run record | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F150 | E3p: watch re-arm every 500 ms and count threads that lost the watch | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2194,3 +2195,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Findings labelled OBSERVED, INFERRED, UNKNOWN; no addresses or user data.
+
+## F150
+**E3p: watch re-arm every 500 ms and count threads that lost the watch**  
+Module: testing · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Find out why the first setup writes (extra-slot count, slot requests) are not caught: does the game or Wine clear the debug registers?
+
+**Deliverable.** Set 2: re-arm every 500 ms, each re-arm checks whether a thread had lost the watch, window summary of re-arms, lost watches and new threads. Read only, off by default.
+
+**Acceptance criteria**
+- Host tests pass; build reproducible; DLL prefix e95d85196c8aee9f.

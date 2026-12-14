@@ -54,9 +54,10 @@ static LONG mwTrap(EXCEPTION_POINTERS *ep) {
 
 // Sets (on) or clears (off) the three watches in every game thread but this one. One thread at a time is held; nothing is allocated or logged
 // while it is held. Returns in *taken how many threads took all three.
+static long g_mwRearms, g_mwLostEvents, g_mwLostRearms, g_mwFreshSum;   // per window: re-arms, threads found without the watch, re-arms that found any, new threads
 static std::set<DWORD> g_mwArmed;                     // threads that have been armed in this window (to see which are new at a re-arm)
-static void mwSetAll(bool on, int *threads, int *taken, int *fresh = nullptr) {
-    *threads = *taken = 0; if (fresh) *fresh = 0;
+static void mwSetAll(bool on, int *threads, int *taken, int *fresh = nullptr, int *lost = nullptr) {
+    *threads = *taken = 0; if (fresh) *fresh = 0; if (lost) *lost = 0;
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0); if (snap == INVALID_HANDLE_VALUE) return;
     DWORD pid = GetCurrentProcessId(), me = GetCurrentThreadId();
     THREADENTRY32 te; te.dwSize = sizeof te;
@@ -65,12 +66,17 @@ static void mwSetAll(bool on, int *threads, int *taken, int *fresh = nullptr) {
         HANDLE h = OpenThread(THREAD_GET_CONTEXT | THREAD_SET_CONTEXT | THREAD_SUSPEND_RESUME | THREAD_QUERY_INFORMATION, FALSE, te.th32ThreadID);
         if (!h) continue;
         (*threads)++;
-        if (fresh && on && g_mwArmed.insert(te.th32ThreadID).second) (*fresh)++;
+        bool isNew = false, wasArmed = false;
+        if (on) { isNew = g_mwArmed.insert(te.th32ThreadID).second; wasArmed = !isNew; }
+        if (fresh && isNew) (*fresh)++;
         if (SuspendThread(h) != (DWORD)-1) {
             CONTEXT c; memset(&c, 0, sizeof c); c.ContextFlags = CONTEXT_DEBUG_REGISTERS;
             if (GetThreadContext(h, &c)) {
                 DWORD64 *dr[4] = { &c.Dr0, &c.Dr1, &c.Dr2, &c.Dr3 };
                 DWORD64 want7 = 0;
+                bool intact = true;                                                  // was our watch still in this thread, as we set it?
+                for (int k = 0; k < MW_FIELDS; k++) { int n = MW_DREG[k]; if (*dr[n] != g_mwTarget[k].addr || !(c.Dr7 & (1ULL << (2 * n)))) intact = false; }
+                if (lost && on && wasArmed && !intact) (*lost)++;
                 for (int k = 0; k < MW_FIELDS; k++) {
                     int n = MW_DREG[k];
                     const DWORD64 mask = (3ULL << (2 * n)) | (0xFULL << (16 + 4 * n));
@@ -113,6 +119,7 @@ static DWORD WINAPI mgrWatchThread(LPVOID) {
             int th, tk; mwSetAll(false, &th, &tk);
             std::string rep = mwReport(g_mwTab, st.windows, (now - st.startMs) / 1000.0, busy, g_mwSet);
             mwLog("%s", rep.c_str());
+            mwLog("  re-arm summary: %ld re-arms; threads found without the watch: %ld (in %ld re-arms); new threads seen: %ld", g_mwRearms, g_mwLostEvents, g_mwLostRearms, g_mwFreshSum);
             long tot = 0; for (int k = 0; k < MW_FIELDS; k++) tot += g_mwTab.total[k];
             logf("manager watch: window %d finished, %ld write(s) seen (details in manager-watch.log)", st.windows, tot);
             st.active = false; act = mwNext(st, r, now, false, g_mwSet);
@@ -123,7 +130,7 @@ static DWORD WINAPI mgrWatchThread(LPVOID) {
             if (!mwTargets(e, r, g_mwSet, t)) { mwLog("new manager seen but a watched field is not reachable or not aligned: no watch for it"); }
             else {
                 for (int k = 0; k < MW_FIELDS; k++) g_mwTarget[k] = t[k];
-                mwClear(g_mwTab); g_mwArmed.clear(); g_mwT0 = now; st.startMs = st.lastArmMs = now; st.windows++; st.active = true;
+                mwClear(g_mwTab); g_mwArmed.clear(); g_mwRearms = g_mwLostEvents = g_mwLostRearms = g_mwFreshSum = 0; g_mwT0 = now; st.startMs = st.lastArmMs = now; st.windows++; st.active = true;
                 InterlockedExchange(&g_mwOn, 1);
                 int th, tk, fr; mwSetAll(true, &th, &tk, &fr);
                 mwLog("window %d: new %s seen, watch set in %d of %d threads. At the start: mask 0x%X, flags 0x%X, wanted %u, total %u, realized %u, extra slots %u, slot states %u %u", st.windows, g_mwSet == 2 ? "block controller" : "manager", tk, th, r.m170, r.flags, (unsigned)r.rzWanted, r.total, r.realized, r.ctrlExtra, r.slotState[0], r.slotState[1]);
@@ -131,8 +138,9 @@ static DWORD WINAPI mgrWatchThread(LPVOID) {
                 haveLast = false;
             }
         } else if (act == MW_REARM) {
-            int th, tk, fr; mwSetAll(true, &th, &tk, &fr); st.lastArmMs = now;
-            if (fr > 0 || tk < th) mwLog("  +%.1f s: re-armed %d of %d threads, %d of them new since the window opened", (now - st.startMs) / 1000.0, tk, th, fr);
+            int th, tk, fr, ls; mwSetAll(true, &th, &tk, &fr, &ls); st.lastArmMs = now;
+            g_mwRearms++; g_mwFreshSum += fr; g_mwLostEvents += ls; if (ls > 0) g_mwLostRearms++;
+            if ((ls > 0 && g_mwLostRearms <= 40) || tk < th) mwLog("  +%.1f s: re-arm: %d of %d threads took the watch, %d of them had lost it since the last arm, %d new threads", (now - st.startMs) / 1000.0, tk, th, ls, fr);
         }
         if (st.active) {                                  // timeline: when do the values change, so writes can be matched to them
             if (haveLast && (r.manager == 1 || g_mwSet == 2) && (r.ctrlExtra != last.ctrlExtra || r.slotState[0] != last.slotState[0] || r.slotState[1] != last.slotState[1] || r.m170 != last.m170 || r.flags != last.flags || r.rzWanted != last.rzWanted || r.total != last.total || r.realized != last.realized || r.nRzIds != last.nRzIds))
