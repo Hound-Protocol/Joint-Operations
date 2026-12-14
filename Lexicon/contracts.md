@@ -172,6 +172,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F139 | Site 2.5.12: new Joint Operations logo | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F140 | Site 2.5.13: signed staff cards verify on profiles | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F141 | Site 2.5.14: clearer Hound Protocol description | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F142 | Record E3l baseline read (2026-12-14) | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2098,3 +2099,14 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - The same sentence is used on the Team page, home panel, README and setup guide
+
+## F142
+**Record E3l baseline read (2026-12-14)**  
+Module: testing · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Keep the E3l evidence: manager states and all settings words per setup
+
+**Deliverable.** `research/test-runs/2026-12-14-linux-e3l.md`
+
+**Acceptance criteria**
+- The record lists setups, manager readings, settings words, and what is inferred or unknown

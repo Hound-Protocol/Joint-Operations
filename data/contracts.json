@@ -3678,6 +3678,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F142",
+   "title": "Record E3l baseline read (2026-12-14)",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Keep the E3l evidence: manager states and all settings words per setup",
+   "deliverable": "research/test-runs/2026-12-14-linux-e3l.md",
+   "acceptance": [
+    "The record lists setups, manager readings, settings words, and what is inferred or unknown"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
