@@ -171,6 +171,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F138 | Site 2.5.11: active phase in the footer, tidy-up | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F139 | Site 2.5.12: new Joint Operations logo | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F140 | Site 2.5.13: signed staff cards verify on profiles | web | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F141 | Site 2.5.14: clearer Hound Protocol description | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2086,3 +2087,14 @@ Module: web · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - The test fails before the fix and passes after; Chromium smoke test passes
+
+## F141
+**Site 2.5.14: clearer Hound Protocol description**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** One clear description of Hound Protocol everywhere
+
+**Deliverable.** Website release 2.5.14; README and setup guide wording
+
+**Acceptance criteria**
+- The same sentence is used on the Team page, home panel, README and setup guide

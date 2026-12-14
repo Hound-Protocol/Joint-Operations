@@ -10,7 +10,7 @@ This record tracks the project foundations and the gates that still matter befor
 | Area | State |
 |---|---|
 | Goal and scope | Set as a long-term design target: multiplayer in the single-player world, up to 16 players. Current Bronze 1 (ALPHA) milestone: two-player open free roam; no playable build yet ([ADR 0001](decisions/0001-multiplayer-scope.md), [ADR 0027](decisions/0027-bronze-scope-and-native-build.md)) |
-| Team and name | Hound Protocol, a community-focused organization; contract-based contribution, departments and keycards ([governance](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/governance.md)). Critical seats wait for a playable prototype |
+| Team and name | Hound Protocol, an open-source, non-commercial community; contract-based contribution, departments and keycards ([governance](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/governance.md)). Critical seats wait for a playable prototype |
 | Repository and website | Public repository, website live on GitHub Pages, releases published automatically, CI in three browser engines |
 | Research | Desk research done for engine, modding tools, Steam, Proton, law, funding, prior art and the enemy AI ([research index](../research/README.md)) |
 | Architecture | Drafted, with two candidate strategies ([ADR 0002](decisions/0002-integration-strategy.md)) |
