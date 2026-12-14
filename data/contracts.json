@@ -3701,6 +3701,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F143",
+   "title": "Loader: E3m manager watch, read only (who writes the wanted ids)",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Find which game code writes the Player2 manager's info mask, flag word and wanted-id count during a two-player setup",
+   "deliverable": "native/loader/jo_mgrwatch.h, jo_mgrwatch_win.h, test/mgrwatch_test.cpp; switch [bronze] manager_watch=1 (default 0)",
+   "acceptance": [
+    "Host tests pass; the watch only sets debug registers; log holds exe offsets and values, no heap addresses"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

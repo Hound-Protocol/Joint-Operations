@@ -173,6 +173,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F140 | Site 2.5.13: signed staff cards verify on profiles | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F141 | Site 2.5.14: clearer Hound Protocol description | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F142 | Record E3l baseline read (2026-12-14) | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F143 | Loader: E3m manager watch, read only (who writes the wanted ids) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2110,3 +2111,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - The record lists setups, manager readings, settings words, and what is inferred or unknown
+
+## F143
+**Loader: E3m manager watch, read only (who writes the wanted ids)**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Find which game code writes the Player2 manager's info mask, flag word and wanted-id count during a two-player setup
+
+**Deliverable.** native/loader/jo_mgrwatch.h, jo_mgrwatch_win.h, test/mgrwatch_test.cpp; switch [bronze] manager_watch=1 (default 0)
+
+**Acceptance criteria**
+- Host tests pass; the watch only sets debug registers; log holds exe offsets and values, no heap addresses

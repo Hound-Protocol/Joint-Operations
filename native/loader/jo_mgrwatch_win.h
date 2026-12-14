@@ -1,0 +1,149 @@
+// E3m, manager watch (Windows part). See jo_mgrwatch.h for what it does and its rules. It uses the processor's debug registers
+// 0, 2 and 3 (register 1 stays free for the older code watch) and never writes into the game's memory.
+// Off unless [bronze] manager_watch=1. It looks ten times a second, from 20 s after start, and opens one window of 25 s each time
+// it sees a new Player2 manager (a new setup). Output: JointOps\manager-watch.log (and one summary line per window in the main log).
+#pragma once
+#include "jo_mgrwatch.h"
+
+static MwTable g_mwTab;
+static MwTarget g_mwTarget[MW_FIELDS];
+static uint64_t g_mwBase = 0, g_mwSize = 0, g_mwT0 = 0;
+static const int MW_DREG[MW_FIELDS] = { 2, 3, 0 };    // which debug register watches which field
+
+static void mwLog(const char *fmt, ...) {
+    char txt[3072]; va_list ap; va_start(ap, fmt); int n = vsnprintf(txt, sizeof txt, fmt, ap); va_end(ap);
+    if (n < 0) return;
+    if ((size_t)n >= sizeof txt) n = (int)sizeof txt - 1;
+    wchar_t p[MAX_PATH]; swprintf(p, MAX_PATH, L"%ls\\manager-watch.log", g_dir);
+    HANDLE h = CreateFileW(p, FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return;
+    DWORD w = 0; WriteFile(h, txt, (DWORD)n, &w, nullptr); WriteFile(h, "\n", 1, &w, nullptr); CloseHandle(h);
+}
+
+// Called by the shared handler (jo_watch.h) on a trap of debug register 0, 2 or 3. The thread has just run the instruction that
+// wrote the field; the reported address is the next instruction, so the game code is "the code just before this offset".
+static LONG mwTrap(EXCEPTION_POINTERS *ep) {
+    CONTEXT *c = ep->ContextRecord; DWORD64 d6 = c->Dr6;
+    uintptr_t rip = (uintptr_t)ep->ExceptionRecord->ExceptionAddress;
+    c->Dr6 = 0;
+    if (rip >= g_selfLo && rip < g_selfHi) return EXCEPTION_CONTINUE_EXECUTION;                  // our own read of the field
+    uint32_t tMs = (uint32_t)(GetTickCount64() - g_mwT0);
+    for (int k = 0; k < MW_FIELDS; k++) {
+        if (!(d6 & (1ULL << MW_DREG[k]))) continue;
+        uint32_t val = 0; SIZE_T got = 0;
+        ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(uintptr_t)g_mwTarget[k].addr, &val, (SIZE_T)MW_LEN[k], &got);
+        uint32_t rva = (rip >= g_mwBase && rip < g_mwBase + g_mwSize) ? (uint32_t)(rip - g_mwBase) : 0xFFFFFFFFu;   // outside the game image
+        bool isNew = false; int slot = mwRecord(g_mwTab, k, rva, val, tMs, &isNew);
+        if (isNew && slot >= 0) {                                                              // first time at this place: look for callers on the stack
+            uint64_t q[48]; SIZE_T g2 = 0;
+            if (ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(uintptr_t)c->Rsp, q, sizeof q, &g2) && g2 == sizeof q) {
+                for (int i = 0; i < 48 && g_mwTab.h[k][slot].nHint < MW_HINTS; i++) {
+                    if (q[i] < g_mwBase + 0x1000 || q[i] >= g_mwBase + g_mwSize) continue;
+                    uint8_t pre[8]; SIZE_T g3 = 0;
+                    if (ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(uintptr_t)(q[i] - 8), pre, 8, &g3) && g3 == 8 && mwLooksLikeReturn(pre)) mwAddHint(g_mwTab, k, slot, (uint32_t)(q[i] - g_mwBase));
+                }
+            }
+        }
+    }
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+
+// Sets (on) or clears (off) the three watches in every game thread but this one. One thread at a time is held; nothing is allocated or logged
+// while it is held. Returns in *taken how many threads took all three.
+static void mwSetAll(bool on, int *threads, int *taken) {
+    *threads = *taken = 0;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0); if (snap == INVALID_HANDLE_VALUE) return;
+    DWORD pid = GetCurrentProcessId(), me = GetCurrentThreadId();
+    THREADENTRY32 te; te.dwSize = sizeof te;
+    for (BOOL ok = Thread32First(snap, &te); ok; ok = Thread32Next(snap, &te)) {
+        if (te.th32OwnerProcessID != pid || te.th32ThreadID == me) continue;
+        HANDLE h = OpenThread(THREAD_GET_CONTEXT | THREAD_SET_CONTEXT | THREAD_SUSPEND_RESUME | THREAD_QUERY_INFORMATION, FALSE, te.th32ThreadID);
+        if (!h) continue;
+        (*threads)++;
+        if (SuspendThread(h) != (DWORD)-1) {
+            CONTEXT c; memset(&c, 0, sizeof c); c.ContextFlags = CONTEXT_DEBUG_REGISTERS;
+            if (GetThreadContext(h, &c)) {
+                DWORD64 *dr[4] = { &c.Dr0, &c.Dr1, &c.Dr2, &c.Dr3 };
+                DWORD64 want7 = 0;
+                for (int k = 0; k < MW_FIELDS; k++) {
+                    int n = MW_DREG[k];
+                    const DWORD64 mask = (3ULL << (2 * n)) | (0xFULL << (16 + 4 * n));
+                    c.Dr7 &= ~mask; *dr[n] = 0;
+                    if (on) { *dr[n] = g_mwTarget[k].addr; c.Dr7 |= (1ULL << (2 * n)) | (((1ULL) | ((MW_LEN[k] == 4 ? 3ULL : 1ULL) << 2)) << (16 + 4 * n)); }   // local enable, write, length 4 or 2
+                    want7 |= c.Dr7 & mask;
+                }
+                c.Dr6 = 0;
+                if (SetThreadContext(h, &c)) {
+                    CONTEXT r; memset(&r, 0, sizeof r); r.ContextFlags = CONTEXT_DEBUG_REGISTERS;
+                    DWORD64 *rd[4] = { &r.Dr0, &r.Dr1, &r.Dr2, &r.Dr3 };
+                    bool all = GetThreadContext(h, &r);
+                    for (int k = 0; all && k < MW_FIELDS; k++) { int n = MW_DREG[k]; if (*rd[n] != (on ? g_mwTarget[k].addr : 0)) all = false; }
+                    if (all) (*taken)++;
+                }
+            }
+            ResumeThread(h);
+        }
+        CloseHandle(h);
+    }
+    CloseHandle(snap);
+}
+
+static DWORD WINAPI mgrWatchThread(LPVOID) {
+    Sleep(20000);
+    auto *nt = p6Nt();
+    if (!nt) { mwLog("exe headers not readable: nothing watched"); return 0; }
+    wwInstall();                                            // the shared handler (jo_watch.h) is put in place once
+    MgrEnv e; e.base = g_mwBase = (uint64_t)(uintptr_t)p6Base(); e.imageSize = g_mwSize = nt->OptionalHeader.SizeOfImage; e.rd = mpWinRead;
+    MwState st; MgrResult last; bool haveLast = false;
+    ULONGLONG endAll = GetTickCount64() + 30ull * 60 * 1000;
+    mwLog("manager watch started (loader %s); read only: debug registers 0, 2 and 3 only, nothing in the game is changed", JO_VERSION);
+    while (GetTickCount64() < endAll) {
+        MgrResult r; mgrProbe(e, r);
+        ULONGLONG now = GetTickCount64();
+        bool busy = false; { long tot = 0; for (int k = 0; k < MW_FIELDS; k++) tot += g_mwTab.total[k]; busy = st.active && tot > MW_BUSY_TOTAL; }
+        MwAct act = mwNext(st, r, now, busy);
+        if (act == MW_END) {
+            InterlockedExchange(&g_mwOn, 0);
+            int th, tk; mwSetAll(false, &th, &tk);
+            std::string rep = mwReport(g_mwTab, st.windows, (now - st.startMs) / 1000.0, busy);
+            mwLog("%s", rep.c_str());
+            long tot = 0; for (int k = 0; k < MW_FIELDS; k++) tot += g_mwTab.total[k];
+            logf("manager watch: window %d finished, %ld write(s) seen (details in manager-watch.log)", st.windows, tot);
+            st.active = false; act = mwNext(st, r, now, false);
+        }
+        if (act == MW_ARM) {
+            MwTarget t[MW_FIELDS];
+            st.have = true; st.mgr = r.mgrAddr; st.info = r.infoAddr;                        // handled once, even if the targets turn out unreadable
+            if (!mwTargets(e, r, t)) { mwLog("new manager seen but a watched field is not reachable or not aligned: no watch for it"); }
+            else {
+                for (int k = 0; k < MW_FIELDS; k++) g_mwTarget[k] = t[k];
+                mwClear(g_mwTab); g_mwT0 = now; st.startMs = st.lastArmMs = now; st.windows++; st.active = true;
+                InterlockedExchange(&g_mwOn, 1);
+                int th, tk; mwSetAll(true, &th, &tk);
+                mwLog("window %d: new manager seen, watch set in %d of %d threads. At the start: mask 0x%X, flags 0x%X, wanted %u, total %u, realized %u", st.windows, tk, th, r.m170, r.flags, (unsigned)r.rzWanted, r.total, r.realized);
+                logf("manager watch: window %d open, processor watch set in %d of %d threads", st.windows, tk, th);
+                haveLast = false;
+            }
+        } else if (act == MW_REARM) {
+            int th, tk; mwSetAll(true, &th, &tk); st.lastArmMs = now;
+        }
+        if (st.active) {                                  // timeline: when do the values change, so writes can be matched to them
+            if (haveLast && r.manager == 1 && (r.m170 != last.m170 || r.flags != last.flags || r.rzWanted != last.rzWanted || r.total != last.total || r.realized != last.realized || r.nRzIds != last.nRzIds))
+                mwLog("  +%.1f s: mask 0x%X -> 0x%X, flags 0x%X -> 0x%X, wanted %u -> %u, total %u -> %u, realized %u -> %u", (now - st.startMs) / 1000.0,
+                      last.m170, r.m170, last.flags, r.flags, (unsigned)last.rzWanted, (unsigned)r.rzWanted, last.total, r.total, last.realized, r.realized);
+            last = r; haveLast = true;
+        }
+        Sleep(100);
+    }
+    if (st.active) { InterlockedExchange(&g_mwOn, 0); int th, tk; mwSetAll(false, &th, &tk); }
+    logf("manager watch: finished");
+    return 0;
+}
+
+// Called once at start-up. Starts the thread only when [bronze] manager_watch=1.
+static void mgrWatchStart(const wchar_t *ini) {
+    if (!GetPrivateProfileIntW(L"bronze", L"manager_watch", 0, ini)) { logf("manager watch: off ([bronze] manager_watch=0); no processor watch was set for it"); return; }
+    logf("manager watch: on; from 20 s after start it looks ten times a second and, for each new Player2 manager, watches three of its fields for 25 s and logs which game code writes them to manager-watch.log (read only)");
+    HANDLE t = CreateThread(nullptr, 0, mgrWatchThread, nullptr, 0, nullptr);
+    if (t) CloseHandle(t);
+}

@@ -24,9 +24,14 @@ static WcSnap g_wcSnap[WC_SNAPS];
 static volatile LONG g_wcSnapN = 0;
 static void plFromSnaps(const WcSnap *sn, int n);   // jo_player.h (6-2C)
 
+// E3m: the manager watch (jo_mgrwatch_win.h) shares this one handler. It only handles debug registers 0, 2 and 3 while g_mwOn is set.
+static volatile LONG g_mwOn = 0;
+static LONG mwTrap(EXCEPTION_POINTERS *ep);
+
 static LONG CALLBACK wwHandler(EXCEPTION_POINTERS *ep) {
     if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_SINGLE_STEP) return EXCEPTION_CONTINUE_SEARCH;
     CONTEXT *c = ep->ContextRecord;
+    if (g_mwOn && (c->Dr6 & 0xD)) { LONG r = mwTrap(ep); if (r != EXCEPTION_CONTINUE_SEARCH) return r; }
     if ((c->Dr6 & 2) && g_wwEver) {
         // 6-2B code watch (debug register 1, "execute"): the thread stops before running the watched instruction. Keep a
         // few copies of its registers, then let it run that instruction (the resume flag) and go on.
