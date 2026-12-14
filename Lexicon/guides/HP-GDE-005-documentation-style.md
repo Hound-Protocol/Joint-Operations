@@ -6,7 +6,7 @@ Code: HP-GDE-005 · Version 1.2 · Effective 2026-10-24 · Owner: Administration
 2. **Plain English.** Short sentences, active voice, common words. Explain jargon once, or link the [glossary](../glossary.md).
 3. **One topic per document.** Link rather than repeat.
 4. **Facts with sources.** Research claims carry a source and a confidence: confirmed, likely or unknown.
-5. **Honest status.** Say what is not done. "Planned for 0.1" beats silence.
+5. **Honest status.** Say what is not done. "Planned for Bronze 1" beats silence.
 
 ## Structure
 - Start with a one-line purpose.

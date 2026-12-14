@@ -33,8 +33,8 @@ The full checklist is in [github-setup.md](../github-setup.md).
 - Lasting decisions: a decision record in `Lexicon/decisions/`, **Proposed** until the project lead accepts it.
 - Record accepted decisions in the [Dev Log](../devlog.md).
 
-## Funding (from 0.1)
-Donations open at 0.1 through a fiscal host ([ADR 0010](../decisions/0010-funding.md)). Every expense is published. Money never buys influence.
+## Funding (from the first playable Bronze build)
+Donations open with the first playable Bronze build through a fiscal host ([ADR 0010](../decisions/0010-funding.md)). Every expense is published. Money never buys influence.
 
 ## Incidents
 Leaked secret or security problem: [HP-SOP-006](HP-SOP-006-security-incident.md). Community problem: [HP-POL-005](HP-POL-005-community-moderation.md).

@@ -3379,7 +3379,30 @@
     "Forge77"
    ],
    "completed": "2026-12-13"
+  },
+  {
+   "id": "F129",
+   "title": "Docs: replace the old 0.1 name with Bronze 1 in living text",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "One name for the first playable milestone across docs, README and guides",
+   "deliverable": "Living docs say Bronze 1 or the first playable Bronze build; glossary entry; README About line",
+   "acceptance": [
+    "Links resolve, indexes up to date, ADRs and devlog unchanged"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
- "updated": "2026-12-13"
+ "updated": "2026-12-14"
 }

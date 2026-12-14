@@ -1,8 +1,8 @@
 # Recruiting kit
 
-Status: Ready, not posted · Updated: 2026-12-10. Nothing here is posted before the first playable Bronze build: the project stays quiet until then ([ADR 0014](decisions/0014-quiet-until-0-1.md)). Before 0.1, recruiting is by personal invitation only. The project lead decides when and where to post.
+Status: Ready, not posted · Updated: 2026-12-10. Nothing here is posted before the first playable Bronze build: the project stays quiet until then ([ADR 0014](decisions/0014-quiet-until-0-1.md)). Before the first playable Bronze build, recruiting is by personal invitation only. The project lead decides when and where to post.
 
-**Two waves.** Before 0.1, the project lead builds the core ([ADR 0009](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/decisions/0009-departments-and-ranks.md)), so we invite **Quality** helpers (testers and reviewers). Staff seats (moderators, Discord admins, technical lead, second GitHub owner, release signers) are filled once there is a playable prototype. After the first playable Bronze build, contracts open and we recruit **contractors** for development.
+**Two waves.** Before the first playable Bronze build, the project lead builds the core ([ADR 0009](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/decisions/0009-departments-and-ranks.md)), so we invite **Quality** helpers (testers and reviewers). Staff seats (moderators, Discord admins, technical lead, second GitHub owner, release signers) are filled once there is a playable prototype. After the first playable Bronze build, contracts open and we recruit **contractors** for development.
 
 This kit has ready-to-post texts, one pitch per role, answers to the usual questions, and the rules for whoever posts. Every post points to the Discord and the contract board.
 
@@ -13,7 +13,7 @@ This kit has ready-to-post texts, one pitch per role, answers to the usual quest
 
 ## Before posting (checklist)
 - [x] Wave 1 (now): Quality roles described on the Team page; staff seats marked "After prototype"
-- [ ] Wave 2 (after 0.1): the contract board has live GitHub issues (contract C15), so newcomers can claim something on day one
+- [ ] Wave 2 (after the first playable Bronze build): the contract board has live GitHub issues (contract C15), so newcomers can claim something on day one
 - [ ] Discord onboarding is on, and #welcome explains roles
 - [x] License decision recorded (ADR 0005). Contributors will ask
 - [ ] Someone can answer replies for the first 48 hours
