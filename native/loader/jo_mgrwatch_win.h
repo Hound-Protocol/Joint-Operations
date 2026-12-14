@@ -11,6 +11,16 @@
 static MwTable g_mwTab;
 static MwTarget g_mwTarget[MW_FIELDS];
 static uint64_t g_mwBase = 0, g_mwSize = 0, g_mwT0 = 0;
+typedef LONG (NTAPI *MwNtQit)(HANDLE, ULONG, PVOID, ULONG, PULONG);
+static MwNtQit g_mwNtQit = nullptr;                 // looked up once at the start, so the trap handler does not have to
+// Where the calling thread started (game code offset), or 0 when that is not known or not in the game image.
+static uint32_t mwThreadStart() {
+    if (!g_mwNtQit) return 0;
+    PVOID a = nullptr; ULONG got = 0;
+    if (g_mwNtQit(GetCurrentThread(), 9, &a, sizeof a, &got) != 0) return 0;      // 9 = the start address the thread was created with
+    uint64_t v = (uint64_t)(uintptr_t)a;
+    return (v >= g_mwBase && v < g_mwBase + g_mwSize) ? (uint32_t)(v - g_mwBase) : 0;
+}
 static const int MW_DREG[MW_FIELDS] = { 2, 3, 0 };    // which debug register watches which field
 static int g_mwSet = 1;                               // 1 = E3m fields, 2 = E3n fields ([bronze] manager_watch=1 or 2)
 
@@ -38,7 +48,11 @@ static LONG mwTrap(EXCEPTION_POINTERS *ep) {
         ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(uintptr_t)g_mwTarget[k].addr, &val, (SIZE_T)g_mwTarget[k].len, &got);
         uint32_t rva = (rip >= g_mwBase && rip < g_mwBase + g_mwSize) ? (uint32_t)(rip - g_mwBase) : 0xFFFFFFFFu;   // outside the game image
         bool isNew = false; int slot = mwRecord(g_mwTab, k, rva, val, tMs, &isNew, (uint32_t)GetCurrentThreadId());
-        if (isNew && slot >= 0) {                                                              // first time at this place: look for callers on the stack
+        if (isNew && slot >= 0) {                                                              // first time at this place: registers, thread start, callers on the stack
+            char regs[200]; size_t o = 0; regs[0] = 0;
+            const struct { const char *n; DWORD64 v; } R[] = { {"rax", c->Rax}, {"rcx", c->Rcx}, {"rdx", c->Rdx}, {"rbx", c->Rbx}, {"rsi", c->Rsi}, {"rdi", c->Rdi}, {"r8", c->R8}, {"r9", c->R9}, {"r10", c->R10}, {"r11", c->R11}, {"r12", c->R12}, {"r13", c->R13}, {"r14", c->R14}, {"r15", c->R15} };
+            for (const auto &r : R) { char w[24]; mwClassify(r.v, g_mwBase, g_mwSize, w, sizeof w); int m = snprintf(regs + o, sizeof regs - o, "%s%s=%s", o ? " " : "", r.n, w); if (m < 0 || (size_t)m >= sizeof regs - o) break; o += (size_t)m; }
+            mwSetInfo(g_mwTab, k, slot, mwThreadStart(), regs);
             uint64_t q[48]; SIZE_T g2 = 0;
             if (ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(uintptr_t)c->Rsp, q, sizeof q, &g2) && g2 == sizeof q) {
                 for (int i = 0; i < 48 && g_mwTab.h[k][slot].nHint < MW_HINTS; i++) {
@@ -105,6 +119,7 @@ static DWORD WINAPI mgrWatchThread(LPVOID) {
     auto *nt = p6Nt();
     if (!nt) { mwLog("exe headers not readable: nothing watched"); return 0; }
     wwInstall();                                            // the shared handler (jo_watch.h) is put in place once
+    { HMODULE nt0 = GetModuleHandleA("ntdll.dll"); if (nt0) g_mwNtQit = (MwNtQit)GetProcAddress(nt0, "NtQueryInformationThread"); }
     MgrEnv e; e.base = g_mwBase = (uint64_t)(uintptr_t)p6Base(); e.imageSize = g_mwSize = nt->OptionalHeader.SizeOfImage; e.rd = mpWinRead;
     MwState st; MgrResult last; bool haveLast = false;
     ULONGLONG endAll = GetTickCount64() + 30ull * 60 * 1000;
