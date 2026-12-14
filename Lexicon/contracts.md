@@ -186,6 +186,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F153 | E3q: registers and thread start at the first watch hits | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F154 | Move probe and watch code to the private lab | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F155 | No donations: remove the donation plan from the docs (ADR 0039) | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F156 | Site 2.5.15: no donation search terms, no funding role text | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2268,3 +2269,16 @@ Module: legal · Difficulty: 🟢 Easy · Skills:
 - No current document mentions opening donations
 - ADR index and docs index list 0039
 - Checks pass
+
+## F156
+**Site 2.5.15: no donation search terms, no funding role text**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** The website no longer hints at donations: the guide search has no donate or money terms and the Team page roles no longer list funding.
+
+**Deliverable.** Site 2.5.15 in joint-operations-web
+
+**Acceptance criteria**
+- Search for donate finds no funding page
+- Team page roles carry no funding duty
+- Site build and checks pass
