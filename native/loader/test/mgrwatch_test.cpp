@@ -34,6 +34,12 @@ int main() {
       CHECK(s.find("after game code +0x9B1234: 2 time(s), first at +0.1 s wrote 0x3, last at +0.2 s wrote 0x0; callers (INFERRED, from the stack) +0xDF99E +0x6EBBE") != std::string::npos);
       CHECK(s.find("manager flags +0x224: 0 write(s) from 0 place(s)") != std::string::npos && s.find("nothing wrote it while watched") != std::string::npos);
       CHECK(s.find("+0x6EBBE; first on thread 77") != std::string::npos);
+      { char w[24]; mwClassify(1, 0x140000000ull, 0x2000000ull, w, sizeof w); CHECK(!strcmp(w, "0x1"));
+        mwClassify(0x140123456ull, 0x140000000ull, 0x2000000ull, w, sizeof w); CHECK(!strcmp(w, "+0x123456"));
+        mwClassify(0x1F2A3B4C5D6ull, 0x140000000ull, 0x2000000ull, w, sizeof w); CHECK(!strcmp(w, "ptr"));
+        mwClassify(0xFFFF800000000000ull, 0x140000000ull, 0x2000000ull, w, sizeof w); CHECK(!strcmp(w, "big")); }
+      mwSetInfo(t, 0, a, 0x5432, "rax=0x1 rcx=ptr");
+      CHECK(mwReport(t, 1, 60.0, false, 2).find("started at game code +0x5432; registers at the first hit: rax=0x1 rcx=ptr") != std::string::npos);
       CHECK(s.find("0x32000000") == std::string::npos);             // no heap address in the text
       CHECK(s.find("0x9B1234") < s.find("0x6D676"));                // most frequent place first
       for (int i = 0; i < MW_PLACES + 3; i++) mwRecord(t, 1, 0x1000 + i, 0, 0, &nw);

@@ -3931,6 +3931,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F153",
+   "title": "E3q: registers and thread start at the first watch hits",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Learn what inputs and which thread are behind the second-slot request writes",
+   "deliverable": "Set 2 of the manager watch logs the thread start and register classes at each first hit, read only, with tests",
+   "acceptance": [
+    "Host tests pass; the build is reproducible; no heap address is written to the log"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

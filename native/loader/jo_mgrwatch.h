@@ -49,10 +49,11 @@ static inline bool mwTargets(const MgrEnv &e, const MgrResult &r, int set, MwTar
 struct MwHit {
     volatile uint32_t rva; volatile long n; volatile uint32_t first, last; volatile uint32_t tFirst, tLast;   // times in ms since the window started
     volatile uint32_t hint[MW_HINTS]; volatile int nHint; volatile uint32_t tid;   // tid: the thread of the first hit
+    volatile uint32_t tstart; char regs[200];                                        // tstart: where that thread started (game code offset, 0 = unknown); regs: the registers at the first hit, as short words
 };
 struct MwTable { MwHit h[MW_FIELDS][MW_PLACES]; volatile int used[MW_FIELDS]; volatile long total[MW_FIELDS]; volatile long overflow[MW_FIELDS]; };
 
-static inline void mwClear(MwTable &t) { for (auto &f : t.h) for (auto &x : f) { x.rva = 0; x.n = 0; x.first = x.last = x.tFirst = x.tLast = 0; x.nHint = 0; x.tid = 0; for (auto &q : x.hint) q = 0; }
+static inline void mwClear(MwTable &t) { for (auto &f : t.h) for (auto &x : f) { x.rva = 0; x.n = 0; x.first = x.last = x.tFirst = x.tLast = 0; x.nHint = 0; x.tid = 0; x.tstart = 0; x.regs[0] = 0; for (auto &q : x.hint) q = 0; }
                                          for (int k = 0; k < MW_FIELDS; k++) { t.used[k] = 0; t.total[k] = 0; t.overflow[k] = 0; } }
 
 // One hit of the game code at exe offset rva on field k, which now holds val. Returns the place's slot, and *isNew is true the
@@ -65,8 +66,22 @@ static inline int mwRecord(MwTable &t, int k, uint32_t rva, uint32_t val, uint32
         __atomic_fetch_add(&t.h[k][i].n, 1, __ATOMIC_RELAXED); t.h[k][i].last = val; t.h[k][i].tLast = tMs; return i; }
     int slot = __atomic_fetch_add(&t.used[k], 1, __ATOMIC_ACQ_REL);
     if (slot >= MW_PLACES) { __atomic_fetch_add(&t.overflow[k], 1, __ATOMIC_RELAXED); return -1; }
-    MwHit &x = t.h[k][slot]; x.first = x.last = val; x.tFirst = x.tLast = tMs; x.nHint = 0; x.tid = tid; x.n = 1; x.rva = rva; *isNew = true;
+    MwHit &x = t.h[k][slot]; x.first = x.last = val; x.tFirst = x.tLast = tMs; x.nHint = 0; x.tid = tid; x.tstart = 0; x.regs[0] = 0; x.n = 1; x.rva = rva; *isNew = true;
     return slot;
+}
+// What a register holds, in a word that carries no address of the heap: a small number as hex, a place in the game image as +offset,
+// anything else as "ptr" or "big". The register names and values of the game code are facts about the game; no heap address is kept.
+static inline void mwClassify(uint64_t v, uint64_t base, uint64_t size, char *out, size_t n) {
+    if (v <= 0xFFFFFFFFull) snprintf(out, n, "0x%llX", (unsigned long long)v);
+    else if (v >= base && v < base + size) snprintf(out, n, "+0x%llX", (unsigned long long)(v - base));
+    else if (v >= 0x10000ull && v < 0x800000000000ull) snprintf(out, n, "ptr");
+    else snprintf(out, n, "big");
+}
+static inline void mwSetInfo(MwTable &t, int k, int slot, uint32_t tstart, const char *regs) {
+    if (slot < 0) return;
+    MwHit &x = t.h[k][slot]; x.tstart = tstart;
+    size_t i = 0; for (; regs && regs[i] && i < sizeof x.regs - 1; i++) x.regs[i] = regs[i];
+    x.regs[i] = 0;
 }
 static inline void mwAddHint(MwTable &t, int k, int slot, uint32_t rva) {
     if (slot < 0) return;
@@ -97,6 +112,8 @@ static inline std::string mwReport(const MwTable &t, int window, double secs, bo
             snprintf(b, sizeof b, "    after game code +0x%X: %ld time(s), first at +%.1f s wrote 0x%X, last at +%.1f s wrote 0x%X", (unsigned)x.rva, x.n, x.tFirst / 1000.0, (unsigned)x.first, x.tLast / 1000.0, (unsigned)x.last); s += b;
             if (x.nHint > 0) { s += "; callers (INFERRED, from the stack)"; for (int h = 0; h < x.nHint; h++) { snprintf(b, sizeof b, " +0x%X", (unsigned)x.hint[h]); s += b; } }
             if (x.tid) { snprintf(b, sizeof b, "; first on thread %u", (unsigned)x.tid); s += b; }
+            if (x.tstart) { snprintf(b, sizeof b, "; that thread started at game code +0x%X", (unsigned)x.tstart); s += b; }
+            if (x.regs[0]) { s += "; registers at the first hit: "; s += x.regs; }
             s += "\n";
         }
         if (!used) s += "    nothing wrote it while watched\n";

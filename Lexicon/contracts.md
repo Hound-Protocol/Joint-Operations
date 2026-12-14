@@ -183,6 +183,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F150 | E3p: watch re-arm every 500 ms and count threads that lost the watch | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F151 | Private lab repository for new second-slot research | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F152 | Research: E3p run (full record in the private lab) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F153 | E3q: registers and thread start at the first watch hits | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2230,3 +2231,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Public text has no offsets or field layouts.
+
+## F153
+**E3q: registers and thread start at the first watch hits**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Learn what inputs and which thread are behind the second-slot request writes
+
+**Deliverable.** Set 2 of the manager watch logs the thread start and register classes at each first hit, read only, with tests
+
+**Acceptance criteria**
+- Host tests pass; the build is reproducible; no heap address is written to the log
