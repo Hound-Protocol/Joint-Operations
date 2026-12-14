@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Website (Site 2.5.5): visible text says Bronze 1 or "the first playable Bronze build" instead of 0.1 (F130).
 - Docs: living text now says "the first playable Bronze build" or "Bronze 1" instead of "0.1" (README, contributor policy, funding and recruiting notes, guides); the tester manual no longer sends people to the website for test kits; README says what Hound Protocol is and that it is not related to similarly named projects; glossary explains "0.1 (old name)". ADRs and the devlog stay as written (F129).
 - Website (Site 2.5.4): the test-kit (probe) panel on the Download page is closed; it now says Bronze 1 (Alpha) is being built and points to Discord (F128).
 - Loader: the manager probe can look every second (`[bronze] manager_probe_fast=1`, default off) and each block says whether the manager and its info object are the same objects as at the last look. Read only, no addresses logged (F127).
