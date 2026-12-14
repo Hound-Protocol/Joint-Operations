@@ -168,6 +168,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F135 | Site 2.5.9: new Hound Protocol logo | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F136 | Site 2.5.10: route once per hash change, Chromium test on every PR | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F137 | Roadmap: mark the active phase | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F138 | Site 2.5.11: active phase in the footer, tidy-up | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2050,3 +2051,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Links resolve, indexes up to date
+
+## F138
+**Site 2.5.11: active phase in the footer, tidy-up**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** The footer shows the active phase; small tidy-ups from the audit
+
+**Deliverable.** Website release 2.5.11
+
+**Acceptance criteria**
+- Chromium smoke test passes including the new footer check
