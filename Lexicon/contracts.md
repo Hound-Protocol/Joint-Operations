@@ -179,6 +179,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F146 | E3n2: controller watch windows re-open per manager, 60 s, thread diagnostics | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F147 | Research: E3n controller watch run record | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F148 | Licence headers on all source files | legal | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F149 | Research: E3o controller watch run record | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2182,3 +2183,14 @@ Module: legal · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Header on all 108 files, loader DLL hash unchanged, host tests pass, CI check green.
+
+## F149
+**Research: E3o controller watch run record**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record what the E3o controller watch saw.
+
+**Deliverable.** research/test-runs/2026-12-14-linux-e3o.md and a changelog line.
+
+**Acceptance criteria**
+- Findings labelled OBSERVED, INFERRED, UNKNOWN; no addresses or user data.
