@@ -6,10 +6,11 @@ Status: Current · Updated with every release ([HP-SOP-003](Lexicon/guides/HP-SO
 Gates and sequence are in Lexicon/pre-development.md.
 - [x] Repository created (public) and website built
 - [x] Core docs written: team, legal, architecture, governance, process, decisions, research
-- [x] CI checks for pull requests, browser tests in Chromium, Firefox and WebKit
+- [x] CI: a short health check on every pull request. The browser tests (Chromium, Firefox, WebKit) are run by hand in the website repository
+- [ ] Repair the website browser tests: the docs-search highlight and the sign-in checks fail on `main` (found in the 2026-12-14 audit)
 - [x] Website live on GitHub Pages, releases published automatically
 - [x] License chosen: GPL-3.0 with a Steamworks and MGSV permission, docs CC BY-SA 4.0, brand reserved (ADR 0005)
-- [x] Donation policy decided: donations open at 0.1 (ADR 0010)
+- [x] Donation policy decided: donations open with the first playable Bronze build (ADR 0010, which still calls it 0.1)
 - [x] Departments, keycards and contractor grades E to S++ set up (ADR 0009, ADR 0011)
 - [x] Chain of command, open communication and transparency (ADR 0013, HP-POL-007)
 - [x] Accountability: infractions, suspensions and appeals, no time limits (ADR 0016, HP-POL-009)
@@ -77,21 +78,25 @@ Desk research and initial probes are complete in many areas. Runtime questions t
 - [x] Draft state inventory published (research/state-inventory.md); runtime ownership and cost measurements remain open
 - [ ] Enemy AI on a rig: perception of several players, CP phases, search targets (C28)
 - [ ] Decide and validate the long-term Steam transport: current Bronze implementation uses Networking Messages; Sockets remain proposed (ADR 0018)
-- [ ] Implement/validate the approved harness and partner simulator, then run controlled bad-network profiles; see ADR 0030 (proposed) and Lexicon/test-harness-plan.md
+- [x] Harness and partner simulator built and host-tested, with a seeded bad-network link model (loss, delay, jitter); see ADR 0030 (accepted), `tools/harness` and `native/loader/jo_impair.h`
+- [ ] Run the controlled bad-network profiles on real links (this is Bronze step S8)
 
 ## Phase 2: Bronze 1 (ALPHA) — two-player prototype
-Active execution plan: [Bronze work order](Lexicon/work-orders/bronze-1a.md) and [JO-POC-01](Lexicon/engineering/JO-POC-01/README.md). Bronze is native C++ with Packline and no Lua layer (ADR 0027). Merged networking code is not proof of a playable two-player session.
+Active execution plan: [Bronze work order](Lexicon/work-orders/bronze-1a.md) and [JO-POC-01](Lexicon/engineering/JO-POC-01/README.md). Bronze is native C++ with Packline (ADR 0027); Lua and engine hooks are allowed where needed (ADR 0033, ADR 0034). Merged networking code is not proof of a playable two-player session.
 - [x] Bronze scope and native build accepted (ADR 0027)
 - [x] Stage naming and tier tags implemented (ADR 0028; S1)
 - [x] Workbench reshaped for Bronze (PR #192); current Workbench is 0.29.0
 - [x] Packline movement lane and smoothing implemented (loader 0.18.0; host-tested)
 - [x] Packline HELLO/WELCOME/REFUSE/PING/PONG session handshake and slot assignment implemented (loader 0.19.0; host-tested)
 - [x] Packline Events delivery layer and JOIN/LEAVE roster implemented (loader 0.20.0; host-tested)
+- [x] Engine observer hooks (player-instance setup, Lua chunk load) and a read-only Player2 manager probe built; boot verified on Linux with Proton (ADR 0034; Windows run still to do)
+- [x] Free-roam package-swap experiments E3a to E3k recorded (`research/test-runs/2026-12-13-linux-free-roam-two.md`): the manager gets two elements, but the second player is not wanted or realized yet
+- [ ] Find what sets the wanted players (ids and mask) in free roam, then request the second player
 - [ ] Review the read-only route scan output from the lead's PC (S5a)
 - [ ] Prove native Player2 creation, lifecycle and isolated remote input
 - [ ] Complete the missing game events (EQUIP, SHOT, HIT, detection/AI and world-state events as scoped)
 - [ ] Validate the transport decision; Sockets is proposed, not implemented (ADR 0018)
-- [ ] Finish Bronze HUD and world-state desync reporting
+- [ ] Finish Bronze HUD and world-state desync reporting (HUD design, preview renderer and simulator are done; drawing in the loader and the live check remain)
 - [ ] Complete live two-PC Steam tests on Windows and Proton
 - [ ] Complete loopback, bad-network and 60-minute soak tests
 - [ ] GATE: Steam App ID and rights resolved before any player-facing release
@@ -105,7 +110,7 @@ Active execution plan: [Bronze work order](Lexicon/work-orders/bronze-1a.md) and
 
 ## Phase 4: Experience and ecosystem
 - [ ] Seamless join and leave with transitions
-- [ ] Session Browser with one-click join (ADR 0008)
+- [ ] Session Browser with one-click join (ADR 0008, ADR 0037; the website page is a mock-up and no lobby service exists yet)
 - [ ] Host migration
 - [ ] Mod API
 - [ ] Dedicated server research (a host without a player)

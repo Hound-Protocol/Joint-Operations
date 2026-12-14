@@ -3471,6 +3471,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F133",
+   "title": "Roadmap audit: record finished work, fix stale lines",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "The roadmap matches what is built and what is not",
+   "deliverable": "ROADMAP.md and the S6 work-order row updated with evidence",
+   "acceptance": [
+    "Links resolve, indexes up to date, no open item marked done without evidence"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

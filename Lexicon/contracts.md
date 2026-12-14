@@ -163,6 +163,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F130 | Website: Bronze 1 wording instead of 0.1 (Site 2.5.5) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F131 | Website: handbook PDFs print the public address, not 127.0.0.1 (Site 2.5.6) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F132 | Website: add Aaron Zhivkov, Security Unit Chief, to the team roster (Site 2.5.7) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F133 | Roadmap audit: record finished work, fix stale lines | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1990,3 +1991,14 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Team page shows the new member; images stay within the page policy
+
+## F133
+**Roadmap audit: record finished work, fix stale lines**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** The roadmap matches what is built and what is not
+
+**Deliverable.** ROADMAP.md and the S6 work-order row updated with evidence
+
+**Acceptance criteria**
+- Links resolve, indexes up to date, no open item marked done without evidence
