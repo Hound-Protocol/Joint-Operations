@@ -3517,6 +3517,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F135",
+   "title": "Site 2.5.9: new Hound Protocol logo",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "The website uses the new Hound Protocol logo everywhere the old mark was used",
+   "deliverable": "Website release 2.5.9: new mark, lockup, light and mono versions, avatar, inline marks; build tool updated",
+   "acceptance": [
+    "Marks render legibly at 20 px, build script regenerates every brand file, no other design change"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
