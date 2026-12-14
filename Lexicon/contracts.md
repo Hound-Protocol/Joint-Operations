@@ -187,6 +187,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F154 | Move probe and watch code to the private lab | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F155 | No donations: remove the donation plan from the docs (ADR 0039) | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F156 | Site 2.5.15: no donation search terms, no funding role text | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F157 | ADR 0040: reuse of DDT author's code with permission | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2282,3 +2283,14 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 - Search for donate finds no funding page
 - Team page roles carry no funding duty
 - Site build and checks pass
+
+## F157
+**ADR 0040: reuse of DDT author's code with permission**  
+Module: legal · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record the lead's decision to reuse code written by the DDT author, with Dynamite-derived parts excluded.
+
+**Deliverable.** ADR 0040, README row, docs index, HP-POL-003 row, changelog line.
+
+**Acceptance criteria**
+- Checks pass; no release carries DDT-derived code before written confirmation.

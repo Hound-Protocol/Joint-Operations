@@ -30,7 +30,7 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0022](0022-sign-in-returns.md) | Sign-in returns, identity only: a storage-free Worker confirms GitHub, Discord or Steam and hands the site a signed 12-hour pass; GitHub stays the Hound ID and still decides claims and access | Accepted |
 | [0023](0023-code-analysis-with-ghidra.md) | Our own route to a second player: code analysis of the retail exe in Ghidra on the analyst's computer; facts shared, decompiled code stays local; no debug build; other mods' code read only for facts, clean room | Accepted |
 | [0024](0024-spotter-cinematic-tools.md) | Spotter, cinematic tools (free camera, camera paths, time and weather, record and replay, director slot) after 0.1; no posing or spawning | Accepted |
-| [0025](0025-ddt-style-local-build.md) | Game-derived data is built on each player's own PC, never hosted by us; we learn from DDT and Dynamite and build our own code. Until accepted, hard rule 1 and HP-POL-003 section 2 are updated to match | Accepted |
+| [0025](0025-ddt-style-local-build.md) | Game-derived data is built on each player's own PC, never hosted by us; we learn from DDT and Dynamite and build our own code. Until accepted, hard rule 1 and HP-POL-003 section 2 are updated to match | Accepted (point 3 amended by 0040) |
 | [0026](0026-versioning-tiers.md) | Versioning by tier: Bronze, Silver, Platinum, then Release; numbers for features, letters for hotfixes; replaces the mod's 0.x line and the word probe | Accepted |
 | [0027](0027-bronze-scope-and-native-build.md) | Bronze 1 scope: two players in open free roam, pairing by F9 to a linked Steam ID, native build on Packline, no Lua layer in Bronze | Accepted |
 | [0028](0028-stage-labels-and-version-rule.md) | Stage labels (Bronze ALPHA, Silver BETA, Platinum PRE-RELEASE, Release RELEASE); number = version, letter = hotfix; tags `bronze-1`, `bronze-1a` | Accepted |
@@ -45,6 +45,7 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0037](0037-launcher-and-web-join.md) | One-time launcher with a console window, signed updates, search on any setup, and web Join; sessions list later | Accepted |
 | [0038](0038-private-lab.md) | A private lab for new second-slot research, published at milestones | Accepted |
 | [0039](0039-no-donations.md) | No donations: no donate button, no Sponsors, no fiscal host; replaces 0010 | Accepted |
+| [0040](0040-ddt-reuse-with-authors-permission.md) | Code written by the DDT author may be reused with his permission; Dynamite-derived parts stay excluded; no release until his written confirmation | Accepted |
 
 **Versioning note:** records written before ADR 0028 may use “0.1” or “Bronze 1-A” as earlier names for the first playable milestone. Current project language is **Bronze 1 (ALPHA)**; a suffix letter (for example Bronze 1-A) is a hotfix only. Historical records remain unchanged unless their current instructions need correction.
 

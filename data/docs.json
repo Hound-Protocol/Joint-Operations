@@ -326,6 +326,12 @@
       "path": "Lexicon/decisions/0039-no-donations.md"
     },
     {
+      "id": "adr-0040",
+      "title": "0040 DDT Reuse With The Author's Permission",
+      "group": "Decisions",
+      "path": "Lexicon/decisions/0040-ddt-reuse-with-authors-permission.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",

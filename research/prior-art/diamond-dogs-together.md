@@ -31,7 +31,7 @@ Working 2-player co-op for MGSV 1.0.15.4, Windows 10/11, Steam running. Players 
 5. Several of its core pieces are GPL-derived from Dynamite. Our build must come from our own probes, not from its code.
 
 ## Licence and our rule
-Mixed. Dynamite-derived files: GPLv3 with Commons Clause. Project code: no stated licence. Treat its code as all rights reserved. We learn the mechanism only.
+Mixed. Dynamite-derived files: GPLv3 with Commons Clause. Project code: no stated licence. Treat Dynamite-derived code as read only. Code Taylor wrote may be reused with his permission, given 2026-12-13 ([ADR 0040](../../Lexicon/decisions/0040-ddt-reuse-with-authors-permission.md)); nothing ships until he confirms in writing.
 
 ## Source-level follow-up
 

@@ -1,5 +1,5 @@
 # 0025: Game-derived data is built on each player's own PC, never hosted by us
-Status: Accepted · Date: 2026-12-07 · Deciders: project lead
+Status: Accepted · Date: 2026-12-07 · Deciders: project lead · Point 3 amended by [0040](0040-ddt-reuse-with-authors-permission.md)
 
 ## Context
 Until now our rules (CLAUDE.md hard rule 1, HP-POL-003 section 2) say that nothing derived from game files may sit in our repository, issues, Discord or releases. The plan for the second player needs game-derived data: mission data packs and declarations that the game reads. Under the old rule we could not ship them, so the plan had no clear route to a working build.
