@@ -174,6 +174,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F141 | Site 2.5.14: clearer Hound Protocol description | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F142 | Record E3l baseline read (2026-12-14) | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F143 | Loader: E3m manager watch, read only (who writes the wanted ids) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F144 | Record E3m manager watch run (2026-12-14) | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2122,3 +2123,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Host tests pass; the watch only sets debug registers; log holds exe offsets and values, no heap addresses
+
+## F144
+**Record E3m manager watch run (2026-12-14)**  
+Module: testing · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Keep the E3m evidence: which code writes the manager mask, flags and wanted count, and what it says about the second slot
+
+**Deliverable.** `research/test-runs/2026-12-14-linux-e3m.md`
+
+**Acceptance criteria**
+- Record has OBSERVED, INFERRED and UNKNOWN sections and no heap addresses

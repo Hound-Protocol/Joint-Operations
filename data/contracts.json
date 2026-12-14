@@ -3724,6 +3724,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F144",
+   "title": "Record E3m manager watch run (2026-12-14)",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Keep the E3m evidence: which code writes the manager mask, flags and wanted count, and what it says about the second slot",
+   "deliverable": "research/test-runs/2026-12-14-linux-e3m.md",
+   "acceptance": [
+    "Record has OBSERVED, INFERRED and UNKNOWN sections and no heap addresses"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
