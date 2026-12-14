@@ -3586,6 +3586,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F138",
+   "title": "Site 2.5.11: active phase in the footer, tidy-up",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "The footer shows the active phase; small tidy-ups from the audit",
+   "deliverable": "Website release 2.5.11",
+   "acceptance": [
+    "Chromium smoke test passes including the new footer check"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
