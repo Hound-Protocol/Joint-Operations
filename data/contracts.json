@@ -3908,6 +3908,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F152",
+   "title": "Research: E3p run (full record in the private lab)",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record the E3p result in public words, without offsets.",
+   "deliverable": "Full record in the private lab; public changelog line.",
+   "acceptance": [
+    "Public text has no offsets or field layouts."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

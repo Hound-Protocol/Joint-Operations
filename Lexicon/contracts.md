@@ -182,6 +182,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F149 | Research: E3o controller watch run record | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F150 | E3p: watch re-arm every 500 ms and count threads that lost the watch | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F151 | Private lab repository for new second-slot research | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F152 | Research: E3p run (full record in the private lab) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2218,3 +2219,14 @@ Module: docs · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Links resolve, checks pass, lab repo is private, nothing but the seven records moved.
+
+## F152
+**Research: E3p run (full record in the private lab)**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record the E3p result in public words, without offsets.
+
+**Deliverable.** Full record in the private lab; public changelog line.
+
+**Acceptance criteria**
+- Public text has no offsets or field layouts.
