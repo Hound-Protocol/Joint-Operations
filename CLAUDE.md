@@ -23,6 +23,7 @@ Read by Claude Code and other AI agents at the start of every session in this re
 - PR descriptions may credit the AI tool by name, but must never include a private session link or hosted artifact URL.
 - Every notable change gets a line under `## Unreleased` in `CHANGELOG.md`.
 - Work is tracked as **contracts**: `python3 tools/work.py add|start|done … --login Forge77 --agent Claude` (modules: launcher, hooks, session, net, modapi, lobby, web, docs, testing, legal). Contracts also appear on Trello (*JO Operations* board, Hound Protocol workspace).
+- **Private lab (ADR 0038):** new second-slot test records, exact offsets and unfinished probe code go to the private repository `Hound-Protocol/joint-operations-lab`, not to this one, until the milestone ships. Public changelog and contract lines say what we learned, without offsets or field layouts. Read the lab's CLAUDE.md when working there.
 - Decisions that change direction get a record in `Lexicon/decisions/` (next number after the highest) and a row in its README.
 
 ## Repository map

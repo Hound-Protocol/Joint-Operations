@@ -3885,6 +3885,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F151",
+   "title": "Private lab repository for new second-slot research",
+   "module": "docs",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Keep new second-slot findings private until the milestone ships, without leaving open source.",
+   "deliverable": "Private lab repository with README and CLAUDE.md, seven records moved, stubs with public summaries here, ADR 0038, CLAUDE.md rule.",
+   "acceptance": [
+    "Links resolve, checks pass, lab repo is private, nothing but the seven records moved."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

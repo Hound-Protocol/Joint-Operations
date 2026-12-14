@@ -3,6 +3,8 @@
 Findings are written in our own words. Sources are recorded with URL and date. No copied third-party code. Each note lists its author, date and the confidence of its claims.
 
 ## Index
+New second-slot test records are kept in a private lab until the milestone ships ([ADR 0038](../Lexicon/decisions/0038-private-lab.md)); seven earlier ones here are now stubs with a public summary.
+
 | Note | Topic | Status |
 |---|---|---|
 | [game-and-engine.md](game-and-engine.md) | MGSV build, Fox Engine, Lua, engine multiplayer capability | Desk research |

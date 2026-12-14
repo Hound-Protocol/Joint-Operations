@@ -181,6 +181,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F148 | Licence headers on all source files | legal | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F149 | Research: E3o controller watch run record | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F150 | E3p: watch re-arm every 500 ms and count threads that lost the watch | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F151 | Private lab repository for new second-slot research | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2206,3 +2207,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass; build reproducible; DLL prefix e95d85196c8aee9f.
+
+## F151
+**Private lab repository for new second-slot research**  
+Module: docs · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Keep new second-slot findings private until the milestone ships, without leaving open source.
+
+**Deliverable.** Private lab repository with README and CLAUDE.md, seven records moved, stubs with public summaries here, ADR 0038, CLAUDE.md rule.
+
+**Acceptance criteria**
+- Links resolve, checks pass, lab repo is private, nothing but the seven records moved.

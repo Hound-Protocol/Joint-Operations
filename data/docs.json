@@ -314,6 +314,12 @@
       "path": "Lexicon/decisions/0037-launcher-and-web-join.md"
     },
     {
+      "id": "adr-0038",
+      "title": "0038 Private Lab",
+      "group": "Decisions",
+      "path": "Lexicon/decisions/0038-private-lab.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",
