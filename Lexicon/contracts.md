@@ -177,6 +177,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F144 | Record E3m manager watch run (2026-12-14) | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F145 | Loader: E3n controller watch (extra slot and slot states), read only | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F146 | E3n2: controller watch windows re-open per manager, 60 s, thread diagnostics | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F147 | Research: E3n controller watch run record | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2158,3 +2159,14 @@ Module: testing · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Host tests pass; build reproducible; still read only and off by default.
+
+## F147
+**Research: E3n controller watch run record**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record what the E3n controller watch saw.
+
+**Deliverable.** research/test-runs/2026-12-14-linux-e3n.md and a changelog line.
+
+**Acceptance criteria**
+- Findings labelled OBSERVED, INFERRED, UNKNOWN; no addresses or user data.

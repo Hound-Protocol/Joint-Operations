@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Research: E3n controller watch run (F147). Controller keeps its address across setups, so only one window opened; the slot 0 state writers sit around +0x9B3000 to +0x9B9000 and slot 1 went active about 5 s after setup, outside the window. Early writes were not caught (UNKNOWN why).
 - Loader (F146): E3n2, set 2 of the manager watch now re-opens a window for each rebuilt manager (the controller keeps its address), windows last 60 s, and the log shows the first-hit thread and how many threads were armed late. Still read only, off by default. DLL sha256 starts abf2bbada77fb410.
 - Loader (F145): E3n field set for the manager watch, off by default (`[bronze] manager_watch=2`). Read only. It watches the parts-block controller's extra-slot count (+0x16C) and the states of slot 0 (+0x17C) and slot 1 (+0x180) from the first sight of each new controller, and logs which game code writes them to `JointOps\manager-watch.log`. `manager_watch=1` is unchanged (E3m fields).
 - Research: E3m manager watch run (F144). The info mask (+0x170) is written every frame only in two-player scenes and follows the second parts-block slot becoming active; free roam never has that slot. Record in `research/test-runs/2026-12-14-linux-e3m.md`.
