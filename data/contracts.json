@@ -3770,6 +3770,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F146",
+   "title": "E3n2: controller watch windows re-open per manager, 60 s, thread diagnostics",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Catch the second parts-block slot becoming active: E3n showed the controller object keeps its address, so only one 25 s window opened and slot 1 went active after it closed.",
+   "deliverable": "Set 2 of the manager watch: windows re-open for each rebuilt manager, last 60 s, log first-hit thread and re-arm counts. Host tests, reproducible DLL.",
+   "acceptance": [
+    "Host tests pass; build reproducible; still read only and off by default."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

@@ -21,7 +21,7 @@ int main() {
       c2.ctrlAddr = 0x31000004ull; CHECK(!mwTargets(e, c2, 2, t));   // not 8-byte aligned: not a heap object, refused
       c2.ctrlAddr = 0x31000001ull; CHECK(!mwTargets(e, c2, 2, t)); MgrResult c0; CHECK(!mwTargets(e, c0, 2, t)); }
     { MwTable t; mwClear(t); bool nw = false;
-      int a = mwRecord(t, 0, 0x9B1234, 3, 100, &nw); CHECK(a == 0 && nw);
+      int a = mwRecord(t, 0, 0x9B1234, 3, 100, &nw, 77); CHECK(a == 0 && nw);
       int b = mwRecord(t, 0, 0x9B1234, 0, 250, &nw); CHECK(b == 0 && !nw);
       int c = mwRecord(t, 0, 0x6D676, 1, 300, &nw); CHECK(c == 1 && nw);
       mwAddHint(t, 0, a, 0xDF99E); mwAddHint(t, 0, a, 0x6EBBE);
@@ -31,6 +31,7 @@ int main() {
       CHECK(mwReport(t, 1, 1, false, 2).find("controller slot 1 state +0x180: 0 write(s)") != std::string::npos);
       CHECK(s.find("after game code +0x9B1234: 2 time(s), first at +0.1 s wrote 0x3, last at +0.2 s wrote 0x0; callers (INFERRED, from the stack) +0xDF99E +0x6EBBE") != std::string::npos);
       CHECK(s.find("manager flags +0x224: 0 write(s) from 0 place(s)") != std::string::npos && s.find("nothing wrote it while watched") != std::string::npos);
+      CHECK(s.find("+0x6EBBE; first on thread 77") != std::string::npos);
       CHECK(s.find("0x32000000") == std::string::npos);             // no heap address in the text
       CHECK(s.find("0x9B1234") < s.find("0x6D676"));                // most frequent place first
       for (int i = 0; i < MW_PLACES + 3; i++) mwRecord(t, 1, 0x1000 + i, 0, 0, &nw);
@@ -42,7 +43,11 @@ int main() {
       { MwState s2; MgrResult c1; c1.ctrlAddr = 0x5000; MgrResult c2b; c2b.ctrlAddr = 0x6000;                       // E3n: a window per new controller
         CHECK(mwNext(s2, c1, 0, false, 2) == MW_ARM); s2.active = true; s2.have = true; mwObjects(c1, 2, &s2.mgr, &s2.info); s2.startMs = s2.lastArmMs = 0;
         CHECK(mwNext(s2, c1, 100, false, 2) == MW_NONE); CHECK(mwNext(s2, c2b, 100, false, 2) == MW_END);
-        CHECK(mwNext(s2, none, 100, false, 2) == MW_NONE); }
+        CHECK(mwNext(s2, none, 100, false, 2) == MW_NONE);
+        c1.manager = 1; c1.vtable = 2; c1.mgrAddr = 0x7000; CHECK(mwNext(s2, c1, 200, false, 2) == MW_NONE);       // the manager shows up after the controller: same window
+        MgrResult c1b = c1; c1b.mgrAddr = 0x8000; CHECK(mwNext(s2, c1b, 300, false, 2) == MW_END);                  // a rebuilt manager on the same controller: new window
+        s2.lastArmMs = 25000; CHECK(mwNext(s2, c1, 25000, false, 2) == MW_NONE);                                                           // set 2 windows last 60 s
+        CHECK(mwNext(s2, c1, 60000, false, 2) == MW_END); CHECK(mwWindowMs(1) == 25000 && mwWindowMs(2) == 60000); }
       CHECK(mwNext(st, none, 0, false) == MW_NONE);                  // no manager: nothing to do
       CHECK(mwNext(st, a, 0, false) == MW_ARM);
       st.active = true; st.have = true; st.mgr = a.mgrAddr; st.info = a.infoAddr; st.startMs = 0; st.lastArmMs = 0; st.windows = 1;

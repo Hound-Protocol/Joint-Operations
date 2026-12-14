@@ -176,6 +176,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F143 | Loader: E3m manager watch, read only (who writes the wanted ids) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F144 | Record E3m manager watch run (2026-12-14) | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F145 | Loader: E3n controller watch (extra slot and slot states), read only | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F146 | E3n2: controller watch windows re-open per manager, 60 s, thread diagnostics | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2146,3 +2147,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests pass; only debug registers are set; log holds exe offsets and values, no heap addresses
+
+## F146
+**E3n2: controller watch windows re-open per manager, 60 s, thread diagnostics**  
+Module: testing · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Catch the second parts-block slot becoming active: E3n showed the controller object keeps its address, so only one 25 s window opened and slot 1 went active after it closed.
+
+**Deliverable.** Set 2 of the manager watch: windows re-open for each rebuilt manager, last 60 s, log first-hit thread and re-arm counts. Host tests, reproducible DLL.
+
+**Acceptance criteria**
+- Host tests pass; build reproducible; still read only and off by default.

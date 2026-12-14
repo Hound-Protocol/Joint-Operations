@@ -4,6 +4,7 @@
 // it sees a new Player2 manager (a new setup). Output: JointOps\manager-watch.log (and one summary line per window in the main log).
 #pragma once
 #include "jo_mgrwatch.h"
+#include <set>
 
 static MwTable g_mwTab;
 static MwTarget g_mwTarget[MW_FIELDS];
@@ -34,7 +35,7 @@ static LONG mwTrap(EXCEPTION_POINTERS *ep) {
         uint32_t val = 0; SIZE_T got = 0;
         ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(uintptr_t)g_mwTarget[k].addr, &val, (SIZE_T)g_mwTarget[k].len, &got);
         uint32_t rva = (rip >= g_mwBase && rip < g_mwBase + g_mwSize) ? (uint32_t)(rip - g_mwBase) : 0xFFFFFFFFu;   // outside the game image
-        bool isNew = false; int slot = mwRecord(g_mwTab, k, rva, val, tMs, &isNew);
+        bool isNew = false; int slot = mwRecord(g_mwTab, k, rva, val, tMs, &isNew, (uint32_t)GetCurrentThreadId());
         if (isNew && slot >= 0) {                                                              // first time at this place: look for callers on the stack
             uint64_t q[48]; SIZE_T g2 = 0;
             if (ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(uintptr_t)c->Rsp, q, sizeof q, &g2) && g2 == sizeof q) {
@@ -51,8 +52,9 @@ static LONG mwTrap(EXCEPTION_POINTERS *ep) {
 
 // Sets (on) or clears (off) the three watches in every game thread but this one. One thread at a time is held; nothing is allocated or logged
 // while it is held. Returns in *taken how many threads took all three.
-static void mwSetAll(bool on, int *threads, int *taken) {
-    *threads = *taken = 0;
+static std::set<DWORD> g_mwArmed;                     // threads that have been armed in this window (to see which are new at a re-arm)
+static void mwSetAll(bool on, int *threads, int *taken, int *fresh = nullptr) {
+    *threads = *taken = 0; if (fresh) *fresh = 0;
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0); if (snap == INVALID_HANDLE_VALUE) return;
     DWORD pid = GetCurrentProcessId(), me = GetCurrentThreadId();
     THREADENTRY32 te; te.dwSize = sizeof te;
@@ -61,6 +63,7 @@ static void mwSetAll(bool on, int *threads, int *taken) {
         HANDLE h = OpenThread(THREAD_GET_CONTEXT | THREAD_SET_CONTEXT | THREAD_SUSPEND_RESUME | THREAD_QUERY_INFORMATION, FALSE, te.th32ThreadID);
         if (!h) continue;
         (*threads)++;
+        if (fresh && on && g_mwArmed.insert(te.th32ThreadID).second) (*fresh)++;
         if (SuspendThread(h) != (DWORD)-1) {
             CONTEXT c; memset(&c, 0, sizeof c); c.ContextFlags = CONTEXT_DEBUG_REGISTERS;
             if (GetThreadContext(h, &c)) {
@@ -118,15 +121,16 @@ static DWORD WINAPI mgrWatchThread(LPVOID) {
             if (!mwTargets(e, r, g_mwSet, t)) { mwLog("new manager seen but a watched field is not reachable or not aligned: no watch for it"); }
             else {
                 for (int k = 0; k < MW_FIELDS; k++) g_mwTarget[k] = t[k];
-                mwClear(g_mwTab); g_mwT0 = now; st.startMs = st.lastArmMs = now; st.windows++; st.active = true;
+                mwClear(g_mwTab); g_mwArmed.clear(); g_mwT0 = now; st.startMs = st.lastArmMs = now; st.windows++; st.active = true;
                 InterlockedExchange(&g_mwOn, 1);
-                int th, tk; mwSetAll(true, &th, &tk);
+                int th, tk, fr; mwSetAll(true, &th, &tk, &fr);
                 mwLog("window %d: new %s seen, watch set in %d of %d threads. At the start: mask 0x%X, flags 0x%X, wanted %u, total %u, realized %u, extra slots %u, slot states %u %u", st.windows, g_mwSet == 2 ? "block controller" : "manager", tk, th, r.m170, r.flags, (unsigned)r.rzWanted, r.total, r.realized, r.ctrlExtra, r.slotState[0], r.slotState[1]);
                 logf("manager watch: window %d open, processor watch set in %d of %d threads", st.windows, tk, th);
                 haveLast = false;
             }
         } else if (act == MW_REARM) {
-            int th, tk; mwSetAll(true, &th, &tk); st.lastArmMs = now;
+            int th, tk, fr; mwSetAll(true, &th, &tk, &fr); st.lastArmMs = now;
+            if (fr > 0 || tk < th) mwLog("  +%.1f s: re-armed %d of %d threads, %d of them new since the window opened", (now - st.startMs) / 1000.0, tk, th, fr);
         }
         if (st.active) {                                  // timeline: when do the values change, so writes can be matched to them
             if (haveLast && (r.manager == 1 || g_mwSet == 2) && (r.ctrlExtra != last.ctrlExtra || r.slotState[0] != last.slotState[0] || r.slotState[1] != last.slotState[1] || r.m170 != last.m170 || r.flags != last.flags || r.rzWanted != last.rzWanted || r.total != last.total || r.realized != last.realized || r.nRzIds != last.nRzIds))
@@ -145,7 +149,7 @@ static DWORD WINAPI mgrWatchThread(LPVOID) {
 static void mgrWatchStart(const wchar_t *ini) {
     g_mwSet = GetPrivateProfileIntW(L"bronze", L"manager_watch", 0, ini) == 2 ? 2 : 1;
     if (!GetPrivateProfileIntW(L"bronze", L"manager_watch", 0, ini)) { logf("manager watch: off ([bronze] manager_watch=0); no processor watch was set for it"); return; }
-    logf("manager watch: on (set %d: %s); from 20 s after start it looks ten times a second and, for each new %s, watches three of its fields for 25 s and logs which game code writes them to manager-watch.log (read only)", g_mwSet, g_mwSet == 2 ? "the block controller's extra-slot count and slot states" : "the manager's mask, flag word and wanted count", g_mwSet == 2 ? "block controller" : "Player2 manager");
+    logf("manager watch: on (set %d: %s); from 20 s after start it looks ten times a second and, for each new %s, watches three of its fields (25 s, 60 s for set 2) and logs which game code writes them to manager-watch.log (read only)", g_mwSet, g_mwSet == 2 ? "the block controller's extra-slot count and slot states" : "the manager's mask, flag word and wanted count", g_mwSet == 2 ? "block controller" : "Player2 manager");
     HANDLE t = CreateThread(nullptr, 0, mgrWatchThread, nullptr, 0, nullptr);
     if (t) CloseHandle(t);
 }
