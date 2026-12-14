@@ -56,7 +56,7 @@ It is a **multiplayer mod**. Hound Protocol and Joint Operations are an independ
 Full details: [ROADMAP.md](ROADMAP.md).
 
 ## Hound Protocol
-Hound Protocol is a non-commercial, community-focused organization. We build ambitious projects, one of them being Joint Operations. It is organized in four departments:
+Hound Protocol is an open-source, non-commercial community. We make Joint Operations, a multiplayer mod for Metal Gear Solid V: The Phantom Pain. It is organized in four departments:
 
 | Department | Role |
 |---|---|
