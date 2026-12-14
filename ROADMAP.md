@@ -82,6 +82,7 @@ Desk research and initial probes are complete in many areas. Runtime questions t
 - [ ] Run the controlled bad-network profiles on real links (this is Bronze step S8)
 
 ## Phase 2: Bronze 1 (ALPHA) — two-player prototype
+Status: active.
 Active execution plan: [Bronze work order](Lexicon/work-orders/bronze-1a.md) and [JO-POC-01](Lexicon/engineering/JO-POC-01/README.md). Bronze is native C++ with Packline (ADR 0027); Lua and engine hooks are allowed where needed (ADR 0033, ADR 0034). Merged networking code is not proof of a playable two-player session.
 - [x] Bronze scope and native build accepted (ADR 0027)
 - [x] Stage naming and tier tags implemented (ADR 0028; S1)
