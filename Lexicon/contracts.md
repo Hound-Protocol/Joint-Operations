@@ -170,6 +170,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F137 | Roadmap: mark the active phase | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F138 | Site 2.5.11: active phase in the footer, tidy-up | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F139 | Site 2.5.12: new Joint Operations logo | web | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F140 | Site 2.5.13: signed staff cards verify on profiles | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2074,3 +2075,14 @@ Module: web · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Marks render legibly at small sizes; social card has a flat background; smoke test passes
+
+## F140
+**Site 2.5.13: signed staff cards verify on profiles**  
+Module: web · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** A correctly signed staff card shows as verified on its Hound ID profile
+
+**Deliverable.** Website release 2.5.13 with the fix and a browser test using a signed test card
+
+**Acceptance criteria**
+- The test fails before the fix and passes after; Chromium smoke test passes
