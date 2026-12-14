@@ -4027,6 +4027,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F157",
+   "title": "ADR 0040: reuse of DDT author's code with permission",
+   "module": "legal",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record the lead's decision to reuse code written by the DDT author, with Dynamite-derived parts excluded.",
+   "deliverable": "ADR 0040, README row, docs index, HP-POL-003 row, changelog line.",
+   "acceptance": [
+    "Checks pass; no release carries DDT-derived code before written confirmation."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
