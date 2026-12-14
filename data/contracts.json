@@ -3954,6 +3954,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F154",
+   "title": "Move probe and watch code to the private lab",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Stop publishing new probe code while the second-slot work is open (ADR 0038)",
+   "deliverable": "Stubs in public main, code and host tests in the lab overlay, ADR 0038 amendment",
+   "acceptance": [
+    "Public host tests pass; overlay build of public main plus lab files reproduces the E3q loader hash"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
