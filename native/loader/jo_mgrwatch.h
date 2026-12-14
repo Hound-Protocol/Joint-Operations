@@ -13,23 +13,30 @@ static const int MW_FIELDS = 3;                       // 0 info mask, 1 manager 
 static const int MW_PLACES = 16;                      // places (game code positions) kept per field
 static const int MW_HINTS = 4;                        // caller hints kept for the first hit of each place
 static const unsigned MW_WINDOW_MS = 25000;           // one window: from the first sight of a new manager until this long later
-static const int MW_MAX_WINDOWS = 10;
+static const int MW_MAX_WINDOWS = 16;
 static const long MW_BUSY_TOTAL = 20000;              // hits in one window; above this the window ends early
 static const unsigned MW_REARM_MS = 2000;             // watch is set again in every thread this often (new threads)
-static const char *const MW_NAMES[MW_FIELDS] = { "info mask +0x170", "manager flags +0x224", "realizer wanted count +0x2E" };
-static const int MW_LEN[MW_FIELDS] = { 4, 4, 2 };      // watched length in bytes
+// Two field sets. Set 1 (E3m): who writes the mask, the flag word and the wanted count. Set 2 (E3n): who creates and activates the second
+// parts-block slot: the controller's extra-slot count (+0x16C) and the states of slot 0 (+0x17C) and slot 1 (+0x180).
+static const char *const MW_NAMES[3][MW_FIELDS] = { { "", "", "" },
+    { "info mask +0x170", "manager flags +0x224", "realizer wanted count +0x2E" },
+    { "controller extra-slot count +0x16C", "controller slot 0 state +0x17C", "controller slot 1 state +0x180" } };
+static const int MW_LEN[3][MW_FIELDS] = { { 4, 4, 4 }, { 4, 4, 2 }, { 4, 4, 4 } };      // watched length in bytes
 
 struct MwTarget { uint64_t addr = 0; int len = 0; };
 
 // Where the three fields are for the manager the probe just read. false when a pointer is missing (nothing is watched then).
-static inline bool mwTargets(const MgrEnv &e, const MgrResult &r, MwTarget out[MW_FIELDS]) {
-    if (r.manager != 1 || !r.vtable || r.info != 1 || !r.mgrAddr || !r.infoAddr) return false;
-    uint64_t rz = 0;
-    if (!mpU64(e, r.mgrAddr + MG_REALIZER, &rz) || !mpHeapish(rz)) return false;
-    out[0].addr = r.infoAddr + IN_M170;       out[0].len = 4;
-    out[1].addr = r.mgrAddr + MG_FLAGS;       out[1].len = 4;
-    out[2].addr = rz + 0x2E;                  out[2].len = 2;
-    for (int k = 0; k < MW_FIELDS; k++) if (out[k].addr % (uint64_t)out[k].len) return false;   // the processor needs an aligned address
+static inline bool mwTargets(const MgrEnv &e, const MgrResult &r, int set, MwTarget out[MW_FIELDS]) {
+    if (set == 2) {                                                  // E3n: only the controller object is needed
+        if (!r.ctrlAddr || !mpHeapish(r.ctrlAddr)) return false;
+        out[0].addr = r.ctrlAddr + CT_EXTRA;      out[1].addr = r.ctrlAddr + CT_STATES;      out[2].addr = r.ctrlAddr + CT_STATES + 4;
+    } else {
+        if (r.manager != 1 || !r.vtable || r.info != 1 || !r.mgrAddr || !r.infoAddr) return false;
+        uint64_t rz = 0;
+        if (!mpU64(e, r.mgrAddr + MG_REALIZER, &rz) || !mpHeapish(rz)) return false;
+        out[0].addr = r.infoAddr + IN_M170;       out[1].addr = r.mgrAddr + MG_FLAGS;       out[2].addr = rz + 0x2E;
+    }
+    for (int k = 0; k < MW_FIELDS; k++) { out[k].len = MW_LEN[set == 2 ? 2 : 1][k]; if (out[k].addr % (uint64_t)out[k].len) return false; }   // the processor needs an aligned address
     return true;
 }
 
@@ -69,12 +76,12 @@ static inline bool mwLooksLikeReturn(const uint8_t bytes[8]) {
 }
 
 // Text report for one finished window. Counts, offsets and values only.
-static inline std::string mwReport(const MwTable &t, int window, double secs, bool busy) {
+static inline std::string mwReport(const MwTable &t, int window, double secs, bool busy, int set = 1) {
     std::string s; char b[256];
     snprintf(b, sizeof b, "window %d report (%.1f s%s)\n", window, secs, busy ? ", ended early: too many hits" : ""); s += b;
     for (int k = 0; k < MW_FIELDS; k++) {
         int used = t.used[k] < MW_PLACES ? t.used[k] : MW_PLACES;
-        snprintf(b, sizeof b, "  %s: %ld write(s) from %d place(s)%s\n", MW_NAMES[k], t.total[k], used, t.overflow[k] ? ", more places than kept" : ""); s += b;
+        snprintf(b, sizeof b, "  %s: %ld write(s) from %d place(s)%s\n", MW_NAMES[set == 2 ? 2 : 1][k], t.total[k], used, t.overflow[k] ? ", more places than kept" : ""); s += b;
         bool done[MW_PLACES] = {};
         for (int rank = 0; rank < used; rank++) {
             int best = -1; for (int i = 0; i < used; i++) if (!done[i] && (best < 0 || t.h[k][i].n > t.h[k][best].n)) best = i;
@@ -92,11 +99,16 @@ static inline std::string mwReport(const MwTable &t, int window, double secs, bo
 
 // The window state machine. Called every look with the probe result and the time.
 struct MwState { bool active = false, have = false; uint64_t mgr = 0, info = 0; uint64_t startMs = 0, lastArmMs = 0; int windows = 0; };
+// the objects that start a window: set 1 the manager and its info object, set 2 the block controller
+static inline bool mwObjects(const MgrResult &r, int set, uint64_t *a, uint64_t *b) {
+    if (set == 2) { *a = r.ctrlAddr; *b = 0; return r.ctrlAddr != 0; }
+    *a = r.mgrAddr; *b = r.infoAddr; return r.manager == 1 && r.vtable && r.info == 1 && r.mgrAddr && r.infoAddr;
+}
 enum MwAct { MW_NONE = 0, MW_ARM = 1, MW_END = 2, MW_REARM = 3 };
 // MW_END means: report and clear the watch. Call mwNext again after it: it may now say MW_ARM (new manager seen).
-static inline MwAct mwNext(MwState &st, const MgrResult &r, uint64_t nowMs, bool busy) {
-    bool obj = r.manager == 1 && r.vtable && r.info == 1 && r.mgrAddr && r.infoAddr;
-    bool isNew = obj && (!st.have || r.mgrAddr != st.mgr || r.infoAddr != st.info);
+static inline MwAct mwNext(MwState &st, const MgrResult &r, uint64_t nowMs, bool busy, int set = 1) {
+    uint64_t a = 0, b = 0; bool obj = mwObjects(r, set, &a, &b);
+    bool isNew = obj && (!st.have || a != st.mgr || b != st.info);
     if (st.active) {
         if (busy || nowMs - st.startMs >= MW_WINDOW_MS || isNew) return MW_END;
         if (nowMs - st.lastArmMs >= MW_REARM_MS) return MW_REARM;
