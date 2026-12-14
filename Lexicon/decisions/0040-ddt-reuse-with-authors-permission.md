@@ -30,3 +30,11 @@ Two limits remain:
 - **Keep DDT read only:** safest, but gives up working plumbing that its author offered.
 - **Ask unknown321 for Dynamite permission as well:** possible later. It would need a written grant that fits GPL-3.0. Not part of this decision.
 - **Wait for the written reply before any work:** slower with no safety gain, because releases are already blocked until it arrives (point 6).
+
+## Update 2026-12-14 (same day): the release block is lifted
+The lead accepted the author's message of 2026-12-13 as the written permission that point 6 asked for. The lead holds it privately. The message is short and general: it says to go ahead because the project is open source. It does not name a licence or terms, and his repository still has no licence file.
+
+- **Point 6 no longer blocks releases.** DDT-derived code may ship once it is adapted, reviewed (point 4) and listed in `THIRD_PARTY_NOTICES.md`.
+- **Point 2 is unchanged.** Nothing adapted from Dynamite is used, by anyone's permission but unknown321's own.
+- **Follow-up, not a blocker:** we ask the author to add a licence file to his repository.
+- **If the author narrows or withdraws the permission**, we stop taking new code from DDT and remove adapted code from the next release.

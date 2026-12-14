@@ -188,6 +188,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F155 | No donations: remove the donation plan from the docs (ADR 0039) | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F156 | Site 2.5.15: no donation search terms, no funding role text | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F157 | ADR 0040: reuse of DDT author's code with permission | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F158 | ADR 0040 update: lift the DDT release block | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2294,3 +2295,14 @@ Module: legal · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Checks pass; no release carries DDT-derived code before written confirmation.
+
+## F158
+**ADR 0040 update: lift the DDT release block**  
+Module: legal · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Record that the lead accepted the DDT author's message as his permission and lift the release block.
+
+**Deliverable.** ADR 0040 update section, README row, HP-POL-003 row, changelog line.
+
+**Acceptance criteria**
+- Checks pass; Dynamite-derived parts stay excluded.

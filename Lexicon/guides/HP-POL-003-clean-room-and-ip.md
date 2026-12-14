@@ -18,7 +18,7 @@ Joint Operations modifies a commercial game. Staying independent and respectful 
 | Open-source with a compatible license (for example IHHook, MIT; GzsTool, MIT) | May be reused with attribution, in a separate folder, with its license kept |
 | Source without a license (for example Infinite Heaven) | Read for understanding only. Copy nothing |
 | Licenses with restrictions we can't accept (for example Commons Clause) | Read for understanding only. Copy nothing |
-| Code whose author has given us permission (for example code Taylor wrote in DDT, ADR 0040) | May be reused after review, in a separate folder, with credit and a line in `THIRD_PARTY_NOTICES.md`. Parts the author adapted from others are excluded. No public release until the permission is confirmed in writing |
+| Code whose author has given us permission (for example code Taylor wrote in DDT, ADR 0040) | May be reused after review, in a separate folder, with credit and a line in `THIRD_PARTY_NOTICES.md`. Parts the author adapted from others are excluded. If the author narrows or withdraws the permission, adapted code is removed from the next release |
 | Closed tools (for example FoxBrowser) | Use on your machine. Never redistribute, never copy |
 
 When you learn something from another project, credit it in the research note.

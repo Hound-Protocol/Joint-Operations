@@ -45,7 +45,7 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0037](0037-launcher-and-web-join.md) | One-time launcher with a console window, signed updates, search on any setup, and web Join; sessions list later | Accepted |
 | [0038](0038-private-lab.md) | A private lab for new second-slot research, published at milestones | Accepted |
 | [0039](0039-no-donations.md) | No donations: no donate button, no Sponsors, no fiscal host; replaces 0010 | Accepted |
-| [0040](0040-ddt-reuse-with-authors-permission.md) | Code written by the DDT author may be reused with his permission; Dynamite-derived parts stay excluded; no release until his written confirmation | Accepted |
+| [0040](0040-ddt-reuse-with-authors-permission.md) | Code written by the DDT author may be reused with his permission; Dynamite-derived parts stay excluded; release block lifted 2026-12-14 after his message | Accepted |
 
 **Versioning note:** records written before ADR 0028 may use “0.1” or “Bronze 1-A” as earlier names for the first playable milestone. Current project language is **Bronze 1 (ALPHA)**; a suffix letter (for example Bronze 1-A) is a hotfix only. Historical records remain unchanged unless their current instructions need correction.
 
