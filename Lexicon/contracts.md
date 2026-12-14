@@ -169,6 +169,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F136 | Site 2.5.10: route once per hash change, Chromium test on every PR | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F137 | Roadmap: mark the active phase | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F138 | Site 2.5.11: active phase in the footer, tidy-up | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F139 | Site 2.5.12: new Joint Operations logo | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2062,3 +2063,14 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Chromium smoke test passes including the new footer check
+
+## F139
+**Site 2.5.12: new Joint Operations logo**  
+Module: web · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** The website, its social cards and the GitHub front page use the new Joint Operations logo
+
+**Deliverable.** Website release 2.5.12: new badge, lockup, favicon, avatar and social cards
+
+**Acceptance criteria**
+- Marks render legibly at small sizes; social card has a flat background; smoke test passes
