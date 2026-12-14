@@ -3632,6 +3632,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F140",
+   "title": "Site 2.5.13: signed staff cards verify on profiles",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "A correctly signed staff card shows as verified on its Hound ID profile",
+   "deliverable": "Website release 2.5.13 with the fix and a browser test using a signed test card",
+   "acceptance": [
+    "The test fails before the fix and passes after; Chromium smoke test passes"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

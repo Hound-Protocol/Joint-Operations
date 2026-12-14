@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Site 2.5.13 (F140): a correctly signed staff card no longer shows "Signature invalid" on its Hound ID profile (the page checked a copy with extra unsigned fields); new browser test with a signed test card.
 - Site 2.5.12 (F139): new Joint Operations logo across the website, favicon, avatar and social cards (the README banner is the social card, so it changes too); the social card background is flat.
 - Site 2.5.11 (F138): the footer shows the roadmap's active phase (Bronze 1), a stray decorative halo and unused code are gone, the disclaimer text is easier to read, and the generated `_s` folder is no longer tracked.
 - Roadmap: Phase 2 (Bronze 1) now carries a "Status: active." line, so the website shows it as the current phase (F137).
