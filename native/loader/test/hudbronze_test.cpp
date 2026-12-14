@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Host test for the Bronze HUD content (S6): every state maps to the right panels, texts and rows. Written from scratch (HP-POL-003).
 #include "../jo_hudbronze.h"
 static int fails = 0;

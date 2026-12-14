@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Keep the infraction record for contributors and role holders (HP-POL-009, ADR 0016).
 
 An infraction is a written record that someone broke the quality or duty rules, for

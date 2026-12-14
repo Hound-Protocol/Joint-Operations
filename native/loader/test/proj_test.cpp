@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Host test for jo_proj.h (run: native/loader/test/run.sh). No game, no Windows.
 #include <cstdio>
 #include <cstdlib>

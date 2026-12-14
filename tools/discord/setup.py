@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Build the Hound Protocol Discord server from tools/discord/blueprint.json.
 
 Creates roles, categories, text and voice channels, permissions, and posts the

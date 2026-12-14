@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Probe 6-2G/6-2H: the partner marker. Where the partner is, drawn on the game's picture by our own click-through window.
 // Read-only: it reads the player object (the camera's position and direction, Snake's body) and the partner's position
 // from the link, and draws a small marker of its own. Nothing is written into the game.

@@ -1,0 +1,17 @@
+MGSV: Joint Operations
+Copyright (C) 2026 Hound Protocol and contributors
+
+This is free software under the GNU General Public License version 3 (GPL-3.0-only),
+with an additional permission for linking with the Steamworks SDK and with
+Metal Gear Solid V: The Phantom Pain. See LICENSE, LICENSING.md and
+LICENSES/LicenseRef-JO-Steamworks-MGSV-exception.txt.
+
+If you copy, change or share this code, you must keep this notice and the notices
+in the source files, say that you changed it, and release your version under the
+same licence with its source. Documentation and text are CC BY-SA 4.0.
+
+The names and logos "Hound Protocol" and "Joint Operations" are not covered by
+the open licence (all rights reserved). A fork needs its own name and logos.
+
+Third-party components keep their own licences: see THIRD_PARTY_NOTICES.md.
+Project home: https://github.com/Hound-Protocol/Joint-Operations

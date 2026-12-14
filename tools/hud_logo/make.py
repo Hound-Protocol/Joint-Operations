@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Turns our own Joint Operations mark (joint-operations-web: assets/brand/joint-operations-mark.svg) into the small
 grey-and-alpha image the loader's HUD draws faintly behind its panels: native/loader/assets/jo-mark.bin.
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Renders the in-game link window in every state, at 100% and 150% scaling, over a dark test backdrop:
 #   tools/overlay_preview/preview.sh <out dir>        (needs g++ and Python with Pillow)
 set -euo pipefail

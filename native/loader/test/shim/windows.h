@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // A small stand-in for the parts of windows.h that jo_probe71.h and jo_rhythm.h use, so the host test can run on Linux where Wine is
 // not available. ReadProcessMemory reads /proc/self/mem (an unreadable page fails instead of crashing, like on Windows), and
 // VirtualQuery is built from /proc/self/maps. Only for test/p71_test.cpp.

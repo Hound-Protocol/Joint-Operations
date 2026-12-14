@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Install the weekly Hound Protocol backup for the current user (systemd user timer).
 # Run from the repository root: bash tools/backup/install.sh
 set -euo pipefail

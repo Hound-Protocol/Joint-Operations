@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Renders the loader's probe HUD (jo_hud.h) in typical moments over a game picture:
 #   tools/overlay_preview/hud.sh <out dir> [width height] [screenshot.png]     (needs g++ and Python with Pillow)
 set -euo pipefail

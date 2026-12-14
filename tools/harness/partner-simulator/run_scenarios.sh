@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Packline scenarios over local UDP (harness only). usage: run_scenarios.sh   (about 1 minute)
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; BIN="${PK_PEER:-/tmp/pk_peer}"

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // The link window's picture (Probe 5-0C): drawn in software into a premultiplied BGRA image, smooth edges, our own
 // fonts. Platform independent, so the same code draws the window on Windows (UpdateLayeredWindow) and the preview
 // images made on Linux (tools/overlay_preview). Text: stb_truetype (third_party/stb, MIT or public domain) with

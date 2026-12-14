@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Packline core (S4): message framing, the first message set, the session (handshake, slots, keep-alive) and the movement smoothing rules, as plain
 // code with no Steam, no game memory and no network calls. The transport comes later (ADR 0003, ADR 0018). This part is
 // tested on any PC by native/loader/test/packline_test.cpp.

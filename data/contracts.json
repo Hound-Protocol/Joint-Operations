@@ -3816,6 +3816,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F148",
+   "title": "Licence headers on all source files",
+   "module": "legal",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "A copied file should show where it came from and under which licence.",
+   "deliverable": "SPDX and copyright header on every own source file, tools/spdx_headers.py with a CI check, NOTICE file, licence exception text, Workbench Cargo licence set to GPL-3.0-only.",
+   "acceptance": [
+    "Header on all 108 files, loader DLL hash unchanged, host tests pass, CI check green."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

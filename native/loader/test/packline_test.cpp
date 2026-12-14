@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Host tests for jo_packline.h (no Steam, no game). Build and run: native/loader/test/run.sh (see there).
 #include "../jo_packline.h"
 #include <cstdio>

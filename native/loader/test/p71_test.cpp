@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Host test for jo_probe71.h (Probe 7-1A): builds on Linux against a small windows.h stand-in (test/shim), because Wine is not always
 // there; it also compiles as a Windows exe with MinGW (g++ ... -DJO_HOST_TEST without -I shim).
 // It plays the game: a fake player object and a fake render camera in heap memory, a thread that turns the camera 60 times a

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Put every piece of work on the contract board, and check it off when it is done.
 
 All work goes through the board, whoever does it: contractors, staff, the owner, or the owner with an AI agent.

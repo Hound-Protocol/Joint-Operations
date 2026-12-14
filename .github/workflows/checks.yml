@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 name: Checks
 
 # Checks for the mod, its documents and its records. The website has its own
@@ -23,6 +25,8 @@ jobs:
         run: python3 tools/contracts_md.py --check
       - name: Internal links resolve
         run: python3 tools/check_links.py
+      - name: Licence headers
+        run: python3 tools/spdx_headers.py --check
       - name: Infraction record is valid
         run: python3 tools/infractions.py verify
       - name: AI agent detection

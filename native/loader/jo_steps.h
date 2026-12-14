@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // jo_steps.h: named run-time step switches (method idea from the DDT docs, own code). Pure: text in, answers out. No files, no Windows calls.
 // Every state-changing experiment (a hook that edits, a Lua call, a Warp) is a NAMED step. A step is OFF unless it is switched on.
 // Two places can switch it: `[steps]` in jointops.ini (read at start) and a trigger file the lead's block writes while the game runs.

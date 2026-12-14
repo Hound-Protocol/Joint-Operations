@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """One command for the routine release steps, so a change goes from the working tree to main (and a tier build to a
 GitHub pre-release) without twenty separate steps.
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Builds out/xinput1_3.dll, the controller stand-in that counts the game rhythm (reproducible: no timestamp).
 set -euo pipefail
 cd "$(dirname "$0")"

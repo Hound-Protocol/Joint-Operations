@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Host tests for the hook planner (jo_hook.h): bytes only, no Windows, no game.
 #pragma GCC diagnostic ignored "-Wformat-truncation"   // the truncation test below cuts on purpose
 #include <stdio.h>

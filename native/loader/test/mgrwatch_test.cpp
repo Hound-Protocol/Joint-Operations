@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Host tests for the manager watch (jo_mgrwatch.h): fake memory and the hit table, no game, no Windows.
 #include <stdio.h>
 #include <map>

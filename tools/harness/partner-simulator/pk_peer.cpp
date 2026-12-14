@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Packline UDP peer (harness only, never in a release): runs the loader's own Packline code (jo_packline.h) over UDP on
 // this machine, with no game and no Steam. Two copies of it talk to each other like two PCs: handshake, host-assigned
 // slots, PING/PONG, 30 Hz movement, JOIN/LEAVE events and the desync check. It can drop, delay and jitter its own packets.

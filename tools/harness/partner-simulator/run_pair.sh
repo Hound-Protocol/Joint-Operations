@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Runs two Packline peers against each other on this PC and checks the result. Harness only; no game, no Steam.
 # usage: run_pair.sh [seconds] [loss%] [delay ms] [jitter ms]
 set -u

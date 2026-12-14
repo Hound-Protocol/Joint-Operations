@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // jo_hook.h: byte-level plan for a pinned inline hook (ADR 0034). Pure functions: no Windows calls, no game access.
 // The installer (jo_hook_win.h, added with the first hook) does the memory work. This file only decides WHAT bytes go WHERE,
 // so the host tests can check every byte. Our own code, written from the x86-64 instruction format (no code taken from other projects).

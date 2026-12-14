@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 name: Contract claims
 
 # Contractors claim a contract by commenting /claim on its issue, and leave with /unclaim.

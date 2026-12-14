@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // S5b, Bronze manager probe (read only). Looks at the game's Player2 manager once, to learn how many players a free-roam
 // session really has. Off unless JointOps\jointops.ini has [bronze] manager_probe=1. It writes JointOps\manager-probe.log.
 //

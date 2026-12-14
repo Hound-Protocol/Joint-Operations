@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // jo_impair.h: a seedable model of a bad network link, for host tests (method idea from the DDT docs, own code).
 // Pure and portable: no sockets, no clock, no Windows calls. The same seed always gives the same run, so a failing run can be replayed.
 // Loss is either even (each packet lost with the same chance) or in bursts (Gilbert-Elliott: a good state and a bad state).

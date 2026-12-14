@@ -2,7 +2,7 @@
 name = "jo-workbench"
 version = "0.29.0"
 edition = "2021"
-license = "GPL-3.0-or-later"
+license = "GPL-3.0-only"
 description = "JO_Workbench: installs the MGSV: Joint Operations test loader, removes it, and collects test reports"
 publish = false
 

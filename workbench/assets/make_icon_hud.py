@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Generator for the JO_Workbench icon (Probe 5-1A): needs Playwright and a checkout of joint-operations-web next to this repository (its brand mark and font). Run: python3 make_icon_hud.py; it writes /tmp/icon/icon-a-1024.png, from which icon.png, icon-256.png, icon-512.png and icon.ico are scaled.
 """JO_Workbench app icon, in the Joint Operations website's style: slate panel, white HUD corner brackets, orange accent,
 the Joint Operations shield. Two variants for review. Drawn in code."""

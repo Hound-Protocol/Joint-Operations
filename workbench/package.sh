@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Builds the loader, tests the Workbench, builds it for Windows and Linux, and packs the tester zips into dist/.
 # Needs: g++-mingw-w64-x86-64, Rust with the x86_64-pc-windows-gnu target, zip; optional: pip install ziglang cargo-zigbuild.
 set -euo pipefail

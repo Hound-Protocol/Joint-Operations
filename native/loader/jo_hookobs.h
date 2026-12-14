@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // jo_hookobs.h: the pure helpers of the pass-through observer (ADR 0034): which names are safe to print, and how often to log.
 // No Windows calls, no game access. The observer logs names and numbers only: never a pointer value, never script text.
 #pragma once

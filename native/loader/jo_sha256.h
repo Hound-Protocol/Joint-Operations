@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // SHA-256 (FIPS 180-4), portable, no Windows calls, no allocation. Streaming: init, update, final.
 // Used to give a Lua chunk an exact identity (its name, size and hash) so a later step can check "this is the chunk we mean"
 // before it does anything. The hash is logged locally only; it is never a reason to copy a chunk's content anywhere.

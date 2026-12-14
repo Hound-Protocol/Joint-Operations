@@ -1,4 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 //! JO_Workbench: a small window (or command line) that installs the Joint Operations test loader into MGSV,
 //! removes it again, starts the game, and packs the logs into one zip for the tester to send back.
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 //! JO-Launcher logic (ADR 0037). Everything here is pure or touches only the files it is given, so it is tested on the host.
 //! Nothing in this file writes into a game folder by itself: `core::install` does that, and only when the window's steps reach it.
 #![allow(dead_code)]

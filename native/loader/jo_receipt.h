@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // jo_receipt.h: execution receipts (method idea from the DDT docs, own code). Pure: no Windows calls, no Lua, no files.
 // Problem: when we hand a Lua fragment to the game we do not know that it ran. The game loads Lua chunks through one function we
 // already watch (hook T2). A receipt is a unique token inside the fragment. When the game parses a chunk that contains the token,

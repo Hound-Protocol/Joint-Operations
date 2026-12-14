@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // S5b glue for the manager probe (jo_mgrprobe.h): the Windows side. Read only: it uses ReadProcessMemory on our own process,
 // which returns false instead of faulting when memory is unreadable. Off unless [bronze] manager_probe=1.
 // It looks every 5 seconds (from 60 s after start, for 30 minutes) and appends a block to

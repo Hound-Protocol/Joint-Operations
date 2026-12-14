@@ -40,7 +40,7 @@ Read by Claude Code and other AI agents at the start of every session in this re
 
 ## Checks to run before a PR
 ```bash
-python3 tools/check_links.py && python3 tools/guides_index.py --check && python3 tools/contracts_md.py --check
+python3 tools/check_links.py && python3 tools/guides_index.py --check && python3 tools/contracts_md.py --check && python3 tools/spdx_headers.py --check
 native/loader/build.sh && native/linktest/build.sh && native/xinput/build.sh   # needs g++-mingw-w64-x86-64
 (cd workbench && cargo test --release && cargo build --release --target x86_64-pc-windows-gnu)
 ```

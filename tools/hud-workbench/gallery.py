@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Builds index.html in the output folder: every HUD scene with its description, grouped.
 usage: python3 -I tools/hud-workbench/gallery.py <out dir>   (run after tools/overlay_preview/hud.sh <out dir>)"""
 import html, json, os, sys

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // jo-linktest.exe: the Workbench's connection test (Probe 5-0B). Before the game is started, it signs in to Steam as
 // MGSV through the tester's own game folder (its steam_api64.dll; nothing of Valve's is shipped) and runs the same
 // link test as the loader's F9 (../loader/jo_link.h). The Workbench starts it, reads JointOps\link-status.txt for its

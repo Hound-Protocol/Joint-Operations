@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Builds the update manifest (ADR 0037) for a published loader release. Does NOT sign it: signing happens on the lead's PC.
 
   python3 tools/make_manifest.py --tag loader-v0.20.0 [--sums SHA256SUMS.txt] [--out manifest.json] [--channel stable]

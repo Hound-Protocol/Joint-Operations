@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 //! The launcher window: the site's own look (same fonts, same amber HUD colours as the Workbench), a console with one line per step,
 //! a pass or fail mark per step, and a Done button that is shown for success and for failure.
 use crate::core::*;
