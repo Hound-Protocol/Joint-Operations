@@ -10,7 +10,7 @@ Gates and sequence are in Lexicon/pre-development.md.
 - [ ] Repair the website browser tests: the docs-search highlight and the sign-in checks fail on `main` (found in the 2026-12-14 audit)
 - [x] Website live on GitHub Pages, releases published automatically
 - [x] License chosen: GPL-3.0 with a Steamworks and MGSV permission, docs CC BY-SA 4.0, brand reserved (ADR 0005)
-- [x] Donation policy decided: donations open with the first playable Bronze build (ADR 0010, which still calls it 0.1)
+- [x] Money stance decided: the project takes no donations (ADR 0039, which replaces ADR 0010)
 - [x] Departments, keycards and contractor grades E to S++ set up (ADR 0009, ADR 0011)
 - [x] Chain of command, open communication and transparency (ADR 0013, HP-POL-007)
 - [x] Accountability: infractions, suspensions and appeals, no time limits (ADR 0016, HP-POL-009)

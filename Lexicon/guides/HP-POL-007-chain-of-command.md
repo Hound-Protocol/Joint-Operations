@@ -10,7 +10,7 @@ Authority means the right to make a decision that others must follow. There are 
 |---|---|
 | **Social** | Conduct, the Code of Conduct, moderation, community spaces, disputes between people |
 | **Technical** | Architecture, code, merges, contract scope and acceptance criteria, tools, releases |
-| **Organizational** | Roles, keycards, seats, departments, recruiting, funding, legal stance |
+| **Organizational** | Roles, keycards, seats, departments, recruiting, legal stance |
 
 ## 2. Who holds which authority
 | Role | Keycard | Social | Technical | Organizational |
@@ -42,7 +42,6 @@ Rules:
 - **Every decision says who made it and why.** "Because I said so" is not a reason.
 - **Moderation is logged.** Every warning, timeout and ban is logged with who, what and why ([HP-POL-005](HP-POL-005-community-moderation.md)). LV6 and LV7 see the full log; a monthly summary without names is posted publicly.
 - **Roles are public.** The Team page shows the hierarchy, who holds which role, which seats are open and which wait for the playable prototype.
-- **Money is public** once donations open ([ADR 0010](../decisions/0010-funding.md)).
 
 ## 5. Appeals
 The same applies to infractions and suspensions under [HP-POL-009](HP-POL-009-accountability.md), which hold role holders and leads to account the same way as contributors.

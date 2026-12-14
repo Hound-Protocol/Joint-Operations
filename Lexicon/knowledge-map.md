@@ -29,7 +29,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | Short answers to common questions | [Frequently Asked Questions](faq.md) |
 | Risks and how we handle them | [Risk register](risk-register.md) |
 | Staying quiet until the first playable release | [ADR 0014](decisions/0014-quiet-until-0-1.md) |
-| Money: no donations before the first playable release, then a fiscal host | [ADR 0010](decisions/0010-funding.md), [funding research](../research/funding-and-distribution.md) |
+| Money: the project takes no donations | [ADR 0039](decisions/0039-no-donations.md) |
 
 ## Organization and people
 | Topic | Document |
@@ -140,4 +140,3 @@ Topics we know we need, with when they become useful:
 | Hosting a good session (performance, settings, etiquette) | With the first playable Bronze release |
 | Native code style and review checklist (C++, Lua) | When code starts |
 | Mod API guide for mod authors | Phase 4 |
-| Funding report (where money goes) | When donations open after the first playable Bronze release |

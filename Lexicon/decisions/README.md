@@ -15,7 +15,7 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0007](0007-host-authority.md) | The host is authoritative; other players join as clients | Accepted |
 | [0008](0008-browser-launch.md) | Server browser on the website and one-click join, Battlelog-style: session registry API, `jointops://` launcher, straight to equipment, then deploy | Proposed |
 | [0009](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/decisions/0009-departments-and-ranks.md) | Four departments (Administration, Development, Quality, Contractor), contractor grades E to S++, 0.1 built by the project lead | Accepted · moved to Hound Protocol |
-| [0010](0010-funding.md) | Donations open at version 0.1, through a fiscal host | Accepted |
+| [0010](0010-funding.md) | Donations open at version 0.1, through a fiscal host | Superseded by 0039 |
 | [0011](0011-keycard-access.md) | Keycard access levels LV1 to LV7, GitHub teams as the source, server-side checks, matching Discord roles | Accepted (sign-in part live via ADR 0017) |
 | [0012](0012-shared-alert.md) | One session detection status (Hidden, Searching, Detected); spotted players join it, others stay hidden; per-outpost phases underneath (proposed) | Accepted, revised |
 | [0013](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/decisions/0013-chain-of-command.md) | Chain of command: social, technical and organizational authority, open communication, transparency | Accepted · moved to Hound Protocol |
@@ -44,6 +44,7 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0036](0036-one-pc-lab.md) | One-PC lab: two game copies, our own link over loopback only; no fake Steam identity, no stand-in master server | Accepted |
 | [0037](0037-launcher-and-web-join.md) | One-time launcher with a console window, signed updates, search on any setup, and web Join; sessions list later | Accepted |
 | [0038](0038-private-lab.md) | A private lab for new second-slot research, published at milestones | Accepted |
+| [0039](0039-no-donations.md) | No donations: no donate button, no Sponsors, no fiscal host; replaces 0010 | Accepted |
 
 **Versioning note:** records written before ADR 0028 may use “0.1” or “Bronze 1-A” as earlier names for the first playable milestone. Current project language is **Bronze 1 (ALPHA)**; a suffix letter (for example Bronze 1-A) is a hotfix only. Historical records remain unchanged unless their current instructions need correction.
 

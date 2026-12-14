@@ -24,7 +24,7 @@ The project has moved beyond the original pre-development-only stage. Remaining 
 - [x] Choose the license ([ADR 0005](decisions/0005-license.md)); replace the LICENSE placeholder with the full text
 - [ ] Record the Steam App ID position in `legal.md` (using the game's own App ID from inside the process; see `research/steam-networking.md`)
 - [ ] Optional but recommended: ask Valve support how in-process mods may use a game's Steam networking
-- [x] Decide funding: **no donations before the first playable Bronze build** ([ADR 0010](decisions/0010-funding.md)); later through a fiscal host ([funding research](../research/funding-and-distribution.md))
+- [x] Decide money: **the project takes no donations** ([ADR 0039](decisions/0039-no-donations.md), which replaces ADR 0010)
 - [ ] Decide whether to get a legal opinion before public releases
 - [ ] Confirm the repository stays public (it is public now; docs no longer assume private)
 

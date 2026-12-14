@@ -34,12 +34,10 @@ Status: Draft, pending project lead review · Updated: 2026-10-23. Not legal adv
 - Development and testing may use this, or Spacewar (480) for tests outside the game.
 - Before a public release: a written position here, and ideally a reply from Valve support.
 
-## 8. Donations and funding
-- Donations are intended for website hosting and development.
-- Decided: no donations before the first playable Bronze build ([ADR 0010](decisions/0010-funding.md)). Afterwards, use a fiscal host such as Open Collective Europe, connected to GitHub Sponsors. See [funding research](../research/funding-and-distribution.md).
-- Before accepting donations: confirm the platform's terms, tax obligations, and how funds are reported.
-- Publish where money goes, and how much, in Lexicon/funding.md.
-- Donations do not change decision-making authority in the project.
+## 8. No donations
+- Decided: the project takes no donations ([ADR 0039](decisions/0039-no-donations.md)). No donate button, no GitHub Sponsors, no fiscal host, no paid perks.
+- The mod is free and non-commercial.
+- Money never buys influence over decisions.
 
 ## 9. Personal data
 - The website collects no personal data. Optional GitHub sign-in keeps the person's token and basic account details in their own browser tab only; nothing is stored on our side ([privacy notice](privacy.md), [ADR 0017](decisions/0017-hound-id-sign-in.md)).
@@ -48,5 +46,4 @@ Status: Draft, pending project lead review · Updated: 2026-10-23. Not legal adv
 ## 10. Open items for the project lead
 - ~~Choose the license (ADR 0005).~~ Done: see LICENSING.md.
 - Approve the Steam App ID position.
-- Confirm the donation platform and reporting plan.
-- Decide whether to seek a legal opinion before donations or distribution begin.
+- Decide whether to seek a legal opinion before distribution begins.

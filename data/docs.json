@@ -320,6 +320,12 @@
       "path": "Lexicon/decisions/0038-private-lab.md"
     },
     {
+      "id": "adr-0039",
+      "title": "0039 No Donations",
+      "group": "Decisions",
+      "path": "Lexicon/decisions/0039-no-donations.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",
@@ -465,7 +471,7 @@
     },
     {
       "id": "r-funding",
-      "title": "Funding and Distribution",
+      "title": "Distribution and Code Signing",
       "group": "Research",
       "path": "research/funding-and-distribution.md"
     },

@@ -25,7 +25,7 @@ When you learn something from another project, credit it in the research note.
 ## 4. Konami's property
 - No Konami logos, artwork, music or trademarks in our branding. The emblem and site art are original.
 - Names like "Metal Gear Solid" are used only to describe what the mod works with, with the unofficial disclaimer.
-- No commercial use: the mod is free, and donations (from the first playable Bronze build) pay for hosting and development only ([ADR 0010](../decisions/0010-funding.md)).
+- No commercial use: the mod is free, and the project takes no donations ([ADR 0039](../decisions/0039-no-donations.md)).
 
 ## 5. Our own work
 - The project license is set by accepted [ADR 0005](../decisions/0005-license.md): code is GPL-3.0-only with the additional permission documented in [LICENSING.md](../../LICENSING.md); documentation is CC BY-SA 4.0; brand assets are reserved.

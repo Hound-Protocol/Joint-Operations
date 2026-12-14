@@ -25,4 +25,4 @@ The summary and the exact permission text are in [LICENSING.md](../../LICENSING.
 - Commit sign-off (`git commit -s`) now certifies licensing under these terms (CONTRIBUTING).
 - Releases may include binaries once there is something to ship (0.1), with source published alongside.
 - Every source file may carry the header `SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception`.
-- Not legal advice. If the project ever takes donations through a fiscal host (ADR 0010), the host's lawyers should review the exception wording.
+- Not legal advice.

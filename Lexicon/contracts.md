@@ -185,6 +185,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F152 | Research: E3p run (full record in the private lab) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F153 | E3q: registers and thread start at the first watch hits | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F154 | Move probe and watch code to the private lab | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F155 | No donations: remove the donation plan from the docs (ADR 0039) | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2254,3 +2255,16 @@ Module: hooks · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Public host tests pass; overlay build of public main plus lab files reproduces the E3q loader hash
+
+## F155
+**No donations: remove the donation plan from the docs (ADR 0039)**  
+Module: legal · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** The project takes no donations. Documents no longer promise a donate button, a fiscal host, GitHub Sponsors or payouts.
+
+**Deliverable.** ADR 0039, ADR 0010 marked superseded, updated legal, roadmap, handbook, recruiting, Discord topic and research notes
+
+**Acceptance criteria**
+- No current document mentions opening donations
+- ADR index and docs index list 0039
+- Checks pass
