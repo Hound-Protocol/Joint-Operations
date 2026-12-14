@@ -184,6 +184,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F151 | Private lab repository for new second-slot research | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F152 | Research: E3p run (full record in the private lab) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F153 | E3q: registers and thread start at the first watch hits | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F154 | Move probe and watch code to the private lab | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2242,3 +2243,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Host tests pass; the build is reproducible; no heap address is written to the log
+
+## F154
+**Move probe and watch code to the private lab**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Stop publishing new probe code while the second-slot work is open (ADR 0038)
+
+**Deliverable.** Stubs in public main, code and host tests in the lab overlay, ADR 0038 amendment
+
+**Acceptance criteria**
+- Public host tests pass; overlay build of public main plus lab files reproduces the E3q loader hash
