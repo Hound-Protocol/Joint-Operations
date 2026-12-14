@@ -20,7 +20,7 @@ New second-slot test records are kept in a private lab until the milestone ships
 | [proton.md](proton.md) | Loading the mod under Linux and Proton, Bazzite notes | Desk research |
 | [file-formats-and-tools.md](file-formats-and-tools.md) | Archives, formats, extraction tools, Lua knowns and unknowns | Desk research |
 | [legal-landscape.md](legal-landscape.md) | EU reverse-engineering law, Konami, license conflicts | Desk research, not legal advice |
-| [funding-and-distribution.md](funding-and-distribution.md) | Fiscal hosts, sponsorship, code signing, releases | Desk research |
+| [funding-and-distribution.md](funding-and-distribution.md) | Code signing and releases (the funding part was removed: no donations, ADR 0039) | Desk research |
 | [ai-system.md](ai-system.md) | How the enemy AI notices, reports and hunts, and what changes with several players (R15) | Desk research, rig test planned |
 | [browser-launch.md](browser-launch.md) | Joining from the website: Steam links, launch arguments, `jointops://` (R14) | Desk research |
 | [networking-playbook-summary.md](networking-playbook-summary.md) | Sync models and netcode techniques (R11) | Done |

@@ -2,7 +2,7 @@
 Code: HP-GDE-006 · Version 1.4 · Effective 2026-12-03 · Owner: Administration · For: Administration Department and seat holders
 
 ## What Administration owns
-Direction and decisions, seats and access, legal stance and funding, the community and moderation, and recruiting. See [governance.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/governance.md) and [departments.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md).
+Direction and decisions, seats and access, legal stance, the community and moderation, and recruiting. See [governance.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/governance.md) and [departments.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md).
 
 ## Accounts and settings
 | Where | Must be on |
@@ -32,9 +32,6 @@ The full checklist is in [github-setup.md](../github-setup.md).
 - Day-to-day: lazy consensus in pull requests (72 hours).
 - Lasting decisions: a decision record in `Lexicon/decisions/`, **Proposed** until the project lead accepts it.
 - Record accepted decisions in the [Dev Log](../devlog.md).
-
-## Funding (from the first playable Bronze build)
-Donations open with the first playable Bronze build through a fiscal host ([ADR 0010](../decisions/0010-funding.md)). Every expense is published. Money never buys influence.
 
 ## Incidents
 Leaked secret or security problem: [HP-SOP-006](HP-SOP-006-security-incident.md). Community problem: [HP-POL-005](HP-POL-005-community-moderation.md).

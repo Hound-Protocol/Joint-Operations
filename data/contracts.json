@@ -3977,6 +3977,31 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F155",
+   "title": "No donations: remove the donation plan from the docs (ADR 0039)",
+   "module": "legal",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "The project takes no donations. Documents no longer promise a donate button, a fiscal host, GitHub Sponsors or payouts.",
+   "deliverable": "ADR 0039, ADR 0010 marked superseded, updated legal, roadmap, handbook, recruiting, Discord topic and research notes",
+   "acceptance": [
+    "No current document mentions opening donations",
+    "ADR index and docs index list 0039",
+    "Checks pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

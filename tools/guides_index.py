@@ -36,7 +36,7 @@ SUMMARY = {  # one line for the Guides page
     "HP-GDE-003": "From zero to your first merged contract: setup, checks, branches and pull requests.",
     "HP-GDE-004": "Test rigs, kinds of tests, bug reports and reviewing contracts.",
     "HP-GDE-005": "How we write: plain English, sources, structure and handbook codes.",
-    "HP-GDE-006": "Settings, regular duties, decisions, funding and incidents for Administration.",
+    "HP-GDE-006": "Settings, regular duties, decisions and incidents for Administration.",
     "HP-POL-001": "The rules every contributor accepts: sign-off, ownership, what never to do, leaving.",
     "HP-POL-002": "AI-assisted code and tools are welcome. Generative AI art, music and voices are not.",
     "HP-POL-003": "No game files, no copied mod code, research in our own words.",

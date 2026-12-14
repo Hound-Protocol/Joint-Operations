@@ -1,5 +1,5 @@
 # 0010: Donations open at version 0.1
-Status: Accepted · Date: 2026-10-22 · Deciders: project lead
+Status: Superseded by [0039](0039-no-donations.md) (no donations) · Date: 2026-10-22 · Deciders: project lead
 
 ## Context
 Donations could help with hosting and development, but taking money before there is anything playable invites expectations the project can't meet yet. See [funding research](../../research/funding-and-distribution.md).

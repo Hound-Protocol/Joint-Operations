@@ -53,7 +53,7 @@ Title and difficulty come from the contract specs. Then open a pull request with
 ## Rules
 - One record per person per contract. Shared contracts get one record for each contributor.
 - Records are never deleted. A record issued by mistake is replaced by a new record and noted in the pull request.
-- Records carry no money value. If donations open later, any payout rules will be published separately, and records are how contributions will be counted.
+- Records carry no money value. The project takes no donations, so there are no payouts; records are how contributions are counted.
 
 ## Staff cards and Hound IDs
 Staff (keycard LV3 and up, [ADR 0011](decisions/0011-keycard-access.md)) also get a signed **staff card** in `data/staff.json`, with a permanent **Hound ID** (`HND-0001`, `HND-0002`, …).

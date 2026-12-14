@@ -130,5 +130,4 @@ Welcome to MGSV: Joint Operations, by Hound Protocol. We are developing an unoff
 
 ## Open decisions
 - Bot for role picker and tickets (optional, later).
-- Donation channel: not before the first playable Bronze build (ADR 0010).
 - A bot that assigns Rank roles from the Verify page (later).

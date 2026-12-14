@@ -67,7 +67,7 @@ Use these as replies to "what could I do?" or as separate posts in specialist co
 - **Will it get me banned?** We never touch FOBs, Konami's servers or anti-cheat. Our sessions are separate from the game's online mode. Each build will say exactly what it changes.
 - **Is it co-op?** It's a multiplayer mod in development. The long-term design is one host and up to 15 clients; the current Bronze 1 prototype targets two players and is not playable yet.
 - **When is it out?** No date. The roadmap shows the phases and what is done.
-- **Do I get paid?** Not now. Every completed contract earns a public, signed contributor record. If donations open later, they go to hosting and development, are reported openly, and any payouts follow the published rules.
+- **Do I get paid?** No. The project takes no donations, so there is no money to pay out. Every completed contract earns a public, signed contributor record.
 - **Can I use AI tools?** Yes, for code, docs and operating tools like Canva. Hand-written and AI-assisted work are reviewed and counted the same way, and you are responsible for what you submit. Generative AI art, music and voices are not accepted.
 - **Do I need to commit to anything?** No. Take one contract, finish it or hand it off with a short note.
 - **Is the code from another mod?** No. We don't copy other mods' code. We study public documentation and observed game behavior, and credit what we learn from.
