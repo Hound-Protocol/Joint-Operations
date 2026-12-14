@@ -4050,6 +4050,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F158",
+   "title": "ADR 0040 update: lift the DDT release block",
+   "module": "legal",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Record that the lead accepted the DDT author's message as his permission and lift the release block.",
+   "deliverable": "ADR 0040 update section, README row, HP-POL-003 row, changelog line.",
+   "acceptance": [
+    "Checks pass; Dynamite-derived parts stay excluded."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
