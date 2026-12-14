@@ -3402,6 +3402,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F130",
+   "title": "Website: Bronze 1 wording instead of 0.1 (Site 2.5.5)",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "One name for the first playable milestone on the site",
+   "deliverable": "Download, Sessions, Contribute and Team text say Bronze 1 or the first playable Bronze build",
+   "acceptance": [
+    "Smoke test shows no new failure, no 0.1 milestone wording left in visible site text"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
