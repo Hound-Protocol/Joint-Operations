@@ -161,6 +161,8 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F128 | Website: close the test-kit panel, point to Discord (Site 2.5.4) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F129 | Docs: replace the old 0.1 name with Bronze 1 in living text | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F130 | Website: Bronze 1 wording instead of 0.1 (Site 2.5.5) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F131 | Website: handbook PDFs print the public address, not 127.0.0.1 (Site 2.5.6) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F132 | Website: add Aaron Zhivkov, Security Unit Chief, to the team roster (Site 2.5.7) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1966,3 +1968,25 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Smoke test shows no new failure, no 0.1 milestone wording left in visible site text
+
+## F131
+**Website: handbook PDFs print the public address, not 127.0.0.1 (Site 2.5.6)**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** The Current version link in every handbook PDF footer is correct
+
+**Deliverable.** PDF footer uses the public site address; team smoke check updated to the simplified Team page
+
+**Acceptance criteria**
+- A guide rendered on a local server shows the public address in its footer; smoke test shows no new failure
+
+## F132
+**Website: add Aaron Zhivkov, Security Unit Chief, to the team roster (Site 2.5.7)**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Roster lists the Security Unit Chief
+
+**Deliverable.** Team member entry with portrait and bio; Administration members list updated
+
+**Acceptance criteria**
+- Team page shows the new member; images stay within the page policy
