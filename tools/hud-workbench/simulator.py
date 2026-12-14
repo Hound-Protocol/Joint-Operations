@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Builds the HUD simulator: one self-contained HTML file (fonts embedded, both OFL; the loader's sounds embedded).
    python3 tools/hud-workbench/simulator.py <out file>      Open the file in any browser."""
 import base64, sys, os

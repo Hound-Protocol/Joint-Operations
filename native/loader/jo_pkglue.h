@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Packline glue (S4, Bronze): connects jo_packline.h to the link's channel 11 and to the partner marker. Read-only: it reads
 // our own position from the player object (as the link already does) and draws the partner's smoothed position on our own
 // window. Nothing is written into the game. [bronze] packline=0 switches it off; packline_min_ver=0 allows it between two

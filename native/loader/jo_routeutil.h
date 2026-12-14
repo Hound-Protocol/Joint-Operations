@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Route scan helpers that need no Windows (so they have host tests): classify a stored 8-byte value without ever logging
 // the value itself, and count aligned matches in a buffer. Written from our own design (HP-POL-003).
 #pragma once

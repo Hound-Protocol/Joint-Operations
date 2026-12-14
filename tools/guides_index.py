@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Build the handbook index (data/guides.json) from Lexicon/guides/*.md.
 
 Each handbook document starts with a title line and one metadata line:

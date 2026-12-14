@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Hound Protocol backup: a full copy of the GitHub project, kept on this machine
 # and synced (encrypted) to Google Drive. See Lexicon/guides/HP-SOP-009-backup-and-restore.md.
 #

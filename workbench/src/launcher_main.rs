@@ -1,4 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 //! JO-Launcher (ADR 0037): the one-time install window, the join link handler and the game starter.
 //! Same install code as the Workbench, no tester tools. Nothing is sent anywhere except the download of the manifest.
 #![allow(dead_code)]

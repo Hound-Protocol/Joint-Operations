@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Probe 7: the picture maths of the partner marker, on its own so it can be tested on any computer without the game.
 // No Windows calls in here. The camera is a position and a direction of length 1; the world's up is +y; right is
 // forward x up (right-handed, found in 6-2I). The game stores the camera's focal length for a 24 x 36 mm lens and locks

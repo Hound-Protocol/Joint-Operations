@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # HUD Workbench: renders everything a player sees and builds a gallery page.
 #   bash tools/hud-workbench/render.sh [out dir] [width height] [screenshot.png]
 # Needs g++ and Python with Pillow. Opens nothing: open <out dir>/index.html yourself.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Probe 6-0A: how the game's code is built and behaves, before we ever touch it. Read-only.
 // Reads the exe's headers and code in memory, the exe file on disk, Windows' own memory map and thread times, and
 // watches the Steam save folder for file names. Writes nothing into the game, calls none of its code, sets no hooks.

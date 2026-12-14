@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Probe 7-1A: one guided routine (Ctrl+Alt+R) and one class census (Ctrl+Alt+C). Everything here only READS the game:
 // no write into its memory, no call into its code. Written from scratch (HP-POL-003); the addresses and field offsets are
 // facts found by our own tests (research/exe-analysis.md, test runs), no code from other projects.

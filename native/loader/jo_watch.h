@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Probe 6-2A "who writes here": once the F11 routine has found the position, the processor's own watch (debug
 // register 0) is set on the position's first float in every game thread: 10 s for writes, then 10 s for reads and
 // writes. Each time the game touches that float the processor stops the thread for a moment; the loader counts the

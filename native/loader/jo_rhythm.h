@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Game rhythm (Probe 6-0B): how often the game asks for the controller state, which follows its frame loop.
 // Test run 13 found that the game never creates a DirectInput device: it reads the keyboard and mouse through Raw
 // Input and controllers through XInput 1.3 (XInputGetState, imported by number). So the counting moved to a second

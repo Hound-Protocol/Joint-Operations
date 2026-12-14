@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Run on the LEAD'S OWN PC. Builds the manifest for a loader release, signs it with your private key file, uploads both
 # files to the rolling release "manifest". The key file is read by jo-sign only; nothing here prints it.
 #   tools/publish_manifest.sh loader-v0.20.0 ~/.jo-signing-key

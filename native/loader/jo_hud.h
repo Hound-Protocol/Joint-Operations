@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // The probe HUD (loader 0.6.0, Lexicon/probe-overlay.md): the start-up banner, the prompt panel, the verdict column with
 // its event log, and the controls. Drawn in software (ov_render.h) into one picture per panel; the loader shows each
 // in its own small layered window, and tools/overlay_preview draws the same pictures on Linux. Platform independent:

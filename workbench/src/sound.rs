@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 //! The Workbench's sounds (Probe 5-0C): the same short UI sounds as the loader's link window (Pixabay Content
 //! License, trimmed and levelled, native/loader/assets). Windows plays them from memory; on Linux the Workbench is
 //! silent (sound there would need an extra audio library). The speaker button in the title bar mutes them.

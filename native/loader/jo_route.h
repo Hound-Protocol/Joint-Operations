@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // S5a, Bronze route scan (read only). One look at the game's own memory before any second character is tried.
 // Off unless JointOps\jointops.ini has [bronze] route_scan=1. It runs once, 60 seconds after the game starts, and writes
 // JointOps\route-scan.log. It only reads: no writes into the game, no hooks, no timers, nothing sent over the network.

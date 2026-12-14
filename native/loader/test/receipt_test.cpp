@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Host tests for jo_receipt.h: no Windows, no Lua, no game.
 #include <stdio.h>
 #include <string.h>

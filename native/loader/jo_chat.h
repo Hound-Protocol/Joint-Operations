@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Partner chat (0.8.0, Probe 6-2C): T opens it while the game is in front and the HUD is shown, Esc closes it (the text
 // you were writing stays; Esc again within half a second clears it), Enter sends and closes. While it is open, the
 // keys you press go to the chat and not to the game: a low-level keyboard hook of our own keeps key presses from the

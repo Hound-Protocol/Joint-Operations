@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Draws what the player sees in the world, with the loader's own code (jo_marker.h): the partner marker, the pins, the
 // compass strip and the faint build line. A fake player object stands in for the game's memory (read from this process
 // through the host-test shim). Used by tools/hud-workbench/render.sh. Written from scratch (HP-POL-003).

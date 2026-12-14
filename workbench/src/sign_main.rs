@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 //! jo-sign: run ONLY on the lead's own machine. Makes the manifest signing key and signs manifest.json.
 //! The private key is written to a file the lead names, with owner-only access. It is never printed and never leaves that PC.
 //!   jo-sign keygen <private-key-file>     writes the key file, prints only the PUBLIC key (hex) to paste into launcher.rs

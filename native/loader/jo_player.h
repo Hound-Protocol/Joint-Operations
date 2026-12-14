@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Probe 6-2D: test run 18 showed the game keeps the player object's address in two fixed places in the exe (+0x2ba04a8 and
 // +0x2ba15e0, the same on Proton and Windows), with the position at +0x60 and a direction of length 1 at +0x50. So the
 // object is now taken from that pointer every second (no code watch needed, a load moves it and the pointer follows), and

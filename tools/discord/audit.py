@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Audit a Discord server, read only: safety settings, risky permissions, bots, webhooks, invites, and how far
 the server is from tools/discord/blueprint.json. Writes a Markdown report and changes nothing.
 

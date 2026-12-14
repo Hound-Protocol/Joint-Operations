@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Joint Operations loader, first stage (contracts C04/C05, research R2/R3).
 // A dinput8.dll proxy: Windows loads it from the game folder at process start.
 // It forwards every DirectInput call to the real system dinput8.dll and, on its

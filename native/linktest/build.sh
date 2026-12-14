@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Builds jo-linktest.exe (the Workbench's connection test) for 64-bit Windows with MinGW-w64. No console window.
 set -euo pipefail
 cd "$(dirname "$0")"

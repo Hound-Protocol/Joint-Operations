@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Lays the HUD preview's panels (hud_preview.cpp) over a game picture and saves one PNG per moment.
 usage: python3 hud_compose.py <dir> <width> <height> [backdrop.png]  (a screenshot of your own; none is kept in the repo)"""
 import sys, glob, os

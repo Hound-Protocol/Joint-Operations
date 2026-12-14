@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Embeds the app icon into the Windows .exe. Other targets need nothing.
 fn main() {
     println!("cargo:rerun-if-changed=assets/app.rc");

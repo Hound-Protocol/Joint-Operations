@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 name: Contributor standing
 
 # A contributor suspended under HP-POL-009 (three active infractions) cannot have work merged

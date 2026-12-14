@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Joint Operations link test (Probe 5): two testers' games exchange test messages through Steam.
 // Shared by the loader (in the game: automatic, or F9) and jo-linktest.exe (the Workbench's connection test).
 // Steam IDs are written masked; IP addresses are never written (Steam's own failure text is scrubbed of them).

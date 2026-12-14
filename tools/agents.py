@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Detect which AI agents helped with a pull request, from its commits.
 
 Work done with an AI agent is credited to the person who did it, with the agent

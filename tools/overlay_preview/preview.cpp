@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Draws the loader's link window (native/loader/ov_render.h) into raw RGBA files on any computer, so its look can be
 // checked without Windows. Used by tools/overlay_preview/preview.sh. Written from scratch (HP-POL-003).
 #include "../../native/loader/ov_render.h"

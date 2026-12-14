@@ -10,6 +10,9 @@ MGSV: Joint Operations uses three licenses, one for each kind of material ([ADR 
 
 Copyright (C) 2026 Hound Protocol and contributors.
 
+## Notices in the files
+Every source file carries `SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception` and the line `Copyright (C) 2026 Hound Protocol and contributors`. Run `python3 tools/spdx_headers.py` to add them to new files; CI runs it with `--check`. The text of the permission is in [LICENSES/LicenseRef-JO-Steamworks-MGSV-exception.txt](LICENSES/LicenseRef-JO-Steamworks-MGSV-exception.txt). Third-party code keeps its own notices (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+
 ## What this means
 - **You may fork, change and share** the code and the docs, also commercially, as long as you keep the copyright notices, credit Hound Protocol, and release your changes under the same license.
 - **Nobody may present this work as their own.** Notices and credits must stay.

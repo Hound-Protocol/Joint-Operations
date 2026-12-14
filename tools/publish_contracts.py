@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Publish the planned contracts in data/contracts.json as GitHub issues.
 
 Creates the labels it needs, then one issue per contract with the goal,

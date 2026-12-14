@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // jo_hudbronze.h: the Bronze HUD's content (S6). One pure function turns what the loader knows (BzSnap) into what the panels show
 // (BzView). No Windows, no game: the host test (test/hudbronze_test.cpp) feeds it every state. Layout and drawing stay in jo_hud.h.
 // Design: tools/hud-workbench (gallery and simulator). Written from scratch (HP-POL-003).

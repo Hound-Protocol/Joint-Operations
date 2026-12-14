@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 //! Everything JO_Workbench does, without any window: find the game, install, remove, report.
 //! The window (main.rs) and the command line both call these functions.
 

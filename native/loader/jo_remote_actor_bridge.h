@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Remote actor bridge prototype (JO-POC-02).
 //
 // This is an engine-independent adapter seam between Packline's already-smoothed

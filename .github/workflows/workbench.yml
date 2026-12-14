@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 name: Workbench
 
 # Builds and tests JO_Workbench and the loader, and publishes the tier set in workbench/src/core.rs (PROBE, for example

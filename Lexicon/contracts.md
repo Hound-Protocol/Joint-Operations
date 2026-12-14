@@ -178,6 +178,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F145 | Loader: E3n controller watch (extra slot and slot states), read only | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F146 | E3n2: controller watch windows re-open per manager, 60 s, thread diagnostics | testing | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F147 | Research: E3n controller watch run record | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F148 | Licence headers on all source files | legal | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2170,3 +2171,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Findings labelled OBSERVED, INFERRED, UNKNOWN; no addresses or user data.
+
+## F148
+**Licence headers on all source files**  
+Module: legal · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** A copied file should show where it came from and under which licence.
+
+**Deliverable.** SPDX and copyright header on every own source file, tools/spdx_headers.py with a CI check, NOTICE file, licence exception text, Workbench Cargo licence set to GPL-3.0-only.
+
+**Acceptance criteria**
+- Header on all 108 files, loader DLL hash unchanged, host tests pass, CI check green.

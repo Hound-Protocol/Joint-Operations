@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 //! The JO_Workbench window. Everything here is drawn by the app itself: its own title bar, fonts, colours and
 //! icon, so it looks the same on Windows and Linux whatever the system theme, accent colour or installed fonts.
 //! Colours and type follow the Joint Operations website.

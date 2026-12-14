@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // E3m, manager watch (pure part, host-tested). Finds out which game code WRITES three fields of the Player2 manager during a
 // two-player setup: the info mask (info object + 0x170), the manager flag word (manager + 0x224) and the realizer's wanted-id
 // count (realizer + 0x2E). It only sets the processor's own watch (debug registers) on those fields and counts the code that

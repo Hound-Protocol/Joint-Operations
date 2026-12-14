@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // xinput1_3.dll stand-in (Probe 6-0B): counts how often the game asks for the controller state, for the game rhythm.
 // Windows loads it from the game folder because the game imports xinput1_3.dll. Every call is forwarded unchanged
 // to Windows' own XInput (xinput1_3, or xinput1_4 / xinput9_1_0 when 1_3 is not installed). Outside The Phantom Pain

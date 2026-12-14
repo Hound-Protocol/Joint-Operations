@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Probe 6-1A "prove it": a guided routine (F11, or Back+Start on a controller) that finds which numbers in the game's
 // memory are the player's position, facing, camera, stance and movement state, the frame counter, the game clock,
 // the pause flag and the area, and checks each finding with tests that must agree. Read-only: it reads the game's own

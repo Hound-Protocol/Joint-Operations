@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 # Builds dinput8.dll for 64-bit Windows with MinGW-w64 (Linux or WSL: apt install g++-mingw-w64-x86-64)
 set -euo pipefail
 cd "$(dirname "$0")"

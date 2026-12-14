@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // E3m, manager watch (Windows part). See jo_mgrwatch.h for what it does and its rules. It uses the processor's debug registers
 // 0, 2 and 3 (register 1 stays free for the older code watch) and never writes into the game's memory.
 // Off unless [bronze] manager_watch=1. It looks ten times a second, from 20 s after start, and opens one window of 25 s each time

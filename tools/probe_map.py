@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Turn a probe report (zip, or jointops.log) into a readable map of the game: build, layout, imports grouped by
 purpose, the Steam interface probe, and a timeline of threads, modules, memory and the tester's markers.
 

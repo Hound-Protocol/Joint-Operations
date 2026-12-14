@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """HUD Workbench checks (no game needed). Run after render.sh:
    python3 tools/hud-workbench/check.py <render dir>            compare every scene with tools/hud-workbench/golden.json
    python3 tools/hud-workbench/check.py <render dir> --update   accept the current pictures as the new golden set

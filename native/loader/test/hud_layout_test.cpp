@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Host test for the HUD's left panel (7-1B): the routine lists (18, 37 and 48 rows) at 1080p, 720p and a tall 800x1280 picture must
 // fit on screen (no taller than 70% of the game's height, no wider than a third of its width) and must draw without crashing.
 // Written from scratch (HP-POL-003). Run by run.sh; needs the font files from ../assets.

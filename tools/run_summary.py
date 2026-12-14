@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
 """Summarise one live run from the loader's own logs, in a fixed shape (method idea from the DDT test records, own code).
 
 Reads (text only, never a dump): jointops.log, and optionally manager-probe.log. Prints a Markdown summary:

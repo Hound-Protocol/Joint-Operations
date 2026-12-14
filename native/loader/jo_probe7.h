@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Probe 7: read-only observation for the player track. Nothing here writes into the game or calls its code.
 //  - address check: do the addresses we know for build 1.0.15.4 (from our own Ghidra notes in research/exe-analysis.md and the
 //    public address lists, facts only) start where a function starts? Logs the first bytes; for pointers in the exe's data, the

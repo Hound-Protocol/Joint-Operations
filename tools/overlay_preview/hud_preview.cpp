@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // Draws the loader's probe HUD (native/loader/jo_hud.h) in a few typical moments into raw RGBA files, with where each
 // panel sits on a game picture of the given size, so its look can be checked without Windows. Used by hud.sh.
 // Written from scratch (HP-POL-003).

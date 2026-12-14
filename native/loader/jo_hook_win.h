@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+// Copyright (C) 2026 Hound Protocol and contributors
 // jo_hook_win.h: the Windows side of the pass-through observer (ADR 0034, work order second-body-drive-first, step D2).
 // It places TWO inline hooks, each of which only LOGS names and numbers and then calls the original with the same arguments:
 //   T1 player-instance setup (RequestToCreateInstance, RVA 0x9B59D0): logs the package resource name and the block size.
