@@ -43,6 +43,7 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0035](0035-slot-route-a-first.md) | Slot route: hooks and Lua first, the data route designed as fallback and as the way to scale | Accepted |
 | [0036](0036-one-pc-lab.md) | One-PC lab: two game copies, our own link over loopback only; no fake Steam identity, no stand-in master server | Accepted |
 | [0037](0037-launcher-and-web-join.md) | One-time launcher with a console window, signed updates, search on any setup, and web Join; sessions list later | Accepted |
+| [0038](0038-private-lab.md) | A private lab for new second-slot research, published at milestones | Accepted |
 
 **Versioning note:** records written before ADR 0028 may use “0.1” or “Bronze 1-A” as earlier names for the first playable milestone. Current project language is **Bronze 1 (ALPHA)**; a suffix letter (for example Bronze 1-A) is a hotfix only. Historical records remain unchanged unless their current instructions need correction.
 
