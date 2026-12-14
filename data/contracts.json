@@ -3609,6 +3609,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F139",
+   "title": "Site 2.5.12: new Joint Operations logo",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "The website, its social cards and the GitHub front page use the new Joint Operations logo",
+   "deliverable": "Website release 2.5.12: new badge, lockup, favicon, avatar and social cards",
+   "acceptance": [
+    "Marks render legibly at small sizes; social card has a flat background; smoke test passes"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"
