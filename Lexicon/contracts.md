@@ -165,6 +165,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F132 | Website: add Aaron Zhivkov, Security Unit Chief, to the team roster (Site 2.5.7) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F133 | Roadmap audit: record finished work, fix stale lines | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F134 | Site 2.5.8: flat background, security chief wording | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F135 | Site 2.5.9: new Hound Protocol logo | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2014,3 +2015,14 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Stage background is flat, bio has no Mother Base reference, site build passes
+
+## F135
+**Site 2.5.9: new Hound Protocol logo**  
+Module: web · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** The website uses the new Hound Protocol logo everywhere the old mark was used
+
+**Deliverable.** Website release 2.5.9: new mark, lockup, light and mono versions, avatar, inline marks; build tool updated
+
+**Acceptance criteria**
+- Marks render legibly at 20 px, build script regenerates every brand file, no other design change

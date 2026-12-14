@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Site 2.5.9 (F135): new Hound Protocol logo across the website (traced from the lead's picture until the original vector file is added).
 - Site 2.5.8 (F134): flat page background, plainer wording for the Security Unit Chief.
 - Roadmap audit 2026-12-14: added what is done but was not listed (observer hooks and manager probe, the E3a to E3k swap experiments, the test harness and simulator), corrected stale lines (CI scope, "no Lua layer", HUD status, Session Browser references) and added the website browser-test repair as an open task (F133).
 - Website (Site 2.5.6): handbook PDFs now print the public address in their "Current version" footer instead of a local test address (F131).
