@@ -2,6 +2,8 @@
 
 | Term | Meaning |
 |---|---|
+| 0.1 (old name) | The old name for the first playable build. Since ADR 0028 the milestone is **Bronze 1 (ALPHA)**; older ADRs and records still say 0.1 and are kept as written |
+| Bronze 1 (ALPHA) | The first tier: two players in open free roam. The number is the tier; `1-A`, `1-B` are hotfixes (ADR 0028) |
 | Acceptance criteria | The checklist a reviewer uses to accept a contract (see contracts.md) |
 | ADR | Architecture decision record, kept in `Lexicon/decisions/` |
 | Detection status | The one session-wide state, Hidden, Searching or Detected, that spotted players join (ADR 0012) |

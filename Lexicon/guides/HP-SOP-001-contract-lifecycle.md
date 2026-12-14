@@ -18,7 +18,7 @@ How a piece of work goes from an idea to a signed contributor record.
 ## Writing a good contract
 - One clear outcome. If it has two, split it.
 - Acceptance criteria a stranger can check without asking you.
-- Difficulty by the skill it needs: Easy (clear steps, small scope), Medium (some research or a test rig), Hard (unknown ground, deep skills). Mark **Core** for anything on the 0.1 critical path.
+- Difficulty by the skill it needs: Easy (clear steps, small scope), Medium (some research or a test rig), Hard (unknown ground, deep skills). Mark **Core** for anything on the Bronze 1 critical path.
 - List dependencies, and background links to research and decisions.
 
 ## Claiming

@@ -17,7 +17,7 @@ The website at **hound-protocol.github.io/joint-operations-web** is the project'
 | **About** | What Joint Operations is, and where to start: the Overview, Can I Contribute?, Linux and Proton, and this guide |
 | **Roadmap** | Joint Operations Motherbase: one platform per phase, filled as tasks are done. Click a platform to see its tasks |
 | **Download** | The game release when there is one, install steps for Windows and Linux, and requirements |
-| **Sessions** | The Session Browser, live once 0.1 is out: find a session, see players and ping, and join |
+| **Sessions** | The Session Browser, live once the first playable Bronze build is out: find a session, see players and ping, and join |
 | **Contribute** | The contract board, difficulty, and contractor grades |
 | **Team** | Hound Protocol, the chain of command, departments and open positions |
 | **Mods** | Mods tested to work with Joint Operations, and how to submit one |

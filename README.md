@@ -31,6 +31,8 @@
 
 It is a **multiplayer mod**. Hound Protocol and Joint Operations are an independent fan project: Konami has no part in it and no connection to it.
 
+**Hound Protocol** is the fan organization behind it, at [github.com/Hound-Protocol](https://github.com/Hound-Protocol). It is not related to other projects with a similar name. It is led by one project lead (the owner, level LV7); the other leadership seats are filled once there is a playable prototype ([chain of command](Lexicon/guides/HP-POL-007-chain-of-command.md)).
+
 > **Status: Bronze 1 (ALPHA) in development.** Nothing is playable yet. Earlier probes verified that the loader runs on Windows and through Proton and that Steam Networking Messages can connect two game processes. The current Bronze work has added a tested-in-memory Packline movement/session/events layer, but no live two-PC movement acceptance or working second character is proven. Windows and Proton playable support remain unverified. Bronze 1 targets two players in open free roam. Findings: [research/test-runs](research/test-runs/).
 
 ## Highlights
@@ -69,7 +71,7 @@ Access works like keycards, from **LV1** (visitor) to **LV7** (owner), and every
 - **Play:** follow the [Player Guide](Lexicon/guides/HP-GDE-001-player-guide.md) when a playable Bronze build is released.
 - **Test:** testers on Windows and Linux are welcome now. Join the [Discord](https://discord.gg/N4QdnMubgM) ([how](Lexicon/guides/HP-GDE-008-discord-members.md)) and read the [Quality Guide](Lexicon/guides/HP-GDE-004-quality-testing.md) and the [Tester's Field Manual](Lexicon/guides/HP-GDE-020-testers-field-manual.md).
 - **New to GitHub?** [GitHub Basics](Lexicon/guides/HP-GDE-014-github-basics.md) takes you from no account to your first pull request.
-- **Build:** contracts open after 0.1. Start with the [Contributor Quick Start](Lexicon/guides/HP-GDE-003-contributor-quick-start.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Build:** contracts open after the first playable Bronze build. Start with the [Contributor Quick Start](Lexicon/guides/HP-GDE-003-contributor-quick-start.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Hand-written and AI-assisted work are welcome and credited equally, under the [AI Use Policy](Lexicon/guides/HP-POL-002-ai-use-policy.md). Generative AI art, music and voices are not accepted. We are AI-assisted, not vibecoded: a person decides, claims carry evidence labels, and work that has not run live is marked as not run ([how we define it](Lexicon/guides/HP-POL-002-ai-use-policy.md#1a-ai-assisted-not-vibecoded)).
 

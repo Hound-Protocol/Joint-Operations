@@ -159,6 +159,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F126 | E3k test record: word 5 added to the swap crashes the game | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F127 | Manager probe: 1 s look rate and same-object check (read only) | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F128 | Website: close the test-kit panel, point to Discord (Site 2.5.4) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F129 | Docs: replace the old 0.1 name with Bronze 1 in living text | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -1942,3 +1943,14 @@ Module: web · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Smoke test passes for the download page, no kit file or kit steps on the page
+
+## F129
+**Docs: replace the old 0.1 name with Bronze 1 in living text**  
+Module: docs · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** One name for the first playable milestone across docs, README and guides
+
+**Deliverable.** Living docs say Bronze 1 or the first playable Bronze build; glossary entry; README About line
+
+**Acceptance criteria**
+- Links resolve, indexes up to date, ADRs and devlog unchanged

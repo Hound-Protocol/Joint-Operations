@@ -41,7 +41,7 @@ Most of this is easier to read on our website: the **Roadmap**, **Contribute** (
 4. Never attach game files, and never paste passwords, tokens or keys ([HP-POL-004](HP-POL-004-security-policy.md)).
 
 ## 5. Take a contract
-Contracts open to contractors after version 0.1; the board already shows the plan ([CONTRIBUTING](../../CONTRIBUTING.md)).
+Contracts open to contractors after the first playable Bronze build; the board already shows the plan ([CONTRIBUTING](../../CONTRIBUTING.md)).
 1. On the website's **Contribute** page, pick a contract whose dependencies are done, and open it on GitHub.
 2. Comment exactly `/claim` on the issue (the website's **Claim on GitHub** button copies it and opens the issue). GitHub assigns you and your name shows on the card. `/unclaim` leaves it.
 3. Read the goal, the deliverable and the acceptance criteria. Ask questions on the issue, so everyone can see the answer.

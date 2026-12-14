@@ -7,7 +7,7 @@ This policy sets the rules every contributor accepts when they work on MGSV: Joi
 ## 2. Who can contribute
 - Anyone who accepts this policy, the [Code of Conduct](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/code-of-conduct.md) and the [AI Use Policy](HP-POL-002-ai-use-policy.md).
 - You need your own legal copy of Metal Gear Solid V for any work that touches the game.
-- Before 0.1, development is done by the project lead ([ADR 0009](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/decisions/0009-departments-and-ranks.md)). Testers and reviewers (Quality) are welcome now; staff seats are filled once there is a playable prototype. Contracts open after 0.1.
+- Before the first playable Bronze build, development is done by the project lead ([ADR 0009](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/decisions/0009-departments-and-ranks.md)). Testers and reviewers (Quality) are welcome now; staff seats are filled once there is a playable prototype. Contracts open after 0.1.
 
 ## 3. Your contributions
 1. **Sign off every commit** with `git commit -s`. Your sign-off certifies that you wrote the work or have the right to submit it, and that you license it under the project license.

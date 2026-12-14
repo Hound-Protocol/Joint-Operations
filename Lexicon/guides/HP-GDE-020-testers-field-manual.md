@@ -95,16 +95,16 @@ Measure, so we can compare releases.
 
 **Compare:** put the numbers next to the previous release's. A drop of more than 10 points, or a Core Web Vital crossing its limit, is a finding (S3 normally, S2 if a page becomes hard to use).
 
-## 6b. Probes (now, before 0.1)
+## 6b. Test builds (now, before the first playable Bronze build)
 Before the first playable build we test **Probes**: kits that add our logger to the game and report what it sees. Probe names are **N-MX**: N a new test, M a deeper pass of the same test, X a small targeted variant.
-1. Get the current probe from the website's [Download](https://hound-protocol.github.io/joint-operations-web/#/download) page and follow its four steps (install, play about 5 minutes, quit fully, report).
+1. The website no longer lists test kits. Bronze 1 (Alpha) is being built: follow progress on Discord and use only builds the project lead gives you. Each test is four steps (install, play about 5 minutes, quit fully, report).
 2. Post the report zip in **#probe-reports** on Discord with the pinned template. Ask in **#probe-help** if the Workbench misbehaves.
 3. Tick **Include crash dumps** when asked. A dump holds game memory: it is only used to find the crash and is never published.
 4. **Remove** puts the game folder back exactly as it was.
 
 The kit is described in `workbench/README.md`; results are recorded in `research/test-runs/`.
 
-## 7. The game and the mod (from 0.1)
+## 7. The game and the mod (from the first playable Bronze build)
 **Safety first:**
 - Play offline only. Nothing we test may touch Konami's servers or anti-cheat ([HP-POL-003](HP-POL-003-clean-room-and-ip.md)).
 - Copy your save folder before every test day.
