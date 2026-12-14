@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Roadmap audit 2026-12-14: added what is done but was not listed (observer hooks and manager probe, the E3a to E3k swap experiments, the test harness and simulator), corrected stale lines (CI scope, "no Lua layer", HUD status, Session Browser references) and added the website browser-test repair as an open task (F133).
 - Website (Site 2.5.6): handbook PDFs now print the public address in their "Current version" footer instead of a local test address (F131).
 - Website (Site 2.5.7): the Team page lists the Security Unit Chief, Aaron Zhivkov (F132).
 - Website (Site 2.5.5): visible text says Bronze 1 or "the first playable Bronze build" instead of 0.1 (F130).

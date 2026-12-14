@@ -50,7 +50,7 @@ Update this table at the end of each step. Add the date and the PR link.
 | S4 | Packline core: two clients see each other | S3 + lead's go | implementation slices merged (#176, #193, #194): PLAYER movement/smoothing, HELLO/WELCOME/REFUSE/PING/PONG, host-assigned slots, keep-alive, numbered/acknowledged Events and JOIN/LEAVE roster. Host-side tests exist. Not complete: live two-PC acceptance, second-character movement through Player2, game events, Sockets transport |
 | S5 | Second character: route check, then pairing | S4 + lead's go | blocked on a reviewed route-scan result and lead's go before the first game-memory write; native Player2 creation/input path remains unproven |
 | S5a | Route scan in the loader (read only, default off) | S4 + lead's go | implementation merged (#174). The new loader route-scan output from the lead's PC still needs to be collected and reviewed; earlier static/one-PC research does not prove a second live Player2 |
-| S6 | Bronze HUD in the loader, from the reference | S4 | not started |
+| S6 | Bronze HUD in the loader, from the reference | S4 | design only: key list, preview scenes and HUD simulator merged; drawing in the loader and the live check are outstanding |
 | S7 | Desync hash, logs, masking | S4 | partner-snapshot hash check merged (#180), first mismatch logged once and counters every 60 s. World-state hashing and event comparison remain outstanding; the Events delivery layer alone does not complete them |
 | S8 | Test pass: loopback, bad networks, soak | S5, S6, S7 | not started |
 | G2 | Bronze complete: two machines, 60 minutes, lead passes | S8 | not started |
