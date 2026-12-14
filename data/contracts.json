@@ -3540,6 +3540,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F136",
+   "title": "Site 2.5.10: route once per hash change, Chromium test on every PR",
+   "module": "web",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Fix the double routing that wipes sign-in messages and docs highlights, and run a browser test on every pull request",
+   "deliverable": "Website release 2.5.10 with the router fix and a quick Chromium job",
+   "acceptance": [
+    "Chromium smoke test passes on desktop and phone; the job runs on the pull request"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

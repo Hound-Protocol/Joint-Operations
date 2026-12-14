@@ -166,6 +166,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F133 | Roadmap audit: record finished work, fix stale lines | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F134 | Site 2.5.8: flat background, security chief wording | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F135 | Site 2.5.9: new Hound Protocol logo | web | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F136 | Site 2.5.10: route once per hash change, Chromium test on every PR | web | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2026,3 +2027,14 @@ Module: web · Difficulty: 🟡 Medium · Skills:
 
 **Acceptance criteria**
 - Marks render legibly at 20 px, build script regenerates every brand file, no other design change
+
+## F136
+**Site 2.5.10: route once per hash change, Chromium test on every PR**  
+Module: web · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Fix the double routing that wipes sign-in messages and docs highlights, and run a browser test on every pull request
+
+**Deliverable.** Website release 2.5.10 with the router fix and a quick Chromium job
+
+**Acceptance criteria**
+- Chromium smoke test passes on desktop and phone; the job runs on the pull request
