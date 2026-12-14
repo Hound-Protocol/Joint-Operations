@@ -9,6 +9,7 @@ static MwTable g_mwTab;
 static MwTarget g_mwTarget[MW_FIELDS];
 static uint64_t g_mwBase = 0, g_mwSize = 0, g_mwT0 = 0;
 static const int MW_DREG[MW_FIELDS] = { 2, 3, 0 };    // which debug register watches which field
+static int g_mwSet = 1;                               // 1 = E3m fields, 2 = E3n fields ([bronze] manager_watch=1 or 2)
 
 static void mwLog(const char *fmt, ...) {
     char txt[3072]; va_list ap; va_start(ap, fmt); int n = vsnprintf(txt, sizeof txt, fmt, ap); va_end(ap);
@@ -31,7 +32,7 @@ static LONG mwTrap(EXCEPTION_POINTERS *ep) {
     for (int k = 0; k < MW_FIELDS; k++) {
         if (!(d6 & (1ULL << MW_DREG[k]))) continue;
         uint32_t val = 0; SIZE_T got = 0;
-        ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(uintptr_t)g_mwTarget[k].addr, &val, (SIZE_T)MW_LEN[k], &got);
+        ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(uintptr_t)g_mwTarget[k].addr, &val, (SIZE_T)g_mwTarget[k].len, &got);
         uint32_t rva = (rip >= g_mwBase && rip < g_mwBase + g_mwSize) ? (uint32_t)(rip - g_mwBase) : 0xFFFFFFFFu;   // outside the game image
         bool isNew = false; int slot = mwRecord(g_mwTab, k, rva, val, tMs, &isNew);
         if (isNew && slot >= 0) {                                                              // first time at this place: look for callers on the stack
@@ -69,7 +70,7 @@ static void mwSetAll(bool on, int *threads, int *taken) {
                     int n = MW_DREG[k];
                     const DWORD64 mask = (3ULL << (2 * n)) | (0xFULL << (16 + 4 * n));
                     c.Dr7 &= ~mask; *dr[n] = 0;
-                    if (on) { *dr[n] = g_mwTarget[k].addr; c.Dr7 |= (1ULL << (2 * n)) | (((1ULL) | ((MW_LEN[k] == 4 ? 3ULL : 1ULL) << 2)) << (16 + 4 * n)); }   // local enable, write, length 4 or 2
+                    if (on) { *dr[n] = g_mwTarget[k].addr; c.Dr7 |= (1ULL << (2 * n)) | (((1ULL) | ((g_mwTarget[k].len == 4 ? 3ULL : 1ULL) << 2)) << (16 + 4 * n)); }   // local enable, write, length 4 or 2
                     want7 |= c.Dr7 & mask;
                 }
                 c.Dr6 = 0;
@@ -101,26 +102,26 @@ static DWORD WINAPI mgrWatchThread(LPVOID) {
         MgrResult r; mgrProbe(e, r);
         ULONGLONG now = GetTickCount64();
         bool busy = false; { long tot = 0; for (int k = 0; k < MW_FIELDS; k++) tot += g_mwTab.total[k]; busy = st.active && tot > MW_BUSY_TOTAL; }
-        MwAct act = mwNext(st, r, now, busy);
+        MwAct act = mwNext(st, r, now, busy, g_mwSet);
         if (act == MW_END) {
             InterlockedExchange(&g_mwOn, 0);
             int th, tk; mwSetAll(false, &th, &tk);
-            std::string rep = mwReport(g_mwTab, st.windows, (now - st.startMs) / 1000.0, busy);
+            std::string rep = mwReport(g_mwTab, st.windows, (now - st.startMs) / 1000.0, busy, g_mwSet);
             mwLog("%s", rep.c_str());
             long tot = 0; for (int k = 0; k < MW_FIELDS; k++) tot += g_mwTab.total[k];
             logf("manager watch: window %d finished, %ld write(s) seen (details in manager-watch.log)", st.windows, tot);
-            st.active = false; act = mwNext(st, r, now, false);
+            st.active = false; act = mwNext(st, r, now, false, g_mwSet);
         }
         if (act == MW_ARM) {
             MwTarget t[MW_FIELDS];
-            st.have = true; st.mgr = r.mgrAddr; st.info = r.infoAddr;                        // handled once, even if the targets turn out unreadable
-            if (!mwTargets(e, r, t)) { mwLog("new manager seen but a watched field is not reachable or not aligned: no watch for it"); }
+            st.have = true; mwObjects(r, g_mwSet, &st.mgr, &st.info);                        // handled once, even if the targets turn out unreadable
+            if (!mwTargets(e, r, g_mwSet, t)) { mwLog("new manager seen but a watched field is not reachable or not aligned: no watch for it"); }
             else {
                 for (int k = 0; k < MW_FIELDS; k++) g_mwTarget[k] = t[k];
                 mwClear(g_mwTab); g_mwT0 = now; st.startMs = st.lastArmMs = now; st.windows++; st.active = true;
                 InterlockedExchange(&g_mwOn, 1);
                 int th, tk; mwSetAll(true, &th, &tk);
-                mwLog("window %d: new manager seen, watch set in %d of %d threads. At the start: mask 0x%X, flags 0x%X, wanted %u, total %u, realized %u", st.windows, tk, th, r.m170, r.flags, (unsigned)r.rzWanted, r.total, r.realized);
+                mwLog("window %d: new %s seen, watch set in %d of %d threads. At the start: mask 0x%X, flags 0x%X, wanted %u, total %u, realized %u, extra slots %u, slot states %u %u", st.windows, g_mwSet == 2 ? "block controller" : "manager", tk, th, r.m170, r.flags, (unsigned)r.rzWanted, r.total, r.realized, r.ctrlExtra, r.slotState[0], r.slotState[1]);
                 logf("manager watch: window %d open, processor watch set in %d of %d threads", st.windows, tk, th);
                 haveLast = false;
             }
@@ -128,9 +129,9 @@ static DWORD WINAPI mgrWatchThread(LPVOID) {
             int th, tk; mwSetAll(true, &th, &tk); st.lastArmMs = now;
         }
         if (st.active) {                                  // timeline: when do the values change, so writes can be matched to them
-            if (haveLast && r.manager == 1 && (r.m170 != last.m170 || r.flags != last.flags || r.rzWanted != last.rzWanted || r.total != last.total || r.realized != last.realized || r.nRzIds != last.nRzIds))
-                mwLog("  +%.1f s: mask 0x%X -> 0x%X, flags 0x%X -> 0x%X, wanted %u -> %u, total %u -> %u, realized %u -> %u", (now - st.startMs) / 1000.0,
-                      last.m170, r.m170, last.flags, r.flags, (unsigned)last.rzWanted, (unsigned)r.rzWanted, last.total, r.total, last.realized, r.realized);
+            if (haveLast && (r.manager == 1 || g_mwSet == 2) && (r.ctrlExtra != last.ctrlExtra || r.slotState[0] != last.slotState[0] || r.slotState[1] != last.slotState[1] || r.m170 != last.m170 || r.flags != last.flags || r.rzWanted != last.rzWanted || r.total != last.total || r.realized != last.realized || r.nRzIds != last.nRzIds))
+                mwLog("  +%.1f s: mask 0x%X -> 0x%X, flags 0x%X -> 0x%X, wanted %u -> %u, total %u -> %u, realized %u -> %u, extra slots %u -> %u, slot 0 state %u -> %u, slot 1 state %u -> %u", (now - st.startMs) / 1000.0,
+                      last.m170, r.m170, last.flags, r.flags, (unsigned)last.rzWanted, (unsigned)r.rzWanted, last.total, r.total, last.realized, r.realized, last.ctrlExtra, r.ctrlExtra, last.slotState[0], r.slotState[0], last.slotState[1], r.slotState[1]);
             last = r; haveLast = true;
         }
         Sleep(100);
@@ -142,8 +143,9 @@ static DWORD WINAPI mgrWatchThread(LPVOID) {
 
 // Called once at start-up. Starts the thread only when [bronze] manager_watch=1.
 static void mgrWatchStart(const wchar_t *ini) {
+    g_mwSet = GetPrivateProfileIntW(L"bronze", L"manager_watch", 0, ini) == 2 ? 2 : 1;
     if (!GetPrivateProfileIntW(L"bronze", L"manager_watch", 0, ini)) { logf("manager watch: off ([bronze] manager_watch=0); no processor watch was set for it"); return; }
-    logf("manager watch: on; from 20 s after start it looks ten times a second and, for each new Player2 manager, watches three of its fields for 25 s and logs which game code writes them to manager-watch.log (read only)");
+    logf("manager watch: on (set %d: %s); from 20 s after start it looks ten times a second and, for each new %s, watches three of its fields for 25 s and logs which game code writes them to manager-watch.log (read only)", g_mwSet, g_mwSet == 2 ? "the block controller's extra-slot count and slot states" : "the manager's mask, flag word and wanted count", g_mwSet == 2 ? "block controller" : "Player2 manager");
     HANDLE t = CreateThread(nullptr, 0, mgrWatchThread, nullptr, 0, nullptr);
     if (t) CloseHandle(t);
 }

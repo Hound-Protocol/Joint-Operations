@@ -63,6 +63,7 @@ struct MgrResult {
     int ownerOk = 0;                          // 1 = the system object's owner is manager + 0x20, 2 = it is not, 0 = unread
     int info = 0; uint32_t m170 = 0, m17c = 0, m180 = 0, m184 = 0, m194 = 0, m198 = 0;   // info masks: 1 = read, 2 = not readable
     int sets = 0; uint8_t setExists = 0, setWanted = 0;   // the two bit sets as the prior-art layout describes them (unconfirmed); 1 = read, 2 = not readable
+    uint64_t ctrlAddr = 0;                    // E3n: the block controller implementation object, kept only so the watch can find its fields; never printed
     uint64_t mgrAddr = 0, infoAddr = 0;       // E3l: kept only to compare two looks (are they the same objects?); never printed
     int ctrl = 0; uint32_t ctrlBase = 0, ctrlExtra = 0; int nSlots = 0; uint32_t slotState[8] = {};   // parts-block controller slots: 1 = read, 2 = not readable
     // part 8 additions
@@ -127,6 +128,7 @@ static inline void mgrProbe(const MgrEnv &e, MgrResult &r) {
     if (!mpU64(e, e.base + MP_BLOCKCTRL, &B) || !mpHeapish(B)) { r.blockCtrl = 2; mpFail(r, "block controller pointer is empty"); return; }
     r.blockCtrl = 1;
     if (!mpU64(e, B + 0x10, &C) || !mpHeapish(C)) { r.callback = 2; mpFail(r, "block controller implementation is empty"); return; }
+    r.ctrlAddr = C;
     if (!mpU64(e, C + 0x130, &cb) || !mpImage(e, cb, &rva) || rva != MP_CALLBACK) { r.callback = 2; mpFail(r, "callback address does not match"); return; }
     r.callback = 1;
     if (!mpU64(e, C + 0x138, &M) || !mpHeapish(M)) { r.manager = 2; mpFail(r, "manager pointer is empty"); return; }

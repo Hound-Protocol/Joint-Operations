@@ -3747,6 +3747,29 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F145",
+   "title": "Loader: E3n controller watch (extra slot and slot states), read only",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "Find which game code sets the parts-block controller's extra-slot count and moves slot 1 from requested to active",
+   "deliverable": "[bronze] manager_watch=2 field set in jo_mgrwatch.h and jo_mgrwatch_win.h, host tests",
+   "acceptance": [
+    "Host tests pass; only debug registers are set; log holds exe offsets and values, no heap addresses"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-14"
   }
  ],
  "updated": "2026-12-14"

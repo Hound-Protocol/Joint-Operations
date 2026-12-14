@@ -175,6 +175,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F142 | Record E3l baseline read (2026-12-14) | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F143 | Loader: E3m manager watch, read only (who writes the wanted ids) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F144 | Record E3m manager watch run (2026-12-14) | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F145 | Loader: E3n controller watch (extra slot and slot states), read only | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2134,3 +2135,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Record has OBSERVED, INFERRED and UNKNOWN sections and no heap addresses
+
+## F145
+**Loader: E3n controller watch (extra slot and slot states), read only**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Find which game code sets the parts-block controller's extra-slot count and moves slot 1 from requested to active
+
+**Deliverable.** [bronze] manager_watch=2 field set in jo_mgrwatch.h and jo_mgrwatch_win.h, host tests
+
+**Acceptance criteria**
+- Host tests pass; only debug registers are set; log holds exe offsets and values, no heap addresses
