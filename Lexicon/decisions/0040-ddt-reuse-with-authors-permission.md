@@ -40,7 +40,8 @@ The lead accepted the author's message of 2026-12-13 as the written permission t
 - **If the author narrows or withdraws the permission**, we stop taking new code from DDT and remove adapted code from the next release.
 
 ## Update 2026-12-15: licence planned, credit added
-- The author told the lead that his code is open source. The lead asked for GPL-3.0 (or later), which fits our GPL-3.0-only code. On 2026-12-15 the author told the lead he had added the licence file to his repository. The licence name and version are to be confirmed against the file before we adopt anything (GPL-2.0-only would not combine with our code). The lead holds the messages.
+- The author told the lead that his code is open source. The lead asked for GPL-3.0, which fits our GPL-3.0-only code. On 2026-12-15 he added the licence file to his repository: GNU GPL version 3, commit `3a03cec1` (checked in a clone of the repository, and confirmed by the lead). The lead holds the messages.
 - His repository now tells visitors that it is not maintained and points to this project. The lead has agreed with him that we continue the work.
 - **Credit.** The README credits the author and Dynamite by name (Dynamite as prior art, by unknown321). Adopted files carry the author's name, the DDT commit and the licence status in `THIRD_PARTY_NOTICES.md` (point 5).
 - **A GPL file in his repository does not change point 2.** It covers what he wrote. Parts adapted from Dynamite keep Dynamite's own terms (GPLv3 with Commons Clause), which he cannot change. Those parts stay excluded.
+- **What the licence covers.** It covers what the author wrote. Dynamite-derived parts keep Dynamite's own terms (GPLv3 with Commons Clause) and stay excluded (point 2). His notices file lists them.
