@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
+name: DDT build
+
+# Builds the loader (dinput8.dll) and the launcher (DiamondDogsTogether.exe) of the imported DDT snapshot in ddt/ on a
+# Windows runner (ADR 0041). Runs only when started by hand (Actions > DDT build > Run workflow). The binaries stay as
+# workflow artifacts for 14 days: nothing is committed or released from here (hard rule 1), and nothing in ddt/ is
+# installed into a game by this workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: "CMake configuration"
+        type: choice
+        options: [Release, Debug]
+        default: Release
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+      - name: MinHook at the revision DDT pins
+        shell: pwsh
+        run: |
+          git clone --quiet https://github.com/TsudaKageyu/minhook ddt/third_party/minhook
+          git -C ddt/third_party/minhook checkout --quiet c3fcafdc10146beb5919319d0683e44e3c30d537
+          git -C ddt/third_party/minhook rev-parse HEAD
+      - name: Hide non-version folders from DDT's SDK lookup
+        shell: pwsh
+        run: |
+          # DDT's tools/build.ps1 casts every folder under Windows Kits\10\Lib to a version number; the runner has "wdf".
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10"
+          foreach ($d in 'Lib','Include') {
+            Get-ChildItem "$kits\$d" -Directory | Where-Object { $_.Name -notmatch '^\d+\.\d+\.\d+\.\d+$' } | ForEach-Object {
+              Write-Host "hiding $($_.FullName)"; Move-Item -LiteralPath $_.FullName -Destination (Join-Path $env:RUNNER_TEMP ("hidden-$d-" + $_.Name))
+            }
+          }
+      - name: Configure (every local experiment off) and build loader and launcher
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          # build.ps1 sets the compiler environment for its own process, so configure and build run in one step
+          ./tools/build.ps1 -Configuration ${{ inputs.configuration }} -DisableLocalExperiments -ConfigureOnly
+          # DDT builds with /W4 /WX; the runner's newer MSVC adds warnings (for example C4127). _CL_ is appended to every cl command, so /WX- wins.
+          $env:_CL_ = '/WX-'
+          cmake --build build/native --target mgs_coop_probe ddt_launcher --parallel
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+      - name: Hashes
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item build/native/dinput8.dll out/
+          Copy-Item build/native/DiamondDogsTogether.exe out/
+          Get-FileHash out/* -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path -Leaf $_.Path)" } | Tee-Object out/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ddt-build-${{ inputs.configuration }}
+          path: ddt/out/*
+          retention-days: 14

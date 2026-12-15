@@ -4192,6 +4192,74 @@
    "completed": "2026-12-15"
   },
   {
+   "id": "F164",
+   "title": "Wording: Joint Operations keeps its own name and symbols (ADR 0041)",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "docs",
+   "depends": [],
+   "goal": "Say that JO builds on DDT code under its own identity.",
+   "deliverable": "ADR 0041, README, CREDITS, CLAUDE.md, changelog wording",
+   "acceptance": [
+    "Checks pass."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
+  },
+  {
+   "id": "F165",
+   "title": "Windows build workflow for the DDT snapshot",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "ci",
+   "depends": [],
+   "goal": "Compile the imported DDT loader and launcher on a Windows runner.",
+   "deliverable": ".github/workflows/ddt-build.yml, build artifacts",
+   "acceptance": [
+    "Workflow runs green and gives dinput8.dll and the launcher exe with hashes."
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
+  },
+  {
+   "id": "F167",
+   "title": "DDT build workflow: SDK folder workaround",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "ci",
+   "depends": [],
+   "goal": "Let DDT's build script run on the GitHub Windows runner.",
+   "deliverable": ".github/workflows/ddt-build.yml",
+   "acceptance": [
+    "Configure step passes."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
+  },
+  {
    "id": "F166",
    "title": "First hard-rule review of the DDT snapshot",
    "module": "docs",
