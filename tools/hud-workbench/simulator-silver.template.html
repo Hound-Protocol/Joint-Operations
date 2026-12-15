@@ -5,7 +5,7 @@
      or the network. Sentences are the ones of ddt/native/coop_hud.cpp and coop_reason_text.cpp. The look and the sound map are PROPOSALS for
      the lead to judge (nothing of this is in the loader yet). Built by tools/hud-workbench/simulator.py --silver. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Joint Operations · Silver HUD simulator</title>
+<title>MultiHUD · Silver HUD simulator</title>
 <style>
 @font-face{font-family:Saira;src:url(data:font/ttf;base64,{{SAIRA}}) format("truetype");}
 @font-face{font-family:JBM;src:url(data:font/ttf;base64,{{JBM}}) format("truetype");}
@@ -48,6 +48,7 @@ h2{font-size:13px;margin:14px 0 6px;color:var(--amb);letter-spacing:.14em;font-w
 .ts .k{font:12px JBM,monospace;letter-spacing:.14em;color:var(--dim);display:block;margin-bottom:1px}
 .ts.good .k{color:var(--grn)}.ts.warn .k{color:var(--amb)}.ts.bad .k{color:var(--red)}
 /* sync panel: left column (optional) */
+#hint{position:absolute;left:48px;top:30px;font:13px JBM,monospace;letter-spacing:.12em;color:var(--ink);opacity:.85;white-space:nowrap}#hint b{color:var(--amb);font-weight:500;border:1px solid rgba(242,193,78,.7);padding:0 5px;margin:0 3px}
 #sync{left:48px;top:56px;width:262px;padding:9px 0 8px;transform:scale(var(--u));transform-origin:0 0}
 #sync .tab{text-align:center;color:var(--amb);font-size:18px;letter-spacing:.12em;height:23px;line-height:23px}
 #sync .tab span{border-bottom:2px solid var(--amb);padding:0 2px 1px;display:inline-block;min-width:40px}
@@ -81,11 +82,12 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 td,th{border-bottom:1px solid #26343a;padding:3px 8px;text-align:left}th{color:var(--amb);font-weight:500;letter-spacing:.1em;font-size:12px}
 td.sn{font-family:JBM,monospace;color:var(--grn)}
 </style></head><body><div id="wrap">
-<h1>JOINT OPERATIONS · SILVER HUD SIMULATOR</h1>
+<h1>MULTIHUD · SILVER HUD SIMULATOR</h1>
 <p class="sub">A simulation only: nothing here talks to the game or the network. Sentences are the real ones of the DDT loader (status line, toasts). The look, the SYNC panel and the sound map are proposals. Keys: H hide, M compact/full, S sound.</p>
 <div id="stageBox"><div id="stage">
  <div class="p" id="status"></div>
  <div class="p" id="toasts"></div>
+ <div id="hint">PRESS<b>H</b>TO TOGGLE MULTIHUD</div>
  <div class="p" id="sync"></div>
  <div id="fig"><i></i><b></b></div><div id="mk"><div class="pl"><span class="nm"></span><span class="ds"></span></div><div class="tr"></div></div><div id="mkWhy"></div>
  <div id="foot"></div>
@@ -198,7 +200,7 @@ function draw(){const now=performance.now();
  const sy=$("#sync");sy.classList.toggle("hide",!S.hud||!S.panel);
  sy.innerHTML=`<div class="tab"><span>SYNC</span></div>`+rows().map(r=>`<div class="row ${r[2]=="off"?"off":""}"><span>${r[0]}</span><span class="v ${r[2]&&r[2]!="off"?r[2]:""}">${esc(r[1])}</span></div>`).join("");
  markerDraw();
- $("#foot").textContent=`JO silver-1f · loader 0.20.0 · build 1.0.15.4 · TRUEMAN · link ${S.link}`;
+ $("#foot").textContent=`MultiHUD · JO silver-1f · loader 0.20.0 · build 1.0.15.4 · TRUEMAN · link ${S.link}`;
  $("#vRtt").textContent=S.rtt+" ms";$("#vJit").textContent=S.jit+" ms";$("#vLoss").textContent=(S.loss/10).toFixed(1)+" %";
  document.querySelectorAll("[data-role]").forEach(b=>b.classList.toggle("on",b.dataset.role==S.role));
  document.querySelectorAll("[data-link]").forEach(b=>b.classList.toggle("on",b.dataset.link==S.link));
