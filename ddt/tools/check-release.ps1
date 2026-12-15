@@ -15,7 +15,7 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$Version,
     [string]$PackageDir,
     [string]$ReleaseJson,
-    [string]$Repo = 'TrollTaylor/diamond-dogs-together'
+    [string]$Repo = 'Hound-Protocol/Joint-Operations'
 )
 $ErrorActionPreference = 'Stop'
 $tag = "v$Version"

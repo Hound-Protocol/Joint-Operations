@@ -199,6 +199,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F167 | DDT build workflow: SDK folder workaround | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F166 | First hard-rule review of the DDT snapshot | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F168 | DDT build with release settings; build record | testing | 🟢 Easy | — | claimed | Forge77 (with Claude) |
+| F169 | DDT launcher: update address points to our repository | launcher | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2428,3 +2429,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills: ci
 
 **Acceptance criteria**
 - Workflow run is green.
+
+## F169
+**DDT launcher: update address points to our repository**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: cpp
+
+**Goal.** Never fetch an update from another project's releases.
+
+**Deliverable.** ddt/ code, tests and notes
+
+**Acceptance criteria**
+- Windows build compiles; no Taylor release address in production code.

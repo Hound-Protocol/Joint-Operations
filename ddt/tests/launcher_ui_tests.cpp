@@ -533,11 +533,11 @@ void TestCommandLine() {
     Check(ui::PreparingNote(fresh, "") == ui::PreparingNote(fresh), "nothing to wait for: the usual note");
 
     // About > Source code: the release page of this version (both zips are there).
-    Check(ui::ReleasePageUrl("0.14.4+48ce7da") == "https://github.com/TrollTaylor/diamond-dogs-together/releases/tag/v0.14.4",
+    Check(ui::ReleasePageUrl("0.14.4+48ce7da") == "https://github.com/Hound-Protocol/Joint-Operations/releases/tag/v0.14.4",
           "the source of a build is its release");
-    Check(ui::ReleasePageUrl("0.14.4") == "https://github.com/TrollTaylor/diamond-dogs-together/releases/tag/v0.14.4", "a plain version");
+    Check(ui::ReleasePageUrl("0.14.4") == "https://github.com/Hound-Protocol/Joint-Operations/releases/tag/v0.14.4", "a plain version");
     for (const char* odd : {"", "dev", "0.14", "0.14.4.1", "0..4", "v0.14.4", "0.14.4-rc1"})
-        Check(ui::ReleasePageUrl(odd) == "https://github.com/TrollTaylor/diamond-dogs-together/releases", "anything else: the release list");
+        Check(ui::ReleasePageUrl(odd) == "https://github.com/Hound-Protocol/Joint-Operations/releases", "anything else: the release list");
 }
 
 void TestMock() {
