@@ -200,7 +200,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F166 | First hard-rule review of the DDT snapshot | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F168 | DDT build with release settings; build record | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F169 | DDT launcher: update address points to our repository | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F170 | DDT CI builds the player zip | launcher | 🟢 Easy | — | claimed | Forge77 (with Claude) |
+| F170 | DDT CI builds the player zip | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
