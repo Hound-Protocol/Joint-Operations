@@ -216,6 +216,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F183 | Workflow: launcher screenshots | testing | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 | F184 | Launcher interface simulator | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F185 | Launcher simulator: HUD style and new logo | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F186 | Website: docs search keeps its highlight (Site 2.6.5) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2632,3 +2633,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills: HTML, CSS
 
 **Acceptance criteria**
 - Simulator pages render with the new logo and HUD styling.
+
+## F186
+**Website: docs search keeps its highlight (Site 2.6.5)**  
+Module: web · Difficulty: 🟢 Easy · Skills: JavaScript, Playwright
+
+**Goal.** Fix the docs-search highlight that disappeared when the page was drawn twice, found by the browser tests on Firefox.
+
+**Deliverable.** Site 2.6.5: highlight words stay with their document until another opens; CHANGELOG entry and version bump.
+
+**Acceptance criteria**
+- Browser tests pass in Chromium, Firefox and WebKit at desktop and phone size without the retry.
