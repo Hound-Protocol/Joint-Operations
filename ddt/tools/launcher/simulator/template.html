@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Joint Operations launcher simulator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"STM";src:url(data:font/ttf;base64,@@MONO@@)}
+@font-face{font-family:"BSC";font-weight:400;src:url(data:font/ttf;base64,@@BODY@@)}
+:root{
+ --window:#0c0f10;--sidebar:#090c0d;--card:#12171a;--cardHover:#192024;--field:#070a0b;--border:#2c3538;--borderStrong:#465357;
+ --text:#e9edee;--textDim:#8b9599;--textFaint:#5e696d;--accent:#f28c28;--accentHover:#f7a24f;--onAccent:#0c0f10;
+ --good:#7fbf8a;--warn:#c9a24a;--bad:#d77a6e;
+ --rChild:2px;--rFrame:2px;--body:16px;--small:14px;--label:12px;--title:24px;--heading:18px;--code:24px;--sidebarW:200px;--pad:28px;
+ --mono:"STM",Consolas,monospace;--sans:"BSC","Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#050607;color:#dfe5e6;font:14px/1.4 system-ui,sans-serif;display:flex;min-height:100vh}
+#panel{width:330px;flex:none;background:#101416;border-right:1px solid #2c3538;padding:14px;overflow:auto;height:100vh;position:sticky;top:0}
+#panel h2{font:12px var(--mono);letter-spacing:.14em;color:#8b9599;margin:16px 0 6px;text-transform:uppercase}
+#panel h1{font:16px var(--mono);margin:0 0 4px;letter-spacing:.1em}
+.row{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:12px}.row label{flex:1;color:#aab4b8}
+.row input[type=color]{width:34px;height:22px;padding:0;border:1px solid #2c3538;background:none}
+.row input[type=range]{flex:1.4}.row output{width:38px;text-align:right;font:11px var(--mono);color:#8b9599}
+button{font:12px var(--mono);background:#1a2226;color:#e9edee;border:1px solid #465357;padding:6px 10px;cursor:pointer;margin:2px 2px 2px 0}
+button:hover{border-color:#f28c28}
+.pages button.on{background:#f28c28;color:#0c0f10;border-color:#f28c28}
+textarea{width:100%;height:150px;background:#070a0b;color:#cfd8da;border:1px solid #2c3538;font:11px/1.35 var(--mono);margin-top:6px}
+#stageWrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px;gap:10px}
+#stageNote{font:12px var(--mono);color:#6c777b;max-width:760px;text-align:center}
+#win{width:760px;height:520px;background:var(--window);border:1px solid var(--border);position:relative;overflow:hidden;display:flex;font-family:var(--sans);font-size:var(--body);color:var(--text);transform-origin:top center}
+#nav{width:var(--sidebarW);background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;flex:none}
+#logo{margin:26px auto 22px;width:116px;height:116px}
+.navi{display:flex;align-items:center;gap:10px;height:44px;margin:0 12px 0 12px;padding:0 14px;font:var(--small) var(--mono);letter-spacing:.06em;color:var(--textDim);position:relative}
+.navi.on{background:var(--card);color:var(--text)}.navi.on:before{content:"";position:absolute;left:-12px;top:6px;bottom:6px;width:3px;background:var(--accent)}
+.navi i{width:16px;height:12px;border:2px solid currentColor;display:inline-block;opacity:.8}
+.navi.on i{color:var(--accent)}
+#state{margin-top:auto;padding:14px 18px;border-top:1px solid var(--border);margin:auto 14px 14px}
+#state b{display:flex;align-items:center;gap:8px;font:var(--small) var(--mono);font-weight:400}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px rgba(127,191,138,.15);display:inline-block}
+#state small{display:block;color:var(--textFaint);font-size:var(--label);margin-top:6px}
+#main{flex:1;padding:var(--pad);overflow:hidden;position:relative}
+h1.t{font:var(--title) var(--mono);letter-spacing:.06em;margin:0 0 4px;font-weight:400;text-transform:uppercase}
+.sub{color:var(--textDim);margin:0 0 18px}
+.seg{display:inline-flex;border:1px solid var(--border);background:var(--field);padding:2px;border-radius:var(--rFrame);margin-bottom:18px}
+.seg span{padding:7px 40px;font:var(--small) var(--mono);color:var(--textDim);border-radius:var(--rFrame)}
+.seg span.on{background:var(--accent);color:var(--onAccent)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--rChild);padding:14px 18px;margin-bottom:12px}
+.card.sel{border-color:var(--accent);background:rgba(242,140,40,.12)}
+.card.good{border-color:rgba(127,191,138,.5);background:rgba(127,191,138,.1)}
+.card b{font:var(--body) var(--mono);font-weight:400;display:block}.card small{color:var(--textDim);font-size:var(--small)}
+.lab{font:var(--label) var(--mono);letter-spacing:.08em;color:var(--textFaint);text-transform:uppercase;margin:0 0 6px}
+.btn{display:inline-block;padding:9px 22px;border:1px solid var(--border);background:var(--field);font:var(--small) var(--mono);border-radius:var(--rFrame);color:var(--text)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--onAccent);padding:12px 40px}
+.code{font:var(--code) var(--mono);letter-spacing:.02em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid .card{margin:0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.tiles .card{margin:0;padding:10px 14px}.tiles b{font-size:var(--body)}
+.ic{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.06);display:inline-block;vertical-align:middle;margin-right:12px;float:left}
+.radio{display:inline-block;width:18px;height:18px;border:2px solid var(--textFaint);border-radius:50%;margin-right:12px;vertical-align:middle}
+.sel .radio{border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 9px var(--accent)}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.dlg{position:absolute;left:140px;top:30px;width:480px;background:var(--card);border:1px solid var(--borderStrong);border-radius:var(--rChild);padding:24px}
+.dlg h3{font:var(--heading) var(--mono);font-weight:400;letter-spacing:.06em;margin:0}
+.cr{display:flex;font-size:var(--small);margin:3px 0}.cr b{width:190px;font:var(--small) var(--mono);font-weight:400}.cr span{color:var(--textDim)}
+</style></head><body>
+<div id="panel">
+ <h1>LAUNCHER SIMULATOR</h1>
+ <div style="font-size:11px;color:#6c777b">Mirrors launcher_theme.hpp. Browser preview of the ImGui window: close, not pixel-exact.</div>
+ <h2>Page</h2><div class="pages" id="pages"></div>
+ <h2>Colours</h2><div id="colors"></div>
+ <h2>Shape and size</h2><div id="sizes"></div>
+ <h2>Output</h2>
+ <button id="copy">Copy C++ tokens</button><button id="reset">Reset</button><button id="shot">Save PNG hint</button>
+ <textarea id="out" readonly></textarea>
+</div>
+<div id="stageWrap"><div id="win"></div><div id="stageNote">Scale 1 (760 x 520). Edit values on the left; the window updates at once. Copy the C++ tokens and send them to Claude to apply to the launcher theme.</div></div>
+<script>
+const LOGO="data:image/png;base64,@@LOGO@@";
+const colorDefs=[["window","kWindow"],["sidebar","kSidebar"],["card","kCard"],["cardHover","kCardHover"],["field","kField"],["border","kBorder"],["borderStrong","kBorderStrong"],["text","kText"],["textDim","kTextDim"],["textFaint","kTextFaint"],["accent","kAccent"],["accentHover","kAccentHover"],["onAccent","kOnAccent"],["good","kGood"],["warn","kWarn"],["bad","kBad"]];
+const sizeDefs=[["rChild","Card corners (px)","ChildRounding",0,12,1],["rFrame","Button corners (px)","FrameRounding",0,12,1],["body","Body text","kBody",11,22,1],["small","Small text","kSmall",10,20,1],["label","Label text","kLabel",9,16,1],["title","Page title","kTitle",16,34,1],["heading","Heading","kHeading",12,26,1],["code","Join code","kCode",16,34,1],["sidebarW","Sidebar width","kSidebarWidth",150,260,2],["pad","Page margin","(content pad)",12,44,2]];
+const root=document.documentElement.style,cs=getComputedStyle(document.documentElement);
+const defaults={};/* text sizes are ImGui font pixels; Barlow/Share Tech render about 10% larger in a browser, so they are scaled by 0.9 here */
+colorDefs.forEach(([k])=>defaults[k]=cs.getPropertyValue("--"+k).trim());
+sizeDefs.forEach(([k])=>defaults[k]=parseFloat(cs.getPropertyValue("--"+k)));[["body",16],["small",14],["label",12],["title",24],["heading",18],["code",24]].forEach(([k,v])=>defaults[k]=v);
+let st={...defaults};
+function apply(){colorDefs.forEach(([k])=>root.setProperty("--"+k,st[k]));const TXT=["body","small","label","title","heading","code"];sizeDefs.forEach(([k])=>root.setProperty("--"+k,(TXT.includes(k)?st[k]*0.9:st[k])+"px"));out()}
+function hex(c){const n=parseInt(c.slice(1),16);return "0x"+[n>>16&255,n>>8&255,n&255].map(v=>v.toString(16).toUpperCase().padStart(2,"0")).join(",0x")}
+function out(){let s="// colours (launcher_theme.hpp, namespace col)\n";colorDefs.forEach(([k,n])=>{if(st[k]!==defaults[k])s+=`inline constexpr ImU32 ${n} = Rgb(${hex(st[k])});\n`});
+ s+="// sizes\n";sizeDefs.forEach(([k,l,n])=>{if(st[k]!==defaults[k])s+=`${n} = ${st[k]}\n`});document.getElementById("out").value=s}
+const C=document.getElementById("colors");colorDefs.forEach(([k])=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<label>${k}</label><input type=color value="${st[k]}">`;r.querySelector("input").oninput=e=>{st[k]=e.target.value;apply()};C.append(r)});
+const S=document.getElementById("sizes");sizeDefs.forEach(([k,l,n,a,b,stp])=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<label>${l}</label><input type=range min=${a} max=${b} step=${stp} value="${st[k]}"><output>${st[k]}</output>`;const i=r.querySelector("input"),o=r.querySelector("output");i.oninput=()=>{st[k]=+i.value;o.textContent=i.value;apply()};S.append(r)});
+document.getElementById("reset").onclick=()=>{st={...defaults};document.querySelectorAll("#colors input").forEach((el,i)=>el.value=defaults[colorDefs[i][0]]);document.querySelectorAll("#sizes input").forEach((el,i)=>{el.value=defaults[sizeDefs[i][0]];el.nextElementSibling.textContent=el.value});apply()};
+document.getElementById("copy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(document.getElementById("out").value)};
+document.getElementById("shot").onclick=()=>alert("Use your system screenshot tool on the window; CI renders the real launcher with the DDT launcher screenshots workflow.");
+const nav=(on,state,warn)=>`<div id="nav"><img id="logo" src="${LOGO}" alt=""><div class="navi ${on==0?"on":""}"><i></i>PLAY</div><div class="navi ${on==1?"on":""}"><i></i>IN GAME</div><div class="navi ${on==2?"on":""}"><i></i>TOOLS</div><div class="navi ${on==3?"on":""}"><i></i>SETTINGS</div><div id="state"><b><span class="dot"></span>${state}</b><small>Version 0.15.4+206aa3b</small></div></div>`;
+const hdr=(t,s)=>`<h1 class="t">${t}</h1><p class="sub">${s}</p>`;
+const pages={
+"Play: host":()=>nav(0,"Ready to play")+`<div id="main">${hdr("Play together","Host a game for your partner, or join theirs. You both need Steam running.")}<div class="seg"><span class="on">Host</span><span>Join</span></div><div class="card" style="padding:16px"><span class="ic"></span><b>You play as Snake</b><small>The host is always Snake, because the story follows the host's save.</small></div><div style="margin:22px 0 16px"><span class="btn pri">▶ &nbsp;Host game</span></div><small style="color:var(--textDim);font-size:var(--label)">MGSV starts through Steam and you get a join code to send to your partner. You can also invite them from the Steam overlay (Shift+Tab) once you're in the game.</small></div>`,
+"Play: join code":()=>nav(0,"Starting the game")+`<div id="main">${hdr("Play together","Host a game for your partner, or join theirs. You both need Steam running.")}<div class="seg"><span>Host</span><span>Join</span></div><div class="card" style="padding:14px"><span class="ic"></span><b>You play as Snake</b><small>The host is always Snake, because the story follows the host's save.</small></div><div class="card" style="border-color:var(--accent);padding:16px 18px"><div class="lab">Your join code</div><div class="code">MGS2-K7RD3-WQ9MP-2XVB6-TZHN4-ZH</div><small style="color:var(--textDim)">@76561197960370457</small><div style="margin-top:10px"><span class="btn pri" style="padding:9px 30px">✓ &nbsp;Copied</span> &nbsp;<small>It's on your clipboard. Paste it to your partner in Steam chat or Discord.</small></div></div></div>`,
+"Play: join":()=>nav(0,"Ready to play")+`<div id="main">${hdr("Play together","Host a game for your partner, or join theirs. You both need Steam running.")}<div class="seg"><span>Host</span><span class="on">Join</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div><div class="lab">Play as</div><div class="card sel" style="padding:10px 14px"><span class="radio"></span><b style="display:inline">Story: Quiet or Ocelot</b><br><small>Quiet while she is on your team, Ocelot otherwise.</small></div><div class="card" style="padding:10px 14px"><span class="radio"></span><b style="display:inline">Ocelot</b><br><small>Revolver Ocelot, with a single revolver.</small></div><div class="card" style="padding:10px 14px"><span class="radio"></span><b style="display:inline">Diamond Dogs soldier</b></div></div><div><div class="lab">Join code</div><div class="card" style="background:var(--field);color:var(--textFaint);font:var(--small) var(--mono);padding:14px">MGS2-XXXXX-XXXXX-XXXXX-XXXXX-XX @7656...</div><small style="color:var(--textDim)">Paste the code your partner sent you.</small><div style="margin-top:14px"><span class="btn" style="width:100%;text-align:center;opacity:.5;padding:14px">▶ Join game</span></div></div></div></div>`,
+"In game: connected":()=>nav(1,"Connected")+`<div id="main">${hdr("In game","You're joining your partner's game.")}<div class="card good" style="padding:18px"><span class="ic" style="background:rgba(127,191,138,.2)"></span><b>Connected to Venom</b><small>You're both in Mother Base. Your partner appears when you're in the same area.</small></div><div class="tiles"><div class="card"><div class="lab">Partner</div><b>Venom</b></div><div class="card"><div class="lab">Ping</div><b style="color:var(--good)">44 ms</b></div><div class="card"><div class="lab">Partner is in</div><b>Mother Base</b></div></div><small style="color:var(--textFaint)">You can close this window. Co-op keeps running and tidies up after the game closes.</small></div>`,
+"Tools":()=>nav(2,"Ready to play")+`<div id="main">${hdr("Tools","")}<div class="card" style="display:flex;align-items:center;justify-content:space-between"><div><span class="ic"></span><b>Joint Operations Updates</b><small>You have the latest version (0.15.4+206aa3b).</small></div><span class="btn">Check for updates</span></div><div class="grid"><div class="card"><span class="ic"></span><b>Share save</b><small>Send your co-op progress to your partner, or load theirs.</small><div style="margin-top:10px"><span class="btn">Export</span> <span class="btn">Import...</span></div></div><div class="card"><span class="ic"></span><b>Collect logs</b><small>Makes a zip on your Desktop to attach to a bug report.</small><div style="margin-top:10px"><span class="btn">Collect logs</span></div></div></div></div>`,
+"Settings":()=>nav(3,"Ready to play")+`<div id="main">${hdr("Settings","")}<div class="lab">Status display in the game</div><div class="card sel" style="padding:10px 18px"><span class="radio"></span><b style="display:inline">Compact</b><br><small>A small status line in a corner of the screen.</small></div><div class="card" style="padding:10px 18px"><span class="radio"></span><b style="display:inline">Full</b><br><small>Connection, ping and your partner's status.</small></div><div class="card" style="padding:10px 18px"><span class="radio"></span><b style="display:inline">Off</b><br><small>Nothing on screen. Check this window instead.</small></div><div class="lab" style="margin-top:14px">Game folder</div><div class="card" style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--textDim);font-size:var(--small)">C:\\Program Files (x86)\\Steam\\steamapps\\common\\MGS_TPP</span><span class="btn">Open</span></div></div>`,
+"About":()=>nav(2,"Ready to play")+`<div id="main">${hdr("Tools","")}</div><div class="modal"><div class="dlg"><div style="display:flex;gap:16px;margin-bottom:14px"><img src="${LOGO}" width="64" height="64" alt=""><div><h3>JOINT OPERATIONS</h3><small style="color:var(--textDim)">Version 0.15.4+206aa3b</small></div></div><p style="color:var(--textDim);margin:0 0 12px">Joint Operations by Hound Protocol: two-player co-op for Metal Gear Solid V: The Phantom Pain, built on Diamond Dogs Together. A fan project, not affiliated with Konami.</p><div class="lab">Built with</div><div class="cr"><b>Diamond Dogs Together</b><span>Taylor (TrollTaylor), GPL-3.0</span></div><div class="cr"><b>Dynamite</b><span>unknown321, GPLv3 with the Commons Clause</span></div><div class="cr"><b>tpp-mod</b><span>alicealys and contributors, GPLv3</span></div><div class="cr"><b>MinHook</b><span>Tsuda Kageyu, BSD 2-clause</span></div><div style="display:flex;gap:10px;margin-top:18px"><span class="btn">Licences</span><span class="btn">Source code</span><span style="flex:1"></span><span class="btn pri" style="padding:9px 36px">Close</span></div></div></div>`
+};
+const P=document.getElementById("pages"),W=document.getElementById("win");
+function show(n){W.innerHTML=pages[n]();[...P.children].forEach(b=>b.classList.toggle("on",b.textContent===n));location.hash=encodeURIComponent(n)}
+Object.keys(pages).forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>show(n);P.append(b)});
+const h=decodeURIComponent(location.hash.slice(1));show(pages[h]?h:"Play: host");apply();
+</script></body></html>

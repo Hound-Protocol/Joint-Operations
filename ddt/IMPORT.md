@@ -31,6 +31,9 @@ Changed after the first launcher start on Windows (lead's request, 2026-12-15). 
 | Embedded fonts Share Tech Mono and Barlow Semi Condensed (OFL 1.1, from the website) | `native/launcher/fonts/`, `launcher_fonts_data.cpp` (made by `tools/launcher/embed_fonts.py`) |
 | Not changed yet: the launcher core's messages (errors, notices) still say "Diamond Dogs Together", because tests and tools check that wording. Part of the later rename. | `native/launcher/core/` |
 
+## Launcher simulator
+`tools/launcher/simulator/` holds `template.html`, `build_simulator.py` and the built `launcher-simulator.html` (fonts and logo embedded, works offline). It copies the launcher's theme values so the look can be tuned live; it is a design preview, not the launcher.
+
 ## Build record
 | | |
 |---|---|
