@@ -191,9 +191,111 @@ int CmdFox2Strings(const std::string& path) {
     return 0;
 }
 
+// Write commands. They write only the output file named on the command line (never the same file as
+// an input) and refuse to continue on any doubt.
+bool IsSamePath(const std::string& a, const std::string& b) { return a == b; }
+
+bool SaveFpk(const ddt::FpkFile& fpk, const std::string& out, std::string& error) {
+    std::vector<std::uint8_t> bytes;
+    if (!ddt::WriteFpk(fpk, bytes, error)) return false;
+    // Read the result back before writing it: the file must parse to the same entries.
+    ddt::FpkFile again;
+    if (!ddt::ParseFpk(bytes.data(), bytes.size(), again, error)) return false;
+    if (again.entries.size() != fpk.entries.size() || again.references != fpk.references) {
+        error = "the written package does not read back the same";
+        return false;
+    }
+    return ddt::WriteWholeFile(out, bytes.data(), bytes.size(), error);
+}
+
+int CmdFpkRemove(const std::string& in, const std::string& entry, const std::string& out) {
+    std::string error;
+    if (IsSamePath(in, out)) return Fail("the output must be a different file from the input");
+    ddt::FpkFile fpk;
+    if (!LoadFpk(in, fpk, error)) return Fail(error);
+    std::size_t before = fpk.entries.size();
+    for (std::size_t i = 0; i < fpk.entries.size(); ++i) {
+        if (fpk.entries[i].path != entry) continue;
+        fpk.entries.erase(fpk.entries.begin() + static_cast<std::ptrdiff_t>(i));
+        break;
+    }
+    if (fpk.entries.size() == before) return Fail("no entry with that path (use fpk-list to see them)");
+    if (!SaveFpk(fpk, out, error)) return Fail(error);
+    std::printf("removed 1 entry, %zu left, wrote %s\n", fpk.entries.size(), out.c_str());
+    return 0;
+}
+
+// `in` of "-" starts a new empty FPKD. An entry with the same path is replaced in place; otherwise appended.
+int CmdFpkAdd(const std::string& in, const std::string& entry, const std::string& data_file, const std::string& out) {
+    std::string error;
+    if (IsSamePath(in, out) || IsSamePath(data_file, out)) return Fail("the output must be a different file from the inputs");
+    ddt::FpkFile fpk;
+    if (in == "-") {
+        fpk.is_fpkd = true;
+    } else if (!LoadFpk(in, fpk, error)) {
+        return Fail(error);
+    }
+    std::vector<std::uint8_t> bytes;
+    if (!ddt::ReadWholeFile(data_file, bytes, 1ull << 28, error)) return Fail(error);
+    ddt::FpkEntry* target = nullptr;
+    for (auto& e : fpk.entries) {
+        if (e.path == entry) target = &e;
+    }
+    const bool replaced = target != nullptr;
+    if (!target) {
+        fpk.entries.emplace_back();
+        target = &fpk.entries.back();
+        if (!ddt::SetFpkEntryPath(*target, entry)) return Fail("the entry path is not accepted");
+    }
+    target->data = std::move(bytes);
+    if (!SaveFpk(fpk, out, error)) return Fail(error);
+    std::printf("%s entry, %zu entries now, wrote %s\n", replaced ? "replaced" : "added", fpk.entries.size(), out.c_str());
+    return 0;
+}
+
+// qar-build <out.dat> <flags-hex> <hash16=file> ...   Entries are stored as they are, in the order given.
+int CmdQarBuild(int argc, char** argv) {
+    std::string error;
+    const std::string out = argv[2];
+    char* end = nullptr;
+    const unsigned long flags = std::strtoul(argv[3], &end, 16);
+    if (!end || *end != 0 || flags == 0) return Fail("flags must be hex, for example 3011E0");
+    std::vector<ddt::QarWriteEntry> entries;
+    for (int i = 4; i < argc; ++i) {
+        const std::string arg = argv[i];
+        const std::size_t eq = arg.find('=');
+        if (eq == std::string::npos) return Fail("each entry is written hash16=file");
+        ddt::QarWriteEntry entry;
+        if (!ParseHash(arg.substr(0, eq), entry.hash)) return Fail("the entry hash must be up to 16 hex digits");
+        const std::string file = arg.substr(eq + 1);
+        if (IsSamePath(file, out)) return Fail("the output must be a different file from the inputs");
+        for (const auto& other : entries) {
+            if (other.hash == entry.hash) return Fail("the same hash is given twice");
+        }
+        if (!ddt::ReadWholeFile(file, entry.plain, 1ull << 28, error)) return Fail(error);
+        entries.push_back(std::move(entry));
+    }
+    if (entries.empty()) return Fail("give at least one hash16=file");
+    std::vector<std::uint8_t> bytes;
+    if (!ddt::WriteQar(entries, static_cast<std::uint32_t>(flags), bytes, error)) return Fail(error);
+    // Read the archive back and compare every entry with its source bytes before writing it.
+    ddt::QarReader reader;
+    if (!reader.OpenMemory(bytes, error)) return Fail(error);
+    for (const auto& e : entries) {
+        ddt::QarEntryInfo info;
+        if (reader.Find(e.hash, info, error) != ddt::QarReader::Lookup::found) return Fail("an entry is missing after writing");
+        std::vector<std::uint8_t> plain;
+        if (!reader.Read(info, plain, 1u << 28, error)) return Fail(error);
+        if (plain != e.plain) return Fail("an entry does not read back the same");
+    }
+    if (!ddt::WriteWholeFile(out, bytes.data(), bytes.size(), error)) return Fail(error);
+    std::printf("wrote %s: %zu entries, flags 0x%lX, %zu bytes\n", out.c_str(), entries.size(), flags, bytes.size());
+    return 0;
+}
+
 void Usage() {
     std::fputs(
-        "jo-arc: read-only Fox Engine archive tool\n"
+        "jo-arc: Fox Engine archive tool. Game archives are only read; the write commands write one new output file\n"
         "  jo-arc hash <file>\n"
         "  jo-arc qar-list <archive.dat>\n"
         "  jo-arc qar-check <archive.dat> [max-mb]\n"
@@ -201,7 +303,10 @@ void Usage() {
         "  jo-arc qar-find <archive.dat> <hexbytes> [max-mb]\n"
         "  jo-arc fpk-list <file>\n"
         "  jo-arc fpk-extract <file> <entry-path> <out>\n"
-        "  jo-arc fox2-strings <file>\n",
+        "  jo-arc fox2-strings <file>\n"
+        "  jo-arc fpk-remove <in> <entry-path> <out>\n"
+        "  jo-arc fpk-add <in or -> <entry-path> <data-file> <out>   (- starts a new FPKD)\n"
+        "  jo-arc qar-build <out.dat> <flags-hex> <hash16=file> ...\n",
         stderr);
 }
 
@@ -221,6 +326,9 @@ int main(int argc, char** argv) {
     if (cmd == "fpk-list") return CmdFpkList(argv[2]);
     if (cmd == "fpk-extract" && argc >= 5) return CmdFpkExtract(argv[2], argv[3], argv[4]);
     if (cmd == "fox2-strings") return CmdFox2Strings(argv[2]);
+    if (cmd == "fpk-remove" && argc >= 5) return CmdFpkRemove(argv[2], argv[3], argv[4]);
+    if (cmd == "fpk-add" && argc >= 6) return CmdFpkAdd(argv[2], argv[3], argv[4], argv[5]);
+    if (cmd == "qar-build" && argc >= 5) return CmdQarBuild(argc, argv);
     Usage();
     return 1;
 }
