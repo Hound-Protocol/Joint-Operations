@@ -30,6 +30,7 @@ Read by Claude Code and other AI agents at the start of every session in this re
 | Path | What it is |
 |---|---|
 | `native/loader/` | C++ `dinput8.dll` loader and current Bronze runtime. Loader 0.20.0 contains Packline movement, session handshake and the Events delivery layer (JOIN/LEAVE); the current Steam path is Steam Networking Messages on channel 11. Game events, Steam Networking Sockets, native Player2 control and live two-PC acceptance are not complete. Build: `native/loader/build.sh`. See `native/loader/README.md`, `Lexicon/packline.md` and the Bronze work order. |
+| `native/archive/` | `jo-arc`, read-only archive tool (QAR v1, FPK/FPKD, FOX2). `third_party/ddt/` holds code adapted from DDT with its author's permission (ADR 0040). Build and test: `native/archive/build.sh`. |
 | `native/xinput/` | `xinput1_3.dll`, the controller stand-in (6-0B): forwards every XInput call to Windows and counts the game rhythm. Build: `native/xinput/build.sh` |
 | `native/linktest/` | `jo-linktest.exe`, the Workbench's connection test before the game (same link code). Build: `native/linktest/build.sh` |
 | `workbench/` | **JO_Workbench 0.29.0** (Rust, eframe/egui): installs and updates the loader, launches MGSV, runs the connection test and collects reports. Probe-only UI and probe tag handling have been retired. See `workbench/README.md`. |
