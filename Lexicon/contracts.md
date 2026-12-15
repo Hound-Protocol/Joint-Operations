@@ -2,7 +2,7 @@
 
 Generated from `data/contracts.json` by `tools/contracts_md.py`. Edit the JSON, then run the tool.
 
-Every contract has a goal, a deliverable and acceptance criteria. The Quality Department checks each criterion before merging. Difficulty (Easy, Medium, Hard) tells you how demanding a contract is. It is information only: anyone can take any contract. Core contracts are on the Bronze 1 critical path and reserved for the Development Department. Each completed contract earns points toward the contractor's grade in their field (E to S++). See [Contributing](../CONTRIBUTING.md) and [departments](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md).
+Every contract has a goal, a deliverable and acceptance criteria. The Quality Department checks each criterion before merging. Difficulty (Easy, Medium, Hard) tells you how demanding a contract is. It is information only: anyone can take any contract. Core contracts are on the Bronze 1 critical path and reserved for the Development Department. Each completed contract earns points toward the contractor's grade in its field (E to S++). See [Contributing](../CONTRIBUTING.md) and [departments](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md).
 
 Bronze 1 (ALPHA), the first playable milestone, is being built by the project lead. These contracts open to contractors after the first playable Bronze release. Foundation work (IDs starting with F) is everyone's current work on the project, the owner's and AI-assisted work included: it goes on the board when it starts and is checked off when it is done (`tools/work.py`, [HP-SOP-003](guides/HP-SOP-003-release.md)).
 
@@ -210,7 +210,6 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F177 | Website 2.6.1: download page tidy | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F178 | Website 2.6.2 and release titles | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F179 | Website 2.6.3: roadmap synchronization status | web | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F180 | Silver 1-A: first Windows PC launcher smoke test | testing | 🟢 Easy | — | done | Forge77 |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2561,14 +2560,3 @@ Module: web · Difficulty: 🟢 Easy · Skills: js
 
 **Acceptance criteria**
 - Merged; smoke test passes.
-
-## F180
-**Silver 1-A: first Windows PC launcher smoke test**  
-Module: testing · Difficulty: 🟢 Easy · Skills: Windows, testing
-
-**Goal.** Verify that the Silver 1-A launcher starts and operates on a real Windows PC.
-
-**Deliverable.** Lead-reported Windows PC launcher smoke test recorded in the roadmap and contract board.
-
-**Acceptance criteria**
-- Silver 1-A launcher starts and works on a Windows PC; MGSV in-game loading is tracked separately.
