@@ -85,7 +85,7 @@ jobs:
           $cmake = Get-Content CMakeLists.txt -Raw
           $package = Get-Content tools/package.ps1 -Raw
           $cmakeMatch = [regex]::Match($cmake, '(?im)^\s*project\s*\(\s*mgs_coop\s+VERSION\s+([0-9]+\.[0-9]+\.[0-9]+)\s+LANGUAGES\s+CXX\s*\)')
-          $packageMatch = [regex]::Match($package, '(?im)^\s*\$version\s*=\s*''([0-9]+\.[0-9]+\.[0-9]+)''\s*
+          $packageMatch = [regex]::Match($package, '(?im)^\s*\$version\s*=\s*''([0-9]+\.[0-9]+\.[0-9]+)''\s*$')
           if (!$cmakeMatch.Success -or !$packageMatch.Success) { throw 'Could not read the DDT project/package versions.' }
           if ($cmakeMatch.Groups[1].Value -cne $env:DDT_VERSION -or $packageMatch.Groups[1].Value -cne $env:DDT_VERSION) {
             throw "Version mismatch: CMake=$($cmakeMatch.Groups[1].Value), package=$($packageMatch.Groups[1].Value), expected=$env:DDT_VERSION."
