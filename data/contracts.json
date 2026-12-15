@@ -4327,6 +4327,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F170",
+   "title": "DDT CI builds the player zip",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "powershell",
+   "depends": [],
+   "goal": "A zip a tester can try on a copy of the game.",
+   "deliverable": "ddt/tools/ci-package-player.ps1 and workflow step",
+   "acceptance": [
+    "Workflow run succeeds and lists the zip contents."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"

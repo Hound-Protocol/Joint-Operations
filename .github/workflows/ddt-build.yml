@@ -57,8 +57,19 @@ jobs:
           Copy-Item build/native/dinput8.dll out/
           Copy-Item build/native/DiamondDogsTogether.exe out/
           Get-FileHash out/* -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path -Leaf $_.Path)" } | Tee-Object out/SHA256SUMS.txt
+      - name: Player zip (same layout as DDT's own package, without its hidden-game receipt)
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          ./tools/ci-package-player.ps1 -BuildDir out -OutDir out/player
+          Get-ChildItem out/player/package -Recurse -File | ForEach-Object { $_.FullName.Substring($PWD.Path.Length + 1) }
+          Get-Content out/player/package/mgs-coop/package.json -Raw | ConvertFrom-Json | Select-Object product, version, layout | Format-List
       - uses: actions/upload-artifact@v7
         with:
           name: ddt-build-${{ inputs.configuration }}
-          path: ddt/out/*
+          path: |
+            ddt/out/*.dll
+            ddt/out/*.exe
+            ddt/out/SHA256SUMS.txt
+            ddt/out/player/*.zip
           retention-days: 14
