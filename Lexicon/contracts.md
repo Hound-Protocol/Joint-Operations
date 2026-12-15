@@ -198,8 +198,8 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F165 | Windows build workflow for the DDT snapshot | testing | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F167 | DDT build workflow: SDK folder workaround | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F166 | First hard-rule review of the DDT snapshot | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
-| F168 | DDT build with release settings; build record | testing | 🟢 Easy | — | claimed | Forge77 (with Claude) |
-| F169 | DDT launcher: update address points to our repository | launcher | 🟢 Easy | — | claimed | Forge77 (with Claude) |
+| F168 | DDT build with release settings; build record | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F169 | DDT launcher: update address points to our repository | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
