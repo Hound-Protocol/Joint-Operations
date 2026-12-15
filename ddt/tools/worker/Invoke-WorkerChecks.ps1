@@ -92,7 +92,6 @@ function Get-WorkerTests {
         'session_feedback_lua_check', 'damage_parameters_lua_check', 'damage_lifecycle_lua_check',
         'partner_sync_lua_check', 'partner_actions_lua_check', 'debug_menu_lua_check', 'debug_buddy_lua_check', 'debug_vehicle_lua_check', 'debug_boot_lua_check', 'debug_character_lua_check', 'debug_rules_lua_check', 'debug_arms_lua_check', 'debug_vspawn_lua_check', 'debug_horse_lua_check',
         'world_sync_lua_check', 'world_downed_lua_check', 'world_revive_input_lua_check', 'world_buddy_lua_check', 'world_ride_pose_lua_check', 'world_horse_cargo_lua_check', 'world_horse_share_lua_check', 'world_horse_pillion_lua_check', 'world_buddy_ride_lua_check', 'world_vehicle_lua_check', 'world_vehicle_state_lua_check', 'world_vehicle_rules_lua_check', 'world_vehicle_damage_lua_check', 'world_supply_lua_check', 'world_follow_lua_check', 'world_arrival_lua_check', 'world_handoff_lua_check', 'world_goto_lua_check', 'world_travel_lua_check', 'world_align_lua_check',
-        'world_follow_game_lua_check', 'world_env_game_lua_check', 'debug_menu_game_lua_check',
         'bootstrap_patch_check', 'bootstrap_lua_check', 'host_trial_patch_check', 'host_trial_lua_check',
         'partner_sync_composed_lua_check', 'world_sync_composed_lua_check',
         'mission_trace_patch_check', 'mission_trace_lua_check', 'death_policy_lua_check',
@@ -246,8 +245,12 @@ function Get-WorkerPlan {
         # unsafe default flows; the runtime .dat build from the game folder's archives; the launcher's mock pages
         # rendered in a DX11 window; the Python check that the committed icon files are what the generator makes
         # (launcher_icon_tests checks the icon the exe embeds).
+        # These three fixtures require exact, locally extracted retail MGSV Lua sources (pinned by SHA-256).
+        # They remain available to developers with those inputs, but a clean release runner has no game files;
+        # classify them explicitly as local-only instead of requiring a CTest entry that CMake cannot register.
         excluded = @(Get-WorkerShardNames (Get-WorkerExcludedShardedTests)) + @('probe_install_recovery',
-            'ddt_runtime_dat_integration', 'ddt_launcher_screens', 'launcher_assets_current')
+            'ddt_runtime_dat_integration', 'ddt_launcher_screens', 'launcher_assets_current',
+            'world_follow_game_lua_check', 'world_env_game_lua_check', 'debug_menu_game_lua_check')
         pure_input_script = 'tests\lab_scripts_tests.ps1 -InputOnly'
         retail_game_launch = $false; system_input = $false; installation = $false
         evidence = 'Automated fixture checks only; runtime worker and gameplay are not validated.'
