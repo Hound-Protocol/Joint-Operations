@@ -219,6 +219,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F186 | Website: docs search keeps its highlight (Site 2.6.5) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F187 | Launcher: finds Steam and MGSV on Wine, Proton and any drive; installs itself into the game folder | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F188 | Launcher: chosen Steam folder wins; one folder under two spellings counts once | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F189 | Launcher: Play finds the Steam account under Wine without registry keys | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2668,3 +2669,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills: C++
 
 **Acceptance criteria**
 - Core tests pass in Windows CI; the Bazzite log no longer shows steam_missing after choosing the folder.
+
+## F189
+**Launcher: Play finds the Steam account under Wine without registry keys**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: C++
+
+**Goal.** On Bazzite Play said Steam is not running or not logged in, because the account came only from loginusers.vdf MostRecent.
+
+**Deliverable.** The account falls back to the one that holds MGSV saves, or the only account folder; test.
+
+**Acceptance criteria**
+- Core tests pass in Windows CI; Play no longer shows the Steam not running message on Bazzite while Steam is open.

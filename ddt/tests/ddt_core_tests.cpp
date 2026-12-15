@@ -871,6 +871,17 @@ void TestSteamLadder() {
         SetLauncherFolder(L"");
     }
     {
+        // Wine, no registry keys and no loginusers.vdf: the account that holds the MGSV saves is the player (Play needs it).
+        Fixture f(L"ladder-user-fallback");
+        f.env->strings.clear();
+        f.env->dwords.erase(active_key);
+        f.env->wine = true;
+        SetSteamChoice(L"");
+        SetLauncherFolder(f.game);
+        CHECK(OwnSteamId(*f.env) == 76561197960265728ull + 12345ull);
+        SetLauncherFolder(L"");
+    }
+    {
         // One folder under two spellings is one folder (Fedora-style /var/home, upper and lower case).
         CHECK(DistinctFolders({L"Z:\\home\\a\\Steam", L"Z:\\var\\home\\a\\Steam"}).size() == 1);
         CHECK(DistinctFolders({L"Z:\\home\\a\\Steam", L"z:\\HOME\\a\\steam\\"}).size() == 1);

@@ -178,6 +178,23 @@ std::uint32_t LocatedSteamUser(Env& env) {
         user = SteamMostRecentAccount(text);
         if (user) break;
     }
+    if (!user) {
+        // loginusers.vdf says nothing (or cannot be read): the one account folder in userdata that holds MGSV saves, or
+        // the only account folder there is.
+        for (const SteamPlace& p : LocateSteamRoots(GatherSteamHints(env), fs)) {
+            std::vector<std::uint32_t> all, with_saves;
+            for (const std::wstring& name : fs.list_dirs(p.path + L"\\userdata")) {
+                if (name.empty() || name.size() > 10 || !std::all_of(name.begin(), name.end(), [](wchar_t ch) { return ch >= L'0' && ch <= L'9'; })) continue;
+                const std::uint64_t id = std::stoull(name);
+                if (id == 0 || id > 0xFFFFFFFFull) continue;
+                all.push_back(static_cast<std::uint32_t>(id));
+                if (fs.is_dir(p.path + L"\\userdata\\" + name + L"\\287700\\local")) with_saves.push_back(static_cast<std::uint32_t>(id));
+            }
+            if (with_saves.size() == 1) user = with_saves.front();
+            else if (with_saves.empty() && all.size() == 1) user = all.front();
+            if (user) break;
+        }
+    }
     std::lock_guard<std::mutex> g(c.lock);
     c.user = user;
     c.user_at_ms = now;
