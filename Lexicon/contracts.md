@@ -210,6 +210,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F177 | Website 2.6.1: download page tidy | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F178 | Website 2.6.2 and release titles | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F179 | Website 2.6.3: roadmap synchronization status | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F180 | Silver 1-A: first Windows PC launcher smoke test | testing | 🟢 Easy | — | done | Forge77 |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2560,3 +2561,17 @@ Module: web · Difficulty: 🟢 Easy · Skills: js
 
 **Acceptance criteria**
 - Merged; smoke test passes.
+
+
+## F180
+**Silver 1-A: first Windows PC launcher smoke test**  
+Module: testing · Difficulty: 🟢 Easy · Skills: Windows, testing
+
+**Goal.** Verify that the Silver 1-A launcher starts and operates on a real Windows PC.
+
+**Deliverable.** Lead-reported Windows PC launcher smoke test recorded in the roadmap and contract board.
+
+**Acceptance criteria**
+- Silver 1-A launcher starts and works on a Windows PC; MGSV in-game loading is tracked separately.
+
+**Status.** Done · Forge77 · 2026-12-15
