@@ -4511,6 +4511,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F178",
+   "title": "Website 2.6.2 and release titles",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "js",
+   "depends": [],
+   "goal": "Buttons named Windows and Source code; release title without the old name.",
+   "deliverable": "site change, workflow defaults",
+   "acceptance": [
+    "Merged."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"

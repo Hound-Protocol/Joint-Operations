@@ -20,7 +20,7 @@ on:
       title:
         description: "Release title"
         type: string
-        default: "Silver 1-A (BETA) · Diamond Dogs Together 0.15.4, unchanged"
+        default: "Silver 1-A (BETA)"
       replace:
         description: "Delete an existing release with our tag first"
         type: boolean
