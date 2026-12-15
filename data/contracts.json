@@ -4667,6 +4667,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F185",
+   "title": "Launcher simulator: HUD style and new logo",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "HTML, CSS",
+   "depends": [],
+   "goal": "The simulator matches the Joint Operations HUD design.",
+   "deliverable": "Simulator restyled; new logo and Hound Protocol mark added as resources.",
+   "acceptance": [
+    "Simulator pages render with the new logo and HUD styling."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
