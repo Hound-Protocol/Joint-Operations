@@ -202,6 +202,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F169 | DDT launcher: update address points to our repository | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F170 | DDT CI builds the player zip | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F171 | DDT tests in CI | testing | 🟢 Easy | — | claimed | Forge77 (with Claude) |
+| F172 | DDT: own logo source and test record | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2464,3 +2465,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills: ci
 
 **Acceptance criteria**
 - Workflow runs and logs the CTest result.
+
+## F172
+**DDT: own logo source and test record**  
+Module: testing · Difficulty: 🟢 Easy · Skills: python
+
+**Goal.** Fix the two icon tests, record the test result.
+
+**Deliverable.** ddt/ assets and IMPORT.md
+
+**Acceptance criteria**
+- Icon generator check passes; record written.

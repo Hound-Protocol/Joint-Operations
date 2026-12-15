@@ -41,6 +41,9 @@ Nothing in the code at the first import. The differences from upstream at that t
 |---|---|
 | `ddt/tools/ci-package-player.ps1` | Builds the player zip in the layout of DDT's `tools/package.ps1 -Friend`, from a CI build. It skips the hidden-game worker receipt that `-Friend` needs, and says so in `package.json` (`build.source = ci_build_no_receipt`). Game hashes are copied from `package.ps1`. No game files go in. |
 
+## Test record (CI, `DDT tests` workflow, fast scope)
+OBSERVED: 253 fast tests, 250 passed, 3 failed on the first run. Two failed because `docs/readme/logo.png` was not imported (Konami/Diamond Dogs art). We added our own logo there (`docs/readme/logo.png`, copy of `workbench/assets/icon-512.png`) and regenerated `ddt_launcher.ico` and `ddt_logo.png` from it with DDT's own generator, whose `--check` now passes locally. The third, `debug_overlay_tests` (check "away sleeper draws a status pill under the tag", 1 of 180 checks), is UNKNOWN: cause not found yet. The 34 slow tests have not run.
+
 ## Nothing here is built or run
 No build script, workflow or release of Joint Operations builds or runs anything in `ddt/`. Each part is enabled one at a time, in its own pull request, after a review against the hard rules (no Konami online services, no `S_IS_ONLINE`, no faked sessions: ADR 0006, 0033, 0034, 0036) and with the lead's explicit go for anything that changes game state.
 
