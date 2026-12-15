@@ -4144,6 +4144,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F162",
+   "title": "Adopt DDT as a whole: ADR 0041, policy, credits",
+   "module": "docs",
+   "difficulty": "medium",
+   "skills": "docs",
+   "depends": [],
+   "goal": "Record the decision to continue DDT and update policy and credits.",
+   "deliverable": "ADR 0041, HP-POL-003, CLAUDE.md, CREDITS.md, README, changelog",
+   "acceptance": [
+    "Checks pass; the lead approves."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"

@@ -1,5 +1,5 @@
 # 0040: Code written by the DDT author may be reused, with his permission
-Status: Accepted · Date: 2026-12-14 · Deciders: project lead · Amends 0025 (point 3)
+Status: Accepted · Date: 2026-12-14 · Deciders: project lead · Amends 0025 (point 3) · Point 2 amended by [0041](0041-continue-ddt.md)
 
 ## Context
 ADR 0025 says we learn from Diamond Dogs Together (DDT) and copy no code. DDT has no licence file, so its code was read only (HP-POL-003 section 3).
