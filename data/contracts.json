@@ -4213,6 +4213,28 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F165",
+   "title": "Windows build workflow for the DDT snapshot",
+   "module": "testing",
+   "difficulty": "medium",
+   "skills": "ci",
+   "depends": [],
+   "goal": "Compile the imported DDT loader and launcher on a Windows runner.",
+   "deliverable": ".github/workflows/ddt-build.yml, build artifacts",
+   "acceptance": [
+    "Workflow runs green and gives dinput8.dll and the launcher exe with hashes."
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-15"
