@@ -191,6 +191,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F158 | ADR 0040 update: lift the DDT release block | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F159 | Archive tools: adopt Taylor's QAR/FPK/FOX2 code, own jo-arc tool | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F160 | jo-arc write commands: fpk-remove, fpk-add, qar-build | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F161 | Credit the DDT author and Dynamite; record the licence plan (ADR 0040 update) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2332,3 +2333,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Host tests and the CLI smoke test pass; inputs never written; output read back before saving
+
+## F161
+**Credit the DDT author and Dynamite; record the licence plan (ADR 0040 update)**  
+Module: docs · Difficulty: 🟢 Easy · Skills: docs
+
+**Goal.** Name both projects in the README and record the plan in ADR 0040.
+
+**Deliverable.** README credits, ADR 0040 update, changelog line
+
+**Acceptance criteria**
+- Checks pass; the lead approves the wording.
