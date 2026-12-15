@@ -4622,6 +4622,28 @@
     "Claude"
    ],
    "status": "claimed"
+  },
+  {
+   "id": "F183",
+   "title": "Workflow: launcher screenshots",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "GitHub Actions",
+   "depends": [],
+   "goal": "See the launcher pages without a Windows PC.",
+   "deliverable": "Manual workflow that builds the launcher and uploads its screenshot PNGs.",
+   "acceptance": [
+    "Workflow run uploads PNGs."
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-15"

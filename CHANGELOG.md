@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Launcher screenshots (F183):** new manual workflow `DDT launcher screenshots` builds the launcher and saves its sample-data page images as an artifact, so the look can be checked without a game PC. Nothing is installed or released.
 - **Launcher look (F182):** the launcher window says Joint Operations, uses the website palette, square corners, capital headings and the website fonts (Share Tech Mono, Barlow Semi Condensed, embedded). The About page credits Diamond Dogs Together first. No behaviour change; error messages still use the old name until the full rename. Not part of the published Silver 1-A.
 - Website release Site 2.6.3 (F179): the roadmap page shows a synchronization status block that separates evidence (host tests, CI) from open in-game tests.
 - Website release Site 2.6.2 (F178): download buttons are named Windows and Source code. The release workflows now default the title to "Silver 1-A (BETA)".
