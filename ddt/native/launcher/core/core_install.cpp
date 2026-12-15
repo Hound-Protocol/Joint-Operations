@@ -305,8 +305,25 @@ SteamAccount ResolveSteamAccount(Env& env, const std::wstring& game_dir) {
         SteamHints hints = GatherSteamHints(env);
         if (!game_dir.empty()) hints.launcher_dir = game_dir;
         std::vector<std::wstring> roots;
-        for (const SteamPlace& p : LocateSteamRoots(hints, DiskLocateFs()))
-            if (IsDir(JoinPath2(p.path, L"userdata"))) roots.push_back(p.path);
+        // The folder the player chose is the answer: a Steam folder, a library whose parent is Steam, or the game folder.
+        const std::wstring choice = SteamChoice();
+        if (!choice.empty()) {
+            std::wstring root;
+            const LocateFs fs = DiskLocateFs();
+            switch (ClassifyFolder(choice, fs)) {
+            case FolderKind::steam_root: root = choice; break;
+            case FolderKind::library: root = ParentOf(choice); break;
+            case FolderKind::game_folder: root = ParentOf(ParentOf(ParentOf(choice))); break;   // <root>\steamapps\common\MGS_TPP
+            default: break;
+            }
+            if (!root.empty() && IsDir(JoinPath2(root, L"userdata"))) roots.push_back(root);
+        }
+        if (roots.empty()) {
+            std::vector<std::wstring> found;
+            for (const SteamPlace& p : LocateSteamRoots(hints, DiskLocateFs()))
+                if (IsDir(JoinPath2(p.path, L"userdata"))) found.push_back(p.path);
+            roots = DistinctFolders(found);   // one Steam folder under two spellings is still one
+        }
         if (roots.size() > 1) {
             // Several Steam folders: the one that holds MGSV saves; if that does not decide, the player chooses.
             std::vector<std::wstring> with_saves;

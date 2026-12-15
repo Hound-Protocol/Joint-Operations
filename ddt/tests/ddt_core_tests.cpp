@@ -871,6 +871,12 @@ void TestSteamLadder() {
         SetLauncherFolder(L"");
     }
     {
+        // One folder under two spellings is one folder (Fedora-style /var/home, upper and lower case).
+        CHECK(DistinctFolders({L"Z:\\home\\a\\Steam", L"Z:\\var\\home\\a\\Steam"}).size() == 1);
+        CHECK(DistinctFolders({L"Z:\\home\\a\\Steam", L"z:\\HOME\\a\\steam\\"}).size() == 1);
+        CHECK(DistinctFolders({L"Z:\\home\\a\\Steam", L"Z:\\home\\b\\Steam"}).size() == 2);
+    }
+    {
         // The player's own choice, and a Steam far away from the game folder.
         Fixture f(L"ladder-choice");
         const std::wstring far_steam = f.root + L"\\Elsewhere\\MySteam";
@@ -880,13 +886,16 @@ void TestSteamLadder() {
         SetSteamChoice(far_steam);
         const SteamAccount a = ResolveSteamAccount(*f.env, L"");
         CHECK(a.ok && IEquals(a.steam_root, far_steam) && a.account == 555);
-        // Two Steam folders and only the game's one has MGSV saves under it: that one.
+        // The player's choice wins over another Steam folder, also when the other one holds the MGSV saves.
         std::string error;
         CHECK(RemoveTree(far_steam + L"\\userdata\\555\\287700"));
         CHECK(WriteAtomic(far_steam + L"\\userdata\\555\\other.txt", std::string("x"), true, error));
         const SteamAccount b = ResolveSteamAccount(*f.env, f.game);
-        CHECK(b.ok && IEquals(b.steam_root, f.steam));
+        CHECK(b.ok && IEquals(b.steam_root, far_steam));
+        // Without a choice: two Steam folders, only the game's one has MGSV saves: that one.
         SetSteamChoice(L"");
+        const SteamAccount c = ResolveSteamAccount(*f.env, f.game);
+        CHECK(c.ok && IEquals(c.steam_root, f.steam));
     }
     {
         // The registry says nothing and this program sits in the game folder: that folder is found (and listed once).

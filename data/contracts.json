@@ -4736,6 +4736,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F188",
+   "title": "Launcher: chosen Steam folder wins; one folder under two spellings counts once",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "C++",
+   "depends": [],
+   "goal": "On Bazzite the same Steam folder was found as Z:\\home and Z:\\var\\home, counted as two, and setup stopped; the chosen folder did not win.",
+   "deliverable": "The player's chosen Steam folder is used first; folders that are the same on disk are listed once; tests.",
+   "acceptance": [
+    "Core tests pass in Windows CI; the Bazzite log no longer shows steam_missing after choosing the folder."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
