@@ -189,6 +189,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F156 | Site 2.5.15: no donation search terms, no funding role text | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F157 | ADR 0040: reuse of DDT author's code with permission | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F158 | ADR 0040 update: lift the DDT release block | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F159 | Archive tools: adopt Taylor's QAR/FPK/FOX2 code, own jo-arc tool | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2306,3 +2307,16 @@ Module: legal · Difficulty: 🟢 Easy · Skills:
 
 **Acceptance criteria**
 - Checks pass; Dynamite-derived parts stay excluded.
+
+## F159
+**Archive tools: adopt Taylor's QAR/FPK/FOX2 code, own jo-arc tool**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: 
+
+**Goal.** Read the game's archives (QAR v1, FPK/FPKD, FOX2) on Linux and Windows, using the code Taylor wrote in DDT with his permission (ADR 0040), so the local runtime archive can be built later.
+
+**Deliverable.** native/archive (adopted modules with notice, own digest and file helpers, jo-arc CLI, host tests with an independent QAR reference), THIRD_PARTY_NOTICES row, changelog line
+
+**Acceptance criteria**
+- Host tests and the CLI smoke test pass
+- Provenance and exclusions recorded in third_party/ddt/NOTICE.md
+- Nothing adapted from Dynamite; no game data committed; repo checks pass

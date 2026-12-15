@@ -4073,7 +4073,32 @@
     "Forge77"
    ],
    "completed": "2026-12-14"
+  },
+  {
+   "id": "F159",
+   "title": "Archive tools: adopt Taylor's QAR/FPK/FOX2 code, own jo-arc tool",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "",
+   "depends": [],
+   "goal": "Read the game's archives (QAR v1, FPK/FPKD, FOX2) on Linux and Windows, using the code Taylor wrote in DDT with his permission (ADR 0040), so the local runtime archive can be built later.",
+   "deliverable": "native/archive (adopted modules with notice, own digest and file helpers, jo-arc CLI, host tests with an independent QAR reference), THIRD_PARTY_NOTICES row, changelog line",
+   "acceptance": [
+    "Host tests and the CLI smoke test pass",
+    "Provenance and exclusions recorded in third_party/ddt/NOTICE.md",
+    "Nothing adapted from Dynamite; no game data committed; repo checks pass"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
- "updated": "2026-12-14"
+ "updated": "2026-12-15"
 }
