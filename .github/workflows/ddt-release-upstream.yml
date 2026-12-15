@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
+name: DDT release (Taylor's build)
+
+# Republishes Taylor's own, unchanged release assets of Diamond Dogs Together as our pre-release (ADR 0041, ADR 0042).
+# Nothing is rebuilt or edited: the files are downloaded from his release, their SHA-256 values are recorded, and they
+# are attached to our tag as they are. Manual only, and only the project lead starts it (hard rule 6).
+# If the tag already exists and "replace" is on, the old release and its tag are deleted first.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Our tier tag (ADR 0028)"
+        type: string
+        default: silver-1a
+      upstream_tag:
+        description: "Taylor's release tag"
+        type: string
+        default: v0.15.4
+      title:
+        description: "Release title"
+        type: string
+        default: "Silver 1-A (BETA) · Diamond Dogs Together 0.15.4, unchanged"
+      replace:
+        description: "Delete an existing release with our tag first"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download Taylor's assets unchanged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UP: ${{ inputs.upstream_tag }}
+        run: |
+          set -e
+          [[ "$UP" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad upstream tag"; exit 1; }
+          mkdir up
+          gh release download "$UP" --repo TrollTaylor/diamond-dogs-together --dir up
+          ls -l up
+          for f in up/*; do case "$f" in *.exe|*.dll|*.dat|*.fpk|*.fpkd|*.pak|*.arc) echo "forbidden file $f"; exit 1;; esac; done
+          unzip -l up/DiamondDogsTogether-*.zip
+          # the player zip must hold no game files
+          if unzip -Z1 up/DiamondDogsTogether-*.zip | grep -Ei '\.(dat|fpk|fpkd|pak|arc)$'; then echo "game-type file inside the zip"; exit 1; fi
+          (cd up && sha256sum * | tee ../SHA256SUMS-upstream.txt)
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+          UP: ${{ inputs.upstream_tag }}
+          REPLACE: ${{ inputs.replace }}
+        run: |
+          set -e
+          [[ "$TAG" =~ ^(bronze|silver|platinum|release)-[0-9]+[a-z]?$ ]] || { echo "bad tag"; exit 1; }
+          if [ "$REPLACE" = "true" ] && gh release view "$TAG" >/dev/null 2>&1; then gh release delete "$TAG" --cleanup-tag --yes; fi
+          { cat ".github/release-notes/$TAG.md"; echo; echo "**SHA-256 of Taylor's files (unchanged, from his release $UP)**"; echo '```'; cat SHA256SUMS-upstream.txt; echo '```'; } > notes.md
+          gh release create "$TAG" up/* --target "$GITHUB_SHA" --prerelease --title "$TITLE" --notes-file notes.md

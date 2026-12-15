@@ -4465,6 +4465,28 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F176",
+   "title": "silver-1a is Taylor's unchanged DDT 0.15.4",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "ci",
+   "depends": [],
+   "goal": "First launch uses his build entirely.",
+   "deliverable": "workflow, notes, ADR text",
+   "acceptance": [
+    "The lead runs the workflow; silver-1a holds his files with hashes."
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-15"
