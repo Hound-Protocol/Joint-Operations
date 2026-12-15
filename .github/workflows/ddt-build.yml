@@ -45,6 +45,8 @@ jobs:
         run: |
           # build.ps1 sets the compiler environment for its own process, so configure and build run in one step
           ./tools/build.ps1 -Configuration ${{ inputs.configuration }} -DisableLocalExperiments -ConfigureOnly
+          # DDT builds with /W4 /WX; the runner's newer MSVC adds warnings (for example C4127). _CL_ is appended to every cl command, so /WX- wins.
+          $env:_CL_ = '/WX-'
           cmake --build build/native --target mgs_coop_probe ddt_launcher --parallel
           if ($LASTEXITCODE -ne 0) { throw 'build failed' }
       - name: Hashes
