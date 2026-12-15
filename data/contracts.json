@@ -4121,6 +4121,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F161",
+   "title": "Credit the DDT author and Dynamite; record the licence plan (ADR 0040 update)",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "docs",
+   "depends": [],
+   "goal": "Name both projects in the README and record the plan in ADR 0040.",
+   "deliverable": "README credits, ADR 0040 update, changelog line",
+   "acceptance": [
+    "Checks pass; the lead approves the wording."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
