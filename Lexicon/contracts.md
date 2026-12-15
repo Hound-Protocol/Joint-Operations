@@ -194,6 +194,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F161 | Credit the DDT author and Dynamite; record the licence plan (ADR 0040 update) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F162 | Adopt DDT as a whole: ADR 0041, policy, credits | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F163 | Import DDT snapshot into ddt/ (ADR 0041) | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F166 | First hard-rule review of the DDT snapshot | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2368,3 +2369,14 @@ Module: docs · Difficulty: 🟡 Medium · Skills: docs
 
 **Acceptance criteria**
 - Checks pass; nothing in ddt/ is built or run.
+
+## F166
+**First hard-rule review of the DDT snapshot**  
+Module: docs · Difficulty: 🟡 Medium · Skills: docs
+
+**Goal.** Say which DDT parts can be enabled and which need a decision.
+
+**Deliverable.** `research/ddt-hard-rule-review.md`
+
+**Acceptance criteria**
+- Checks pass; the lead reads it.

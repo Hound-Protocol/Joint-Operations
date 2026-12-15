@@ -4190,6 +4190,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F166",
+   "title": "First hard-rule review of the DDT snapshot",
+   "module": "docs",
+   "difficulty": "medium",
+   "skills": "docs",
+   "depends": [],
+   "goal": "Say which DDT parts can be enabled and which need a decision.",
+   "deliverable": "research/ddt-hard-rule-review.md",
+   "acceptance": [
+    "Checks pass; the lead reads it."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
