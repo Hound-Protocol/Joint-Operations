@@ -4480,13 +4480,37 @@
    ],
    "refs": [],
    "kind": "work",
-   "working": [
-    "Forge77"
-   ],
    "agents": [
     "Claude"
    ],
-   "status": "claimed"
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
+  },
+  {
+   "id": "F177",
+   "title": "Website 2.6.1: download page tidy",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "js",
+   "depends": [],
+   "goal": "Standard buttons, no checksum file, Discord in the first window.",
+   "deliverable": "site change",
+   "acceptance": [
+    "Merged; smoke test passes."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
