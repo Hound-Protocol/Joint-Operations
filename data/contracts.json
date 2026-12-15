@@ -4281,6 +4281,28 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F168",
+   "title": "DDT build with release settings; build record",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "ci",
+   "depends": [],
+   "goal": "Match DDT's own release build and record the first successful run.",
+   "deliverable": "workflow change, ddt/IMPORT.md",
+   "acceptance": [
+    "Workflow run is green."
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-15"
