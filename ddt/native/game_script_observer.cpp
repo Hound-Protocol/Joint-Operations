@@ -4569,7 +4569,7 @@ bool SelectEquipPreloadReceipt(const char* buffer,std::size_t size,const char* n
         context.manifest=source!=sp::PreloadSource::none;
         // Candidates: each slot's base id that is a stock gun of that slot's type.
         std::uint16_t ids[pc::kIds]{};unsigned count=0;
-        char dropped[96]{};
+        char dropped[96]{},fallbacks[72]{};
         const char* sample_reason="not_sampled";
         pc::Snapshot& candidate=mid ? equip_midload_before : equip_preload_before;
         candidate={};
@@ -4579,26 +4579,62 @@ bool SelectEquipPreloadReceipt(const char* buffer,std::size_t size,const char* n
             const bool engine_ok=v.Image(0x2C3A8A0) && v.At(base,0x2C3A8A0,container) && v.At(container,8,globals) &&
                 v.At(globals,0x98,services) && v.At(services,0x1E8,engine) && v.Method(engine,0x234B840,0x280,0xDC3840);
             for(unsigned slot=0;slot<pc::kIds;++slot) {
-                const std::uint16_t id=manifest.slots[slot].base_id;
-                if(!id) continue;
+                const std::uint16_t requested_id=manifest.slots[slot].base_id;
+                if(!requested_id) continue;
                 bool duplicate=false;
-                for(unsigned j=0;j<count;++j) duplicate=duplicate || ids[j]==id;
+                for(unsigned j=0;j<count;++j) duplicate=duplicate || ids[j]==requested_id;
                 if(duplicate) continue;
                 const char* why=engine_ok ? nullptr : "engine";
+                // Reject a malformed manifest slot before considering a fallback.
+                if(!why && manifest.slots[slot].type &&
+                   mgscoop::equipment_stock_writer_contract::TypeSlot(manifest.slots[slot].type)!=slot)
+                    why="type_mismatch";
                 pc::Item item{};
-                if(!why) why=pc::Hashes(v,engine,id,item);
+                std::uint16_t preload_id=requested_id;
+                bool fallback_used=false;
+                if(!why) why=pc::Hashes(v,engine,requested_id,item);
+                // The writer intentionally supports only the qualified stock
+                // id range. When a manifest id is outside that range, preload
+                // a previously live-validated weapon from the same slot class
+                // so tier C can bind it later. This does not admit the
+                // unsupported id or relax the native writer's checks.
+                if(why && std::strcmp(why,"equip_range")==0) {
+                    const std::uint16_t known=pc::KnownLiveFallback(slot);
+                    if(known) {
+                        pc::Item fallback_item{};
+                        const char* fallback_why=pc::Hashes(v,engine,known,fallback_item);
+                        if(!fallback_why && mgscoop::equipment_stock_writer_contract::TypeSlot(fallback_item.type)!=slot)
+                            fallback_why="fallback_type_slot";
+                        if(!fallback_why) {
+                            preload_id=known;item=fallback_item;fallback_used=true;why=nullptr;
+                        } else {
+                            why=fallback_why;
+                        }
+                    }
+                }
                 if(!why && mgscoop::equipment_stock_writer_contract::TypeSlot(item.type)!=slot) why="type_slot";
-                // Version 2: the slot's own type (never preload a base of another type).
-                if(!why && manifest.slots[slot].type && item.type!=manifest.slots[slot].type) why="type_mismatch";
+                // Exact manifest-type matching applies to the requested base;
+                // a same-slot fallback is deliberately allowed to differ.
+                if(!why && !fallback_used && manifest.slots[slot].type && item.type!=manifest.slots[slot].type)
+                    why="type_mismatch";
+                // Avoid preloading the same fallback twice when manifests alias it.
+                for(unsigned j=0;j<count;++j) duplicate=duplicate || ids[j]==preload_id;
+                if(duplicate) continue;
                 // Alone it must not evict or touch a referenced entry.
-                if(!why && owner) {const std::uint16_t one[1]{id};why=pc::Capture(base,game_span,read,one,1,candidate);}
+                if(!why && owner) {const std::uint16_t one[1]{preload_id};why=pc::Capture(base,game_span,read,one,1,candidate);}
                 if(why) {
-                    char item_text[40]{};
-                    StringCchPrintfA(item_text,sizeof(item_text),"%s%u:%s",dropped[0] ? "," : "",unsigned(id),why);
+                    char item_text[56]{};
+                    StringCchPrintfA(item_text,sizeof(item_text),"%s%u:%s",dropped[0] ? "," : "",unsigned(requested_id),why);
                     StringCchCatA(dropped,sizeof(dropped),item_text);
                     continue;
                 }
-                ids[count++]=id;
+                if(fallback_used) {
+                    char item_text[24]{};
+                    StringCchPrintfA(item_text,sizeof(item_text),"%s%u>%u",fallbacks[0] ? "," : "",
+                        unsigned(requested_id),unsigned(preload_id));
+                    StringCchCatA(fallbacks,sizeof(fallbacks),item_text);
+                }
+                ids[count++]=preload_id;
             }
         }
         // Together (each build takes the next unused entry): drop from the end until it fits.
@@ -4636,10 +4672,10 @@ bool SelectEquipPreloadReceipt(const char* buffer,std::size_t size,const char* n
                 candidate={};
                 replacement={no,sizeof(no)-1};
             }
-            LogFormat("equip_midload=%s; reason=%s; preflight=%s; mission=%u; owner=%u; manifest=%u; want=%u,%u,%u; ids=%s; dropped=%s; actions=%s; new_hashes=%u; queue=%u/%u; public_calls=lua_only; evict=0\r\n",
+            LogFormat("equip_midload=%s; reason=%s; preflight=%s; mission=%u; owner=%u; manifest=%u; want=%u,%u,%u; ids=%s; dropped=%s; fallbacks=%s; actions=%s; new_hashes=%u; queue=%u/%u; public_calls=lua_only; evict=0\r\n",
                 why ? "refused" : "authorized",why ? why : "ok",sample_reason ? sample_reason : "ok",unsigned(mission),unsigned(owner),
                 unsigned(context.manifest),unsigned(manifest.slots[0].base_id),unsigned(manifest.slots[1].base_id),
-                unsigned(manifest.slots[2].base_id),ids_text[0] ? ids_text : "none",dropped[0] ? dropped : "none",
+                unsigned(manifest.slots[2].base_id),ids_text[0] ? ids_text : "none",dropped[0] ? dropped : "none",fallbacks[0] ? fallbacks : "none",
                 mid_actions[0] ? mid_actions : "none",new_hashes,queue_count,queue_capacity);
             return true;
         }
@@ -4672,10 +4708,11 @@ bool SelectEquipPreloadReceipt(const char* buffer,std::size_t size,const char* n
                 pc::ActionName(candidate.items[i].action),unsigned(candidate.items[i].entry));
             StringCchCatA(actions,sizeof(actions),one);
         }
-        LogFormat("equip_preload=%s; reason=%s; admission=%s; preflight=%s; mission=%u; owner=%u; manifest=%u; source=%s; want=%u,%u,%u; ids=%s; dropped=%s; actions=%s; new_hashes=%u; queue=%u/%u; attempt_consumed=%u; public_calls=lua_only; evict=0\r\n",
+        LogFormat("equip_preload=%s; reason=%s; admission=%s; preflight=%s; mission=%u; owner=%u; manifest=%u; source=%s; want=%u,%u,%u; ids=%s; dropped=%s; fallbacks=%s; actions=%s; new_hashes=%u; queue=%u/%u; attempt_consumed=%u; public_calls=lua_only; evict=0\r\n",
             reason ? "refused" : "authorized",reason ? reason : "ok",admission ? admission : "ok",sample_reason ? sample_reason : "ok",unsigned(mission),unsigned(owner),
             unsigned(context.manifest),sp::PreloadSourceName(source),unsigned(manifest.slots[0].base_id),unsigned(manifest.slots[1].base_id),unsigned(manifest.slots[2].base_id),
-            list[0] ? list : "none",dropped[0] ? dropped : "none",actions[0] ? actions : "none",candidate.new_hashes,
+            list[0] ? list : "none",dropped[0] ? dropped : "none",fallbacks[0] ? fallbacks : "none",
+            actions[0] ? actions : "none",candidate.new_hashes,
             candidate.queue_count,candidate.queue_capacity,unsigned(equip_preload_authorization.Attempted()));
     } else if(mid) {
         // The receipt of the one mid-mission call: a returned call renews the writer's missing-cache slots

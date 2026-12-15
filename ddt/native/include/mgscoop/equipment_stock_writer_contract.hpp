@@ -133,6 +133,13 @@ struct BankLease {
             extra==o.extra && stride==o.stride && policies==o.policies && extra_records==o.extra_records;
     }
 };
+struct ResourceGroupProbe {
+    bool count_read=false,groups_read=false,sizes_read=false,service_read=false;
+    bool service_vtable_read=false,service_method_read=false,group_read=false,group_vtable_read=false;
+    std::uint32_t count=0,group_index=UINT32_MAX;
+    std::uintptr_t groups=0,sizes=0,service=0,service_vtable=0,service_method=0;
+    std::uintptr_t group=0,group_vtable=0;
+};
 struct Snapshot {
     std::uintptr_t player=0,iface=0,inventory=0,handles=0,metadata=0,vars=0,engine=0;
     std::array<std::uintptr_t,2> bodies{},models{},binder_records{};
@@ -195,6 +202,9 @@ struct Snapshot {
         std::array<std::uint8_t,3> index{},flag{},render{};
         std::array<std::uint32_t,3> count{};
     } aux_observed{};
+    // Read-only values behind an early resource-group refusal. These are
+    // populated by Preflight and emitted by the writer's diagnostic receipt.
+    ResourceGroupProbe resource_group_probe{};
 };
 
 template<class Reader> struct View;
@@ -827,17 +837,47 @@ template<class Reader> const char* Preflight(std::uintptr_t base,std::size_t spa
        !v.At(resource_rows,s.next_resource*4,resource_owner) || resource_owner!=0xFFFFFFFFu)
         return "new_resource_not_free";
     for(auto handle:s.local_handles) if(handle && (handle>>16)==s.new_index) return "new_handle_local_alias";
-    std::uintptr_t groups=0,sizes=0,resource_service=0;std::uint32_t group_count=0,total_size=0;
-    if(!v.At(s.engine,0x110,group_count) || group_count!=32 || !v.At(s.engine,0x130,groups) || !groups ||
-       !v.At(s.engine,0x138,sizes) || !sizes || !v.At(s.map,0x70,resource_service) || resource_service!=s.engine+0x40 ||
-       !v.Method(resource_service,0x234BB48,0,0xDBF370)) return "resource_group_bounds";
+    std::uintptr_t groups=0,sizes=0;std::uint32_t total_size=0;
+    auto& probe=s.resource_group_probe;
+    probe={};
+    // Keep every refusal distinguishable and preserve the raw values that
+    // explain it. This is read-only telemetry; no engine method is invoked.
+    probe.count_read=v.At(s.engine,0x110,probe.count);
+    if(!probe.count_read) return "resource_group_count_unreadable";
+    if(probe.count!=32) return "resource_group_count_mismatch";
+    probe.groups_read=v.At(s.engine,0x130,probe.groups);
+    if(!probe.groups_read) return "resource_group_array_unreadable";
+    if(!probe.groups) return "resource_group_array_missing";
+    probe.sizes_read=v.At(s.engine,0x138,probe.sizes);
+    if(!probe.sizes_read) return "resource_group_sizes_unreadable";
+    if(!probe.sizes) return "resource_group_sizes_missing";
+    probe.service_read=v.At(s.map,0x70,probe.service);
+    if(!probe.service_read) return "resource_service_unreadable";
+    if(!probe.service) return "resource_service_missing";
+    if(probe.service!=s.engine+0x40) return "resource_service_owner_mismatch";
+    probe.service_vtable_read=v.At(probe.service,0,probe.service_vtable);
+    if(!probe.service_vtable_read) return "resource_service_vtable_unreadable";
+    if(!v.Image(0x234BB48) || !v.Image(0xDBF370,1)) return "resource_service_image_bounds";
+    // Keep View::Method's order: verify vtable identity before dereferencing it.
+    if(probe.service_vtable!=base+0x234BB48) return "resource_service_vtable_mismatch";
+    probe.service_method_read=v.At(base+0x234BB48,0,probe.service_method);
+    if(!probe.service_method_read) return "resource_service_method_unreadable";
+    if(probe.service_method!=base+0xDBF370) return "resource_service_method_mismatch";
+    groups=probe.groups;sizes=probe.sizes;
     std::array<std::uintptr_t,32> seen_groups{};
     std::array<std::uintptr_t,64> seen_banks{};
     std::array<std::uintptr_t,64> bank_allocations{};
     std::array<std::uint64_t,64> bank_allocation_bytes{};
     for(unsigned i=0;i<32;++i) {
         std::uintptr_t group=0,bank=0,group_vt=0;std::uint32_t size=0,bank_count=0,native_size=0;
-        if(!v.At(groups,i*8,group) || !v.At(group,0,group_vt) || group_vt!=base+0x23DB5C0) return "resource_group_bounds";
+        probe.group_index=i;
+        probe.group_read=v.At(groups,i*8,group);
+        probe.group=group;
+        if(!probe.group_read || !group) return "resource_group_entry_unreadable";
+        probe.group_vtable_read=v.At(group,0,group_vt);
+        probe.group_vtable=group_vt;
+        if(!probe.group_vtable_read) return "resource_group_vtable_unreadable";
+        if(group_vt!=base+0x23DB5C0) return "resource_group_vtable_mismatch";
         for(unsigned prior=0;prior<i;++prior) if(seen_groups[prior]==group) return "resource_group_alias";
         seen_groups[i]=group;
         if(!v.At(group,0x30,size) || size!=(i<28 ? 2u : 1u) || !v.At(sizes,i*4,native_size) || native_size!=size)

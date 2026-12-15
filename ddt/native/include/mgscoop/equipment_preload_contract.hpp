@@ -24,6 +24,14 @@ enum class Action : std::uint8_t { none, protect, build };
 inline const char* ActionName(Action a) noexcept {
     return a==Action::protect ? "protect" : a==Action::build ? "build" : "none";
 }
+// Only these fallback weapons have prior two-PC evidence of successful native
+// binding and visible partner rendering (30020/30050 worker runs). They are
+// used solely when a manifest id is outside this writer's supported range.
+// Slot 0 has no fixed preload fallback: the writer may still search for a
+// same-slot tier-C resident candidate, but only after its full Capture passes.
+constexpr std::uint16_t KnownLiveFallback(unsigned slot) noexcept {
+    return slot==1 ? std::uint16_t{46} : slot==2 ? std::uint16_t{9} : std::uint16_t{0};
+}
 struct Item {
     std::uint16_t equip=0;
     std::uint8_t type=0,entry=0xFF;
