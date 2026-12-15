@@ -130,7 +130,14 @@ bool ParseReleasesFeed(const std::string& json_text, const std::string& current_
             if (!IsValidTierTag(tag)) continue;
             const json::Value* assets = rel->Find("assets");
             if (!assets || !assets->is_array()) continue;
-            const std::string zip_name = ToLowerStr(TierPlayerZip(tag)), source_name = ToLowerStr(TierSourceZip(tag));
+#ifdef DDT_LINUX_NATIVE
+            // The Linux package: the same release, JointOperations-<tag>-linux.zip (tools/make_linux_package.py).
+            std::string player_zip = TierPlayerZip(tag);
+            if (const std::size_t at = player_zip.rfind("-windows.zip"); at != std::string::npos) player_zip.replace(at, 12, "-linux.zip");
+#else
+            const std::string player_zip = TierPlayerZip(tag);
+#endif
+            const std::string zip_name = ToLowerStr(player_zip), source_name = ToLowerStr(TierSourceZip(tag));
             const json::Value* zip = nullptr;
             bool has_source = false;
             for (const auto& a : assets->Elements()) {
@@ -444,7 +451,13 @@ bool DownloadUpdate(const UpdateInfo& info, const std::wstring& dest_zip,
 
 namespace {
 
+#ifdef DDT_LINUX_NATIVE
+constexpr wchar_t kLauncherExe[] = L"jo-launcher";
+constexpr wchar_t kLauncherOldExe[] = L"jo-launcher.old";
+#else
 constexpr wchar_t kLauncherExe[] = L"DiamondDogsTogether.exe";
+constexpr wchar_t kLauncherOldExe[] = L"DiamondDogsTogether.exe.old";
+#endif
 
 std::wstring TargetFor(const std::wstring& game, const std::string& zip_name) {
     std::wstring rel = Wide(zip_name);
@@ -820,7 +833,7 @@ PreviousLauncherOps PreviousLauncherWin32(std::uint32_t pid) {
 }
 
 bool CleanOldExecutable(const std::wstring& game_dir) {
-    const std::wstring old_exe = JoinPath2(game_dir, L"DiamondDogsTogether.exe.old");
+    const std::wstring old_exe = JoinPath2(game_dir, kLauncherOldExe);
     if (PathExists(old_exe)) DeleteFileChecked(old_exe);
     return !PathExists(old_exe);
 }

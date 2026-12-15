@@ -21,7 +21,11 @@ struct Row {
     bool is_launcher = false;  // the launcher exe: its hash is not held against the manifest (an update may have replaced it)
 };
 
+#ifdef DDT_LINUX_NATIVE
+constexpr char kLauncherName[] = "jo-launcher";   // the native Linux launcher (the Windows exe name stays the same on Windows)
+#else
 constexpr char kLauncherName[] = "DiamondDogsTogether.exe";
+#endif
 
 // A package row's target: a plain relative path with letters, digits and a few signs; only the launcher, the loader or
 // something below mgs-coop.

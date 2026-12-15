@@ -789,7 +789,11 @@ bool Uninstall(Env& env, const InstancePaths& paths, std::string& report, std::s
         lines.push_back("A Windows Firewall rule 'mgs-coop play' from an earlier version stays; remove it in Windows Defender Firewall if "
                         "you no longer need it.");
     lines.push_back("Kept: your co-op save and the save backups in the mgs-coop folder.");
+#ifdef DDT_LINUX_NATIVE
+    lines.push_back("To remove everything, delete jo-launcher and the mgs-coop folder yourself.");
+#else
     lines.push_back("To remove everything, delete DiamondDogsTogether.exe and the mgs-coop folder yourself.");
+#endif
     for (std::size_t i = 0; i < lines.size(); ++i) report += (i ? "\n" : "") + lines[i];
     LauncherLog(env, paths, std::string("uninstall=done; loader_left=") + (loader_left ? "1" : "0"));
     return true;
