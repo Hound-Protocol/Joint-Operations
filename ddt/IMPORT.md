@@ -36,6 +36,11 @@ Nothing in the code at the first import. The differences from upstream at that t
 |---|---|
 | The launcher's update check and its release-page link now use `Hound-Protocol/Joint-Operations` instead of Taylor's repository (`core_update.cpp`, `launcher_ui_logic.cpp`, the matching test expectations, `package-readme-player.txt`, `check-release.ps1`). | A build of ours must never fetch an update from another project's release page. The update check only accepts a release asset named like DDT's player zip, which our current releases do not have, so it finds no update until we publish one (INFERRED from the source; not run). |
 
+## Files added by Joint Operations (package)
+| File | What it is |
+|---|---|
+| `ddt/tools/ci-package-player.ps1` | Builds the player zip in the layout of DDT's `tools/package.ps1 -Friend`, from a CI build. It skips the hidden-game worker receipt that `-Friend` needs, and says so in `package.json` (`build.source = ci_build_no_receipt`). Game hashes are copied from `package.ps1`. No game files go in. |
+
 ## Nothing here is built or run
 No build script, workflow or release of Joint Operations builds or runs anything in `ddt/`. Each part is enabled one at a time, in its own pull request, after a review against the hard rules (no Konami online services, no `S_IS_ONLINE`, no faked sessions: ADR 0006, 0033, 0034, 0036) and with the lead's explicit go for anything that changes game state.
 
