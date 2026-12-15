@@ -404,6 +404,12 @@
       "path": "research/prior-art/diamond-dogs-together-implementation-audit.md"
     },
     {
+      "id": "r-ddt-hard-rule-review",
+      "title": "DDT Against Our Hard Rules",
+      "group": "Research",
+      "path": "research/ddt-hard-rule-review.md"
+    },
+    {
       "id": "r-ddt-offline-route-comparison",
       "title": "DDT Offline Route Comparison",
       "group": "Research",

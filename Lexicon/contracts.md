@@ -197,6 +197,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F164 | Wording: Joint Operations keeps its own name and symbols (ADR 0041) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F165 | Windows build workflow for the DDT snapshot | testing | 🟡 Medium | — | claimed | Forge77 (with Claude) |
 | F167 | DDT build workflow: SDK folder workaround | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F166 | First hard-rule review of the DDT snapshot | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2404,3 +2405,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills: ci
 
 **Acceptance criteria**
 - Configure step passes.
+
+## F166
+**First hard-rule review of the DDT snapshot**  
+Module: docs · Difficulty: 🟡 Medium · Skills: docs
+
+**Goal.** Say which DDT parts can be enabled and which need a decision.
+
+**Deliverable.** `research/ddt-hard-rule-review.md`
+
+**Acceptance criteria**
+- Checks pass; the lead reads it.
