@@ -29,6 +29,16 @@ jobs:
           git clone --quiet https://github.com/TsudaKageyu/minhook ddt/third_party/minhook
           git -C ddt/third_party/minhook checkout --quiet c3fcafdc10146beb5919319d0683e44e3c30d537
           git -C ddt/third_party/minhook rev-parse HEAD
+      - name: Hide non-version folders from DDT's SDK lookup
+        shell: pwsh
+        run: |
+          # DDT's tools/build.ps1 casts every folder under Windows Kits\10\Lib to a version number; the runner has "wdf".
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10"
+          foreach ($d in 'Lib','Include') {
+            Get-ChildItem "$kits\$d" -Directory | Where-Object { $_.Name -notmatch '^\d+\.\d+\.\d+\.\d+$' } | ForEach-Object {
+              Write-Host "hiding $($_.FullName)"; Rename-Item -LiteralPath $_.FullName -NewName ($_.Name + '.off')
+            }
+          }
       - name: Configure (every local experiment off)
         shell: pwsh
         working-directory: ddt

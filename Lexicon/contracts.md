@@ -196,6 +196,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F163 | Import DDT snapshot into ddt/ (ADR 0041) | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F164 | Wording: Joint Operations keeps its own name and symbols (ADR 0041) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F165 | Windows build workflow for the DDT snapshot | testing | 🟡 Medium | — | claimed | Forge77 (with Claude) |
+| F167 | DDT build workflow: SDK folder workaround | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2392,3 +2393,14 @@ Module: testing · Difficulty: 🟡 Medium · Skills: ci
 
 **Acceptance criteria**
 - Workflow runs green and gives dinput8.dll and the launcher exe with hashes.
+
+## F167
+**DDT build workflow: SDK folder workaround**  
+Module: testing · Difficulty: 🟢 Easy · Skills: ci
+
+**Goal.** Let DDT's build script run on the GitHub Windows runner.
+
+**Deliverable.** `.github/workflows/ddt-build.yml`
+
+**Acceptance criteria**
+- Configure step passes.

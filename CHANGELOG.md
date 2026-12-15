@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- CI (F167, ADR 0041): the DDT build workflow hides non-version folders in the Windows SDK path, which DDT's own build script cannot read.
 - CI (F165, ADR 0041): a manual workflow builds the loader and launcher of the imported DDT snapshot on Windows and keeps them as workflow artifacts. Nothing is committed, released or installed.
 - Import (F163, ADR 0041): a snapshot of Diamond Dogs Together (GPL-3.0, upstream commit `3a03cec1`) is in `ddt/`, as it is. Nothing in it is built or run yet. Parts adapted from Dynamite keep their licence (not for sale). Game art and the Diamond Dogs emblem are not imported.
 - Docs (F162, ADR 0041): Joint Operations builds on Diamond Dogs Together, under its own name and symbols. The whole repository will be adopted with credit, including the parts adapted from Dynamite, which keep their licence (not for sale). The clean-room rule now covers every other project. New CREDITS.md. Hard rules still decide what is enabled.
