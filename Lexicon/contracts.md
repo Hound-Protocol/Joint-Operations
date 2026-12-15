@@ -208,6 +208,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F175 | Website 2.6.0: download opens | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F176 | silver-1a is Taylor's unchanged DDT 0.15.4 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F177 | Website 2.6.1: download page tidy | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F178 | Website 2.6.2 and release titles | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2536,3 +2537,14 @@ Module: web · Difficulty: 🟢 Easy · Skills: js
 
 **Acceptance criteria**
 - Merged; smoke test passes.
+
+## F178
+**Website 2.6.2 and release titles**  
+Module: web · Difficulty: 🟢 Easy · Skills: js
+
+**Goal.** Buttons named Windows and Source code; release title without the old name.
+
+**Deliverable.** site change, workflow defaults
+
+**Acceptance criteria**
+- Merged.

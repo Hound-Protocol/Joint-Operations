@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- Website release Site 2.6.2 (F178): download buttons are named Windows and Source code. The release workflows now default the title to "Silver 1-A (BETA)".
 - Website release Site 2.6.1 (F177): download page tidy (standard buttons, no checksum file listed, Discord button in the first window).
 - Release (F176, ADR 0042): `silver-1a` is now Taylor's own DDT 0.15.4, unchanged, republished by the new manual `DDT release (Taylor's build)` workflow. Our own CI build waits until the first successful run. ADR 0042 and the release notes say so.
 - Roadmap and ADR 0042 (F174): Phase 2 is now Silver 1 (BETA) on the DDT base; first build Silver 1-A; update kinds Major (Sundays 20:00 to 23:00), Utility, Hotfix. Bronze work order marked as history.
