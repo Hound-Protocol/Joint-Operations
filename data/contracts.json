@@ -4713,6 +4713,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F187",
+   "title": "Launcher: finds Steam and MGSV on Wine, Proton and any drive; installs itself into the game folder",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "C++, Win32",
+   "depends": [],
+   "goal": "The launcher finds Steam and the game folder on Linux (Wine, Proton, Bottles), other drives and unusual places, installs itself into the game folder from any folder, and its Open game folder button works under Wine.",
+   "deliverable": "Steam and game folder search with Search this PC and Choose folder, Install into my game folder, Linux path with Copy, HUD corner brackets on cards, host and core tests.",
+   "acceptance": [
+    "Host tests for the search pass; the Windows CI builds the launcher; nothing was run live on Linux yet."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"

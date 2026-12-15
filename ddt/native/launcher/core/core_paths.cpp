@@ -1,6 +1,8 @@
 // Diamond Dogs Together launcher core: folder layout and path rules.
 #include "core_paths.hpp"
 
+#include "core_steam_env.hpp"
+
 #include <algorithm>
 
 namespace ddt::core {
@@ -203,6 +205,9 @@ std::vector<std::wstring> FindMgsvGameFolders(Env& env) {
             add(JoinPath2(JoinPath2(lib, L"steamapps\\common"), Wide(dir)));
         }
     }
+    // Places the registry does not name (Wine, Proton, another drive): the player's chosen folder, the folder this
+    // program sits in and the usual places (core_steam_locate.hpp). Found last, so the registry's answer stays first.
+    for (const std::wstring& g : FindMgsvFolders(env)) add(g);
     return found;
 }
 

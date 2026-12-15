@@ -94,6 +94,23 @@ struct UpdateInfo {
     bool cancelling = false;          // downloading: Cancel was pressed, the download is stopping
 };
 
+// "Search this PC" (Steam or MGSV in an unusual place): what the window shows while it runs and after.
+struct SteamSearchView {
+    bool running = false;
+    bool finished = false;
+    bool cancelled = false;
+    std::string status;                       // while running: where it is looking; after: one sentence
+    std::vector<std::string> steam_folders;   // found, to choose from
+    std::vector<std::string> game_folders;
+};
+
+// A launcher that was extracted somewhere else than the game folder can install itself into it.
+struct InstallHere {
+    bool possible = false;
+    std::string target;    // the game folder it would install into ("" = none known)
+    std::string message;   // why not, when it is not possible
+};
+
 class LauncherModel {
 public:
     virtual ~LauncherModel() = default;
@@ -175,6 +192,40 @@ public:
     virtual bool start_local_test(std::string& error_out) = 0;
     virtual LocalTestView local_test() const = 0;
     virtual void arrange_local_test() = 0;   // places both game windows again
+
+    // ---- Finding Steam and the game folder (Wine, Proton, Linux, other drives) --------------------
+    // Defaults do nothing so a model that does not know Steam's whereabouts (the mock) needs none of them.
+    virtual SteamSearchView steam_search() const { return {}; }
+    virtual void start_steam_search() {}
+    virtual void cancel_steam_search() {}
+    // The player's chosen folder: Steam's own folder, a Steam library or the MGSV game folder. False with a sentence in
+    // `message_out` when it is none of those. A good choice is remembered and the setup runs again by itself.
+    virtual bool choose_steam_folder(const std::string& folder, std::string& message_out) {
+        (void)folder;
+        message_out = "Not available here.";
+        return false;
+    }
+    virtual std::string steam_folder() const { return {}; }   // the remembered choice, "" = none
+    virtual void clear_steam_folder() {}
+    // The setup stopped because Steam was not found: the window offers Search this PC / Choose Steam folder.
+    virtual bool setup_needs_steam_folder() const { return false; }
+
+    // ---- Install into the game folder (the launcher runs from another folder) ---------------------
+    virtual InstallHere install_here() const { return {}; }
+    virtual bool install_into_game_folder(std::string& message_out) {
+        message_out = "Not available here.";
+        return false;
+    }
+    // Starts the copy in the game folder; the window then closes itself.
+    virtual bool open_installed_copy(std::string& message_out) {
+        message_out = "Not available here.";
+        return false;
+    }
+
+    // ---- Wine / Proton ---------------------------------------------------------------------------
+    virtual bool running_under_wine() const { return false; }
+    // A folder as the player's file manager shows it (the Linux path under Wine, else the same text).
+    virtual std::string display_path(const std::string& windows_path) const { return windows_path; }
 };
 
 // How the window was started (launcher_main.cpp): the restart after a

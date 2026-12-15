@@ -51,6 +51,15 @@ public:
     virtual bool GetClipboardText(std::string& text) = 0;
     virtual bool ClearClipboard() = 0;
 
+    // Environment variables (Wine passes the Linux ones through), the drive letters on this PC ("C:\\", "D:\\", ...), whether
+    // this is Wine / Proton, starting another program and opening a folder in the system's file manager. Defaults say
+    // "no" so a test's fake Env needs none of them. OpenFolder fills `note` with a sentence when it is unsure.
+    virtual bool GetEnvVar(const std::wstring& name, std::wstring& out) { (void)name; out.clear(); return false; }
+    virtual std::vector<std::wstring> LogicalDrives() { return {}; }
+    virtual bool RunningUnderWine() { return false; }
+    virtual bool StartProgram(const std::wstring& exe, const std::wstring& work_dir) { (void)exe; (void)work_dir; return false; }
+    virtual bool OpenFolder(const std::wstring& folder, std::string& note) { (void)folder; note.clear(); return false; }
+
     // Special folders.
     virtual std::wstring DesktopDir() = 0;
     virtual std::wstring TempDir() = 0;

@@ -217,6 +217,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F184 | Launcher interface simulator | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F185 | Launcher simulator: HUD style and new logo | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F186 | Website: docs search keeps its highlight (Site 2.6.5) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F187 | Launcher: finds Steam and MGSV on Wine, Proton and any drive; installs itself into the game folder | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2644,3 +2645,14 @@ Module: web · Difficulty: 🟢 Easy · Skills: JavaScript, Playwright
 
 **Acceptance criteria**
 - Browser tests pass in Chromium, Firefox and WebKit at desktop and phone size without the retry.
+
+## F187
+**Launcher: finds Steam and MGSV on Wine, Proton and any drive; installs itself into the game folder**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: C++, Win32
+
+**Goal.** The launcher finds Steam and the game folder on Linux (Wine, Proton, Bottles), other drives and unusual places, installs itself into the game folder from any folder, and its Open game folder button works under Wine.
+
+**Deliverable.** Steam and game folder search with Search this PC and Choose folder, Install into my game folder, Linux path with Copy, HUD corner brackets on cards, host and core tests.
+
+**Acceptance criteria**
+- Host tests for the search pass; the Windows CI builds the launcher; nothing was run live on Linux yet.

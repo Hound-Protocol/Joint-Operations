@@ -15,6 +15,7 @@
 #include "core_log.hpp"
 #include "core_saves.hpp"
 #include "core_session.hpp"
+#include "core_steam_env.hpp"
 #include "core_text.hpp"
 #include "launcher/runtime_dat.hpp"
 #include "launcher/zip.hpp"
@@ -151,6 +152,7 @@ bool LoadSettings(const InstancePaths& paths, Settings& out) {
     out.hud = (h == "compact" || h == "full" || h == "off") ? h : std::string();
     out.debug = v.Bool("debug", false);
     out.local_guest = v.Str("local_test_guest");
+    out.steam_folder = v.Str("steam_folder");
     return true;
 }
 
@@ -166,6 +168,8 @@ bool SaveSettings(const InstancePaths& paths, Settings& s, std::string& error) {
     s.raw["hud"] = s.hud;
     s.raw["debug"] = s.debug;
     s.raw["local_test_guest"] = s.local_guest;
+    if (s.steam_folder.empty()) s.raw.Remove("steam_folder");
+    else s.raw["steam_folder"] = s.steam_folder;
     return WriteAtomic(paths.settings, json::Dump(s.raw) + "\n", true, error);
 }
 
@@ -271,7 +275,9 @@ bool LoaderIsOurs(const InstancePaths& paths, const PackageInfo& package) {
 // ---- Steam account ---------------------------------------------------------------------
 std::uint32_t SteamActiveUser(Env& env) {
     std::uint32_t v = 0;
-    return env.RegDword(false, L"Software\\Valve\\Steam\\ActiveProcess", L"ActiveUser", v) ? v : 0;
+    if (env.RegDword(false, L"Software\\Valve\\Steam\\ActiveProcess", L"ActiveUser", v) && v) return v;
+    // Under Wine / Proton the Windows registry often has no Steam keys: the account Steam logged in last stands in.
+    return env.RunningUnderWine() ? LocatedSteamUser(env) : 0;
 }
 
 std::uint64_t OwnSteamId(Env& env) {
@@ -279,43 +285,86 @@ std::uint64_t OwnSteamId(Env& env) {
     return a ? kSteamIdBase + a : 0;
 }
 
-SteamAccount ResolveSteamAccount(Env& env) {
+namespace {
+bool HasMgsvSaves(const std::wstring& steam_root, const std::wstring& account) {
+    return IsDir(JoinPath2(JoinPath2(JoinPath2(steam_root, L"userdata"), account), L"287700\\local"));
+}
+}  // namespace
+
+SteamAccount ResolveSteamAccount(Env& env, const std::wstring& game_dir) {
     SteamAccount s;
     std::wstring path;
-    if (!env.RegString(false, L"Software\\Valve\\Steam", L"SteamPath", path) || path.empty()) {
-        s.problem = "Steam was not found for this Windows user. Install and start Steam, log in, then try again.";
-        return s;
+    bool have_root = false;
+    if (env.RegString(false, L"Software\\Valve\\Steam", L"SteamPath", path) && !path.empty()) {
+        std::replace(path.begin(), path.end(), L'/', L'\\');
+        s.steam_root = FullPath(path);
+        have_root = IsDir(s.steam_root);   // Wine / Proton prefixes may name a Steam folder that does not exist
     }
-    std::replace(path.begin(), path.end(), L'/', L'\\');
-    s.steam_root = FullPath(path);
-    const std::uint32_t active = SteamActiveUser(env);
-    if (active) {
+    if (!have_root) {
+        s.steam_root.clear();
+        SteamHints hints = GatherSteamHints(env);
+        if (!game_dir.empty()) hints.launcher_dir = game_dir;
+        std::vector<std::wstring> roots;
+        for (const SteamPlace& p : LocateSteamRoots(hints, DiskLocateFs()))
+            if (IsDir(JoinPath2(p.path, L"userdata"))) roots.push_back(p.path);
+        if (roots.size() > 1) {
+            // Several Steam folders: the one that holds MGSV saves; if that does not decide, the player chooses.
+            std::vector<std::wstring> with_saves;
+            for (const std::wstring& r : roots)
+                for (const DirEntry& e : ListDirectory(JoinPath2(r, L"userdata")))
+                    if (e.directory && HasMgsvSaves(r, e.name)) {
+                        with_saves.push_back(r);
+                        break;
+                    }
+            if (with_saves.size() == 1) roots = with_saves;
+        }
+        if (roots.size() == 1) {
+            s.steam_root = FullPath(roots.front());
+        } else if (roots.empty()) {
+            s.problem = "Steam was not found for this Windows user. Install and start Steam, log in, then try again. "
+                        "If Steam is installed in an unusual place, press Search this PC or choose the Steam folder yourself.";
+            return s;
+        } else {
+            s.problem = "More than one Steam folder was found on this PC. Choose the one you play MGSV with (Choose Steam folder).";
+            return s;
+        }
+    }
+    std::uint32_t active = 0;
+    if (env.RegDword(false, L"Software\\Valve\\Steam\\ActiveProcess", L"ActiveUser", active) && active) {
         s.account = active;
         s.active = true;
     } else {
-        std::vector<std::uint32_t> candidates;
-        for (const DirEntry& e : ListDirectory(JoinPath2(s.steam_root, L"userdata"))) {
-            if (!e.directory || e.name.size() > 10 || e.name.empty()) continue;
-            bool digits = true;
-            for (wchar_t c : e.name)
-                if (c < L'0' || c > L'9') digits = false;
-            if (!digits) continue;
-            const std::uint64_t id = std::stoull(e.name);
-            if (id == 0 || id > 0xFFFFFFFFull) continue;
-            if (IsDir(JoinPath2(JoinPath2(JoinPath2(s.steam_root, L"userdata"), e.name), L"287700\\local")))
-                candidates.push_back(static_cast<std::uint32_t>(id));
+        // loginusers.vdf: the account Steam logged in last, when it has MGSV saves.
+        std::string text;
+        const std::uint32_t recent = ReadTextShared(JoinPath2(s.steam_root, L"config\\loginusers.vdf"), text, 1u << 20)
+                                         ? SteamMostRecentAccount(text)
+                                         : 0;
+        if (recent && env.RunningUnderWine() && HasMgsvSaves(s.steam_root, std::to_wstring(recent))) {
+            s.account = recent;
+        } else {
+            std::vector<std::uint32_t> candidates;
+            for (const DirEntry& e : ListDirectory(JoinPath2(s.steam_root, L"userdata"))) {
+                if (!e.directory || e.name.size() > 10 || e.name.empty()) continue;
+                bool digits = true;
+                for (wchar_t c : e.name)
+                    if (c < L'0' || c > L'9') digits = false;
+                if (!digits) continue;
+                const std::uint64_t id = std::stoull(e.name);
+                if (id == 0 || id > 0xFFFFFFFFull) continue;
+                if (HasMgsvSaves(s.steam_root, e.name)) candidates.push_back(static_cast<std::uint32_t>(id));
+            }
+            if (candidates.empty()) {
+                s.problem = "No Steam account with MGSV saves was found (Steam is not running). Start Steam, log in, play MGSV once "
+                            "normally, then try again.";
+                return s;
+            }
+            if (candidates.size() > 1) {
+                s.problem = "Several Steam accounts on this PC have MGSV saves and Steam is not running. Start Steam and log in with your "
+                            "own account, then try again.";
+                return s;
+            }
+            s.account = candidates.front();
         }
-        if (candidates.empty()) {
-            s.problem = "No Steam account with MGSV saves was found (Steam is not running). Start Steam, log in, play MGSV once "
-                        "normally, then try again.";
-            return s;
-        }
-        if (candidates.size() > 1) {
-            s.problem = "Several Steam accounts on this PC have MGSV saves and Steam is not running. Start Steam and log in with your "
-                        "own account, then try again.";
-            return s;
-        }
-        s.account = candidates.front();
     }
     s.userdata = JoinPath2(JoinPath2(s.steam_root, L"userdata"), std::to_wstring(s.account));
     s.ok = true;
@@ -500,7 +549,7 @@ bool RunSetup(Env& env, const InstancePaths& paths, const std::string& character
         RemoveStaleHandoff(env, paths);
     }
     step(0, StepState::running, "Finding your Steam account...", 0.6f);
-    const SteamAccount account = ResolveSteamAccount(env);
+    const SteamAccount account = ResolveSteamAccount(env, paths.game);
     if (!account.ok) return fail(0, account.problem, account.steam_root.empty() ? "steam_missing" : "steam_login");
     std::vector<std::string> save_files;
     for (const wchar_t* app : {L"287700", L"311340"})
@@ -618,7 +667,7 @@ std::string SetupBusyReason(Env& env, const InstancePaths& paths) {
     if (AnyGameRunningIn(env, paths.game)) return "game_running";
     if (PlaySessionLive(env, paths)) return "session_live";
     // Steam is installed for this Windows user but nobody is logged in, and the saves alone do not name the account.
-    const SteamAccount account = ResolveSteamAccount(env);
+    const SteamAccount account = ResolveSteamAccount(env, paths.game);
     if (!account.ok && !account.steam_root.empty()) return "steam_login";
     return {};
 }
