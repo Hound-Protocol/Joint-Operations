@@ -218,6 +218,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F185 | Launcher simulator: HUD style and new logo | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F186 | Website: docs search keeps its highlight (Site 2.6.5) | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F187 | Launcher: finds Steam and MGSV on Wine, Proton and any drive; installs itself into the game folder | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F188 | Launcher: chosen Steam folder wins; one folder under two spellings counts once | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2656,3 +2657,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills: C++, Win32
 
 **Acceptance criteria**
 - Host tests for the search pass; the Windows CI builds the launcher; nothing was run live on Linux yet.
+
+## F188
+**Launcher: chosen Steam folder wins; one folder under two spellings counts once**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: C++
+
+**Goal.** On Bazzite the same Steam folder was found as Z:\home and Z:\var\home, counted as two, and setup stopped; the chosen folder did not win.
+
+**Deliverable.** The player's chosen Steam folder is used first; folders that are the same on disk are listed once; tests.
+
+**Acceptance criteria**
+- Core tests pass in Windows CI; the Bazzite log no longer shows steam_missing after choosing the folder.

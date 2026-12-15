@@ -17,6 +17,11 @@ std::wstring SteamChoice();
 void SetLauncherFolder(const std::wstring& folder);
 std::wstring LauncherFolder();
 
+// True when both paths are the same folder on the disk, whatever their spelling (Z:\home\me and Z:\var\home\me on
+// Fedora-style systems, links, upper and lower case). The first of two equal folders is the one kept by DistinctFolders.
+bool SameFolderOnDisk(const std::wstring& a, const std::wstring& b);
+std::vector<std::wstring> DistinctFolders(const std::vector<std::wstring>& folders);
+
 // LocateFs on the real disk. Reparse points and links are not entered by list_dirs.
 LocateFs DiskLocateFs();
 // The registry, environment, home folders and drives of this PC as search hints. The Linux side of the disk (Z:) is

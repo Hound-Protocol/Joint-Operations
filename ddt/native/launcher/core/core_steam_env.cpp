@@ -1,7 +1,14 @@
 // Joint Operations launcher core: the real-disk side of the Steam / game folder search.
+#define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+
 #include "core_steam_env.hpp"
 
 #include <algorithm>
+#include <cwctype>
 #include <mutex>
 
 #include "core_util.hpp"
@@ -94,9 +101,67 @@ SteamHints GatherSteamHints(Env& env) {
     return h;
 }
 
-std::vector<SteamPlace> FindSteamPlaces(Env& env) { return LocateSteamRoots(GatherSteamHints(env), DiskLocateFs()); }
+namespace {
+std::wstring LowerPath(std::wstring p) {
+    std::replace(p.begin(), p.end(), L'/', L'\\');
+    while (p.size() > 3 && p.back() == L'\\') p.pop_back();
+    for (wchar_t& c : p) c = static_cast<wchar_t>(std::towlower(c));
+    return p;
+}
+// Volume and file index of a folder (the same folder gives the same pair however it was reached); false when unreadable.
+bool FolderIdentity(const std::wstring& folder, std::uint64_t& volume, std::uint64_t& index) {
+    HANDLE h = CreateFileW(folder.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                           FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    BY_HANDLE_FILE_INFORMATION info{};
+    const bool ok = GetFileInformationByHandle(h, &info) != 0;
+    CloseHandle(h);
+    if (!ok) return false;
+    volume = info.dwVolumeSerialNumber;
+    index = (static_cast<std::uint64_t>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+    return true;
+}
+}  // namespace
 
-std::vector<std::wstring> FindMgsvFolders(Env& env) { return LocateMgsvFolders(GatherSteamHints(env), DiskLocateFs()); }
+bool SameFolderOnDisk(const std::wstring& a, const std::wstring& b) {
+    const std::wstring la = LowerPath(a), lb = LowerPath(b);
+    if (la == lb) return true;
+    std::uint64_t va = 0, ia = 0, vb = 0, ib = 0;
+    if (FolderIdentity(a, va, ia) && FolderIdentity(b, vb, ib) && (ia != 0 || ib != 0)) return va == vb && ia == ib;
+    // No file index (some layers): Fedora-style \var\home is the same place as \home.
+    auto strip = [](std::wstring p) {
+        const std::size_t at = p.find(L":\\var\\home\\");
+        if (at != std::wstring::npos) p.erase(at + 1, 4);
+        return p;
+    };
+    return strip(la) == strip(lb);
+}
+
+std::vector<std::wstring> DistinctFolders(const std::vector<std::wstring>& folders) {
+    std::vector<std::wstring> out;
+    for (const std::wstring& f : folders) {
+        bool seen = false;
+        for (const std::wstring& o : out)
+            if (SameFolderOnDisk(o, f)) seen = true;
+        if (!seen) out.push_back(f);
+    }
+    return out;
+}
+
+std::vector<SteamPlace> FindSteamPlaces(Env& env) {
+    std::vector<SteamPlace> out;
+    for (const SteamPlace& p : LocateSteamRoots(GatherSteamHints(env), DiskLocateFs())) {
+        bool seen = false;
+        for (const SteamPlace& o : out)
+            if (SameFolderOnDisk(o.path, p.path)) seen = true;
+        if (!seen) out.push_back(p);
+    }
+    return out;
+}
+
+std::vector<std::wstring> FindMgsvFolders(Env& env) {
+    return DistinctFolders(LocateMgsvFolders(GatherSteamHints(env), DiskLocateFs()));
+}
 
 std::uint32_t LocatedSteamUser(Env& env) {
     Context& c = Ctx();
@@ -133,7 +198,10 @@ SearchResult SearchThisPc(Env& env, const std::atomic<bool>& cancel, const std::
     }
     const std::int64_t begin = env.NowMs();
     SearchLimits limits;
-    return SearchForSteam(starts, fs, limits, cancel, progress, [&]() { return env.NowMs() - begin > 90000; });
+    SearchResult r = SearchForSteam(starts, fs, limits, cancel, progress, [&]() { return env.NowMs() - begin > 90000; });
+    r.steam_roots = DistinctFolders(r.steam_roots);
+    r.game_folders = DistinctFolders(r.game_folders);
+    return r;
 }
 
 }  // namespace ddt::core
