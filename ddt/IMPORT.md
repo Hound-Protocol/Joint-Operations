@@ -1,6 +1,6 @@
 # Import of Diamond Dogs Together
 
-This folder is a snapshot of **Diamond Dogs Together (DDT)** by Taylor (GitHub `TrollTaylor`), taken as it is. Joint Operations continues this project ([ADR 0041](../Lexicon/decisions/0041-continue-ddt.md); credits in [CREDITS.md](../CREDITS.md)).
+This folder is a snapshot of **Diamond Dogs Together (DDT)** by Taylor (GitHub `TrollTaylor`), taken as it is. Joint Operations builds on this code under its own name and symbols ([ADR 0041](../Lexicon/decisions/0041-continue-ddt.md); credits in [CREDITS.md](../CREDITS.md)).
 
 | | |
 |---|---|
