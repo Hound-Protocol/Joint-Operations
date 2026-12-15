@@ -1,5 +1,6 @@
 #include "mgscoop/equipment_stock_writer.hpp"
 #include "mgscoop/equipment_stock_writer_contract.hpp"
+#include "mgscoop/equipment_preload_contract.hpp"
 #include "mgscoop/partner_slots.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -223,6 +224,23 @@ template<class Edit> void Refuse(Edit edit,const char* reason) {
 }
 }
 int main() {
+    namespace preload=mgscoop::equipment_preload_contract;
+    Check(preload::KnownLiveFallback(0)==0 && preload::KnownLiveFallback(1)==46 &&
+          preload::KnownLiveFallback(2)==9 && preload::KnownLiveFallback(3)==0);
+    Check(p::A1ReadinessFallbackReason("stock_optional_header") &&
+          p::A1ReadinessFallbackReason("stock_optional_dict") &&
+          p::A1ReadinessFallbackReason("stock_optional_word") &&
+          p::A1ReadinessFallbackReason("stock_optional_m") &&
+          p::A1ReadinessFallbackReason("stock_optional_shape") &&
+          p::A1ReadinessFallbackReason("stock_optional_render_size") &&
+          p::A1ReadinessFallbackReason("stock_optional_measure_size"));
+    Check(!p::A1ReadinessFallbackReason("resource_group_count_mismatch") &&
+          !p::A1ReadinessFallbackReason("resource_service_method_mismatch") &&
+          !p::A1ReadinessFallbackReason("stock_cache_in_use") &&
+          !p::A1ReadinessFallbackReason("full_body_gate") &&
+          !p::A1ReadinessFallbackReason("stock_optional_measure_render") &&
+          !p::A1ReadinessFallbackReason("stock_optional_measure_mismatch") &&
+          !p::A1ReadinessFallbackReason(nullptr));
     // Weapons4 scheduling uses a real clock, bounded retry/dispatch budgets,
     // and a latch for an uncertain native call across body generations.
     {
@@ -484,7 +502,40 @@ int main() {
     Refuse([](Memory& q){q.Set(base+0x22B89D8+0x28,base+0xACCC11);},"selected_resource_ownership");
     Refuse([](Memory& q){q.Set(0x12060500,std::uintptr_t(1));},"selected_bank_not_empty");
     Refuse([](Memory& q){q.Set(0x12066010,std::uintptr_t(1));},"selected_bank_not_empty");
+    // Split the former generic resource_group_bounds refusal so a live
+    // no-dispatch report identifies the exact failed engine/group lease.
+    Refuse([](Memory& q){q.Set(engine+0x110,std::uint32_t(31));},"resource_group_count_mismatch");
+    Refuse([](Memory& q){q.unreadable=engine+0x110;},"resource_group_count_unreadable");
+    Refuse([](Memory& q){q.unreadable=engine+0x130;},"resource_group_array_unreadable");
+    Refuse([](Memory& q){q.Set(engine+0x130,std::uintptr_t(0));},"resource_group_array_missing");
+    Refuse([](Memory& q){q.unreadable=engine+0x138;},"resource_group_sizes_unreadable");
+    Refuse([](Memory& q){q.Set(engine+0x138,std::uintptr_t(0));},"resource_group_sizes_missing");
+    Refuse([](Memory& q){q.unreadable=map+0x70;},"resource_service_unreadable");
+    Refuse([](Memory& q){q.Set(map+0x70,std::uintptr_t(0));},"resource_service_missing");
+    Refuse([](Memory& q){q.Set(map+0x70,std::uintptr_t(0x1234));},"resource_service_owner_mismatch");
+    Refuse([](Memory& q){q.unreadable=engine+0x40;},"resource_service_vtable_unreadable");
+    Refuse([](Memory& q){q.Set(engine+0x40,base+0x234BB49);},"resource_service_vtable_mismatch");
+    Refuse([](Memory& q){q.unreadable=base+0x234BB48;},"resource_service_method_unreadable");
+    Refuse([](Memory& q){q.Set(base+0x234BB48,base+0xDBF371);},"resource_service_method_mismatch");
+    Refuse([](Memory& q){q.Set(fixture_groups,std::uintptr_t(0));},"resource_group_entry_unreadable");
+    Refuse([](Memory& q){q.Set(0x12000000,base+0x23DB5C1);},"resource_group_vtable_mismatch");
     Refuse([](Memory& q){q.Set(fixture_groups+8,std::uintptr_t(0x12000000));},"resource_group_alias");
+    {
+        auto memory=Ready();memory.Set(engine+0x110,std::uint32_t(31));c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_group_count_mismatch"));
+        Check(probe.resource_group_probe.count_read && probe.resource_group_probe.count==31 &&
+              !probe.resource_group_probe.groups_read);
+    }
+    {
+        auto memory=Ready();memory.Set(fixture_groups,std::uintptr_t(0));c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_group_entry_unreadable"));
+        Check(probe.resource_group_probe.group_index==0 && probe.resource_group_probe.group_read &&
+              probe.resource_group_probe.group==0 && !probe.resource_group_probe.group_vtable_read);
+        Check(probe.resource_group_probe.service_vtable_read &&
+              probe.resource_group_probe.service_vtable==base+0x234BB48 &&
+              probe.resource_group_probe.service_method_read &&
+              probe.resource_group_probe.service_method==base+0xDBF370);
+    }
     Refuse([](Memory& q){q.Set(0x12010010,std::uintptr_t(0x12000100));},"resource_bank_alias");
     Refuse([](Memory& q){q.Set(0x12060108,std::uint32_t(65));},"selected_cache_bounds");
     Refuse([](Memory& q){q.Set(0x12060108,std::uint32_t(0));},"selected_cache_bounds");

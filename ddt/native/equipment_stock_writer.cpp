@@ -10,6 +10,7 @@
 #include <windows.h>
 #include <bcrypt.h>
 #include <strsafe.h>
+#include <cstring>
 #include "mgscoop/equipment_stock_writer.hpp"
 #include "mgscoop/equipment_stock_probe.hpp"
 #include "mgscoop/equipment_stock_writer_contract.hpp"
@@ -219,7 +220,7 @@ struct General {
     bool readiness_logged[kSlots]{},binder_logged[kSlots]{};
     // africa-guns: the readiness window's selected free resource receipt (equip_writer=aux)
     // and the target slot's bytes behind a remote_slot_metadata/_effect wait (equip_writer=remote_slot).
-    bool aux_logged[kSlots]{},remote_slot_logged[kSlots]{};
+    bool aux_logged[kSlots]{},remote_slot_logged[kSlots]{},resource_group_logged[kSlots]{};
     unsigned aux_lines=0;
     contract::Target targets[kSlots]{};
     SlotSchedule sched[kSlots]{};
@@ -389,7 +390,8 @@ template<class View> bool TakeCensus(View& v,void (*log)(const char*) noexcept) 
 // C after ANY A1 refusal (substitute only) a resident protected stock gun (the
 // same type and receiver, the same type, then the slot class; per pass the
 // unreferenced entries then the shared ones, `prefer` the reverse), D refuse.
-template<class View> void Plan(const GeneralContext& c,View& v,unsigned slot,void (*log)(const char*) noexcept) noexcept {
+template<class View> void Plan(const GeneralContext& c,View& v,unsigned slot,void (*log)(const char*) noexcept,
+                                      const char* a1_readiness_refusal=nullptr) noexcept {
     auto& s=status.slots[slot];
     s.want=c.want[slot];
     s.want_type=c.type[slot];
@@ -429,6 +431,11 @@ template<class View> void Plan(const GeneralContext& c,View& v,unsigned slot,voi
         if(!why && general.census[t.cache_index].type!=t.type) why="cache_type";
         if(!why && !viewer_ok) why="local_vars_unread";
         if(!why) for(auto id:viewer_weapons) if(id && id==s.want) why="viewer_weapon";
+        // An A1 may pass its cache plan but fail OptionalReady during the
+        // subsequent full Capture. Re-enter the same documented A1->C path
+        // for narrowly classified target-specific shape failures.
+        if(!why && c.substitute && A1ReadinessFallbackReason(a1_readiness_refusal))
+            why=a1_readiness_refusal;
         t.measured=c.measured;
     }
     Tier tier=why ? Tier::d : t.shared ? Tier::a1s : Tier::a1;
@@ -588,6 +595,34 @@ void AuxReceipt(void (*log)(const char*) noexcept,unsigned slot,const contract::
         unsigned(a.read),unsigned(a.index[0]),a.count[0],unsigned(a.flag[0]),unsigned(a.render[0]),
         unsigned(a.index[1]),a.count[1],unsigned(a.flag[1]),unsigned(a.render[1]),
         unsigned(a.index[2]),a.count[2],unsigned(a.flag[2]),unsigned(a.render[2]),h[0],h[1],h[2],h[3],h[4],h[5],h[6]);
+    log(line);
+}
+// Exact, read-only resource-manager values behind an early writer preflight refusal.
+// One line per slot/allocation, enough to distinguish a bad count, missing array,
+// service vtable/method mismatch, or the first malformed group entry.
+void ResourceGroupReceipt(void (*log)(const char*) noexcept,unsigned slot,
+                          const contract::Snapshot& s,const char* reason) noexcept {
+    auto& g=general;
+    if(!log || slot>=kSlots || g.resource_group_logged[slot] || !reason) return;
+    if(std::strncmp(reason,"resource_group_",15)!=0 && std::strncmp(reason,"resource_service_",17)!=0 &&
+       std::strncmp(reason,"resource_bank_",14)!=0 && std::strcmp(reason,"resource_total_capacity")!=0) return;
+    g.resource_group_logged[slot]=true;
+    const auto& p=s.resource_group_probe;
+    char line[640]{};
+    StringCchPrintfA(line,sizeof(line),
+        "equip_writer=resource_groups; mission=%u; slot=%u; gen=%u; reason=%s; "
+        "count_read=%u; count=%u; groups_read=%u; groups=%llx; sizes_read=%u; sizes=%llx; "
+        "service_read=%u; service=%llx; service_vtable_read=%u; service_vtable=%llx; "
+        "service_method_read=%u; service_method=%llx; group_index=%u; group_read=%u; "
+        "group=%llx; group_vtable_read=%u; group_vtable=%llx; native_calls=0\r\n",
+        g.mission,slot,g.lease.gen,reason,unsigned(p.count_read),p.count,
+        unsigned(p.groups_read),static_cast<unsigned long long>(p.groups),
+        unsigned(p.sizes_read),static_cast<unsigned long long>(p.sizes),
+        unsigned(p.service_read),static_cast<unsigned long long>(p.service),
+        unsigned(p.service_vtable_read),static_cast<unsigned long long>(p.service_vtable),
+        unsigned(p.service_method_read),static_cast<unsigned long long>(p.service_method),
+        p.group_index,unsigned(p.group_read),static_cast<unsigned long long>(p.group),
+        unsigned(p.group_vtable_read),static_cast<unsigned long long>(p.group_vtable));
     log(line);
 }
 // africa-guns: the target slot's six metadata bytes and its 0x50-byte effect
@@ -841,7 +876,29 @@ void ObserveGeneral(const GeneralContext& c,void (*log)(const char*) noexcept) n
     const auto& target=g.targets[slot];
     // Readiness: the strict preflight of this target, at most 50 observations (a waiting slot yields its turn).
     const char* reason=contract::Preflight(c.base,c.image_span,reader,c.player,c.remote_block,general_before,target);
+    ResourceGroupReceipt(log,slot,general_before,reason);
     BinderReceipt(log,slot,general_before);
+    // The documented A1->C fallback also applies when A1 passed Plan but its
+    // target-specific optional header is rejected by the full readiness lease.
+    // Re-census before choosing C; never translate global resource/owner waits.
+    if(reason && c.substitute && (s.tier==Tier::a1 || s.tier==Tier::a1s) &&
+       A1ReadinessFallbackReason(reason)) {
+        // Preserve the original target's package/optional-header evidence
+        // before replacing it with a tier-C resident candidate.
+        if(!g.readiness_logged[slot]) {
+            g.readiness_logged[slot]=true;
+            PackageReceipt(log,c.base,c.image_span,general_before.package_observation,target,"equip_writer",g.readiness[slot].Count());
+            OptionalReceipt(log,general_before.optional,"equip_writer",target.optional);
+        }
+        if(!TakeCensus(v,log)) {Waiting(log,slot,"census");return;}
+        GeneralReceipt(log,"a1_readiness_refused",slot,reason);
+        s.state=SlotState::idle;s.tier=Tier::none;s.equip=0;s.optional=false;s.type=0;
+        s.cache_index=0;s.candidates=0;s.candidate=0;s.refs_before=0;s.refs_after=0;s.handle=0;s.bank=Bank::none;
+        g.targets[slot]={};
+        ResetReadiness(slot);
+        Plan(c,v,slot,log,reason);
+        return;
+    }
     if(!reason) reason=OtherSlots(general_before,slot);
     AuxReceipt(log,slot,general_before,reason);
     RemoteSlotReceipt(log,slot,general_before,reason);

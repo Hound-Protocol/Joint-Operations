@@ -2599,6 +2599,56 @@ runtime before acting (`full_body_gate`).
   readback after the call requires the same owners and queue storage, the
   old prefix, exactly the new hashes, the built entries now used by their ids
   and every other entry byte-identical (nothing evicted).
+- **Known-live fallback for out-of-range manifest IDs** (2026-12-15): when
+  `Hashes` rejects a requested base specifically as `equip_range`, the preload
+  may substitute a previously two-PC-tested weapon from the same ChangeEquip
+  slot class: slot 1 (back) -> stock ID 46; slot 2 (secondary) -> stock ID 9.
+  Those IDs reached `handle_bound` and `partner_weapon=match` in both
+  directions in `partner-native-mb-guns.txt` / the 30050 worker run. There is
+  no fixed preload substitute for slot 0 because its optional-asset header
+  variants are not qualified; the writer can still search dynamically for a
+  same-slot tier-C resident candidate, but only after that candidate passes
+  the full existing `Capture`. The replacement must itself pass `Hashes`, the slot
+  mapping, the per-ID `Capture`, and the final combined `Capture`; the
+  original no-eviction, queue-room, ownership and cache-reference rules remain
+  in force. The replacement is not checked against the unsupported base's
+  exact type, only its slot class, so the writer can consider it through tier
+  C. No other refusal (type mismatch, malformed recipe/package, missing cache
+  capacity, etc.) triggers a fallback. The new `fallbacks=<requested>><id>`
+  field makes each substitution explicit. This path is newly implemented and
+  still requires a fresh Windows build and two-PC runtime confirmation.
+- **A1 readiness refusal now falls through to tier C** (2026-12-15): the
+  generalized writer previously applied its documented A1 -> C substitution
+  only when A1 failed during the initial plan. If A1 passed the cache plan but
+  then failed its full `Capture` on a permanent, target-specific optional
+  shape/header reason (`stock_optional_header/dict/word/m/shape/render_size/
+  measure_size`), it waited on the same unusable A1 target until the
+  readiness limit. It now re-censuses the stock cache and enters the existing
+  tier-C candidate search for those exact reason codes. Every C candidate still
+  must pass `Derive` + full `Capture`; global resource-group, owner, body,
+  cache-in-use, and transient readiness failures do not trigger this path.
+  The log pair `equip_writer=a1_readiness_refused` and
+  `equip_writer=a1_refused; ...; next=c` marks the transition. This brings
+  preflight-time A1 failures into line with the documented “after ANY A1
+  refusal” rule without relaxing optional-resource validation.
+- **Tester gate for this change**: use the same build on both PCs and collect
+  both host and guest `script-observer.log` files. First, reproduce a peer
+  manifest with slot 1 requesting ID 1089 in mission 30050: expect
+  `fallbacks=1089>46`, the preload `ids` list to contain 46, a verified
+  preload readback, tier-C planning of 46, `handle_bound`, and
+  `partner_weapon=match`. Then verify the partner visibly holds the weapon
+  and can aim, fire, reload and damage a target from both viewpoints.
+  Also, on mission 30050, the slot-0 A1 target 26 should no longer wait on
+  `stock_optional_header`: expect `a1_readiness_refused` followed by
+  `a1_refused; ...; next=c`, then a valid tier-C resident candidate (for
+  example 36 only if it passes the full candidate Capture) and
+  `handle_bound` / `partner_weapon=match`. Do not assume a candidate exists.
+  Second, repeat the original mission 30010 case with the late/normal manifest
+  so the new `equip_writer=resource_groups` line records the live count, array
+  pointers, service vtable/method, and first failing group index/pointer.
+  A fallback pass in 30050 does not count as a fix for a remaining 30010
+  resource-group refusal. Keep the PR unmerged until both the Windows worker
+  checks and the relevant two-PC acceptance results are reviewed.
 - **W3 writer** (`equipment_stock_writer::ObserveGeneral`, the observer's
   `ObserveEquipWriter` on the natural mission owner, every ~100 ms): per
   slot, the two slots the remote does not hold first and its current slot
@@ -2901,14 +2951,22 @@ stock cache entries `[index, id, type, receiver, flags, refs]`, null before
 the census) and `preload` {`ids`, `verdict`
 authorized|refused|queued_verified|receipt_refused, `reason`, `new_hashes`}.
 Log lines: `equip_preload=authorized|refused; reason=..; preflight=..;
-mission=..; want=..; ids=..; dropped=<id>:<why>; actions=<id>:none|protect|build@<entry>;
-new_hashes=..; queue=..; evict=0`, `equip_preload=queued_verified|receipt_refused;
-readback=..`, `equip_resident; mission=..; used=..; entries=<index>:<id>/t<type>/r<receiver>/f<flags>/n<refs>,..`,
+mission=..; want=..; ids=..; dropped=<id>:<why>; fallbacks=<requested>><id>;
+actions=<id>:none|protect|build@<entry>; new_hashes=..; queue=..; evict=0`,
+`equip_preload=queued_verified|receipt_refused; readback=..`, `equip_resident; mission=..; used=..; entries=<index>:<id>/t<type>/r<receiver>/f<flags>/n<refs>,..`,
 `equip_writer=plan|readiness_wait|handle_bound|handle_queued|observation_stopped|refused|call_unverified;
 reason=..; mission=..; slot=..; want=..; equip=..; tier=..; family=..; type=..; cache=..;
 expected_handle=..; result=..; mismatch_rva=..; dispatches=..; replace_filled=0; evict=0`,
 `equip_writer_package=read_only; ...` and `equip_writer_optional=read_only; present=..; ...`
-(once per slot's readiness), `equip_writer=aux; ...; group=..; resource=<the selected free
+(once per slot's readiness), `equip_writer=resource_groups; ...; count=..;
+groups=..; sizes=..; service_vtable=..; service_method=..; group_index=..;
+group=..; group_vtable=..` (one raw, read-only snapshot on the first
+resource-group/service refusal per slot/allocation). The former
+`resource_group_bounds` now separates count read/mismatch, group-array and
+sizes-array read/missing, service read/missing/owner mismatch, service image
+bounds, service vtable read/mismatch, service method read/mismatch, group-entry
+read/null and group-vtable read/mismatch; later group/bank capacity and alias
+reasons retain their own existing codes. `equip_writer=aux; ...; group=..; resource=<the selected free
 resource>; read=..; main=i<index>/c<count>/f<D0 flag>/r<render left>; optional0=..; optional1=..;
 remote=<body 1's seven handles>` (once per readiness window that read the selected resource,
 at most 24 per allocation) and `equip_writer=remote_slot; ...; reason=remote_slot_metadata|remote_slot_effect;

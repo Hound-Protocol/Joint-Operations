@@ -106,6 +106,27 @@ inline const char* TierName(Tier tier) noexcept {
     default: return "none";
     }
 }
+// A1 can pass Plan's cache checks and still fail its full readiness Capture.
+// For these permanent, target-specific optional-shape refusals, retry the
+// documented tier-C resident substitution instead of waiting 50 times on the
+// same unusable A1 asset. Global/resource/owner failures are not eligible.
+inline constexpr bool ReasonIs(const char* value,const char* expected) noexcept {
+    if(!value || !expected) return value==expected;
+    while(*value && *expected) {
+        if(*value!=*expected) return false;
+        ++value;++expected;
+    }
+    return *value==*expected;
+}
+inline constexpr bool A1ReadinessFallbackReason(const char* reason) noexcept {
+    return ReasonIs(reason,"stock_optional_header") ||
+           ReasonIs(reason,"stock_optional_dict") ||
+           ReasonIs(reason,"stock_optional_word") ||
+           ReasonIs(reason,"stock_optional_m") ||
+           ReasonIs(reason,"stock_optional_shape") ||
+           ReasonIs(reason,"stock_optional_render_size") ||
+           ReasonIs(reason,"stock_optional_measure_size");
+}
 // backoff: a transient refusal waits kRetryBackoffMs, then plans again.
 enum class SlotState : std::uint8_t { idle, plan_wait, readiness, tracking, bound, queued, refused, unverified, backoff };
 inline const char* SlotStateName(SlotState state) noexcept {
