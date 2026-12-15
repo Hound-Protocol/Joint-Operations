@@ -4600,6 +4600,28 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F182",
+   "title": "Launcher look: Joint Operations name, website palette and fonts",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "C++, ImGui",
+   "depends": [],
+   "goal": "The launcher window looks like Joint Operations and the website.",
+   "deliverable": "Title and visible UI text renamed, website palette and fonts, square corners, About credit for DDT.",
+   "acceptance": [
+    "Windows CI build passes; launcher shows the new look; no behaviour change."
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-15"

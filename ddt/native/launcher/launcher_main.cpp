@@ -48,7 +48,7 @@ namespace {
 using ddt::ui::Options;
 
 constexpr wchar_t kWindowClass[] = L"DiamondDogsTogetherWindow";
-constexpr wchar_t kWindowTitle[] = L"Diamond Dogs Together";
+constexpr wchar_t kWindowTitle[] = L"Joint Operations";
 constexpr wchar_t kFolderProp[] = L"ddt.folder";
 constexpr int kClientWidth = 760;
 constexpr int kClientHeight = 520;
@@ -639,7 +639,7 @@ int RunWindow(const Options& o) {
     App app;
     g_app = &app;
     if (!InitWindow(app, o, true)) {
-        MessageBoxW(nullptr, L"Diamond Dogs Together could not open its window (Direct3D 11 is not available).",
+        MessageBoxW(nullptr, L"Joint Operations could not open its window (Direct3D 11 is not available).",
                     kWindowTitle, MB_OK | MB_ICONERROR);
         Shutdown(app);
         ReleaseMutex(instance);

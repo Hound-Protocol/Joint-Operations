@@ -212,6 +212,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F179 | Website 2.6.3: roadmap synchronization status | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F180 | Silver 1-A: first Windows PC launcher smoke test | testing | 🟢 Easy | — | done | Forge77 |
 | F181 | Site 2.6.4: version in preview image URLs | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F182 | Launcher look: Joint Operations name, website palette and fonts | launcher | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2584,3 +2585,14 @@ Module: web · Difficulty: 🟢 Easy · Skills: python
 
 **Acceptance criteria**
 - tests/prerender_meta_test.py passes; og:image URL carries the site version.
+
+## F182
+**Launcher look: Joint Operations name, website palette and fonts**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: C++, ImGui
+
+**Goal.** The launcher window looks like Joint Operations and the website.
+
+**Deliverable.** Title and visible UI text renamed, website palette and fonts, square corners, About credit for DDT.
+
+**Acceptance criteria**
+- Windows CI build passes; launcher shows the new look; no behaviour change.

@@ -1,5 +1,5 @@
 #pragma once
-// Diamond Dogs Together: the GUI look (dark, MGSV-style orange accent) and the
+// Joint Operations launcher: the GUI look (the website's palette and faces: near-black, square corners, orange accent) and the
 // small set of custom widgets the pages are built from. Every size passed to
 // these helpers is in logical (96-DPI) pixels; Px() applies the DPI scale.
 #include "imgui.h"
@@ -11,29 +11,29 @@ namespace col {
 inline constexpr ImU32 Rgb(unsigned r, unsigned g, unsigned b, unsigned a = 255) {
     return (static_cast<ImU32>(a) << 24) | (static_cast<ImU32>(b) << 16) | (static_cast<ImU32>(g) << 8) | r;
 }
-inline constexpr ImU32 kWindow = Rgb(0x17, 0x19, 0x1C);
-inline constexpr ImU32 kSidebar = Rgb(0x10, 0x11, 0x13);
-inline constexpr ImU32 kCard = Rgb(0x1F, 0x22, 0x26);
-inline constexpr ImU32 kCardHover = Rgb(0x26, 0x2A, 0x2F);
-inline constexpr ImU32 kField = Rgb(0x0F, 0x10, 0x12);
-inline constexpr ImU32 kBorder = Rgb(0x2F, 0x33, 0x39);
-inline constexpr ImU32 kBorderStrong = Rgb(0x43, 0x48, 0x4F);
-inline constexpr ImU32 kText = Rgb(0xEC, 0xEA, 0xE6);
-inline constexpr ImU32 kTextDim = Rgb(0xA2, 0xA7, 0xAD);
-inline constexpr ImU32 kTextFaint = Rgb(0x6B, 0x71, 0x78);
-inline constexpr ImU32 kAccent = Rgb(0xE8, 0x86, 0x2E);
-inline constexpr ImU32 kAccentHover = Rgb(0xF3, 0x9C, 0x4B);
-inline constexpr ImU32 kAccentActive = Rgb(0xCC, 0x70, 0x1E);
-inline constexpr ImU32 kAccentSoft = Rgb(0xE8, 0x86, 0x2E, 0x26);
-inline constexpr ImU32 kOnAccent = Rgb(0x16, 0x12, 0x0E);
-inline constexpr ImU32 kGood = Rgb(0x5C, 0xC0, 0x7A);
-inline constexpr ImU32 kGoodSoft = Rgb(0x5C, 0xC0, 0x7A, 0x22);
-inline constexpr ImU32 kWarn = Rgb(0xE6, 0xB8, 0x45);
-inline constexpr ImU32 kWarnSoft = Rgb(0xE6, 0xB8, 0x45, 0x22);
-inline constexpr ImU32 kBad = Rgb(0xEB, 0x5D, 0x55);
-inline constexpr ImU32 kBadSoft = Rgb(0xEB, 0x5D, 0x55, 0x24);
-inline constexpr ImU32 kBadHover = Rgb(0xF2, 0x74, 0x6C);
-inline constexpr ImU32 kBadActive = Rgb(0xC9, 0x46, 0x3F);
+inline constexpr ImU32 kWindow = Rgb(0x0C,0x0F,0x10);
+inline constexpr ImU32 kSidebar = Rgb(0x09,0x0C,0x0D);
+inline constexpr ImU32 kCard = Rgb(0x12,0x17,0x1A);
+inline constexpr ImU32 kCardHover = Rgb(0x19,0x20,0x24);
+inline constexpr ImU32 kField = Rgb(0x07,0x0A,0x0B);
+inline constexpr ImU32 kBorder = Rgb(0x2C,0x35,0x38);
+inline constexpr ImU32 kBorderStrong = Rgb(0x46,0x53,0x57);
+inline constexpr ImU32 kText = Rgb(0xE9,0xED,0xEE);
+inline constexpr ImU32 kTextDim = Rgb(0x8B,0x95,0x99);
+inline constexpr ImU32 kTextFaint = Rgb(0x5E,0x69,0x6D);
+inline constexpr ImU32 kAccent = Rgb(0xF2,0x8C,0x28);
+inline constexpr ImU32 kAccentHover = Rgb(0xF7,0xA2,0x4F);
+inline constexpr ImU32 kAccentActive = Rgb(0xD9,0x7A,0x1C);
+inline constexpr ImU32 kAccentSoft = Rgb(0xF2, 0x8C, 0x28, 0x26);
+inline constexpr ImU32 kOnAccent = Rgb(0x0C,0x0F,0x10);
+inline constexpr ImU32 kGood = Rgb(0x7F,0xBF,0x8A);
+inline constexpr ImU32 kGoodSoft = Rgb(0x7F, 0xBF, 0x8A, 0x22);
+inline constexpr ImU32 kWarn = Rgb(0xC9,0xA2,0x4A);
+inline constexpr ImU32 kWarnSoft = Rgb(0xC9, 0xA2, 0x4A, 0x22);
+inline constexpr ImU32 kBad = Rgb(0xD7,0x7A,0x6E);
+inline constexpr ImU32 kBadSoft = Rgb(0xD7, 0x7A, 0x6E, 0x24);
+inline constexpr ImU32 kBadHover = Rgb(0xE0,0x8D,0x82);
+inline constexpr ImU32 kBadActive = Rgb(0xB8,0x62,0x57);
 }  // namespace col
 
 // ---- Fonts and scale -------------------------------------------------------
@@ -43,15 +43,15 @@ struct Fonts {
     ImFont* mono = nullptr;
 };
 // Font sizes (logical px).
-inline constexpr float kBody = 15.0f;
-inline constexpr float kSmall = 13.0f;
+inline constexpr float kBody = 16.0f;
+inline constexpr float kSmall = 14.0f;
 inline constexpr float kLabel = 12.0f;
-inline constexpr float kTitle = 25.0f;
-inline constexpr float kHeading = 19.0f;
-inline constexpr float kCode = 25.0f;
+inline constexpr float kTitle = 24.0f;
+inline constexpr float kHeading = 18.0f;
+inline constexpr float kCode = 24.0f;
 
-// Loads Segoe UI / Segoe UI Semibold / Consolas from the Windows font folder
-// (each falls back to ImGui's built-in vector font). Call once, before the first frame.
+// Loads the embedded website faces (Barlow Semi Condensed, Share Tech Mono); each falls
+// back to a Windows font and then to ImGui's built-in vector font. Call once, before the first frame.
 Fonts LoadFonts();
 const Fonts& GetFonts();
 // Applies the style for a DPI scale (1.0 = 96 DPI). Safe to call again on a DPI change.

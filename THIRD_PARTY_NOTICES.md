@@ -6,6 +6,7 @@ Third-party components actually used or bundled by MGSV: Joint Operations and th
 |---|---|---|---|
 | Barlow Semi Condensed | Website and brand typeface | SIL Open Font License 1.1 (`joint-operations-web/site/assets/fonts/OFL-*.txt`) | https://github.com/jpt/barlow |
 | Share Tech Mono | Website labels and brand typeface | SIL Open Font License 1.1 (`joint-operations-web/site/assets/fonts/OFL-*.txt`) | https://fonts.google.com/specimen/Share+Tech+Mono |
+| Barlow Semi Condensed (Regular, Medium), Share Tech Mono | Joint Operations launcher (`ddt/native/launcher/fonts/`), built into the exe | SIL Open Font License 1.1 (`ddt/native/launcher/fonts/OFL-*.txt`) | https://github.com/jpt/barlow, https://fonts.google.com/specimen/Share+Tech+Mono |
 | Barlow Semi Condensed (TTF), JetBrains Mono | JO_Workbench interface type, bundled in the app; the loader's key boxes and chat (JetBrains Mono, `native/loader/assets`) | SIL Open Font License 1.1 (`workbench/assets/fonts/`, `LICENSES/OFL-1.1.txt`) | https://github.com/jpt/barlow, https://github.com/JetBrains/JetBrainsMono |
 | Saira Semi Condensed (Medium) | Loader HUD type (`native/loader/assets`, built into `dinput8.dll`) | SIL Open Font License 1.1, reserved font name "Saira" (`LICENSES/OFL-SairaSemiCondensed.txt`) | https://github.com/Omnibus-Type/Saira |
 | stb_truetype (Sean Barrett) | Loader: draws the link window's text | MIT or public domain, at the user's choice (licence text at the end of `native/loader/third_party/stb/stb_truetype.h`; one local change, see its README) | https://github.com/nothings/stb |

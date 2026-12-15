@@ -1,4 +1,4 @@
-// Diamond Dogs Together: the GUI pages (see launcher_app.hpp).
+// Joint Operations: the GUI pages (see launcher_app.hpp).
 #include "launcher_app.hpp"
 
 #include <cmath>
@@ -226,7 +226,7 @@ void LauncherUi::Sidebar(Phase phase) {
     } else {
         ImGui::Dummy(ImVec2(logo_w, logo_h));
         const Font f(GetFonts().semibold, kHeading);
-        d->AddText(ImVec2(origin.x + Px(20.0f), origin.y + Px(60.0f)), col::kText, "Diamond Dogs\nTogether");
+        d->AddText(ImVec2(origin.x + Px(20.0f), origin.y + Px(60.0f)), col::kText, "JOINT\nOPERATIONS");
     }
     ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + Px(22.0f) + logo_h + Px(20.0f)));
 
@@ -248,11 +248,11 @@ void LauncherUi::Sidebar(Phase phase) {
         if (hovered && !active) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         const ImVec2 q(p.x + size.x, p.y + size.y);
         if (active) {
-            d->AddRectFilled(p, q, col::kCard, Px(8.0f));
+            d->AddRectFilled(p, q, col::kCard, Px(1.0f));
             d->AddRectFilled(ImVec2(p.x, p.y + Px(9.0f)), ImVec2(p.x + Px(3.0f), q.y - Px(9.0f)), col::kAccent,
                              Px(2.0f));
         } else if (hovered) {
-            d->AddRectFilled(p, q, col::Rgb(0x1A, 0x1C, 0x20), Px(8.0f));
+            d->AddRectFilled(p, q, col::Rgb(0x14, 0x1A, 0x1D), Px(1.0f));
         }
         const ImU32 fg = !enabled ? col::kTextFaint : active ? col::kText : col::kTextDim;
         DrawIcon(d, PageIcon(page), ImVec2(p.x + Px(24.0f), p.y + size.y * 0.5f), Px(17.0f),
@@ -260,7 +260,7 @@ void LauncherUi::Sidebar(Phase phase) {
         {
             const Font f(active ? GetFonts().semibold : GetFonts().regular, kBody);
             const float th = ImGui::GetTextLineHeight();
-            d->AddText(ImVec2(p.x + Px(44.0f), p.y + (size.y - th) * 0.5f), fg, ui::PageLabel(page));
+            d->AddText(ImVec2(p.x + Px(44.0f), p.y + (size.y - th) * 0.5f), fg, Upper(ui::PageLabel(page)).c_str());
         }
         if (page == Page::in_game && ui::SessionActive(phase) && !active)
             StatusDot(ImVec2(q.x - Px(14.0f), p.y + size.y * 0.5f), 3.5f, link_.connected ? col::kGood : col::kAccent);
@@ -296,8 +296,16 @@ void LauncherUi::Sidebar(Phase phase) {
     ImGui::EndChild();
 }
 
+// The website sets titles and labels in capitals (ASCII only; the page names are plain English).
+static std::string Upper(const char* text) {
+    std::string out = text ? text : "";
+    for (char& c : out)
+        if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    return out;
+}
+
 void LauncherUi::PageHeader(const char* title, const char* subtitle) {
-    Text(title, col::kText, kTitle, GetFonts().semibold, -1.0f);
+    Text(Upper(title).c_str(), col::kText, kTitle, GetFonts().semibold, -1.0f);
     if (subtitle && *subtitle) {
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() - Px(6.0f));
         Text(subtitle, col::kTextDim, kBody, GetFonts().regular, 0.0f);
@@ -326,10 +334,10 @@ void LauncherUi::ResultLine(Result& result) {
 // ---- Wrong folder and the automatic setup ----------------------------------
 void LauncherUi::WrongFolderPage() {
     PageHeader("Move me to your game folder",
-               "Diamond Dogs Together has to be in the same folder as MGSV (the folder with mgsvtpp.exe).");
+               "Joint Operations has to be in the same folder as MGSV (the folder with mgsvtpp.exe).");
     const std::string here = model_.game_dir();
     const std::string found = model_.discovered_game_dir();
-    BeginCard("##where", 0.0f, col::kCard, col::Rgb(0xEB, 0x5D, 0x55, 0x90));
+    BeginCard("##where", 0.0f, col::kCard, col::Rgb(0xD7, 0x7A, 0x6E, 0x90));
     SectionLabel("THIS COPY IS IN");
     Text(here.c_str(), col::kTextDim, kSmall, GetFonts().mono, 0.0f);
     EndCard();
@@ -337,7 +345,7 @@ void LauncherUi::WrongFolderPage() {
     BeginCard("##how");
     SectionLabel("HOW TO FIX IT");
     Text("1.  Open your MGSV folder.", col::kText, kBody, nullptr, 0.0f);
-    Text("2.  Extract everything from the Diamond Dogs Together zip into it.", col::kText, kBody, nullptr, 0.0f);
+    Text("2.  Extract everything from the Joint Operations zip into it.", col::kText, kBody, nullptr, 0.0f);
     Text("3.  Start DiamondDogsTogether.exe from there.", col::kText, kBody, nullptr, 0.0f);
     Gap(4.0f);
     if (!found.empty()) {
@@ -389,14 +397,14 @@ void LauncherUi::SetupStatus() {
         if (step.state == SetupStep::State::failed && !step.detail.empty()) why = step.detail;
     if (why.empty()) why = model_.last_error();
     if (why.empty()) why = "Something went wrong while getting co-op ready.";
-    BeginCard("##setup_failed", 0.0f, col::kCard, col::Rgb(0xEB, 0x5D, 0x55, 0x90));
+    BeginCard("##setup_failed", 0.0f, col::kCard, col::Rgb(0xD7, 0x7A, 0x6E, 0x90));
     IconBadge(Icon::warning, col::kBad, col::kBadSoft, 30.0f);
     ImGui::SameLine(0.0f, Px(12.0f));
     ImGui::BeginGroup();
     Text("Co-op couldn't get ready", col::kText, kBody + 1.0f, GetFonts().semibold, -1.0f);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() - Px(4.0f));
     Text(why.c_str(), col::kTextDim, kSmall, nullptr, 0.0f);
-    if (updating) Text("Diamond Dogs Together is updating. Co-op gets ready again once it has restarted.", col::kTextDim, kSmall, nullptr, 0.0f);
+    if (updating) Text("Joint Operations is updating. Co-op gets ready again once it has restarted.", col::kTextDim, kSmall, nullptr, 0.0f);
     if (Button("Try again##setup", ButtonKind::primary, ImVec2(0, 32.0f), !updating)) {
         logs_result_ = Result{};
         model_.start_setup();
@@ -417,7 +425,7 @@ void LauncherUi::SetupStatus() {
 void LauncherUi::PlayPage(Phase phase) {
     if (phase == Phase::error) {
         PageHeader("Play together", nullptr);
-        BeginCard("##error", 0.0f, col::kCard, col::Rgb(0xEB, 0x5D, 0x55, 0x90));
+        BeginCard("##error", 0.0f, col::kCard, col::Rgb(0xD7, 0x7A, 0x6E, 0x90));
         IconBadge(Icon::warning, col::kBad, col::kBadSoft, 34.0f);
         ImGui::SameLine(0.0f, Px(12.0f));
         ImGui::BeginGroup();
@@ -486,7 +494,7 @@ void LauncherUi::PlayPage(Phase phase) {
         Gap(4.0f);
     } else if (banner == ui::PlayBanner::installing) {
         BeginCard("##play_applying", 0.0f, col::kCard, col::kGood);
-        Text("Installing update and restarting Diamond Dogs Together...", col::kGood, kBody, GetFonts().semibold, -1.0f);
+        Text("Installing update and restarting Joint Operations...", col::kGood, kBody, GetFonts().semibold, -1.0f);
         EndCard();
         Gap(4.0f);
     } else if (banner == ui::PlayBanner::updated) {
@@ -592,7 +600,7 @@ void LauncherUi::LocalTab(Phase phase, const LocalTestView& local) {
 
 void LauncherUi::CodeCard(bool compact) {
     const ui::CodeDisplay code = ui::SplitJoinCode(hosted_code_);
-    BeginCard(compact ? "##codecompact" : "##code", 0.0f, col::kCard, col::Rgb(0xE8, 0x86, 0x2E, 0x8C));
+    BeginCard(compact ? "##codecompact" : "##code", 0.0f, col::kCard, col::Rgb(0xF2, 0x8C, 0x28, 0x8C));
     SectionLabel("YOUR JOIN CODE");
     const bool copied = copied_until_ > time_;
     if (compact) {
@@ -744,8 +752,8 @@ void LauncherUi::JoinTab(Phase phase) {
     {
         const Font f(GetFonts().mono, kSmall);
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, Px(11.0f, 10.0f));
-        ImGui::PushStyleColor(ImGuiCol_Border, view.tone == ui::Tone::bad    ? col::Rgb(0xEB, 0x5D, 0x55, 0xA0)
-                                               : view.tone == ui::Tone::good ? col::Rgb(0x5C, 0xC0, 0x7A, 0xA0)
+        ImGui::PushStyleColor(ImGuiCol_Border, view.tone == ui::Tone::bad    ? col::Rgb(0xD7, 0x7A, 0x6E, 0xA0)
+                                               : view.tone == ui::Tone::good ? col::Rgb(0x7F, 0xBF, 0x8A, 0xA0)
                                                                              : col::kBorder);
         if (!view.field_enabled) ImGui::BeginDisabled();
         const bool enter = ImGui::InputTextMultiline(
@@ -827,7 +835,7 @@ void LauncherUi::InGamePage(Phase phase) {
     ImU32 tone = l.connected ? col::kGood : col::kWarn;
     if (phase == Phase::after_game) tone = col::kTextDim;
     BeginCard("##status", 0.0f, col::kCard,
-              l.connected ? col::Rgb(0x5C, 0xC0, 0x7A, 0x70) : col::kBorder);
+              l.connected ? col::Rgb(0x7F, 0xBF, 0x8A, 0x70) : col::kBorder);
     {
         const ImVec2 p = ImGui::GetCursorScreenPos();
         const ImVec2 c(p.x + Px(17.0f), p.y + Px(17.0f));
@@ -879,7 +887,7 @@ void LauncherUi::InGamePage(Phase phase) {
             ImGui::PushID(i);
             ImGui::PushStyleColor(ImGuiCol_ChildBg, col::kCard);
             ImGui::PushStyleColor(ImGuiCol_Border, col::kBorder);
-            ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, Px(10.0f));
+            ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, Px(2.0f));
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, Px(14.0f, 11.0f));
             ImGui::BeginChild("##tile", ImVec2(tile_w, Px(66.0f)), ImGuiChildFlags_Borders,
                               ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
@@ -896,7 +904,7 @@ void LauncherUi::InGamePage(Phase phase) {
     // Save handoff.
     if (l.handoff_active) {
         Gap(2.0f);
-        BeginCard("##handoff", 0.0f, col::kCard, col::Rgb(0xE8, 0x86, 0x2E, 0x70));
+        BeginCard("##handoff", 0.0f, col::kCard, col::Rgb(0xF2, 0x8C, 0x28, 0x70));
         SectionLabel("SAVE HANDOFF");
         const std::string pct = std::to_string(ui::PercentOf(l.handoff_progress)) + "%";
         {
@@ -949,11 +957,11 @@ void LauncherUi::ToolsPage(Phase phase) {
               uinfo.status == UpdateStatus::available ? col::kAccent : col::kBorder);
     IconBadge(Icon::download,
               uinfo.status == UpdateStatus::available ? col::kAccent : col::kTextDim,
-              uinfo.status == UpdateStatus::available ? col::kAccentSoft : col::Rgb(0xA2, 0xA7, 0xAD, 0x22),
+              uinfo.status == UpdateStatus::available ? col::kAccentSoft : col::Rgb(0x8B, 0x95, 0x99, 0x22),
               30.0f);
     ImGui::SameLine(0.0f, Px(10.0f));
     ImGui::BeginGroup();
-    Text("Diamond Dogs Together Updates", col::kText, kBody + 1.0f, GetFonts().semibold, -1.0f);
+    Text("Joint Operations Updates", col::kText, kBody + 1.0f, GetFonts().semibold, -1.0f);
 
     if (uinfo.status == UpdateStatus::idle || uinfo.status == UpdateStatus::up_to_date) {
         const std::string text = uinfo.updated_to.empty()
@@ -1010,7 +1018,7 @@ void LauncherUi::ToolsPage(Phase phase) {
             model_.cancel_update();
         }
     } else if (uinfo.status == UpdateStatus::applying || uinfo.status == UpdateStatus::ready_to_restart) {
-        Text("Installing update and restarting Diamond Dogs Together...", col::kGood, kBody, GetFonts().semibold, 0.0f);
+        Text("Installing update and restarting Joint Operations...", col::kGood, kBody, GetFonts().semibold, 0.0f);
         ImGui::EndGroup();
         Gap(4.0f);
         const ImVec2 c = ImGui::GetCursorScreenPos();
@@ -1034,7 +1042,7 @@ void LauncherUi::ToolsPage(Phase phase) {
                     const char* description, float logical_height, auto&& body) {
         ImGui::PushStyleColor(ImGuiCol_ChildBg, col::kCard);
         ImGui::PushStyleColor(ImGuiCol_Border, col::kBorder);
-        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, Px(10.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, Px(2.0f));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, Px(16.0f, 14.0f));
         ImGui::BeginChild(id, ImVec2(card_w, Px(logical_height)), ImGuiChildFlags_Borders,
                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
@@ -1087,7 +1095,7 @@ void LauncherUi::ToolsPage(Phase phase) {
                  popup_request_ = Popup::restore_confirm;
          });
     ImGui::SameLine(0.0f, gap);
-    card("##logs", Icon::logs, col::kTextDim, col::Rgb(0xA2, 0xA7, 0xAD, 0x22), "Collect logs",
+    card("##logs", Icon::logs, col::kTextDim, col::Rgb(0x8B, 0x95, 0x99, 0x22), "Collect logs",
          "Makes a zip on your Desktop to attach to a bug report. It holds no saves, join codes or Steam IDs.", 180.0f,
          [&] {
              bottom(1);
@@ -1106,7 +1114,7 @@ void LauncherUi::ToolsPage(Phase phase) {
                  popup_request_ = Popup::uninstall_confirm;
          });
     ImGui::SameLine(0.0f, gap);
-    card("##about", Icon::info, col::kTextDim, col::Rgb(0xA2, 0xA7, 0xAD, 0x22), "About",
+    card("##about", Icon::info, col::kTextDim, col::Rgb(0x8B, 0x95, 0x99, 0x22), "About",
          "Version, credits, licences and the source code.", 136.0f, [&] {
              bottom(1);
              if (Button("About and licences##about", ButtonKind::secondary, ImVec2(-1.0f, 34.0f)))
@@ -1199,7 +1207,7 @@ void LauncherUi::Popups() {
         ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
         ImGui::SetNextWindowSizeConstraints(ImVec2(Px(logical_width), 0.0f), ImVec2(Px(logical_width), Px(600.0f)));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, Px(24.0f, 22.0f));
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Px(12.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Px(2.0f));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, std::fmax(1.0f, Px(1.0f)));
         ImGui::PushStyleColor(ImGuiCol_Border, col::kBorderStrong);
         const bool open = ImGui::BeginPopupModal(id, nullptr, flags);
@@ -1281,17 +1289,18 @@ void LauncherUi::Popups() {
         }
         ImGui::BeginGroup();
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + Px(8.0f));
-        Text("Diamond Dogs Together", col::kText, kHeading, GetFonts().semibold, -1.0f);
+        Text("JOINT OPERATIONS", col::kText, kHeading, GetFonts().semibold, -1.0f);
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() - Px(6.0f));
         const std::string version = "Version " + model_.version();
         Text(version.c_str(), col::kTextDim, kSmall, nullptr, -1.0f);
         ImGui::EndGroup();
         Gap(2.0f);
-        Text("Two-player co-op for Metal Gear Solid V: The Phantom Pain. A fan project, not affiliated with Konami.",
+        Text("Joint Operations by Hound Protocol: two-player co-op for Metal Gear Solid V: The Phantom Pain, built on Diamond Dogs Together. A fan project, not affiliated with Konami.",
              col::kTextDim, kBody, nullptr, 0.0f);
         Gap(4.0f);
         SectionLabel("BUILT WITH");
         static const char* const kCredits[][2] = {
+            {"Diamond Dogs Together", "Taylor (TrollTaylor), GPL-3.0"},
             {"Dynamite", "unknown321, GPLv3 with the Commons Clause"},
             {"tpp-mod", "alicealys and contributors, GPLv3"},
             {"MinHook", "Tsuda Kageyu, BSD 2-clause"},
@@ -1299,7 +1308,7 @@ void LauncherUi::Popups() {
         };
         for (const auto& credit : kCredits) {
             Text(credit[0], col::kText, kSmall, GetFonts().semibold, -1.0f);
-            ImGui::SameLine(Px(130.0f));
+            ImGui::SameLine(Px(190.0f));
             Text(credit[1], col::kTextDim, kSmall, nullptr, -1.0f);
         }
         Gap(4.0f);
