@@ -5,11 +5,11 @@
      or the network. Sentences are the ones of ddt/native/coop_hud.cpp and coop_reason_text.cpp. The look and the sound map are PROPOSALS for
      the lead to judge (nothing of this is in the loader yet). Built by tools/hud-workbench/simulator.py --silver. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Joint Operations · Silver HUD simulator</title>
+<title>MultiHUD · Silver HUD simulator</title>
 <style>
 @font-face{font-family:Saira;src:url(data:font/ttf;base64,{{SAIRA}}) format("truetype");}
 @font-face{font-family:JBM;src:url(data:font/ttf;base64,{{JBM}}) format("truetype");}
-:root{--ink:#E9ECE6;--amb:#F2C14E;--red:#F0786E;--grn:#A0DCA0;--dim:#8d9890;--back:rgba(10,18,20,.72)}
+:root{--ink:#E9ECE6;--amb:#F2C14E;--red:#F0786E;--grn:#A0DCA0;--dim:#8d9890;--back:rgba(10,18,20,.72);--u:.8}
 *{box-sizing:border-box}
 body{margin:0;background:#11181a;color:#cfd6d0;font:15px/1.4 Saira,system-ui,sans-serif}
 #wrap{max-width:1500px;margin:0 auto;padding:14px}
@@ -32,7 +32,7 @@ h2{font-size:13px;margin:14px 0 6px;color:var(--amb);letter-spacing:.14em;font-w
 .chip.grn{border-color:rgba(160,220,160,.7)}.chip.amb{border-color:rgba(242,193,78,.7)}
 .chip.red{background:var(--red);color:#1a0d0b;border-color:var(--red)}
 /* status line: top right, where DDT draws it */
-#status{right:48px;top:56px;width:640px;padding:8px 14px 9px}
+#status{right:48px;top:56px;width:640px;padding:8px 14px 9px;transform:scale(var(--u));transform-origin:100% 0}
 #status .tab{color:var(--amb);font-size:15px;letter-spacing:.16em;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(242,193,78,.3);height:21px;line-height:19px}
 #status .tab span:last-child{font:12px JBM,monospace;color:var(--dim);letter-spacing:.1em}
 #status .ln{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:19px;line-height:25px}
@@ -41,20 +41,35 @@ h2{font-size:13px;margin:14px 0 6px;color:var(--amb);letter-spacing:.14em;font-w
 #status .pb{height:9px;margin-top:7px;position:relative;background:repeating-linear-gradient(90deg,rgba(233,236,230,.18) 0 2px,transparent 2px 6px)}
 #status .pb b{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(90deg,var(--grn) 0 2px,transparent 2px 6px)}
 /* toasts under it */
-#toasts{right:48px;top:0;width:640px;background:none}
+#toasts{right:48px;top:0;width:640px;background:none;transform:scale(var(--u));transform-origin:100% 0}
 #toasts::before{display:none}
 .ts{position:absolute;right:0;width:640px;background:var(--back);border-left:3px solid var(--ink);padding:8px 14px 9px 12px;font-size:17px;line-height:21px;transition:opacity .3s,top .25s}
 .ts.good{border-color:var(--grn)}.ts.warn{border-color:var(--amb)}.ts.bad{border-color:var(--red)}
 .ts .k{font:12px JBM,monospace;letter-spacing:.14em;color:var(--dim);display:block;margin-bottom:1px}
 .ts.good .k{color:var(--grn)}.ts.warn .k{color:var(--amb)}.ts.bad .k{color:var(--red)}
 /* sync panel: left column (optional) */
-#sync{left:48px;top:240px;width:262px;padding:9px 0 8px}
+#hint{position:absolute;left:48px;top:30px;font:13px JBM,monospace;letter-spacing:.12em;color:var(--ink);opacity:.85;white-space:nowrap}#hint b{color:var(--amb);font-weight:500;border:1px solid rgba(242,193,78,.7);padding:0 5px;margin:0 3px}
+#sync{left:48px;top:56px;width:262px;padding:9px 0 8px;transform:scale(var(--u));transform-origin:0 0}
 #sync .tab{text-align:center;color:var(--amb);font-size:18px;letter-spacing:.12em;height:23px;line-height:23px}
 #sync .tab span{border-bottom:2px solid var(--amb);padding:0 2px 1px;display:inline-block;min-width:40px}
 .row{display:flex;justify-content:space-between;align-items:center;height:25px;font-size:17px;border-bottom:1px solid rgba(233,236,230,.09);padding:0 12px}
 .row.off{color:var(--dim)}
 .row .v{font:15px JBM,monospace;letter-spacing:.04em}
 #foot{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:12px JBM,monospace;color:rgba(233,236,230,.4);letter-spacing:.06em}
+/* partner marker (the DDT "name tag"): floats above the partner's head */
+#fig{position:absolute;width:60px;height:100px;pointer-events:none;transform-origin:50% 100%}
+#fig i{position:absolute;left:50%;top:0;width:34%;height:17%;margin-left:-17%;border-radius:50%;background:rgba(233,236,230,.14)}
+#fig b{position:absolute;left:12%;right:12%;top:19%;bottom:0;border-radius:14px 14px 4px 4px;background:rgba(233,236,230,.1)}
+#mk{position:absolute;transform:translate(-50%,-100%);transition:top .15s ease,opacity .2s;text-align:center;pointer-events:none;color:var(--ink);font-family:Saira}
+#mk .pl{position:relative;display:inline-flex;align-items:baseline;gap:10px;background:var(--back);padding:3px 12px 4px;font-size:17px;line-height:21px;max-width:560px;border-left:3px solid var(--ink)}
+#mk .pl::before,#mk .pl::after{content:"";position:absolute;width:9px;height:9px;border:2px solid var(--ink);opacity:.9}
+#mk .pl::before{right:-1px;top:-1px;border-left:0;border-bottom:0}#mk .pl::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+#mk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.03em}
+#mk .ds{font:12px JBM,monospace;color:var(--dim);letter-spacing:.06em}
+#mk .tr{width:0;height:0;margin:3px auto 0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--ink)}
+#mk.hov .pl{border-color:var(--grn)}#mk.hov .pl::before,#mk.hov .pl::after{border-color:var(--grn)}#mk.hov .nm{color:var(--grn)}#mk.hov .tr{border-top-color:var(--grn)}
+#mkWhy{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);font:12px JBM,monospace;color:rgba(233,236,230,.5);letter-spacing:.08em}
+select,input[type=text]{font:14px Saira,sans-serif;background:#1a2528;color:#cfd6d0;border:1px solid #3a4a4a;padding:4px 8px}input[type=text]{width:130px}
 /* controls under the stage */
 #ctl{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
 .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -67,12 +82,14 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 td,th{border-bottom:1px solid #26343a;padding:3px 8px;text-align:left}th{color:var(--amb);font-weight:500;letter-spacing:.1em;font-size:12px}
 td.sn{font-family:JBM,monospace;color:var(--grn)}
 </style></head><body><div id="wrap">
-<h1>JOINT OPERATIONS · SILVER HUD SIMULATOR</h1>
+<h1>MULTIHUD · SILVER HUD SIMULATOR</h1>
 <p class="sub">A simulation only: nothing here talks to the game or the network. Sentences are the real ones of the DDT loader (status line, toasts). The look, the SYNC panel and the sound map are proposals. Keys: H hide, M compact/full, S sound.</p>
 <div id="stageBox"><div id="stage">
  <div class="p" id="status"></div>
  <div class="p" id="toasts"></div>
+ <div id="hint">PRESS<b>H</b>TO TOGGLE MULTIHUD</div>
  <div class="p" id="sync"></div>
+ <div id="fig"><i></i><b></b></div><div id="mk"><div class="pl"><span class="nm"></span><span class="ds"></span></div><div class="tr"></div></div><div id="mkWhy"></div>
  <div id="foot"></div>
 </div></div>
 <div id="ctl">
@@ -81,6 +98,9 @@ td.sn{font-family:JBM,monospace;color:var(--grn)}
   <button data-link="waiting">Waiting for invite</button><button data-link="listening">Host waiting</button><button data-link="connecting">Joining</button><button data-link="connected">Connected</button><button data-link="lost">Lost</button><button data-link="reconnecting">Reconnecting</button><button data-link="left">Partner left</button><button data-link="rejected">Refused</button><button data-link="disabled">Steam unavailable</button></div>
  <div class="grp"><span class="lb">SAVE</span><button data-ho="receiving">Getting host save</button><button data-ho="sending">Sending save</button><button data-ho="staged">Save ready</button><button data-ho="partner_restarting">Partner restarting</button><button data-ho="off">None</button></div>
  <div class="grp"><span class="lb">EVENTS</span><span id="evs"></span></div>
+ <div class="grp"><span class="lb">PARTNER MARKER</span><input id="mkName" type="text" maxlength="24" value="SHAKNOVA"><span class="sl">Distance<input id="rDist" type="range" min="2" max="320" value="18"><b id="vDist"></b></span>
+  <button data-st="0">Standing</button><button data-st="1">Crouching</button><button data-st="2">Prone</button><button id="bHov">Aiming at him: no</button>
+  <select id="mkOff"><option value="">Hide reason: none</option><option>off</option><option>hud</option><option>no_partner</option><option>lost</option><option>no_body</option><option>behind</option><option>offscreen</option></select><span class="dim" style="font-size:12px">drag on the stage to move him</span></div>
  <div class="grp"><span class="lb">VIEW</span><button id="bMode">Mode: compact</button><button id="bPanel">SYNC panel: on</button><button id="bHud">HUD: shown</button><button id="bSnd">Sound: on</button></div>
  <div class="grp"><span class="sl">Ping<input id="rRtt" type="range" min="10" max="400" value="42"><b id="vRtt"></b></span><span class="sl">Jitter<input id="rJit" type="range" min="0" max="80" value="6"><b id="vJit"></b></span><span class="sl">Loss<input id="rLoss" type="range" min="0" max="150" value="2"><b id="vLoss"></b></span></div>
 </div>
@@ -91,6 +111,7 @@ td.sn{font-family:JBM,monospace;color:var(--grn)}
 const W={{{SOUNDS}}};
 const AU={};for(const k in W){AU[k]=new Audio("data:audio/wav;base64,"+W[k]);AU[k].preload="auto"}
 const $=s=>document.querySelector(s);
+const M={x:960,foot:700,d:18,st:0,hov:false,off:"",name:"SHAKNOVA"};
 const S={role:"host",link:"connected",mode:"compact",panel:true,hud:true,sound:true,ho:"off",pct:0,rtt:42,jit:6,loss:2,
  route:"Steam direct",name:"SHAKNOVA",peer:"steam:...1234",own:"silver-1f",remote:"silver-1f",reason:"",left:false,partnerIn:"",
  down:0,downAt:0,partner:{drive:"native",gun:"matched"},pair:"PAIRED"};
@@ -173,17 +194,31 @@ function draw(){const now=performance.now();
  st.classList.toggle("hide",!S.hud);
  toasts=toasts.filter(t=>t.until>now-300);
  const tb=$("#toasts");tb.classList.toggle("hide",!S.hud);
- const top=56+st.offsetHeight+10;tb.style.top=top+"px";tb.innerHTML="";
+ const top=56+st.offsetHeight*.8+8;tb.style.top=top+"px";tb.innerHTML="";
  let y=0;for(const t of toasts){const d=document.createElement("div");d.className="ts "+t.tone;d.style.top=y+"px";const live=t.until>now;d.style.opacity=live?(now-t.born<150?(now-t.born)/150:1):0;
   d.innerHTML=`<span class="k">${t.kind||""}</span>${esc(t.text)}`;tb.appendChild(d);y+=d.offsetHeight||64;y+=6}
  const sy=$("#sync");sy.classList.toggle("hide",!S.hud||!S.panel);
  sy.innerHTML=`<div class="tab"><span>SYNC</span></div>`+rows().map(r=>`<div class="row ${r[2]=="off"?"off":""}"><span>${r[0]}</span><span class="v ${r[2]&&r[2]!="off"?r[2]:""}">${esc(r[1])}</span></div>`).join("");
- $("#foot").textContent=`JO silver-1f · loader 0.20.0 · build 1.0.15.4 · TRUEMAN · link ${S.link}`;
+ markerDraw();
+ $("#foot").textContent=`MultiHUD · JO silver-1f · loader 0.20.0 · build 1.0.15.4 · TRUEMAN · link ${S.link}`;
  $("#vRtt").textContent=S.rtt+" ms";$("#vJit").textContent=S.jit+" ms";$("#vLoss").textContent=(S.loss/10).toFixed(1)+" %";
  document.querySelectorAll("[data-role]").forEach(b=>b.classList.toggle("on",b.dataset.role==S.role));
  document.querySelectorAll("[data-link]").forEach(b=>b.classList.toggle("on",b.dataset.link==S.link));
  document.querySelectorAll("[data-ho]").forEach(b=>b.classList.toggle("on",b.dataset.ho==S.ho));
  $("#bMode").textContent="Mode: "+S.mode;$("#bPanel").textContent="SYNC panel: "+(S.panel?"on":"off");$("#bHud").textContent="HUD: "+(S.hud?"shown":"hidden");$("#bSnd").textContent="Sound: "+(S.sound?"on":"off")}
+/* the DDT rules: alpha 1 up to 40 m, 0.4 from 150 m (linear between), hidden beyond 300 m; head = foot + 1.80/1.25/0.55 m + 0.25 m */
+function markerDraw(){const mk=$("#mk"),fg=$("#fig"),why=$("#mkWhy");
+ const hs=[1.8,1.25,.55][M.st],d=M.d;let reason=M.off||(d>300?"range":"");
+ const al=d<=40?1:d>=150?.4:1-.6*(d-40)/110;
+ const pxPerM=1700/Math.max(d,2.5);const hp=hs*pxPerM;       // figure height in pixels
+ const headY=M.foot-hp,gap=.25*pxPerM;
+ fg.style.left=(M.x-30)+"px";fg.style.top=(M.foot-hp)+"px";fg.style.height=hp+"px";fg.style.width=Math.max(10,hp*.42)+"px";fg.style.marginLeft=(30-Math.max(10,hp*.42)/2)+"px";fg.style.opacity=reason?0:.9;
+ mk.style.left=M.x+"px";mk.style.top=(headY-Math.min(gap,14))+"px";mk.style.opacity=reason||!S.hud?0:al;
+ mk.classList.toggle("hov",M.hov);
+ let nm=(M.name||"").trim()||(S.role=="host"?"Player 2":"Host");mk.querySelector(".nm").textContent=nm;mk.querySelector(".ds").textContent=Math.round(d)+" m";
+ why.textContent=reason?"MARKER HIDDEN · "+reason:"";
+ $("#vDist").textContent=Math.round(d)+" m";$("#bHov").textContent="Aiming at him: "+(M.hov?"yes":"no");$("#bHov").classList.toggle("on",M.hov);
+ document.querySelectorAll("[data-st]").forEach(b=>b.classList.toggle("on",+b.dataset.st==M.st))}
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 function setLink(l){const prev=S.link;S.link=l;S.downAt=performance.now();
  if(l!="connected"&&(S.ho=="receiving"||S.ho=="sending"||S.ho=="staged")){S.ho="off";S.pct=0}   // a broken link ends a transfer
@@ -197,6 +232,11 @@ function setLink(l){const prev=S.link;S.link=l;S.downAt=performance.now();
 function setHo(h){S.ho=h;S.pct=h=="receiving"||h=="sending"?5:0;if(h=="staged"){add("Host's save is ready: MGSV restarts in a moment.","good","complete","save handoff")}
  if(h=="partner_restarting")add(`${S.name} is restarting MGSV on your save.`,"info","tick","save handoff");draw()}
 /* wiring */
+$("#mkName").oninput=e=>{M.name=e.target.value;draw()};$("#rDist").oninput=e=>{M.d=+e.target.value;draw()};
+document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{M.st=+b.dataset.st;draw()});
+$("#bHov").onclick=()=>{M.hov=!M.hov;draw()};$("#mkOff").onchange=e=>{M.off=e.target.value;draw()};
+{let drag=false;const sb=$("#stageBox");const mv=e=>{const r=sb.getBoundingClientRect(),k=1920/r.width;M.x=Math.max(60,Math.min(1860,(e.clientX-r.left)*k));M.foot=Math.max(300,Math.min(1040,(e.clientY-r.top)*k));draw()};
+ sb.addEventListener("pointerdown",e=>{drag=true;mv(e)});addEventListener("pointermove",e=>{if(drag)mv(e)});addEventListener("pointerup",()=>drag=false)}
 document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{S.role=b.dataset.role;draw()});
 document.querySelectorAll("[data-link]").forEach(b=>b.onclick=()=>setLink(b.dataset.link));
 document.querySelectorAll("[data-ho]").forEach(b=>b.onclick=()=>setHo(b.dataset.ho));
