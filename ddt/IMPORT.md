@@ -22,6 +22,15 @@ Nothing in the code at the first import. The differences from upstream at that t
 |---|---|
 | `native/launcher/resources/ddt_launcher.ico`, `native/launcher/resources/ddt_logo.png` | Our own icon (the JO Workbench icon, `workbench/assets/icon.ico`) at the paths the launcher build expects, so it compiles without the Diamond Dogs emblem. |
 
+## Launcher look (Joint Operations)
+Changed after the first launcher start on Windows (lead's request, 2026-12-15). No behaviour changes; the exe and file names stay `DiamondDogsTogether`.
+| Change | Where |
+|---|---|
+| Window title, About page, sidebar and update texts say Joint Operations; the About page credits Diamond Dogs Together (Taylor) first | `native/launcher/launcher_main.cpp`, `launcher_app.cpp`, `resources/ddt_launcher.rc` |
+| Website palette, square corners, capital headings | `native/launcher/launcher_theme.hpp`, `launcher_theme.cpp`, `launcher_app.cpp` |
+| Embedded fonts Share Tech Mono and Barlow Semi Condensed (OFL 1.1, from the website) | `native/launcher/fonts/`, `launcher_fonts_data.cpp` (made by `tools/launcher/embed_fonts.py`) |
+| Not changed yet: the launcher core's messages (errors, notices) still say "Diamond Dogs Together", because tests and tools check that wording. Part of the later rename. | `native/launcher/core/` |
+
 ## Build record
 | | |
 |---|---|

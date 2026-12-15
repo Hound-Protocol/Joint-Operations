@@ -1,5 +1,7 @@
-// Diamond Dogs Together: GUI look and custom widgets (see launcher_theme.hpp).
+// Joint Operations launcher (built on Diamond Dogs Together): GUI look and custom widgets (see launcher_theme.hpp).
 #include "launcher_theme.hpp"
+
+#include "launcher_fonts_data.hpp"
 
 #include <windows.h>
 
@@ -51,10 +53,24 @@ const char* VisibleEnd(const char* label) {
 }  // namespace
 
 Fonts LoadFonts() {
-    g_fonts.regular = LoadFont(L"segoeui.ttf", "Segoe UI");
-    g_fonts.semibold = LoadFont(L"seguisb.ttf", "Segoe UI Semibold");
-    g_fonts.mono = LoadFont(L"consola.ttf", "Consolas");
-    ImGui::GetIO().FontDefault = g_fonts.regular;
+    // The website's faces, embedded in the exe (SIL OFL 1.1): Barlow Semi Condensed for text,
+    // Share Tech Mono for headings, labels, buttons and codes. If one cannot be read, the
+    // old Windows font is tried, then ImGui's built-in vector font.
+    ImGuiIO& io = ImGui::GetIO();
+    auto embedded = [&](const unsigned char* data, int size, const char* name, const wchar_t* fallback) -> ImFont* {
+        ImFontConfig cfg;
+        cfg.FontDataOwnedByAtlas = false;   // the bytes live in the exe for the whole run
+        strncpy_s(cfg.Name, sizeof(cfg.Name), name, _TRUNCATE);
+        if (data && size > 0) {
+            if (ImFont* font = io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char*>(data), size, kBody, &cfg))
+                return font;
+        }
+        return LoadFont(fallback, name);
+    };
+    g_fonts.regular = embedded(fontdata::kBodyRegular(), fontdata::kBodyRegularSize(), "Barlow Semi Condensed", L"segoeui.ttf");
+    g_fonts.semibold = embedded(fontdata::kMono(), fontdata::kMonoSize(), "Share Tech Mono", L"seguisb.ttf");
+    g_fonts.mono = g_fonts.semibold;
+    io.FontDefault = g_fonts.regular;
     return g_fonts;
 }
 
@@ -68,19 +84,19 @@ void Apply(float scale) {
     s.WindowPadding = ImVec2(0, 0);
     s.WindowRounding = 0.0f;
     s.WindowBorderSize = 0.0f;
-    s.ChildRounding = 10.0f;
+    s.ChildRounding = 2.0f;
     s.ChildBorderSize = 1.0f;
-    s.PopupRounding = 10.0f;
+    s.PopupRounding = 2.0f;
     s.PopupBorderSize = 1.0f;
     s.FramePadding = ImVec2(11, 8);
-    s.FrameRounding = 7.0f;
+    s.FrameRounding = 2.0f;
     s.FrameBorderSize = 1.0f;
     s.ItemSpacing = ImVec2(10, 10);
     s.ItemInnerSpacing = ImVec2(8, 6);
     s.ScrollbarSize = 10.0f;
-    s.ScrollbarRounding = 6.0f;
-    s.GrabRounding = 6.0f;
-    s.TabRounding = 6.0f;
+    s.ScrollbarRounding = 1.0f;
+    s.GrabRounding = 1.0f;
+    s.TabRounding = 1.0f;
     s.HoverDelayNormal = 0.35f;
     s.ScaleAllSizes(g_scale);
     s.FontSizeBase = kBody;
@@ -95,8 +111,8 @@ void Apply(float scale) {
     c[ImGuiCol_Border] = V(col::kBorder);
     c[ImGuiCol_BorderShadow] = ImVec4(0, 0, 0, 0);
     c[ImGuiCol_FrameBg] = V(col::kField);
-    c[ImGuiCol_FrameBgHovered] = V(col::Rgb(0x14, 0x16, 0x19));
-    c[ImGuiCol_FrameBgActive] = V(col::Rgb(0x16, 0x18, 0x1B));
+    c[ImGuiCol_FrameBgHovered] = V(col::Rgb(0x0E, 0x13, 0x15));
+    c[ImGuiCol_FrameBgActive] = V(col::Rgb(0x10, 0x15, 0x17));
     c[ImGuiCol_TitleBg] = V(col::kSidebar);
     c[ImGuiCol_TitleBgActive] = V(col::kSidebar);
     c[ImGuiCol_TitleBgCollapsed] = V(col::kSidebar);
@@ -121,7 +137,7 @@ void Apply(float scale) {
     c[ImGuiCol_ResizeGripHovered] = ImVec4(0, 0, 0, 0);
     c[ImGuiCol_ResizeGripActive] = ImVec4(0, 0, 0, 0);
     c[ImGuiCol_InputTextCursor] = V(col::kAccent);
-    c[ImGuiCol_TextSelectedBg] = V(col::Rgb(0xE8, 0x86, 0x2E, 0x60));
+    c[ImGuiCol_TextSelectedBg] = V(col::Rgb(0xF2, 0x8C, 0x28, 0x60));
     c[ImGuiCol_TextLink] = V(col::kAccent);
     c[ImGuiCol_NavCursor] = V(col::kAccent);
     c[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.62f);
@@ -267,7 +283,7 @@ bool Button(const char* label, ButtonKind kind, ImVec2 logical_size, bool enable
         break;
     case ButtonKind::danger:
         bg = held ? col::kBadActive : hovered ? col::kBadHover : col::kBad;
-        fg = col::Rgb(0x1A, 0x0E, 0x0D);
+        fg = col::Rgb(0x14, 0x0A, 0x08);
         break;
     case ButtonKind::quiet:
         bg = held ? col::kBorder : hovered ? col::kCardHover : 0;
@@ -275,13 +291,13 @@ bool Button(const char* label, ButtonKind kind, ImVec2 logical_size, bool enable
         break;
     }
     if (!enabled) {
-        bg = kind == ButtonKind::quiet ? 0 : col::Rgb(0x22, 0x25, 0x29);
+        bg = kind == ButtonKind::quiet ? 0 : col::Rgb(0x16, 0x1D, 0x20);
         fg = col::kTextFaint;
         border = kind == ButtonKind::secondary ? col::kBorder : 0;
     }
     ImDrawList* d = ImGui::GetWindowDrawList();
     const ImVec2 q(p.x + size.x, p.y + size.y);
-    const float rounding = Px(7.0f);
+    const float rounding = Px(2.0f);
     if (bg) d->AddRectFilled(p, q, bg, rounding);
     if (border) d->AddRect(p, q, border, rounding, 0, std::fmax(1.0f, Px(1.0f)));
     const float content = icon_box + icon_gap + text.x;
@@ -320,8 +336,8 @@ bool Segmented(const char* id, const char* const* labels, int count, int* index,
     const float height = Px(38.0f);
     const float pad = Px(3.0f);
     ImDrawList* d = ImGui::GetWindowDrawList();
-    d->AddRectFilled(p, ImVec2(p.x + width, p.y + height), col::kField, Px(9.0f));
-    d->AddRect(p, ImVec2(p.x + width, p.y + height), col::kBorder, Px(9.0f), 0, std::fmax(1.0f, Px(1.0f)));
+    d->AddRectFilled(p, ImVec2(p.x + width, p.y + height), col::kField, Px(2.0f));
+    d->AddRect(p, ImVec2(p.x + width, p.y + height), col::kBorder, Px(2.0f), 0, std::fmax(1.0f, Px(1.0f)));
     const float seg = (width - 2 * pad) / static_cast<float>(count);
     bool changed = false;
     for (int i = 0; i < count; ++i) {
@@ -343,10 +359,10 @@ bool Segmented(const char* id, const char* const* labels, int count, int* index,
         ImU32 fg = col::kTextDim;
         if (selected) {
             const bool strong = enabled && accent;
-            d->AddRectFilled(a, b, strong ? (hovered ? col::kAccentHover : col::kAccent) : col::kBorderStrong, Px(7.0f));
+            d->AddRectFilled(a, b, strong ? (hovered ? col::kAccentHover : col::kAccent) : col::kBorderStrong, Px(2.0f));
             fg = strong ? col::kOnAccent : (enabled ? col::kText : col::kTextDim);
         } else if (hovered) {
-            d->AddRectFilled(a, b, col::kCardHover, Px(7.0f));
+            d->AddRectFilled(a, b, col::kCardHover, Px(2.0f));
             fg = col::kText;
         }
         if (!enabled && !selected) fg = col::kTextFaint;
@@ -388,8 +404,8 @@ bool RadioRow(const char* id, bool selected, const char* title, const char* desc
     const ImVec2 q(p.x + width, p.y + height);
     const ImU32 bg = selected ? col::kAccentSoft : hovered ? col::kCardHover : col::kCard;
     const ImU32 border = selected ? WithAlpha(col::kAccent, enabled ? 0.85f : 0.4f) : col::kBorder;
-    d->AddRectFilled(p, q, bg, Px(9.0f));
-    d->AddRect(p, q, border, Px(9.0f), 0, std::fmax(1.0f, Px(selected ? 1.5f : 1.0f)));
+    d->AddRectFilled(p, q, bg, Px(2.0f));
+    d->AddRect(p, q, border, Px(2.0f), 0, std::fmax(1.0f, Px(selected ? 1.5f : 1.0f)));
     const ImVec2 dot(p.x + pad_x + Px(9.0f), p.y + pad_y + title_h * 0.5f);
     d->AddCircle(dot, Px(8.0f), selected ? col::kAccent : col::kBorderStrong, 0, std::fmax(1.2f, Px(1.6f)));
     if (selected) d->AddCircleFilled(dot, Px(4.2f), col::kAccent);
@@ -424,11 +440,11 @@ bool Checkbox(const char* label, bool* value, bool enabled) {
     const ImVec2 a(p.x, p.y + (h - box) * 0.5f);
     const ImVec2 b(a.x + box, a.y + box);
     if (*value) {
-        d->AddRectFilled(a, b, enabled ? (hovered ? col::kAccentHover : col::kAccent) : col::kBorderStrong, Px(5.0f));
+        d->AddRectFilled(a, b, enabled ? (hovered ? col::kAccentHover : col::kAccent) : col::kBorderStrong, Px(1.0f));
         DrawIcon(d, Icon::check, ImVec2((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f), box * 0.9f, col::kOnAccent);
     } else {
-        d->AddRectFilled(a, b, col::kField, Px(5.0f));
-        d->AddRect(a, b, hovered ? col::kTextFaint : col::kBorderStrong, Px(5.0f), 0, std::fmax(1.0f, Px(1.4f)));
+        d->AddRectFilled(a, b, col::kField, Px(1.0f));
+        d->AddRect(a, b, hovered ? col::kTextFaint : col::kBorderStrong, Px(1.0f), 0, std::fmax(1.0f, Px(1.4f)));
     }
     d->AddText(ImVec2(b.x + Px(10.0f), p.y + (h - text.y) * 0.5f), enabled ? col::kText : col::kTextFaint, label,
                VisibleEnd(label));
@@ -442,10 +458,10 @@ void ProgressBar(float fraction, float logical_width, float logical_height, ImU3
     const float w = logical_width > 0 ? Px(logical_width) : ImGui::GetContentRegionAvail().x;
     const float h = Px(logical_height);
     ImDrawList* d = ImGui::GetWindowDrawList();
-    d->AddRectFilled(p, ImVec2(p.x + w, p.y + h), col::kField, h * 0.5f);
+    d->AddRectFilled(p, ImVec2(p.x + w, p.y + h), col::kField, Px(1.0f));
     if (fraction > 0.0f) {
         const float fw = std::fmax(h, w * fraction);
-        d->AddRectFilled(p, ImVec2(p.x + fw, p.y + h), fill, h * 0.5f);
+        d->AddRectFilled(p, ImVec2(p.x + fw, p.y + h), fill, Px(1.0f));
     }
     ImGui::Dummy(ImVec2(w, h));
 }
@@ -472,7 +488,7 @@ void StatusDot(ImVec2 center, float logical_radius, ImU32 color) {
 void BeginCard(const char* id, float logical_height, ImU32 background, ImU32 border) {
     ImGui::PushStyleColor(ImGuiCol_ChildBg, background);
     ImGui::PushStyleColor(ImGuiCol_Border, border);
-    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, Px(10.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, Px(2.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, Px(18.0f, 16.0f));
     ImGuiChildFlags flags = ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding;
     if (logical_height <= 0.0f) flags |= ImGuiChildFlags_AutoResizeY;

@@ -19,6 +19,7 @@ if(WIN32 AND MSVC AND TARGET mgs_imgui)
     native/launcher/launcher_main.cpp
     native/launcher/launcher_app.cpp
     native/launcher/launcher_theme.cpp
+    native/launcher/launcher_fonts_data.cpp
     native/launcher/resources/ddt_launcher.rc
     native/launcher/resources/ddt_launcher.manifest)
   set_target_properties(ddt_launcher PROPERTIES OUTPUT_NAME DiamondDogsTogether)

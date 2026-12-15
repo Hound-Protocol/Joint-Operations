@@ -4557,6 +4557,71 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F180",
+   "title": "Silver 1-A: first Windows PC launcher smoke test",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "Windows, testing",
+   "depends": [],
+   "goal": "Verify that the Silver 1-A launcher starts and operates on a real Windows PC.",
+   "deliverable": "Lead-reported Windows PC launcher smoke test recorded in the roadmap and contract board.",
+   "acceptance": [
+    "Silver 1-A launcher starts and works on a Windows PC; MGSV in-game loading is tracked separately."
+   ],
+   "refs": [],
+   "kind": "work",
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
+  },
+  {
+   "id": "F181",
+   "title": "Site 2.6.4: version in preview image URLs",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "python",
+   "depends": [],
+   "goal": "Link previews in chat apps show the current card, not a cached old one.",
+   "deliverable": "Preview image URLs end in ?v=<site version>; test in the health check.",
+   "acceptance": [
+    "tests/prerender_meta_test.py passes; og:image URL carries the site version."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
+  },
+  {
+   "id": "F182",
+   "title": "Launcher look: Joint Operations name, website palette and fonts",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "C++, ImGui",
+   "depends": [],
+   "goal": "The launcher window looks like Joint Operations and the website.",
+   "deliverable": "Title and visible UI text renamed, website palette and fonts, square corners, About credit for DDT.",
+   "acceptance": [
+    "Windows CI build passes; launcher shows the new look; no behaviour change."
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-15"
