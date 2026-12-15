@@ -4828,6 +4828,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F192",
+   "title": "Website 2.6.6: Linux download label",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "JavaScript",
+   "depends": [],
+   "goal": "The download page labels the Linux zip as Linux, not Windows.",
+   "deliverable": "Label fix, Linux tab steps for the native launcher, changelog and version 2.6.6.",
+   "acceptance": [
+    "Browser tests pass; a release with a linux zip shows a Linux button."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"

@@ -222,6 +222,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F189 | Launcher: Play finds the Steam account under Wine without registry keys | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F190 | Launcher: Update follows the tier releases (silver-1d, silver-1e ...) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F191 | Native Linux launcher (jo-launcher) | launcher | 🔴 Hard | — | done | Forge77 (with Claude) |
+| F192 | Website 2.6.6: Linux download label | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2704,3 +2705,14 @@ Module: launcher · Difficulty: 🔴 Hard · Skills: C++17, SDL2, Linux, CMake
 
 **Acceptance criteria**
 - Self-test, shim tests and host tests pass on Linux; every page renders; local update cycle works; Windows build unchanged; the live Bazzite test is a separate step (not part of this contract).
+
+## F192
+**Website 2.6.6: Linux download label**  
+Module: web · Difficulty: 🟢 Easy · Skills: JavaScript
+
+**Goal.** The download page labels the Linux zip as Linux, not Windows.
+
+**Deliverable.** Label fix, Linux tab steps for the native launcher, changelog and version 2.6.6.
+
+**Acceptance criteria**
+- Browser tests pass; a release with a linux zip shows a Linux button.
