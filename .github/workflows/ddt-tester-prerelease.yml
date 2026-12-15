@@ -1,0 +1,271 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
+name: DDT tester prerelease
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ddt-tester-prerelease
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DDT_VERSION: "0.15.5"
+      _CL_: /WX-
+      DDT_NOTES: |
+        Tester prerelease - Diamond Dogs Together 0.15.5
+
+        Contains the weapon-readiness fallback/state-machine corrections and more detailed native resource-group diagnostics.
+
+        TESTER PRERELEASE, not a stable release. Weapon readiness still needs fresh two-PC acceptance. Use the same version on both PCs and send both host and guest logs, including script-observer.log.
+
+        Verify partner weapon visibility, aiming, firing, reloading and damage in both directions. Repeat mission 30010 so we can inspect the resource-group diagnostic snapshot.
+    steps:
+      - name: Check out the exact main commit
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Prepare pinned native build dependencies
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          # DDT is nested inside this repository, so initialize the pinned inputs
+          # directly instead of using its standalone-checkout dependency script.
+          $minhook = Join-Path $PWD 'third_party/minhook'
+          if (Test-Path -LiteralPath $minhook) { throw 'MinHook destination already exists; refusing to overwrite it.' }
+          git clone --quiet https://github.com/TsudaKageyu/minhook $minhook
+          if ($LASTEXITCODE -ne 0) { throw 'Could not clone MinHook.' }
+          git -C $minhook checkout --quiet c3fcafdc10146beb5919319d0683e44e3c30d537
+          if ($LASTEXITCODE -ne 0) { throw 'Could not select the pinned MinHook revision.' }
+          $minhookRevision = (git -C $minhook rev-parse HEAD).Trim()
+          if ($minhookRevision -cne 'c3fcafdc10146beb5919319d0683e44e3c30d537') { throw "Unexpected MinHook revision: $minhookRevision" }
+
+          $work = Join-Path $PWD 'work'
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+          $archive = Join-Path $env:RUNNER_TEMP 'lua-5.1.5.tar.gz'
+          Invoke-WebRequest -Uri 'https://www.lua.org/ftp/lua-5.1.5.tar.gz' -OutFile $archive
+          $luaHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+          if ($luaHash -cne '2640FC56A795F29D28EF15E13C34A47E223960B0240E8CB0A82D9B0738695333') { throw "Lua 5.1.5 archive hash mismatch: $luaHash" }
+          tar -xzf $archive -C $work
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the pinned Lua 5.1.5 source.' }
+          $luaHeader = Join-Path $work 'lua-5.1.5/src/lua.h'
+          if (!(Test-Path -LiteralPath $luaHeader) -or !(Select-String -LiteralPath $luaHeader -Pattern '^#define\s+LUA_RELEASE\s+"Lua 5\.1\.5"' -Quiet)) {
+            throw 'Extracted Lua source is not the expected Lua 5.1.5 tree.'
+          }
+          Write-Host "Dependencies pinned: MinHook $minhookRevision; Lua SHA-256 $luaHash."
+
+      - name: Prepare Windows SDK lookup
+        shell: pwsh
+        run: |
+          $kits = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)') + '\Windows Kits\10'
+          foreach ($folder in 'Lib','Include') {
+            Get-ChildItem "$kits\$folder" -Directory |
+              Where-Object { $_.Name -notmatch '^\d+\.\d+\.\d+\.\d+$' } |
+              ForEach-Object {
+                $destination = Join-Path $env:RUNNER_TEMP ("ddt-hidden-" + $folder + "-" + $_.Name)
+                Move-Item -LiteralPath $_.FullName -Destination $destination
+              }
+          }
+
+      - name: Verify the release version is consistent
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          $cmake = Get-Content CMakeLists.txt -Raw
+          $package = Get-Content tools/package.ps1 -Raw
+          $cmakeMatch = [regex]::Match($cmake, 'project\(mgs_coop VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)')
+          $packageMatch = [regex]::Match($package, '(?m)^\$version=''([0-9]+\.[0-9]+\.[0-9]+)''$')
+          if (!$cmakeMatch.Success -or !$packageMatch.Success) { throw 'Could not read the DDT project/package versions.' }
+          if ($cmakeMatch.Groups[1].Value -cne $env:DDT_VERSION -or $packageMatch.Groups[1].Value -cne $env:DDT_VERSION) {
+            throw "Version mismatch: CMake=$($cmakeMatch.Groups[1].Value), package=$($packageMatch.Groups[1].Value), expected=$env:DDT_VERSION."
+          }
+          Write-Host "Preparing DDT $env:DDT_VERSION from $env:GITHUB_SHA"
+
+      - name: Run the complete Release worker gate
+        id: worker
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          $lines = @(& ./tools/worker/Invoke-WorkerChecks.ps1 -Profile Release -BuildJobs 4 -TestJobs 4 2>&1 | ForEach-Object {
+            $line = [string]$_
+            Write-Host $line
+            $line
+          })
+          if ($LASTEXITCODE -ne 0) { throw "Release worker checks failed (exit $LASTEXITCODE)." }
+          $receiptLine = @($lines | Where-Object { $_ -match '^Worker check receipt: .+receipt\.json$' } | Select-Object -Last 1)
+          if (!$receiptLine) { throw 'Release worker checks returned no receipt path.' }
+          $receipt = $receiptLine[0] -replace '^Worker check receipt: ', ''
+          if (!(Test-Path -LiteralPath $receipt -PathType Leaf)) { throw "Release receipt not found: $receipt" }
+          $json = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+          if ($json.status -cne 'passed' -or $json.plan.profile -cne 'Release') { throw 'Release receipt is not a passing Release receipt.' }
+          "receipt=$receipt" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build canonical player and source packages
+        id: package
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          $outputRoot = Join-Path $env:RUNNER_TEMP 'ddt-0.15.5-dist'
+          $lines = @(& ./tools/package.ps1 -Friend -CheckReceipt '${{ steps.worker.outputs.receipt }}' -OutputRoot $outputRoot 2>&1 | ForEach-Object {
+            $line = [string]$_
+            Write-Host $line
+            $line
+          })
+          if ($LASTEXITCODE -ne 0) { throw "Canonical DDT packaging failed (exit $LASTEXITCODE)." }
+          $playerLine = @($lines | Where-Object { $_ -match '^Prepared: .+DiamondDogsTogether-0\.15\.5\.zip$' } | Select-Object -Last 1)
+          $sourceLine = @($lines | Where-Object { $_ -match '^Prepared source: .+DDT-source-0\.15\.5\.zip$' } | Select-Object -Last 1)
+          if (!$playerLine -or !$sourceLine) { throw 'The canonical player/source ZIP pair was not produced.' }
+          $player = $playerLine[0] -replace '^Prepared: ', ''
+          $source = $sourceLine[0] -replace '^Prepared source: ', ''
+          if ((Split-Path -Parent $player) -cne (Split-Path -Parent $source)) { throw 'Player and source ZIPs are not in the same package directory.' }
+          $packageDir = Split-Path -Parent $player
+          "player=$player" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "source=$source" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "package_dir=$packageDir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Verify package provenance, build IDs and privacy
+        shell: pwsh
+        working-directory: ddt
+        env:
+          PLAYER_ZIP: ${{ steps.package.outputs.player }}
+          SOURCE_ZIP: ${{ steps.package.outputs.source }}
+          PACKAGE_DIR: ${{ steps.package.outputs.package_dir }}
+        run: |
+          Import-Module ./tools/release/FastRelease.psm1 -Force -DisableNameChecking
+          $manifestPath = Join-Path $env:PACKAGE_DIR 'package/mgs-coop/package.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          if ($manifest.version -cne $env:DDT_VERSION) { throw "package.json version is $($manifest.version), expected $env:DDT_VERSION." }
+          if ($manifest.build.source -cne 'release_receipt' -or $manifest.build.profile -cne 'Release') { throw 'Package was not built from a passing Release receipt.' }
+          if ($manifest.build.source_dirty -ne $false) { throw 'The packaged source was not clean.' }
+          $commit = (git rev-parse HEAD).Trim()
+          if ($manifest.build.source_commit -cne $commit) { throw "Package source commit $($manifest.build.source_commit) differs from checkout $commit." }
+          $exe = Join-Path $env:PACKAGE_DIR 'package/DiamondDogsTogether.exe'
+          $dll = Join-Path $env:PACKAGE_DIR 'package/dinput8.dll'
+          foreach ($file in @($exe,$dll)) {
+            $ids = @(Get-FastReleaseBuildIds $file)
+            if (!(Test-FastReleaseBuildIds $ids $env:DDT_VERSION $commit)) { throw "$(Split-Path -Leaf $file) build IDs do not identify $env:DDT_VERSION+$($commit.Substring(0,7)): $($ids -join ', ')" }
+          }
+          $identity = New-FastReleasePrivacyIdentity -ProfilePath $env:USERPROFILE -Name '' -Email '' -AllowedContexts @('Hound-Protocol')
+          $trackedHits = @(Find-FastReleaseTrackedPrivacyHits -Repo (Get-Location).Path -Identity $identity)
+          if ($trackedHits.Count) { throw "Privacy scan found $($trackedHits.Count) hit(s) in tracked source files." }
+          foreach ($zip in @($env:PLAYER_ZIP,$env:SOURCE_ZIP)) {
+            $hits = @(Find-FastReleaseZipPrivacyHits -ZipPath $zip -Identity $identity)
+            if ($hits.Count) { throw "Privacy scan found $($hits.Count) hit(s) in $(Split-Path -Leaf $zip)." }
+          }
+
+      - name: Scan release files with Windows Defender
+        shell: pwsh
+        working-directory: ddt
+        env:
+          PLAYER_ZIP: ${{ steps.package.outputs.player }}
+          SOURCE_ZIP: ${{ steps.package.outputs.source }}
+          PACKAGE_DIR: ${{ steps.package.outputs.package_dir }}
+        run: |
+          $scanner = Join-Path $env:ProgramFiles 'Windows Defender/MpCmdRun.exe'
+          if (!(Test-Path -LiteralPath $scanner -PathType Leaf)) { throw "Windows Defender scanner not found: $scanner" }
+          $files = @(
+            (Join-Path $env:PACKAGE_DIR 'package/DiamondDogsTogether.exe'),
+            (Join-Path $env:PACKAGE_DIR 'package/dinput8.dll'),
+            $env:PLAYER_ZIP,
+            $env:SOURCE_ZIP
+          )
+          foreach ($file in $files) {
+            $before = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            $scan = @(& $scanner -Scan -ScanType 3 -File $file -DisableRemediation 2>&1 | ForEach-Object { [string]$_ })
+            $exit = $LASTEXITCODE
+            $scan | ForEach-Object { Write-Host $_ }
+            $after = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            $text = $scan -join "\n"
+            if ($exit -ne 0 -or $text -notmatch 'found no threats' -or $text -match '(?i)found [1-9][0-9]* threats?|Threat information|Threat\s*:') {
+              throw "Windows Defender did not report a clean result for $(Split-Path -Leaf $file) (exit $exit)."
+            }
+            if ($before -cne $after) { throw "Windows Defender changed $(Split-Path -Leaf $file); hash changed." }
+          }
+
+      - name: Refuse an existing release tag
+        shell: pwsh
+        run: |
+          gh release view "v$env:DDT_VERSION" --repo $env:GH_REPO *> $null
+          if ($LASTEXITCODE -eq 0) { throw "Release v$env:DDT_VERSION already exists. Refusing to replace or reuse it." }
+          $global:LASTEXITCODE = 0
+
+      - name: Create draft prerelease with the exact two assets
+        shell: pwsh
+        env:
+          PLAYER_ZIP: ${{ steps.package.outputs.player }}
+          SOURCE_ZIP: ${{ steps.package.outputs.source }}
+        run: |
+          $notes = Join-Path $env:RUNNER_TEMP 'ddt-tester-prerelease-notes.md'
+          [IO.File]::WriteAllText($notes, $env:DDT_NOTES, [Text.UTF8Encoding]::new($false))
+          gh release create "v$env:DDT_VERSION" $env:PLAYER_ZIP $env:SOURCE_ZIP --repo $env:GH_REPO --target $env:GITHUB_SHA --title "Diamond Dogs Together $env:DDT_VERSION - Tester prerelease" --notes-file $notes --prerelease --draft
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the draft tester prerelease.' }
+          $release = gh release view "v$env:DDT_VERSION" --repo $env:GH_REPO --json tagName,isDraft,isPrerelease,assets | ConvertFrom-Json
+          if ($release.tagName -cne "v$env:DDT_VERSION" -or !$release.isDraft -or !$release.isPrerelease) {
+            throw 'The new GitHub release is not the expected draft prerelease.'
+          }
+          $names = @($release.assets | ForEach-Object { $_.name })
+          if (@($names | Where-Object { $_ -ceq "DiamondDogsTogether-$env:DDT_VERSION.zip" }).Count -ne 1 -or
+              @($names | Where-Object { $_ -ceq "DDT-source-$env:DDT_VERSION.zip" }).Count -ne 1 -or
+              @($names | Where-Object { $_ -like 'DiamondDogsTogether-*.zip' -and $_ -cne "DiamondDogsTogether-$env:DDT_VERSION.zip" }).Count -ne 0) {
+            throw 'The draft prerelease does not contain exactly the expected updater assets.'
+          }
+
+      - name: Verify the draft prerelease against the local package
+        shell: pwsh
+        working-directory: ddt
+        env:
+          PACKAGE_DIR: ${{ steps.package.outputs.package_dir }}
+        run: |
+          ./tools/check-release.ps1 -Version $env:DDT_VERSION -PackageDir $env:PACKAGE_DIR -Repo $env:GH_REPO
+
+      - name: Publish prerelease for launcher updates
+        id: publish
+        shell: pwsh
+        run: |
+          gh release edit "v$env:DDT_VERSION" --repo $env:GH_REPO --draft=false
+          if ($LASTEXITCODE -ne 0) { throw 'Could not publish the validated draft prerelease.' }
+          $release = gh release view "v$env:DDT_VERSION" --repo $env:GH_REPO --json tagName,isDraft,isPrerelease,url | ConvertFrom-Json
+          if ($release.tagName -cne "v$env:DDT_VERSION" -or $release.isDraft -or !$release.isPrerelease) {
+            gh release edit "v$env:DDT_VERSION" --repo $env:GH_REPO --draft=true
+            throw 'Published release metadata did not match the expected tester prerelease; reverted it to draft.'
+          }
+          "url=$($release.url)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Recheck the published release and write the job summary
+        shell: pwsh
+        working-directory: ddt
+        env:
+          PACKAGE_DIR: ${{ steps.package.outputs.package_dir }}
+          PLAYER_ZIP: ${{ steps.package.outputs.player }}
+          SOURCE_ZIP: ${{ steps.package.outputs.source }}
+          RELEASE_URL: ${{ steps.publish.outputs.url }}
+        run: |
+          try {
+            ./tools/check-release.ps1 -Version $env:DDT_VERSION -PackageDir $env:PACKAGE_DIR -Repo $env:GH_REPO
+          } catch {
+            gh release edit "v$env:DDT_VERSION" --repo $env:GH_REPO --draft=true
+            throw
+          }
+          $playerHash = (Get-FileHash -LiteralPath $env:PLAYER_ZIP -Algorithm SHA256).Hash
+          $sourceHash = (Get-FileHash -LiteralPath $env:SOURCE_ZIP -Algorithm SHA256).Hash
+          @(
+            "## DDT $env:DDT_VERSION tester prerelease published"
+            ""
+            "- Release: $env:RELEASE_URL"
+            "- Player: DiamondDogsTogether-$env:DDT_VERSION.zip - SHA-256 $playerHash"
+            "- Source: DDT-source-$env:DDT_VERSION.zip - SHA-256 $sourceHash"
+            "- Channel: PRERELEASE (not stable)"
+            ""
+            "Existing DDT launchers can detect this release from the GitHub Releases feed."
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
