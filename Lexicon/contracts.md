@@ -194,6 +194,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F161 | Credit the DDT author and Dynamite; record the licence plan (ADR 0040 update) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F162 | Adopt DDT as a whole: ADR 0041, policy, credits | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F163 | Import DDT snapshot into ddt/ (ADR 0041) | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F164 | Wording: Joint Operations keeps its own name and symbols (ADR 0041) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2368,3 +2369,14 @@ Module: docs · Difficulty: 🟡 Medium · Skills: docs
 
 **Acceptance criteria**
 - Checks pass; nothing in ddt/ is built or run.
+
+## F164
+**Wording: Joint Operations keeps its own name and symbols (ADR 0041)**  
+Module: docs · Difficulty: 🟢 Easy · Skills: docs
+
+**Goal.** Say that JO builds on DDT code under its own identity.
+
+**Deliverable.** ADR 0041, README, CREDITS, CLAUDE.md, changelog wording
+
+**Acceptance criteria**
+- Checks pass.

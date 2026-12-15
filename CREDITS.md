@@ -3,7 +3,7 @@
 MGSV: Joint Operations stands on other people's work. This page names them. Code from these projects is listed, with its licence and source revision, in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Diamond Dogs Together (DDT): Taylor
-**Taylor** (GitHub [`TrollTaylor`](https://github.com/TrollTaylor)) wrote [Diamond Dogs Together](https://github.com/TrollTaylor/diamond-dogs-together), a two-player co-op mod for MGSV 1.0.15.4. When he stopped maintaining it, he pointed people to this project, added a GPL-3.0 licence file on 2026-12-15 and gave us his blessing to continue it. Joint Operations is the continuation of his work ([ADR 0041](Lexicon/decisions/0041-continue-ddt.md)). Thank you.
+**Taylor** (GitHub [`TrollTaylor`](https://github.com/TrollTaylor)) wrote [Diamond Dogs Together](https://github.com/TrollTaylor/diamond-dogs-together), a two-player co-op mod for MGSV 1.0.15.4. When he stopped maintaining it, he pointed people to this project, added a GPL-3.0 licence file on 2026-12-15 and gave us his blessing to continue it. Joint Operations builds on his code, under our own name and symbols ([ADR 0041](Lexicon/decisions/0041-continue-ddt.md)). Thank you.
 
 ## Dynamite: unknown321
 **unknown321** wrote [Dynamite](https://github.com/unknown321/dynamite), a public multiplayer mod for MGSV:TPP. It is the closest earlier work to ours. The project is written in Go and C++ and runs on Windows and on Linux through Proton. It connects players through Steam networking.
