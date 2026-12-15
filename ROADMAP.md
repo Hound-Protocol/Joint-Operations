@@ -81,28 +81,32 @@ Desk research and initial probes are complete in many areas. Runtime questions t
 - [x] Harness and partner simulator built and host-tested, with a seeded bad-network link model (loss, delay, jitter); see ADR 0030 (accepted), `tools/harness` and `native/loader/jo_impair.h`
 - [ ] Run the controlled bad-network profiles on real links (this is Bronze step S8)
 
-## Phase 2: Bronze 1 (ALPHA) — two-player prototype
-Status: active.
-Active execution plan: [Bronze work order](Lexicon/work-orders/bronze-1a.md) and [JO-POC-01](Lexicon/engineering/JO-POC-01/README.md). Bronze is native C++ with Packline (ADR 0027); Lua and engine hooks are allowed where needed (ADR 0033, ADR 0034). Merged networking code is not proof of a playable two-player session.
-- [x] Bronze scope and native build accepted (ADR 0027)
-- [x] Stage naming and tier tags implemented (ADR 0028; S1)
-- [x] Workbench reshaped for Bronze (PR #192); current Workbench is 0.29.0
-- [x] Packline movement lane and smoothing implemented (loader 0.18.0; host-tested)
-- [x] Packline HELLO/WELCOME/REFUSE/PING/PONG session handshake and slot assignment implemented (loader 0.19.0; host-tested)
-- [x] Packline Events delivery layer and JOIN/LEAVE roster implemented (loader 0.20.0; host-tested)
-- [x] Engine observer hooks (player-instance setup, Lua chunk load) and a read-only Player2 manager probe built; boot verified on Linux with Proton (ADR 0034; Windows run still to do)
-- [x] Free-roam package-swap experiments E3a to E3k recorded (`research/test-runs/2026-12-13-linux-free-roam-two.md`): the manager gets two elements, but the second player is not wanted or realized yet
-- [ ] Find what sets the wanted players (ids and mask) in free roam, then request the second player
-- [ ] Review the read-only route scan output from the lead's PC (S5a)
-- [ ] Prove native Player2 creation, lifecycle and isolated remote input
-- [ ] Complete the missing game events (EQUIP, SHOT, HIT, detection/AI and world-state events as scoped)
-- [ ] Validate the transport decision; Sockets is proposed, not implemented (ADR 0018)
-- [ ] Finish Bronze HUD and world-state desync reporting (HUD design, preview renderer and simulator are done; drawing in the loader and the live check remain)
-- [ ] Complete live two-PC Steam tests on Windows and Proton
-- [ ] Complete loopback, bad-network and 60-minute soak tests
-- [ ] GATE: Steam App ID and rights resolved before any player-facing release
-- [ ] Critical seats filled when the playable prototype is accepted
-- [ ] Public launch under the release procedure (HP-SOP-003, ADR 0014)
+## Phase 2: Silver 1 (BETA), built on Diamond Dogs Together
+Status: active. Joint Operations is a continuation of Diamond Dogs Together (DDT), with its author's permission and the GPL-3.0 licence he added (ADR 0041, ADR 0042). The first test build is **Silver 1-A**. Bronze 1 work is history; its results are in [the Bronze work order](Lexicon/work-orders/bronze-1a.md) and the Packline and HUD code stays.
+
+Done
+- [x] DDT adopted as a whole snapshot with credit to its author, Dynamite and tpp-mod (ADR 0041, `CREDITS.md`, `ddt/IMPORT.md`)
+- [x] Windows build of the loader and launcher in CI; player zip and GPL source zip workflow (`DDT build`, `DDT release`)
+- [x] DDT's own tests run in CI: 274 of 287 pass (open items in `ddt/IMPORT.md`)
+- [x] Hard-rule review of DDT (`research/ddt-hard-rule-review.md`)
+- [x] Website download page opens for tier releases
+- [x] Earlier Bronze work kept as history: Packline movement, handshake and events (loader 0.20.0), Workbench 0.29.0, tier tags (ADR 0028)
+
+Next (in this order)
+- [ ] Publish Silver 1-A (pre-release, first test build) and watch the first reports
+- [ ] First run in a game on a copy of the game folder, one PC, on Windows (not yet done by us)
+- [ ] First run on Linux with Proton (unknown; networking may need work)
+- [ ] Two-PC test over Steam
+- [ ] Rename the launcher and files to Joint Operations (hotfix letters 1-B and later)
+- [ ] Decide the master-server redirect, session creation and FOB-path patches (ADR 0033, 0034, 0036; off until decided)
+- [ ] Merge our HUD, location tracking and browser data API onto DDT's loader, one piece at a time
+- [ ] Voice chat with walkie-talkies, chat and difficulty tuning for larger teams
+- [ ] GATE: legal opinion and Steam App ID position before a stable public release (ADR 0025)
+
+Updates (set by the lead, 2026-12-15)
+- **Major update:** a step forward with many changes. Released on Sundays between 20:00 and 23:00 (Lisbon time); a delay is announced.
+- **Utility update:** non-critical fixes after a Major update. Can be released any day.
+- **Hotfix:** fixes a critical error, above all when the mod does not work. Released as soon as possible.
 
 ## Phase 3: Scale to 16
 - [ ] 4, 8, then 16 players with stable sync
@@ -121,4 +125,4 @@ Active execution plan: [Bronze work order](Lexicon/work-orders/bronze-1a.md) and
 - Infraction records: public with names, or names private with a public summary.
 
 ## Rule
-No phase starts until the previous checklist is complete or explicitly deferred by the project lead. Bronze 1 is the active phase; Silver and later work remain gated on its acceptance. This file is updated in every release pull request.
+No phase starts until the previous checklist is complete or explicitly deferred by the project lead. Silver 1 is the active phase. This file is updated in every release pull request.

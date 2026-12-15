@@ -1,5 +1,8 @@
 # Work order: Bronze 1 (ALPHA)
 
+> **Status note (2026-12-15):** the active line is now Silver 1 on the DDT base (ADR 0041, ADR 0042; see the [roadmap](../../ROADMAP.md)). This work order is kept as the record of the Bronze 1 steps. Packline and the HUD design remain in use.
+
+
 Author: TrueMan, with Claude (AI agent) · Date: 2026-12-08 · Status: **Active work order.** Implementation status checked 2026-12-10; gates below apply.
 For: NexusX, or any agent that picks this up. Read section 0 first.
 

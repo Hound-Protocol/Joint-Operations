@@ -344,6 +344,12 @@
       "path": "Lexicon/decisions/0041-continue-ddt.md"
     },
     {
+      "id": "adr-0042",
+      "title": "0042 Silver 1-A First DDT Build",
+      "group": "Decisions",
+      "path": "Lexicon/decisions/0042-silver-1a-first-ddt-build.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",

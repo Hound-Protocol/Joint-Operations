@@ -49,11 +49,11 @@ native/loader/build.sh && native/linktest/build.sh && native/xinput/build.sh   #
 Both native builds are reproducible: the publishing run rebuilds them and compares hashes. GitHub runs only the short health check (`checks.yml`) on pull requests, so build and test locally before every PR that touches native code or the Workbench.
 
 ## Tiers (versions)
-- The active milestone is **Bronze 1 (ALPHA)**. The number is the tier version; `Bronze 1-A`, `1-B` and so on are hotfixes to Bronze 1, not sub-steps (ADR 0028).
+- The active milestone is **Silver 1 (BETA)**, built on DDT (ADR 0041, ADR 0042). Its first build is **Silver 1-A**; later fixes get `1-B` and so on (ADR 0028). Bronze 1 (ALPHA) is history. Updates are Major (Sundays 20:00 to 23:00), Utility or Hotfix. Releases are published by the lead (the `DDT release` workflow); sessions cannot create releases.
 - Old `probe-*` releases and `7-1A`-style names remain unchanged as historical records. Do not create new probe releases or probe names.
 - The Workbench version lives in `workbench/Cargo.toml` (currently 0.29.0). `PROBE` is a legacy internal identifier; its displayed value follows the tier name.
 - The loader version lives in `JO_VERSION` in `native/loader/loader.cpp` (currently 0.20.0); keep `LOADER_VERSION` and `KNOWN_JO_LOADERS` in sync.
-- The active plan is `Lexicon/work-orders/bronze-1a.md` (historical filename; its content governs Bronze 1). Read its status table before starting work.
+- The active plan is `ROADMAP.md` (Phase 2). `Lexicon/work-orders/bronze-1a.md` is the record of the Bronze 1 steps. Read `ddt/IMPORT.md` before touching `ddt/`.
 
 ## Writing style
 Plain, concise, informative English for a non-native reader: short sentences, no jargon without a gloss, tables for comparisons. The lead prefers tidy, compressed conversations. Terminal instructions for the lead: one complete command block that covers the whole process and checks each step.

@@ -204,6 +204,8 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F171 | DDT tests in CI | testing | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 | F172 | DDT: own logo source and test record | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F173 | DDT release workflow, silver-1a notes | launcher | 🟢 Easy | — | claimed | Forge77 (with Claude) |
+| F174 | Roadmap and ADR 0042 for Silver 1-A | docs | 🟢 Easy | — | claimed | Forge77 (with Claude) |
+| F175 | Website 2.6.0: download opens | web | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2488,3 +2490,25 @@ Module: launcher · Difficulty: 🟢 Easy · Skills: ci
 
 **Acceptance criteria**
 - The lead runs it and silver-1a appears with three files.
+
+## F174
+**Roadmap and ADR 0042 for Silver 1-A**  
+Module: docs · Difficulty: 🟢 Easy · Skills: docs
+
+**Goal.** Show the new direction and the download.
+
+**Deliverable.** docs and site
+
+**Acceptance criteria**
+- Merged, checks green.
+
+## F175
+**Website 2.6.0: download opens**  
+Module: web · Difficulty: 🟢 Easy · Skills: docs
+
+**Goal.** Show the new direction and the download.
+
+**Deliverable.** docs and site
+
+**Acceptance criteria**
+- Merged, checks green.
