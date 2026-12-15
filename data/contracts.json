@@ -4372,6 +4372,29 @@
     "Claude"
    ],
    "status": "claimed"
+  },
+  {
+   "id": "F172",
+   "title": "DDT: own logo source and test record",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "python",
+   "depends": [],
+   "goal": "Fix the two icon tests, record the test result.",
+   "deliverable": "ddt/ assets and IMPORT.md",
+   "acceptance": [
+    "Icon generator check passes; record written."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"

@@ -39,3 +39,6 @@ native/loader/test/out/
 
 # Local archive tool build output
 native/archive/out/
+
+# DDT test fixtures (ADR 0041): small text logs the tests read
+!ddt/tests/fixtures/partner-lab/*.log
