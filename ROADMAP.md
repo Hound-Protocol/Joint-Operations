@@ -94,7 +94,8 @@ Done
 
 Next (in this order)
 - [ ] Publish Silver 1-A (pre-release, first test build) and watch the first reports
-- [ ] First run in a game on a copy of the game folder, one PC, on Windows (not yet done by us)
+- [x] First Silver 1-A run on a Windows PC: launcher starts and works (lead-reported, 2026-12-15)
+- [ ] Launch MGSV on a copy of the game folder and confirm the mod loads in-game (Windows, one PC)
 - [ ] First run on Linux with Proton (unknown; networking may need work)
 - [ ] Two-PC test over Steam
 - [ ] Rename the launcher and files to Joint Operations (hotfix letters 1-B and later)
