@@ -27,7 +27,7 @@ Nothing in the code. Only these differences from upstream:
 |---|---|
 | Build | GitHub Actions workflow "DDT build" (`.github/workflows/ddt-build.yml`), Windows runner, MSVC, started by hand. Binaries are kept as workflow artifacts for 14 days and are not committed. |
 | First successful run | 2026-12-15, `windows-2022`. Settings: every local experiment off (`-DisableLocalExperiments`). Loader SHA-256 `b1058b3f50a33073e07d8b0788099b19c92a6a8b6aa5ffa8fc6adc49924d2286`, launcher SHA-256 `1d64bad4395fdfde208b124c54f46ff1ceeafce50909556246f33452974cb8ab`. |
-| Settings change | The workflow now builds with DDT's release settings (`-ReleaseGun`: the offline-equipment, preload and writer pieces on), like Taylor's own release. Hashes change with it. |
+| Release settings build | 2026-12-15, workflow run with `-ReleaseGun` (the offline-equipment, preload and writer pieces on, like Taylor's own release; every other local experiment off). Loader SHA-256 `e0e211797a389d31f15d5bf6769248d8fe1d0999ec47e901fb0da121c668ea6c`, launcher SHA-256 `94fc63f7d0bb8efa79e9dbd186978c61177a2800cac433d054ac2707e3ce220a`. The workflow uses these settings from now on. |
 | Two runner workarounds | The runner's Windows SDK has a folder DDT's script cannot read, so the workflow moves it away. The runner's newer MSVC adds warnings that DDT's strict flags would fail on, so warnings do not fail the build there. No DDT code was changed for either. |
 | Not run | Nothing was installed into a game. DDT's own tests were not run here. |
 
