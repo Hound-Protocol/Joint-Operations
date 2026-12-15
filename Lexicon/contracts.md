@@ -221,6 +221,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F188 | Launcher: chosen Steam folder wins; one folder under two spellings counts once | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F189 | Launcher: Play finds the Steam account under Wine without registry keys | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F190 | Launcher: Update follows the tier releases (silver-1d, silver-1e ...) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F191 | Native Linux launcher (jo-launcher) | launcher | 🔴 Hard | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2692,3 +2693,14 @@ Module: launcher · Difficulty: 🟡 Medium · Skills: C++, GitHub Actions
 
 **Acceptance criteria**
 - Host and core tests pass; a Silver 1-E launcher shows its tier and a Silver 1-D or older launcher is replaced by hand once.
+
+## F191
+**Native Linux launcher (jo-launcher)**  
+Module: launcher · Difficulty: 🔴 Hard · Skills: C++17, SDL2, Linux, CMake
+
+**Goal.** Run the launcher natively on Linux (Bazzite and others) so it finds Steam and the game, installs, updates and starts MGSV without Wine or Bottles.
+
+**Deliverable.** jo-launcher built from the same launcher core through a Win32 compatibility layer, a Linux zip in the release, tests and docs (Lexicon/linux-launcher.md).
+
+**Acceptance criteria**
+- Self-test, shim tests and host tests pass on Linux; every page renders; local update cycle works; Windows build unchanged; the live Bazzite test is a separate step (not part of this contract).

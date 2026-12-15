@@ -4805,6 +4805,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F191",
+   "title": "Native Linux launcher (jo-launcher)",
+   "module": "launcher",
+   "difficulty": "hard",
+   "skills": "C++17, SDL2, Linux, CMake",
+   "depends": [],
+   "goal": "Run the launcher natively on Linux (Bazzite and others) so it finds Steam and the game, installs, updates and starts MGSV without Wine or Bottles.",
+   "deliverable": "jo-launcher built from the same launcher core through a Win32 compatibility layer, a Linux zip in the release, tests and docs (Lexicon/linux-launcher.md).",
+   "acceptance": [
+    "Self-test, shim tests and host tests pass on Linux; every page renders; local update cycle works; Windows build unchanged; the live Bazzite test is a separate step (not part of this contract)."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"

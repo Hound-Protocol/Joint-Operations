@@ -5,6 +5,8 @@ name: DDT release
 # Builds the DDT snapshot in ddt/ on Windows and PUBLISHES a pre-release with the player zip and the GPL source zip
 # (ADR 0041). Manual only, and only the project lead starts it (Actions > DDT release > Run workflow): hard rule 6.
 # Contains no game files (hard rule 1). The notes come from .github/release-notes/<tag>.md.
+# The release also carries JointOperations-<tag>-linux.zip: the native Linux launcher (jo-launcher), built on an older Ubuntu
+# so it runs on current distributions, with the same loader and licences (ddt/tools/make_linux_package.py).
 on:
   workflow_dispatch:
     inputs:
@@ -21,7 +23,40 @@ permissions:
   contents: write
 
 jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag must be a tier tag (ADR 0028), for example silver-1d
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^(bronze|silver|platinum|release)-[0-9]+[a-z]?$ ]] || { echo "Not a tier tag: $RELEASE_TAG"; exit 1; }
+      - name: Build the native Linux launcher
+        env:
+          MGS_COOP_TIER_TAG: ${{ inputs.tag }}   # the launcher learns its own release tag (the update check compares it)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev cmake g++ xvfb
+          cmake -S ddt -B build-linux -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-linux --target jo_launcher jo_linux_shim_tests jo_steam_locate_host_tests jo_tier_host_tests --parallel
+      - name: Tests, self-test and every launcher page once (hidden window)
+        run: |
+          cd build-linux
+          ./jo_linux_shim_tests
+          ./jo_steam_locate_host_tests
+          ./jo_tier_host_tests
+          ./jo-launcher --selftest
+          mkdir shots
+          xvfb-run -a -s "-screen 0 1280x800x24" ./jo-launcher --screenshot-all shots
+          test "$(ls shots | wc -l)" -ge 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jo-launcher
+          path: build-linux/jo-launcher
+          if-no-files-found: error
   build:
+    needs: linux
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v7
@@ -83,6 +118,10 @@ jobs:
           Copy-Item build/native/dinput8.dll out/
           Copy-Item build/native/DiamondDogsTogether.exe out/
           ./tools/ci-package-player.ps1 -BuildDir out -OutDir out/player
+      - uses: actions/download-artifact@v4
+        with:
+          name: jo-launcher
+          path: linux-launcher
       - name: Publish the pre-release
         shell: bash
         env:
@@ -94,6 +133,7 @@ jobs:
           [[ "$TAG" =~ ^(bronze|silver|platinum|release)-[0-9]+[a-z]?$ ]] || { echo "bad tag"; exit 1; }
           mkdir -p rel
           cp ddt/out/player/JointOperations-ddt-0.15.4-ci.zip "rel/JointOperations-$TAG-windows.zip"
+          python ddt/tools/make_linux_package.py --windows-zip "rel/JointOperations-$TAG-windows.zip" --launcher linux-launcher/jo-launcher --out "rel/JointOperations-$TAG-linux.zip"
           git archive --format=zip --prefix="Joint-Operations-$TAG/" HEAD -o "rel/JointOperations-source-$TAG.zip"
           (cd rel && sha256sum *.zip ../ddt/out/dinput8.dll ../ddt/out/DiamondDogsTogether.exe | sed 's#\.\./ddt/out/##' > SHA256SUMS.txt)
           { cat ".github/release-notes/$TAG.md"; echo; echo '**SHA-256**'; echo '```'; cat rel/SHA256SUMS.txt; echo '```'; } > rel/notes.md
