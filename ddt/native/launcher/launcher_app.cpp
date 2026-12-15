@@ -8,6 +8,7 @@
 #include "launcher_join_code.hpp"
 #include "launcher_model_mock.hpp"
 #include "launcher_theme.hpp"
+#include "ddt_launcher_version.h"
 
 namespace ddt {
 namespace {
@@ -291,7 +292,7 @@ void LauncherUi::Sidebar(Phase phase) {
     }
     {
         const Font f(GetFonts().regular, kLabel);
-        const std::string version = "Version " + model_.version();
+        const std::string version = "Version " + model_.version() + "  ·  Launcher " + DDT_LAUNCHER_VERSION_STRING;
         d->AddText(ImVec2(origin.x + Px(40.0f), bottom + Px(20.0f)), col::kTextFaint, version.c_str());
     }
     if (side_update_avail) {
@@ -1410,7 +1411,7 @@ void LauncherUi::Popups() {
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + Px(8.0f));
         Text("JOINT OPERATIONS", col::kText, kHeading, GetFonts().semibold, -1.0f);
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() - Px(6.0f));
-        const std::string version = "Version " + model_.version();
+        const std::string version = "Version " + model_.version() + "  ·  Launcher " + DDT_LAUNCHER_VERSION_STRING;
         Text(version.c_str(), col::kTextDim, kSmall, nullptr, -1.0f);
         ImGui::EndGroup();
         Gap(2.0f);
