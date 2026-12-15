@@ -210,8 +210,6 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F177 | Website 2.6.1: download page tidy | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F178 | Website 2.6.2 and release titles | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F179 | Website 2.6.3: roadmap synchronization status | web | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F180 | Silver 1-A: first Windows PC launcher smoke test | testing | 🟢 Easy | — | done | Forge77 |
-| F181 | Site 2.6.4: version in preview image URLs | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2562,25 +2560,3 @@ Module: web · Difficulty: 🟢 Easy · Skills: js
 
 **Acceptance criteria**
 - Merged; smoke test passes.
-
-## F180
-**Silver 1-A: first Windows PC launcher smoke test**  
-Module: testing · Difficulty: 🟢 Easy · Skills: Windows, testing
-
-**Goal.** Verify that the Silver 1-A launcher starts and operates on a real Windows PC.
-
-**Deliverable.** Lead-reported Windows PC launcher smoke test recorded in the roadmap and contract board.
-
-**Acceptance criteria**
-- Silver 1-A launcher starts and works on a Windows PC; MGSV in-game loading is tracked separately.
-
-## F181
-**Site 2.6.4: version in preview image URLs**  
-Module: web · Difficulty: 🟢 Easy · Skills: python
-
-**Goal.** Link previews in chat apps show the current card, not a cached old one.
-
-**Deliverable.** Preview image URLs end in ?v=<site version>; test in the health check.
-
-**Acceptance criteria**
-- tests/prerender_meta_test.py passes; og:image URL carries the site version.
