@@ -7,7 +7,7 @@
 
 <p align="center">
   <b>Two-player online co-op for Metal Gear Solid V: The Phantom Pain</b><br>
-  Windows · Steam · version 0.15.4 (development build)
+  Windows · Steam · version 0.15.5 (development build)
 </p>
 
 <p align="center">

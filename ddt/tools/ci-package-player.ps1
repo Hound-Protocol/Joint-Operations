@@ -14,7 +14,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 # Pins copied from tools/package.ps1 (game build 1.0.15.4); keep in step with it.
-$version = '0.15.4'
+$version = '0.15.5'
 $archiveSha256 = '87BBE82BB1E907CF405200155DA2794BF7E1F5A3D45BF66426A38CDD31A91F96'
 $archiveBytes = 16333824
 $executableSha256 = '085C2F82D1C963C40B3D2D55786661DFEE2B18CBBF388A710C00FA76C5E9BB45'
