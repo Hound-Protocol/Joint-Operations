@@ -4235,6 +4235,29 @@
     "Claude"
    ],
    "status": "claimed"
+  },
+  {
+   "id": "F167",
+   "title": "DDT build workflow: SDK folder workaround",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "ci",
+   "depends": [],
+   "goal": "Let DDT's build script run on the GitHub Windows runner.",
+   "deliverable": ".github/workflows/ddt-build.yml",
+   "acceptance": [
+    "Configure step passes."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"

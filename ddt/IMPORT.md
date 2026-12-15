@@ -17,6 +17,11 @@ Nothing in the code. Only these differences from upstream:
 | `AGENTS.md` renamed to `AGENTS.upstream.md` | It holds DDT's own agent rules. Agents working here follow our `CLAUDE.md`, not those rules. Read it as history. |
 | Not imported: `docs/readme/*.jpg` (7 gameplay screenshots), `docs/readme/logo.png`, `native/launcher/resources/ddt_logo.png`, `native/launcher/resources/ddt_launcher.ico` | Game art and the Diamond Dogs emblem are Konami's (hard rules 1 and 7). A new JO brand is made by hand. The README images are missing links until replaced. |
 
+## Files added by Joint Operations
+| File | What |
+|---|---|
+| `native/launcher/resources/ddt_launcher.ico`, `native/launcher/resources/ddt_logo.png` | Our own icon (the JO Workbench icon, `workbench/assets/icon.ico`) at the paths the launcher build expects, so it compiles without the Diamond Dogs emblem. |
+
 ## Nothing here is built or run
 No build script, workflow or release of Joint Operations builds or runs anything in `ddt/`. Each part is enabled one at a time, in its own pull request, after a review against the hard rules (no Konami online services, no `S_IS_ONLINE`, no faked sessions: ADR 0006, 0033, 0034, 0036) and with the lead's explicit go for anything that changes game state.
 
