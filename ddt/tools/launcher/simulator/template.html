@@ -72,11 +72,46 @@ h1.t{font:var(--title) var(--mono);letter-spacing:.14em;margin:0 0 4px;font-weig
 .dlg{position:absolute;left:130px;top:34px;width:500px;background:var(--card);border:1px solid var(--borderStrong);padding:22px}
 .dlg h3{font:var(--heading) var(--mono);font-weight:400;letter-spacing:.14em;margin:0}
 .cr{display:flex;font-size:var(--small);margin:3px 0}.cr b{width:190px;font:var(--small) var(--mono);font-weight:400}.cr span{color:var(--textDim)}
+
+/* ---- motion (the website's: short fades, a sliding bar, a slow pulse) ---- */
+:root{--spd:1}
+.anim *{animation-duration:calc(var(--d,.35s)*var(--spd))}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes bar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes draw{from{width:0;height:0;opacity:0}to{opacity:.85}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(127,191,138,.55)}60%{box-shadow:0 0 0 7px rgba(127,191,138,0)}}
+@keyframes glow{0%,100%{text-shadow:0 0 6px rgba(242,140,40,.25)}50%{text-shadow:0 0 14px rgba(242,140,40,.7)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sweep{from{transform:translateX(-120%)}to{transform:translateX(220%)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.anim #main>*{animation:rise .35s both}
+.anim #main>*:nth-child(2){animation-delay:.05s}.anim #main>*:nth-child(3){animation-delay:.1s}.anim #main>*:nth-child(4){animation-delay:.15s}.anim #main>*:nth-child(5){animation-delay:.2s}
+.anim .tiles .card,.anim .grid .card{animation:rise .35s both}.anim .tiles .card:nth-child(2){animation-delay:.08s}.anim .tiles .card:nth-child(3){animation-delay:.16s}
+.anim .cn{animation:draw .5s .1s both}
+.anim .navi.on:before{transform-origin:center;animation:bar .3s both}
+.anim .navi{transition:background .15s,color .15s}.navi{cursor:pointer}.navi:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.anim .dot{animation:pulse 2.2s infinite}
+.anim .tagf{animation:glow 3.2s infinite}
+.anim .btn{transition:background .15s,border-color .15s,color .15s,transform .1s;position:relative;overflow:hidden;cursor:pointer}
+.btn:hover:not(.dis){border-color:var(--accent)}.btn.pri:hover{background:#fff}.btn:active:not(.dis){transform:translateY(1px)}
+.anim .btn.pri:after{content:"";position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-120%)}
+.anim .btn.pri:hover:after{animation:sweep .7s}
+.seg span{cursor:pointer;transition:background .15s,color .15s}
+.card{transition:border-color .15s,background .15s}.card:hover{border-color:var(--borderStrong)}
+.anim .modal{animation:fade .2s both}.anim .dlg{animation:rise .3s both}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;vertical-align:middle;margin-right:8px}
+.anim .spinner{animation:spin .9s linear infinite}
+.anim .tag.live{animation:blink 1.6s infinite}
+.scan{position:absolute;left:0;right:0;height:60px;top:-60px;background:linear-gradient(180deg,transparent,rgba(201,210,212,.04),transparent);pointer-events:none;z-index:3;display:none}
+.anim .scan{display:block;animation:scanmv 7s linear infinite}
+@keyframes scanmv{to{top:520px}}
+@media (prefers-reduced-motion:reduce){.anim *{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="panel">
  <h1>LAUNCHER SIMULATOR</h1>
  <div style="font-size:11px;color:#6c777b">Mirrors launcher_theme.hpp. Browser preview of the ImGui window: close, not pixel-exact.</div>
- <h2>Page</h2><div class="pages" id="pages"></div>
+ <h2>Motion</h2><div class="row"><label>Animations</label><input type="checkbox" id="animOn" checked></div><div class="row"><label>Speed (1 = site speed)</label><input type="range" id="spd" min="0.4" max="2.5" step="0.1" value="1"><output id="spdo">1x</output></div><button id="replay">Replay entrance</button><h2>Page</h2><div class="pages" id="pages"></div>
  <h2>Colours</h2><div id="colors"></div>
  <h2>Shape and size</h2><div id="sizes"></div>
  <h2>Output</h2>
@@ -110,15 +145,30 @@ const hdr=(t,s,tag)=>`<div class="top"><div><h1 class="t">${t}</h1><p class="sub
 const ic='<span style="display:inline-block;width:30px;height:30px;border:1px solid var(--border);margin-right:12px;vertical-align:middle;float:left"></span>';
 const pages={
 "Play: host":()=>nav(0,"Ready to play")+`<div id="main">${hdr("Play together","Host a game for your partner, or join theirs. You both need Steam running.")}<div class="seg"><span class="on">Host</span><span>Join</span></div><div class="card" style="padding:16px">${ic}<b>You play as Snake</b><small>The host is always Snake, because the story follows the host's save.</small></div><div style="margin:20px 0 16px"><span class="btn pri">▶ &nbsp;Host game</span></div><small style="color:var(--textDim);font-size:var(--label)">MGSV starts through Steam and you get a join code to send to your partner. You can also invite them from the Steam overlay (Shift+Tab) once you're in the game.</small></div>`,
-"Play: join code":()=>nav(0,"Starting the game",1)+`<div id="main">${hdr("Play together","Host a game for your partner, or join theirs. You both need Steam running.")}<div class="seg"><span>Host</span><span>Join</span></div><div class="card" style="padding:14px">${ic}<b>You play as Snake</b><small>The host is always Snake, because the story follows the host's save.</small></div><div class="card" style="border-color:var(--hot);padding:16px 18px"><div class="lab">Your join code</div><div class="code">MGS2-K7RD3-WQ9MP-2XVB6-TZHN4-ZH</div><small style="color:var(--textDim)">@76561197960370457</small><div style="margin-top:10px"><span class="btn pri" style="padding:8px 26px">✓ &nbsp;Copied</span> &nbsp;<small>It's on your clipboard. Paste it to your partner in Steam chat or Discord.</small></div></div></div>`,
+"Play: join code":()=>nav(0,"Starting the game",1)+`<div id="main">${hdr("Play together","Host a game for your partner, or join theirs. You both need Steam running.")}<div class="seg"><span>Host</span><span>Join</span></div><div class="card" style="padding:14px">${ic}<b>You play as Snake</b><small>The host is always Snake, because the story follows the host's save.</small></div><div class="card" style="border-color:var(--hot);padding:16px 18px"><div class="lab">Your join code</div><div class="code">MGS2-K7RD3-WQ9MP-2XVB6-TZHN4-ZH</div><small style="color:var(--textDim)">@76561197960370457</small><div style="margin-top:10px"><span class="btn pri" style="padding:8px 26px">✓ &nbsp;Copied</span> &nbsp;<small>It's on your clipboard. Paste it to your partner in Steam chat or Discord.</small></div></div><div style="margin-top:6px;color:var(--textDim);font-size:var(--small)"><span class="spinner"></span>Starting MGSV through Steam... &nbsp;<span class="btn" style="padding:4px 12px">Cancel</span></div></div>`,
 "Play: join":()=>nav(0,"Ready to play")+`<div id="main">${hdr("Play together","Host a game for your partner, or join theirs. You both need Steam running.")}<div class="seg"><span>Host</span><span class="on">Join</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div><div class="lab">Play as</div><div class="card sel" style="padding:10px 14px"><span class="radio"></span><b style="display:inline">Story: Quiet or Ocelot</b><br><small>Quiet while she is on your team, Ocelot otherwise.</small></div><div class="card" style="padding:10px 14px"><span class="radio"></span><b style="display:inline">Ocelot</b><br><small>Revolver Ocelot, with a single revolver.</small></div><div class="card" style="padding:10px 14px"><span class="radio"></span><b style="display:inline">Diamond Dogs soldier</b></div></div><div><div class="lab">Join code</div><div class="card" style="background:var(--field);color:var(--textFaint);font:var(--small) var(--mono);padding:14px">MGS2-XXXXX-XXXXX-XXXXX-XXXXX-XX @7656...</div><small style="color:var(--textDim)">Paste the code your partner sent you.</small><div style="margin-top:14px"><span class="btn dis" style="display:block;text-align:center;padding:12px">▶ &nbsp;Join game</span></div></div></div></div>`,
-"In game: connected":()=>nav(1,"Connected")+`<div id="main">${hdr("In game","You're joining your partner's game.",'<span class="tag good">Connected</span>')}<div class="card good" style="padding:18px"><b>Connected to Venom</b><small>You're both in Mother Base. Your partner appears when you're in the same area.</small></div><div class="tiles"><div class="card"><div class="lab">Partner</div><b>Venom</b></div><div class="card"><div class="lab">Ping</div><b style="color:var(--good)">44 ms</b></div><div class="card"><div class="lab">Partner is in</div><b>Mother Base</b></div></div><small style="color:var(--textFaint)">You can close this window. Co-op keeps running and tidies up after the game closes.</small></div>`,
+"In game: connected":()=>nav(1,"Connected")+`<div id="main">${hdr("In game","You're joining your partner's game.",'<span class="tag good live">Connected</span>')}<div class="card good" style="padding:18px"><b>Connected to Venom</b><small>You're both in Mother Base. Your partner appears when you're in the same area.</small></div><div class="tiles"><div class="card"><div class="lab">Partner</div><b>Venom</b></div><div class="card"><div class="lab">Ping</div><b style="color:var(--good)">44 ms</b></div><div class="card"><div class="lab">Partner is in</div><b>Mother Base</b></div></div><small style="color:var(--textFaint)">You can close this window. Co-op keeps running and tidies up after the game closes.</small></div>`,
 "Tools":()=>nav(2,"Ready to play")+`<div id="main">${hdr("Tools","")}<div class="card" style="display:flex;align-items:center;justify-content:space-between"><div><div class="lab" style="margin:0 0 4px">Updates</div><b>Joint Operations</b><small>You have the latest version (0.15.4+206aa3b).</small></div><span class="btn">Check for updates</span></div><div class="card"><div class="lab">Checks</div><div class="li"><div><b>Share save</b><br><small>Send your co-op progress to your partner, or load theirs.</small></div><span class="btn">Export</span></div><div class="li"><div><b>Collect logs</b><br><small>Makes a zip on your Desktop to attach to a bug report.</small></div><span class="btn">Collect</span></div><div class="li"><div><b>About</b><br><small>Version, credits, licences and the source code.</small></div><span class="tag good">Found</span></div></div></div>`,
 "Settings":()=>nav(3,"Ready to play")+`<div id="main">${hdr("Settings","")}<div class="lab">Status display in the game</div><div class="card sel" style="padding:10px 18px"><span class="radio"></span><b style="display:inline">Compact</b><br><small>A small status line in a corner of the screen.</small></div><div class="card" style="padding:10px 18px"><span class="radio"></span><b style="display:inline">Full</b><br><small>Connection, ping and your partner's status.</small></div><div class="card" style="padding:10px 18px"><span class="radio"></span><b style="display:inline">Off</b><br><small>Nothing on screen. Check this window instead.</small></div><div class="lab" style="margin-top:14px">Game folder</div><div class="card" style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--textDim);font-size:var(--small)">C:\\Program Files (x86)\\Steam\\steamapps\\common\\MGS_TPP</span><span class="btn">Open</span></div></div>`,
 "About":()=>nav(2,"Ready to play")+`<div id="main">${hdr("Tools","")}</div><div class="modal"><div class="dlg"><div style="display:flex;gap:16px;margin-bottom:14px;align-items:center"><img src="${LOGO}" width="56" alt=""><div><h3>JOINT OPERATIONS</h3><small style="color:var(--textDim);font:var(--label) var(--mono);letter-spacing:.1em">VERSION 0.15.4+206AA3B</small></div></div><p style="color:var(--textDim);margin:0 0 12px">Joint Operations by Hound Protocol: two-player co-op for Metal Gear Solid V: The Phantom Pain, built on Diamond Dogs Together. A fan project, not affiliated with Konami.</p><div class="lab">Built with</div><div class="cr"><b>Diamond Dogs Together</b><span>Taylor (TrollTaylor), GPL-3.0</span></div><div class="cr"><b>Dynamite</b><span>unknown321, GPLv3 with the Commons Clause</span></div><div class="cr"><b>tpp-mod</b><span>alicealys and contributors, GPLv3</span></div><div class="cr"><b>MinHook</b><span>Tsuda Kageyu, BSD 2-clause</span></div><div style="display:flex;gap:10px;margin-top:18px"><span class="btn">Licences</span><span class="btn">Source code</span><span style="flex:1"></span><span class="btn pri" style="padding:9px 30px">Close</span></div></div></div>`
 };
 const P=document.getElementById("pages"),W=document.getElementById("win");
-function show(n){W.innerHTML=pages[n]();[...P.children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
+const W2=document.getElementById("win");
+function setAnim(){document.body.classList.toggle("anim",document.getElementById("animOn").checked);root.setProperty("--spd",1/document.getElementById("spd").value);document.getElementById("spdo").textContent=document.getElementById("spd").value+"x"}
+document.getElementById("animOn").onchange=setAnim;document.getElementById("spd").oninput=setAnim;
+document.getElementById("replay").onclick=()=>show(cur);
+let cur="Play: host";
+const wire=()=>{
+ [...W2.querySelectorAll(".navi")].forEach((el,i)=>el.onclick=()=>show(["Play: host","In game: connected","Tools","Settings"][i]));
+ [...W2.querySelectorAll(".seg span")].forEach((el,i)=>el.onclick=()=>show(i?"Play: join":"Play: host"));
+ const t=[...W2.querySelectorAll(".btn")].find(b=>/Host game/.test(b.textContent));if(t)t.onclick=()=>show("Play: join code");
+ const ab=[...W2.querySelectorAll(".btn")].find(b=>/Licences|Source/.test(b.textContent)&&false);
+ const tl=[...W2.querySelectorAll(".card")].find(c=>/Joint Operations/.test(c.textContent)&&c.querySelector(".btn")&&/Updates/.test(c.textContent));
+ const cl=[...W2.querySelectorAll(".btn")].find(b=>/Close/.test(b.textContent));if(cl)cl.onclick=()=>show("Tools");
+ const rows=[...W2.querySelectorAll(".li")].find(l=>/About/.test(l.textContent));if(rows)rows.onclick=()=>show("About");
+};
+
+function show(n){cur=n;W.innerHTML=pages[n]()+'<div class="scan"></div>';wire();[...P.children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
 Object.keys(pages).forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>show(n);P.append(b)});
-show("Play: host");apply();
+setAnim();show("Play: host");apply();
 </script></body></html>
