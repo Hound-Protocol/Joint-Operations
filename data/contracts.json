@@ -4874,6 +4874,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F194",
+   "title": "Team page: Community Manager role for Aaron Zhivkov",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "JSON",
+   "depends": [],
+   "goal": "List Community Manager before Security Unit Chief on Aaron Zhivkov's team card.",
+   "deliverable": "site/data/team.json role line, changelog, Site 2.6.7.",
+   "acceptance": [
+    "The team card reads Community Manager · Security Unit Chief; site checks pass."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
