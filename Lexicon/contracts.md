@@ -203,6 +203,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F170 | DDT CI builds the player zip | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F171 | DDT tests in CI | testing | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 | F172 | DDT: own logo source and test record | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F173 | DDT release workflow, silver-1a notes | launcher | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2476,3 +2477,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills: python
 
 **Acceptance criteria**
 - Icon generator check passes; record written.
+
+## F173
+**DDT release workflow, silver-1a notes**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: ci
+
+**Goal.** Publish the first test build for the website download.
+
+**Deliverable.** ddt-release.yml and release notes
+
+**Acceptance criteria**
+- The lead runs it and silver-1a appears with three files.
