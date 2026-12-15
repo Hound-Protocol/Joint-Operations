@@ -1,5 +1,5 @@
 # 0027: Bronze 1 scope and native build
-Status: Accepted · Date: 2026-12-08 · Deciders: project lead
+Status: Accepted · Date: 2026-12-08 · Deciders: project lead · Point 4 replaced by [0033](0033-lua-allowed.md), point 6 amended by [0041](0041-continue-ddt.md)
 
 ## Context
 ADR 0026 sets the tiers. ADR 0028 names the first Bronze version **Bronze 1 (ALPHA)**; **Bronze 1-A** is a hotfix, not the initial build name. Bronze is where two players work. The project needs one agreed scope and one architecture before the build starts. Packline (Lexicon/packline.md) is the networking design we build on.

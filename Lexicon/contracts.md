@@ -192,6 +192,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F159 | Archive tools: adopt Taylor's QAR/FPK/FOX2 code, own jo-arc tool | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F160 | jo-arc write commands: fpk-remove, fpk-add, qar-build | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F161 | Credit the DDT author and Dynamite; record the licence plan (ADR 0040 update) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F162 | Adopt DDT as a whole: ADR 0041, policy, credits | docs | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2344,3 +2345,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills: docs
 
 **Acceptance criteria**
 - Checks pass; the lead approves the wording.
+
+## F162
+**Adopt DDT as a whole: ADR 0041, policy, credits**  
+Module: docs · Difficulty: 🟡 Medium · Skills: docs
+
+**Goal.** Record the decision to continue DDT and update policy and credits.
+
+**Deliverable.** ADR 0041, HP-POL-003, CLAUDE.md, CREDITS.md, README, changelog
+
+**Acceptance criteria**
+- Checks pass; the lead approves.

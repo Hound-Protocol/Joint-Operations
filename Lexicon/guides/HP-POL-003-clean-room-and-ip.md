@@ -17,8 +17,8 @@ Joint Operations modifies a commercial game. Staying independent and respectful 
 |---|---|
 | Open-source with a compatible license (for example IHHook, MIT; GzsTool, MIT) | May be reused with attribution, in a separate folder, with its license kept |
 | Source without a license (for example Infinite Heaven) | Read for understanding only. Copy nothing |
-| Licenses with restrictions we can't accept (for example Commons Clause) | Read for understanding only. Copy nothing |
-| Code whose author has given us permission (for example code Taylor wrote in DDT, ADR 0040) | May be reused after review, in a separate folder, with credit and a line in `THIRD_PARTY_NOTICES.md`. Parts the author adapted from others are excluded. If the author narrows or withdraws the permission, adapted code is removed from the next release |
+| Licenses with restrictions we can't accept (for example Commons Clause) | Read for understanding only. Copy nothing. **Exception:** Dynamite and tpp-mod parts that come inside DDT are adopted with the whole of DDT under [ADR 0041](../decisions/0041-continue-ddt.md): they keep their licence, may not be sold, and are marked in `THIRD_PARTY_NOTICES.md` |
+| Code whose author has given us permission (for example code Taylor wrote in DDT, ADR 0040) | May be reused after review, in a separate folder, with credit and a line in `THIRD_PARTY_NOTICES.md`. Since ADR 0041 the whole of DDT is adopted, including the parts the author adapted from others, with their licences kept. If the author narrows or withdraws the permission, adapted code is removed from the next release |
 | Closed tools (for example FoxBrowser) | Use on your machine. Never redistribute, never copy |
 
 When you learn something from another project, credit it in the research note.
