@@ -220,6 +220,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F187 | Launcher: finds Steam and MGSV on Wine, Proton and any drive; installs itself into the game folder | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F188 | Launcher: chosen Steam folder wins; one folder under two spellings counts once | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F189 | Launcher: Play finds the Steam account under Wine without registry keys | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F190 | Launcher: Update follows the tier releases (silver-1d, silver-1e ...) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2680,3 +2681,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills: C++
 
 **Acceptance criteria**
 - Core tests pass in Windows CI; Play no longer shows the Steam not running message on Bazzite while Steam is open.
+
+## F190
+**Launcher: Update follows the tier releases (silver-1d, silver-1e ...)**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: C++, GitHub Actions
+
+**Goal.** The launcher update check never saw our releases: it only accepted 1.2.3 tags and DiamondDogsTogether-<version>.zip assets, and the launcher did not know its own tier.
+
+**Deliverable.** Tier tag parsing and order, our asset names, the release tag embedded in the build, the tier shown in the window, tests, release workflow change.
+
+**Acceptance criteria**
+- Host and core tests pass; a Silver 1-E launcher shows its tier and a Silver 1-D or older launcher is replaced by hand once.

@@ -27,6 +27,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: The tag must be a tier tag (ADR 0028), for example silver-1d
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:RELEASE_TAG -cnotmatch '^(bronze|silver|platinum|release)-[0-9]+[a-z]?$') { throw "Not a tier tag: $env:RELEASE_TAG" }
       - name: MinHook at the revision DDT pins
         shell: pwsh
         run: |
@@ -45,6 +51,8 @@ jobs:
           }
       - name: Configure (the release settings DDT ships with) and build loader and launcher
         shell: pwsh
+        env:
+          MGS_COOP_TIER_TAG: ${{ inputs.tag }}   # the launcher learns its own release tag (the update check compares it)
         working-directory: ddt
         run: |
           # build.ps1 sets the compiler environment for its own process, so configure and build run in one step
@@ -63,6 +71,8 @@ jobs:
           Get-FileHash out/* -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path -Leaf $_.Path)" } | Tee-Object out/SHA256SUMS.txt
       - name: Configure and build the release settings
         shell: pwsh
+        env:
+          MGS_COOP_TIER_TAG: ${{ inputs.tag }}   # the launcher learns its own release tag (the update check compares it)
         working-directory: ddt
         run: |
           ./tools/build.ps1 -Configuration Release -ReleaseGun -ConfigureOnly

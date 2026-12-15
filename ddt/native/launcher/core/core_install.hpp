@@ -48,6 +48,8 @@ bool RuntimeArchiveValid(const InstancePaths& paths, Settings* settings, std::st
 
 std::string CoreVersion();   // X.Y.Z (CMake project version)
 std::string CoreBuildId();   // X.Y.Z+<git hash> when known
+std::string CoreTier();      // the release tag this build was made for (silver-1d); "" for a build that is not a tier release
+std::string CoreUpdateKey(); // what the update check compares: the tier tag, else the plain X.Y.Z
 
 // ---- Launcher settings (mgs-coop\launcher-settings.json) --------------------------
 struct Settings {

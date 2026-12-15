@@ -139,6 +139,8 @@ bool RuntimeArchiveValid(const InstancePaths& paths, Settings* settings, std::st
 
 std::string CoreVersion() { return DDT_CORE_VERSION; }
 std::string CoreBuildId() { return DDT_CORE_BUILD_ID; }
+std::string CoreTier() { return DDT_TIER_TAG; }
+std::string CoreUpdateKey() { return CoreTier().empty() ? CoreVersion() : CoreTier(); }
 
 // ---- Settings ------------------------------------------------------------------------
 bool LoadSettings(const InstancePaths& paths, Settings& out) {

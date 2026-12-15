@@ -17,6 +17,7 @@
 #include "core_install.hpp"
 #include "core_json.hpp"
 #include "core_paths.hpp"
+#include "core_tier.hpp"
 #include "core_util.hpp"
 #include "launcher/zip.hpp"
 
@@ -113,6 +114,49 @@ bool ParseReleasesFeed(const std::string& json_text, const std::string& current_
     out.current_version = current_version;
     if (releases.empty()) {
         out.status = UpdateStatus::up_to_date;
+        return true;
+    }
+
+    // A launcher made for a release tag (silver-1d) follows the tier releases: tags like silver-1e, whose assets are
+    // JointOperations-<tag>-windows.zip and JointOperations-source-<tag>.zip (the source zip must be there: GPLv3 6(d)).
+    Tier current_tier;
+    if (ParseTierTag(current_version, current_tier)) {
+        std::string best_tag;
+        const json::Value* best = nullptr;
+        const json::Value* best_zip = nullptr;
+        for (const auto* rel : releases) {
+            if (rel->Bool("draft", false)) continue;
+            const std::string tag = rel->Str("tag_name");
+            if (!IsValidTierTag(tag)) continue;
+            const json::Value* assets = rel->Find("assets");
+            if (!assets || !assets->is_array()) continue;
+            const std::string zip_name = ToLowerStr(TierPlayerZip(tag)), source_name = ToLowerStr(TierSourceZip(tag));
+            const json::Value* zip = nullptr;
+            bool has_source = false;
+            for (const auto& a : assets->Elements()) {
+                const std::string name = ToLowerStr(a.Str("name"));
+                if (name == source_name) has_source = true;
+                else if (name == zip_name && !zip) zip = &a;
+            }
+            if (!zip || !has_source) continue;
+            if (!best || IsTierNewer(tag, best_tag)) {
+                best = rel;
+                best_tag = tag;
+                best_zip = zip;
+            }
+        }
+        if (!best) {
+            out.status = UpdateStatus::up_to_date;
+            return true;
+        }
+        out.latest_version = TierTitle(best_tag);
+        out.release_title = best->Str("name", TierTitle(best_tag));
+        out.release_notes = best->Str("body");
+        out.html_url = best->Str("html_url");
+        out.asset_name = best_zip->Str("name");
+        out.download_url = best_zip->Str("browser_download_url");
+        out.download_size = static_cast<std::uint64_t>(best_zip->Int("size", 0));
+        out.status = IsTierNewer(best_tag, current_version) ? UpdateStatus::available : UpdateStatus::up_to_date;
         return true;
     }
 
