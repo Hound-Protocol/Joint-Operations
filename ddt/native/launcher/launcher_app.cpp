@@ -123,6 +123,14 @@ constexpr HudText kHud[ui::kHudCount] = {
 LauncherUi::LauncherUi(LauncherModel& model, ShellServices shell, LogoTexture logo)
     : model_(model), shell_(std::move(shell)), logo_(logo) {}
 
+// The website sets titles and labels in capitals (ASCII only; the page names are plain English).
+static std::string Upper(const char* text) {
+    std::string out = text ? text : "";
+    for (char& c : out)
+        if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    return out;
+}
+
 void LauncherUi::Navigate(Page page) {
     if (ui::PageEnabled(model_.phase(), page)) page_ = page;
 }
@@ -294,14 +302,6 @@ void LauncherUi::Sidebar(Phase phase) {
         }
     }
     ImGui::EndChild();
-}
-
-// The website sets titles and labels in capitals (ASCII only; the page names are plain English).
-static std::string Upper(const char* text) {
-    std::string out = text ? text : "";
-    for (char& c : out)
-        if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
-    return out;
 }
 
 void LauncherUi::PageHeader(const char* title, const char* subtitle) {
