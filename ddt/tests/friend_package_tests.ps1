@@ -1402,7 +1402,7 @@ try {
     $readme = [Text.Encoding]::ASCII.GetString($readmeBytes)
     Assert-True ($readme.Contains("`r`n") -and !($readme -replace "`r`n", '').Contains("`n")) 'README.txt has CRLF line endings'
     foreach ($needle in "Diamond Dogs Together $packageVersion", 'DiamondDogsTogether.exe', 'mgsvtpp.exe', 'dinput8.dll', 'Host game', 'Join game', 'Wait for a Steam invite',
-            'Tools > Share save', 'Tools > Collect logs', 'Uninstall', "DDT-source-$packageVersion.zip", 'github.com/TrollTaylor/diamond-dogs-together/releases', "v$packageVersion", 'THIRD_PARTY_NOTICES.md', '1.0.15.4', 'Failed to log in') {
+            'Tools > Share save', 'Tools > Collect logs', 'Uninstall', "DDT-source-$packageVersion.zip", 'github.com/Hound-Protocol/Joint-Operations/releases', "v$packageVersion", 'THIRD_PARTY_NOTICES.md', '1.0.15.4', 'Failed to log in') {
         Assert-True $readme.Contains($needle) "README.txt mentions $needle"
     }
     foreach ($needle in '.bat', 'Play-Coop', 'Install-Coop', 'Share-Save', 'LAN', 'VPN', 'UDP', '@VERSION@', 'SteamID64', 'mgs-coop\source.zip') { Assert-True (!$readme.Contains($needle)) "README.txt no longer mentions $needle" }

@@ -82,7 +82,7 @@ mgs-coop\THIRD_PARTY_NOTICES.md lists the third-party code: Dynamite
 and Dear ImGui (MIT); the full licence texts are next to it. The complete
 source code of the two programs in this zip is DDT-source-@VERSION@.zip:
 download it from the same release page as this zip (release v@VERSION@ on
-https://github.com/TrollTaylor/diamond-dogs-together/releases). It was
+https://github.com/Hound-Protocol/Joint-Operations/releases). It was
 made from the commit of that repository named on the "source_commit" line
 of mgs-coop\package.json ("source_dirty": false means the files did not
 differ from that commit). The zip has MinHook's source files, where the

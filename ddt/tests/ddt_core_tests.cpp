@@ -3807,7 +3807,7 @@ void TestFeedSkipsSource() {
         return true;
     };
     CHECK(CheckForUpdates("0.14.3", info, err, "http://127.0.0.1:8123/releases.json") && asked == "http://127.0.0.1:8123/releases.json");
-    CHECK(CheckForUpdates("0.14.3", info, err) && Has(asked, "api.github.com/repos/TrollTaylor/diamond-dogs-together/releases"));
+    CHECK(CheckForUpdates("0.14.3", info, err) && Has(asked, "api.github.com/repos/Hound-Protocol/Joint-Operations/releases"));
     GetUpdateHooks() = saved;
 }
 

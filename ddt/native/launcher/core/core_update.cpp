@@ -24,7 +24,7 @@ namespace ddt::core {
 
 namespace {
 
-constexpr char kDefaultReleasesUrl[] = "https://api.github.com/repos/TrollTaylor/diamond-dogs-together/releases?per_page=5";
+constexpr char kDefaultReleasesUrl[] = "https://api.github.com/repos/Hound-Protocol/Joint-Operations/releases?per_page=5";
 
 std::string ToLowerStr(std::string s) {
     for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));

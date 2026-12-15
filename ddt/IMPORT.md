@@ -10,7 +10,7 @@ This folder is a snapshot of **Diamond Dogs Together (DDT)** by Taylor (GitHub `
 | Imported | 2026-12-15, as a snapshot. The upstream git history is not merged. |
 
 ## What was changed on the way in
-Nothing in the code. Only these differences from upstream:
+Nothing in the code at the first import. The differences from upstream at that time:
 
 | Change | Why |
 |---|---|
@@ -30,6 +30,11 @@ Nothing in the code. Only these differences from upstream:
 | Release settings build | 2026-12-15, workflow run with `-ReleaseGun` (the offline-equipment, preload and writer pieces on, like Taylor's own release; every other local experiment off). Loader SHA-256 `e0e211797a389d31f15d5bf6769248d8fe1d0999ec47e901fb0da121c668ea6c`, launcher SHA-256 `94fc63f7d0bb8efa79e9dbd186978c61177a2800cac433d054ac2707e3ce220a`. The workflow uses these settings from now on. |
 | Two runner workarounds | The runner's Windows SDK has a folder DDT's script cannot read, so the workflow moves it away. The runner's newer MSVC adds warnings that DDT's strict flags would fail on, so warnings do not fail the build there. No DDT code was changed for either. |
 | Not run | Nothing was installed into a game. DDT's own tests were not run here. |
+
+## Changes to DDT code by Joint Operations
+| Change | Why |
+|---|---|
+| The launcher's update check and its release-page link now use `Hound-Protocol/Joint-Operations` instead of Taylor's repository (`core_update.cpp`, `launcher_ui_logic.cpp`, the matching test expectations, `package-readme-player.txt`, `check-release.ps1`). | A build of ours must never fetch an update from another project's release page. The update check only accepts a release asset named like DDT's player zip, which our current releases do not have, so it finds no update until we publish one (INFERRED from the source; not run). |
 
 ## Nothing here is built or run
 No build script, workflow or release of Joint Operations builds or runs anything in `ddt/`. Each part is enabled one at a time, in its own pull request, after a review against the hard rules (no Konami online services, no `S_IS_ONLINE`, no faked sessions: ADR 0006, 0033, 0034, 0036) and with the lead's explicit go for anything that changes game state.

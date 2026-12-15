@@ -4296,13 +4296,37 @@
    ],
    "refs": [],
    "kind": "work",
-   "working": [
-    "Forge77"
-   ],
    "agents": [
     "Claude"
    ],
-   "status": "claimed"
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
+  },
+  {
+   "id": "F169",
+   "title": "DDT launcher: update address points to our repository",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "cpp",
+   "depends": [],
+   "goal": "Never fetch an update from another project's releases.",
+   "deliverable": "ddt/ code, tests and notes",
+   "acceptance": [
+    "Windows build compiles; no Taylor release address in production code."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"

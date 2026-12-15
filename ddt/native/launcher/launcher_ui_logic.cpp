@@ -507,7 +507,7 @@ std::string PreparingNote(const UpdateInfo& info, const std::string& wait_text) 
 }
 
 std::string ReleasePageUrl(const std::string& version) {
-    const std::string releases = "https://github.com/TrollTaylor/diamond-dogs-together/releases";
+    const std::string releases = "https://github.com/Hound-Protocol/Joint-Operations/releases";
     const std::string plain = version.substr(0, version.find('+'));
     int dots = 0;
     bool digit_before = false;
