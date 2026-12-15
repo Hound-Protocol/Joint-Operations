@@ -107,11 +107,26 @@ h1.t{font:var(--title) var(--mono);letter-spacing:.14em;margin:0 0 4px;font-weig
 .anim .scan{display:block;animation:scanmv 7s linear infinite}
 @keyframes scanmv{to{top:520px}}
 @media (prefers-reduced-motion:reduce){.anim *{animation:none!important;transition:none!important}}
+
+/* ---- light glitch: a short RGB split and slice shift, on entrance and now and then ---- */
+:root{--gl:1}
+h1.t{position:relative}
+h1.t.gl::before,h1.t.gl::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;pointer-events:none}
+h1.t.gl::before{color:#ff3b5c;mix-blend-mode:screen;animation:glA .32s steps(2,end) both}
+h1.t.gl::after{color:#27d3ff;mix-blend-mode:screen;animation:glB .32s steps(2,end) both}
+@keyframes glA{0%{clip-path:inset(10% 0 60% 0);transform:translate(calc(-3px*var(--gl)),0)}25%{clip-path:inset(55% 0 20% 0);transform:translate(calc(2px*var(--gl)),0)}50%{clip-path:inset(30% 0 45% 0);transform:translate(calc(-2px*var(--gl)),0)}75%{clip-path:inset(70% 0 5% 0);transform:translate(calc(3px*var(--gl)),0)}100%{clip-path:inset(0 0 100% 0);transform:none}}
+@keyframes glB{0%{clip-path:inset(60% 0 10% 0);transform:translate(calc(3px*var(--gl)),0)}25%{clip-path:inset(15% 0 60% 0);transform:translate(calc(-2px*var(--gl)),0)}50%{clip-path:inset(45% 0 30% 0);transform:translate(calc(2px*var(--gl)),0)}75%{clip-path:inset(5% 0 75% 0);transform:translate(calc(-3px*var(--gl)),0)}100%{clip-path:inset(0 0 100% 0);transform:none}}
+#logo.gl{animation:glLogo .3s steps(3,end)}
+@keyframes glLogo{0%{filter:drop-shadow(calc(3px*var(--gl)) 0 0 rgba(255,59,92,.6)) drop-shadow(calc(-3px*var(--gl)) 0 0 rgba(39,211,255,.6));transform:translateX(calc(-1px*var(--gl)))}35%{filter:drop-shadow(calc(-2px*var(--gl)) 0 0 rgba(255,59,92,.5)) drop-shadow(calc(2px*var(--gl)) 0 0 rgba(39,211,255,.5));transform:translateX(calc(2px*var(--gl)))}70%{filter:drop-shadow(calc(2px*var(--gl)) 0 0 rgba(255,59,92,.4)) drop-shadow(calc(-2px*var(--gl)) 0 0 rgba(39,211,255,.4));transform:none}100%{filter:none}}
+.tagf.gl,.tag.gl{animation:glTag .26s steps(2,end)}
+@keyframes glTag{0%{transform:translateX(calc(-2px*var(--gl)));opacity:.6}50%{transform:translateX(calc(2px*var(--gl)));opacity:1}100%{transform:none}}
+.glfx-off .gl,.glfx-off .gl::before,.glfx-off .gl::after{animation:none!important}
+@media (prefers-reduced-motion:reduce){.gl,.gl::before,.gl::after{animation:none!important}}
 </style></head><body>
 <div id="panel">
  <h1>LAUNCHER SIMULATOR</h1>
  <div style="font-size:11px;color:#6c777b">Mirrors launcher_theme.hpp. Browser preview of the ImGui window: close, not pixel-exact.</div>
- <h2>Motion</h2><div class="row"><label>Animations</label><input type="checkbox" id="animOn" checked></div><div class="row"><label>Speed (1 = site speed)</label><input type="range" id="spd" min="0.4" max="2.5" step="0.1" value="1"><output id="spdo">1x</output></div><button id="replay">Replay entrance</button><h2>Page</h2><div class="pages" id="pages"></div>
+ <h2>Motion</h2><div class="row"><label>Animations</label><input type="checkbox" id="animOn" checked></div><div class="row"><label>Speed (1 = site speed)</label><input type="range" id="spd" min="0.4" max="2.5" step="0.1" value="1"><output id="spdo">1x</output></div><div class="row"><label>Glitch</label><input type="checkbox" id="glOn" checked></div><div class="row"><label>Glitch strength</label><input type="range" id="glS" min="0.5" max="3" step="0.5" value="1"><output id="glo">1x</output></div><button id="glNow">Glitch now</button> <button id="replay">Replay entrance</button><h2>Page</h2><div class="pages" id="pages"></div>
  <h2>Colours</h2><div id="colors"></div>
  <h2>Shape and size</h2><div id="sizes"></div>
  <h2>Output</h2>
@@ -157,6 +172,12 @@ const W2=document.getElementById("win");
 function setAnim(){document.body.classList.toggle("anim",document.getElementById("animOn").checked);root.setProperty("--spd",1/document.getElementById("spd").value);document.getElementById("spdo").textContent=document.getElementById("spd").value+"x"}
 document.getElementById("animOn").onchange=setAnim;document.getElementById("spd").oninput=setAnim;
 document.getElementById("replay").onclick=()=>show(cur);
+
+const glEls=()=>[...W2.querySelectorAll("h1.t,#logo,.tagf,.tag")];
+function glitch(list){if(!document.getElementById("glOn").checked||!document.body.classList.contains("anim"))return;Array.from(list||[glEls()[Math.floor(Math.random()*glEls().length)]]).filter(Boolean).forEach(el=>{el.classList.remove("gl");void el.offsetWidth;el.classList.add("gl");setTimeout(()=>el.classList.remove("gl"),360)})}
+document.getElementById("glS").oninput=e=>{root.setProperty("--gl",e.target.value);document.getElementById("glo").textContent=e.target.value+"x"};
+document.getElementById("glNow").onclick=()=>glitch(glEls());
+(function loop(){setTimeout(()=>{glitch();loop()},4000+Math.random()*5000)})();
 let cur="Play: host";
 const wire=()=>{
  [...W2.querySelectorAll(".navi")].forEach((el,i)=>el.onclick=()=>show(["Play: host","In game: connected","Tools","Settings"][i]));
@@ -168,7 +189,7 @@ const wire=()=>{
  const rows=[...W2.querySelectorAll(".li")].find(l=>/About/.test(l.textContent));if(rows)rows.onclick=()=>show("About");
 };
 
-function show(n){cur=n;W.innerHTML=pages[n]()+'<div class="scan"></div>';wire();[...P.children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
+function show(n){cur=n;W.innerHTML=pages[n]()+'<div class="scan"></div>';wire();W.querySelectorAll('h1.t').forEach(h=>h.dataset.text=h.textContent);setTimeout(()=>glitch(W.querySelectorAll('h1.t,#logo')),260);[...P.children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
 Object.keys(pages).forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>show(n);P.append(b)});
 setAnim();show("Play: host");apply();
 </script></body></html>
