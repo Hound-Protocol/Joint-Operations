@@ -25,6 +25,7 @@
 #include "core_session.hpp"
 #include "core_steam_env.hpp"
 #include "core_text.hpp"
+#include "core_tier.hpp"
 #include "core_update.hpp"
 #include "launcher/runtime_dat.hpp"
 #include "launcher_join_code.hpp"
@@ -259,12 +260,12 @@ public:
             env_->SleepMs(100);
             old_exe_gone = CleanOldExecutable(paths_.game);
         }
-        if (start_.after_update) updated_to_ = CoreVersion();
+        if (start_.after_update) updated_to_ = CoreTier().empty() ? CoreVersion() : TierTitle(CoreTier());
         // An update whose process was ended half way (*.ddt-new / *.ddt-old).
         const std::size_t half_done = IsFile(paths_.exe) ? CleanUpdateLeftovers(paths_) : 0;
         // 0.14.3 and older shipped mgs-coop\source.zip; the source is a release asset now.
         const LeftoverSource leftover = RemoveLeftoverSourceZip(paths_);
-        update_info_.current_version = CoreVersion();
+        update_info_.current_version = CoreUpdateKey();
         update_info_.status = UpdateStatus::idle;
         Recheck();
         RefreshLocalCheck();
@@ -326,7 +327,7 @@ public:
 
     Phase phase() const override { return phase_; }
     std::string session_id() const { return session_id_; }   // --write-session
-    std::string version() const override { return CoreBuildId(); }
+    std::string version() const override { return CoreTier().empty() ? CoreBuildId() : TierTitle(CoreTier()) + " (" + CoreBuildId() + ")"; }
     std::string game_dir() const override { return Utf8(paths_.game); }
 
     std::string setup_wait_text() const override {
@@ -854,7 +855,7 @@ UpdateInfo update_info() const override {
             update_info_.error.clear();
         }
         if (update_thread_.joinable()) update_thread_.join();
-        const std::string cur = CoreVersion();
+        const std::string cur = CoreUpdateKey();
         const std::string feed = start_.update_feed;
         const InstancePaths paths = paths_;   // the thread never reads members the UI thread changes
         update_thread_ = std::thread([this, cur, feed, paths]() {

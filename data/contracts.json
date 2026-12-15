@@ -4782,6 +4782,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F190",
+   "title": "Launcher: Update follows the tier releases (silver-1d, silver-1e ...)",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "C++, GitHub Actions",
+   "depends": [],
+   "goal": "The launcher update check never saw our releases: it only accepted 1.2.3 tags and DiamondDogsTogether-<version>.zip assets, and the launcher did not know its own tier.",
+   "deliverable": "Tier tag parsing and order, our asset names, the release tag embedded in the build, the tier shown in the window, tests, release workflow change.",
+   "acceptance": [
+    "Host and core tests pass; a Silver 1-E launcher shows its tier and a Silver 1-D or older launcher is replaced by hand once."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"

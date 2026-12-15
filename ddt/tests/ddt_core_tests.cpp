@@ -4038,6 +4038,33 @@ bool UpdateOffered(LauncherModel& m, FakeEnv& env) {
     });
 }
 
+// A launcher made for a tier tag follows the tier releases and their asset names (JointOperations-<tag>-windows.zip).
+void TestFeedTiers() {
+    UpdateInfo info;
+    std::string err;
+    const auto tier = [](const std::string& tag) {
+        return FeedRelease(tag, {"JointOperations-" + tag + "-windows.zip", "JointOperations-source-" + tag + ".zip", "SHA256SUMS.txt"});
+    };
+    const std::string feed = "[" + tier("silver-1d") + "," + tier("silver-1c") + "," + tier("silver-1b") + "," +
+                             FeedRelease("silver-1a", {"DiamondDogsTogether-0.15.4.zip", "DDT-source-0.15.4.zip"}) + "]";
+    CHECK(ParseReleasesFeed(feed, "silver-1c", info, err));
+    CHECK(info.status == UpdateStatus::available);
+    CHECK_EQ(info.latest_version, std::string("Silver 1-D"));
+    CHECK_EQ(info.asset_name, std::string("JointOperations-silver-1d-windows.zip"));
+    CHECK(ParseReleasesFeed(feed, "silver-1d", info, err));
+    CHECK(info.status == UpdateStatus::up_to_date);
+    CHECK(ParseReleasesFeed(feed, "silver-1e", info, err));   // a newer launcher than the feed: nothing to offer
+    CHECK(info.status == UpdateStatus::up_to_date);
+    // A release without its source zip is never offered, and neither is a draft or a tag that is not a tier.
+    CHECK(ParseReleasesFeed("[" + FeedRelease("silver-1e", {"JointOperations-silver-1e-windows.zip"}) + "," + tier("silver-1d") + "]", "silver-1c", info, err));
+    CHECK_EQ(info.asset_name, std::string("JointOperations-silver-1d-windows.zip"));
+    CHECK(ParseReleasesFeed("[" + FeedRelease("v0.16.0", {"DiamondDogsTogether-0.16.0.zip", "DDT-source-0.16.0.zip"}) + "]", "silver-1c", info, err));
+    CHECK(info.status == UpdateStatus::up_to_date);
+    // A launcher without a tier keeps the old rule (and does not see tier releases).
+    CHECK(ParseReleasesFeed(feed, "0.15.4", info, err));
+    CHECK(info.status == UpdateStatus::up_to_date);
+}
+
 void TestFeedSkipsSource() {
     UpdateInfo info;
     std::string err;
@@ -5170,7 +5197,8 @@ int main(int argc, char** argv) {
         {"WriteSession", TestWriteSession, 560},
         {"SelfTest", TestSelfTest, 50},
         {"Updater", TestUpdater, 30},
-        {"FeedSkipsSource", TestFeedSkipsSource, 10},
+        {"FeedTiers", TestFeedTiers, 30},
+    {"FeedSkipsSource", TestFeedSkipsSource, 10},
         {"ApplyUpdate", TestApplyUpdate, 2220},
         {"ApplyRollback", TestApplyRollback, 2750},
         {"UpdateLeftovers", TestUpdateLeftovers, 240},
