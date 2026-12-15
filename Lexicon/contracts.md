@@ -213,6 +213,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F180 | Silver 1-A: first Windows PC launcher smoke test | testing | 🟢 Easy | — | done | Forge77 |
 | F181 | Site 2.6.4: version in preview image URLs | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F182 | Launcher look: Joint Operations name, website palette and fonts | launcher | 🟢 Easy | — | claimed | Forge77 (with Claude) |
+| F183 | Workflow: launcher screenshots | testing | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2596,3 +2597,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills: C++, ImGui
 
 **Acceptance criteria**
 - Windows CI build passes; launcher shows the new look; no behaviour change.
+
+## F183
+**Workflow: launcher screenshots**  
+Module: testing · Difficulty: 🟢 Easy · Skills: GitHub Actions
+
+**Goal.** See the launcher pages without a Windows PC.
+
+**Deliverable.** Manual workflow that builds the launcher and uploads its screenshot PNGs.
+
+**Acceptance criteria**
+- Workflow run uploads PNGs.

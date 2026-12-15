@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
+name: DDT launcher screenshots
+
+# Builds only the launcher (DiamondDogsTogether.exe) and runs its built-in screenshot mode (--screenshot-all, sample data,
+# no game, no Steam, nothing installed), then keeps the PNGs as a workflow artifact for 14 days. Started by hand.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+      - name: MinHook at the revision DDT pins
+        shell: pwsh
+        run: |
+          git clone --quiet https://github.com/TsudaKageyu/minhook ddt/third_party/minhook
+          git -C ddt/third_party/minhook checkout --quiet c3fcafdc10146beb5919319d0683e44e3c30d537
+          git -C ddt/third_party/minhook rev-parse HEAD
+      - name: Hide non-version folders from DDT's SDK lookup
+        shell: pwsh
+        run: |
+          # DDT's tools/build.ps1 casts every folder under Windows Kits\10\Lib to a version number; the runner has "wdf".
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10"
+          foreach ($d in 'Lib','Include') {
+            Get-ChildItem "$kits\$d" -Directory | Where-Object { $_.Name -notmatch '^\d+\.\d+\.\d+\.\d+$' } | ForEach-Object {
+              Write-Host "hiding $($_.FullName)"; Move-Item -LiteralPath $_.FullName -Destination (Join-Path $env:RUNNER_TEMP ("hidden-$d-" + $_.Name))
+            }
+          }
+      - name: Build the launcher
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          ./tools/build.ps1 -Configuration Release -ReleaseGun -ConfigureOnly
+          $env:_CL_ = '/WX-'
+          cmake --build build/native --target ddt_launcher --parallel
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+      - name: Render every page (sample data)
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          & build/native/DiamondDogsTogether.exe --screenshot-all shots --scale 1
+          "exit code: $LASTEXITCODE"
+          Get-ChildItem shots | Select-Object Name, Length
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: launcher-screenshots
+          path: ddt/shots/*.png
+          retention-days: 14
