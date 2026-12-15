@@ -201,11 +201,11 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F168 | DDT build with release settings; build record | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F169 | DDT launcher: update address points to our repository | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F170 | DDT CI builds the player zip | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F171 | DDT tests in CI | testing | 🟢 Easy | — | claimed | Forge77 (with Claude) |
+| F171 | DDT tests in CI | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F172 | DDT: own logo source and test record | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
-| F173 | DDT release workflow, silver-1a notes | launcher | 🟢 Easy | — | claimed | Forge77 (with Claude) |
-| F174 | Roadmap and ADR 0042 for Silver 1-A | docs | 🟢 Easy | — | claimed | Forge77 (with Claude) |
-| F175 | Website 2.6.0: download opens | web | 🟢 Easy | — | claimed | Forge77 (with Claude) |
+| F173 | DDT release workflow, silver-1a notes | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F174 | Roadmap and ADR 0042 for Silver 1-A | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F175 | Website 2.6.0: download opens | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
