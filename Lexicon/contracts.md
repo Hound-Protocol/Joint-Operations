@@ -214,6 +214,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F181 | Site 2.6.4: version in preview image URLs | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F182 | Launcher look: Joint Operations name, website palette and fonts | launcher | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 | F183 | Workflow: launcher screenshots | testing | 🟢 Easy | — | claimed | Forge77 (with Claude) |
+| F184 | Launcher interface simulator | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2608,3 +2609,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills: GitHub Actions
 
 **Acceptance criteria**
 - Workflow run uploads PNGs.
+
+## F184
+**Launcher interface simulator**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: HTML, CSS
+
+**Goal.** Tune the launcher look live in a browser.
+
+**Deliverable.** Self-contained HTML simulator with live colour and size controls and C++ token output.
+
+**Acceptance criteria**
+- Pages render with the real fonts; output lists changed tokens.

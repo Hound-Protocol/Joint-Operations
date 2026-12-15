@@ -4644,6 +4644,29 @@
     "Claude"
    ],
    "status": "claimed"
+  },
+  {
+   "id": "F184",
+   "title": "Launcher interface simulator",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "HTML, CSS",
+   "depends": [],
+   "goal": "Tune the launcher look live in a browser.",
+   "deliverable": "Self-contained HTML simulator with live colour and size controls and C++ token output.",
+   "acceptance": [
+    "Pages render with the real fonts; output lists changed tokens."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
