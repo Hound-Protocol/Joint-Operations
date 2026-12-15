@@ -4577,6 +4577,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F181",
+   "title": "Site 2.6.4: version in preview image URLs",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "python",
+   "depends": [],
+   "goal": "Link previews in chat apps show the current card, not a cached old one.",
+   "deliverable": "Preview image URLs end in ?v=<site version>; test in the health check.",
+   "acceptance": [
+    "tests/prerender_meta_test.py passes; og:image URL carries the site version."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
