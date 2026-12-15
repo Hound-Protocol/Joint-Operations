@@ -2548,3 +2548,17 @@ Module: web · Difficulty: 🟢 Easy · Skills: js
 
 **Acceptance criteria**
 - Merged.
+
+
+## F179
+**Silver 1-A: first Windows PC launcher smoke test**  
+Module: testing · Difficulty: 🟢 Easy · Skills: Windows, testing
+
+**Goal.** Verify that the Silver 1-A launcher starts and operates on a real Windows PC.
+
+**Deliverable.** Lead-reported Windows PC launcher smoke test recorded in the roadmap and contract board.
+
+**Acceptance criteria**
+- Silver 1-A launcher starts and works on a Windows PC; MGSV in-game loading is tracked separately.
+
+**Status.** Done · Forge77 · 2026-12-15
