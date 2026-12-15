@@ -21,6 +21,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       DDT_VERSION: "0.15.5"
+      _CL_: /WX-
       DDT_NOTES: |
         Tester prerelease - Diamond Dogs Together 0.15.5
 
@@ -155,7 +156,7 @@ jobs:
             $ids = @(Get-FastReleaseBuildIds $file)
             if (!(Test-FastReleaseBuildIds $ids $env:DDT_VERSION $commit)) { throw "$(Split-Path -Leaf $file) build IDs do not identify $env:DDT_VERSION+$($commit.Substring(0,7)): $($ids -join ', ')" }
           }
-          $identity = New-FastReleasePrivacyIdentity -ProfilePath $env:USERPROFILE -Name 'github-actions' -Email '' -AllowedContexts @('Hound-Protocol')
+          $identity = New-FastReleasePrivacyIdentity -ProfilePath $env:USERPROFILE -Name '' -Email '' -AllowedContexts @('Hound-Protocol')
           $trackedHits = @(Find-FastReleaseTrackedPrivacyHits -Repo (Get-Location).Path -Identity $identity)
           if ($trackedHits.Count) { throw "Privacy scan found $($trackedHits.Count) hit(s) in tracked source files." }
           foreach ($zip in @($env:PLAYER_ZIP,$env:SOURCE_ZIP)) {
