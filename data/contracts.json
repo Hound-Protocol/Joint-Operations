@@ -4395,6 +4395,28 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F173",
+   "title": "DDT release workflow, silver-1a notes",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "ci",
+   "depends": [],
+   "goal": "Publish the first test build for the website download.",
+   "deliverable": "ddt-release.yml and release notes",
+   "acceptance": [
+    "The lead runs it and silver-1a appears with three files."
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-15"

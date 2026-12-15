@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
+name: DDT release
+
+# Builds the DDT snapshot in ddt/ on Windows and PUBLISHES a pre-release with the player zip and the GPL source zip
+# (ADR 0041). Manual only, and only the project lead starts it (Actions > DDT release > Run workflow): hard rule 6.
+# Contains no game files (hard rule 1). The notes come from .github/release-notes/<tag>.md.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tier tag (ADR 0028), for example silver-1a. Notes: .github/release-notes/<tag>.md"
+        type: string
+        default: silver-1a
+      title:
+        description: "Release title"
+        type: string
+        default: "Silver 1-A (BETA) · first test build"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: MinHook at the revision DDT pins
+        shell: pwsh
+        run: |
+          git clone --quiet https://github.com/TsudaKageyu/minhook ddt/third_party/minhook
+          git -C ddt/third_party/minhook checkout --quiet c3fcafdc10146beb5919319d0683e44e3c30d537
+          git -C ddt/third_party/minhook rev-parse HEAD
+      - name: Hide non-version folders from DDT's SDK lookup
+        shell: pwsh
+        run: |
+          # DDT's tools/build.ps1 casts every folder under Windows Kits\10\Lib to a version number; the runner has "wdf".
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10"
+          foreach ($d in 'Lib','Include') {
+            Get-ChildItem "$kits\$d" -Directory | Where-Object { $_.Name -notmatch '^\d+\.\d+\.\d+\.\d+$' } | ForEach-Object {
+              Write-Host "hiding $($_.FullName)"; Move-Item -LiteralPath $_.FullName -Destination (Join-Path $env:RUNNER_TEMP ("hidden-$d-" + $_.Name))
+            }
+          }
+      - name: Configure (the release settings DDT ships with) and build loader and launcher
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          # build.ps1 sets the compiler environment for its own process, so configure and build run in one step
+          ./tools/build.ps1 -Configuration Release -ReleaseGun -ConfigureOnly
+          # DDT builds with /W4 /WX; the runner's newer MSVC adds warnings (for example C4127). _CL_ is appended to every cl command, so /WX- wins.
+          $env:_CL_ = '/WX-'
+          cmake --build build/native --target mgs_coop_probe ddt_launcher --parallel
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+      - name: Hashes
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item build/native/dinput8.dll out/
+          Copy-Item build/native/DiamondDogsTogether.exe out/
+          Get-FileHash out/* -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path -Leaf $_.Path)" } | Tee-Object out/SHA256SUMS.txt
+      - name: Configure and build the release settings
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          ./tools/build.ps1 -Configuration Release -ReleaseGun -ConfigureOnly
+          $env:_CL_ = '/WX-'
+          cmake --build build/native --target mgs_coop_probe ddt_launcher --parallel
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item build/native/dinput8.dll out/
+          Copy-Item build/native/DiamondDogsTogether.exe out/
+          ./tools/ci-package-player.ps1 -BuildDir out -OutDir out/player
+      - name: Publish the pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          set -e
+          [[ "$TAG" =~ ^(bronze|silver|platinum|release)-[0-9]+[a-z]?$ ]] || { echo "bad tag"; exit 1; }
+          mkdir -p rel
+          cp ddt/out/player/JointOperations-ddt-0.15.4-ci.zip "rel/JointOperations-$TAG-windows.zip"
+          git archive --format=zip --prefix="Joint-Operations-$TAG/" HEAD -o "rel/JointOperations-source-$TAG.zip"
+          (cd rel && sha256sum *.zip ../ddt/out/dinput8.dll ../ddt/out/DiamondDogsTogether.exe | sed 's#\.\./ddt/out/##' > SHA256SUMS.txt)
+          { cat ".github/release-notes/$TAG.md"; echo; echo '**SHA-256**'; echo '```'; cat rel/SHA256SUMS.txt; echo '```'; } > rel/notes.md
+          gh release create "$TAG" rel/*.zip rel/SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "$TITLE" --notes-file rel/notes.md
