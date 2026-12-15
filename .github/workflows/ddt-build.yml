@@ -39,15 +39,12 @@ jobs:
               Write-Host "hiding $($_.FullName)"; Move-Item -LiteralPath $_.FullName -Destination (Join-Path $env:RUNNER_TEMP ("hidden-$d-" + $_.Name))
             }
           }
-      - name: Configure (every local experiment off)
-        shell: pwsh
-        working-directory: ddt
-        run: ./tools/build.ps1 -Configuration ${{ inputs.configuration }} -DisableLocalExperiments -ConfigureOnly
-      - name: Build loader and launcher
+      - name: Configure (every local experiment off) and build loader and launcher
         shell: pwsh
         working-directory: ddt
         run: |
-          # build.ps1 set the compiler environment in this session
+          # build.ps1 sets the compiler environment for its own process, so configure and build run in one step
+          ./tools/build.ps1 -Configuration ${{ inputs.configuration }} -DisableLocalExperiments -ConfigureOnly
           cmake --build build/native --target mgs_coop_probe ddt_launcher --parallel
           if ($LASTEXITCODE -ne 0) { throw 'build failed' }
       - name: Hashes
