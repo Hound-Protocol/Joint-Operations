@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Joint Operations launcher simulator</title>
+<meta name="claude:search" content="Interactive simulator of the Joint Operations game launcher window. Pick a page, change colours, corner rounding and text sizes live, and copy the matching C++ theme values. Dark near-black interface with orange accents and monospace headings, like a game launcher or HUD.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:"STM";src:url(data:font/ttf;base64,@@MONO@@)}
@@ -101,7 +102,7 @@ const pages={
 "About":()=>nav(2,"Ready to play")+`<div id="main">${hdr("Tools","")}</div><div class="modal"><div class="dlg"><div style="display:flex;gap:16px;margin-bottom:14px"><img src="${LOGO}" width="64" height="64" alt=""><div><h3>JOINT OPERATIONS</h3><small style="color:var(--textDim)">Version 0.15.4+206aa3b</small></div></div><p style="color:var(--textDim);margin:0 0 12px">Joint Operations by Hound Protocol: two-player co-op for Metal Gear Solid V: The Phantom Pain, built on Diamond Dogs Together. A fan project, not affiliated with Konami.</p><div class="lab">Built with</div><div class="cr"><b>Diamond Dogs Together</b><span>Taylor (TrollTaylor), GPL-3.0</span></div><div class="cr"><b>Dynamite</b><span>unknown321, GPLv3 with the Commons Clause</span></div><div class="cr"><b>tpp-mod</b><span>alicealys and contributors, GPLv3</span></div><div class="cr"><b>MinHook</b><span>Tsuda Kageyu, BSD 2-clause</span></div><div style="display:flex;gap:10px;margin-top:18px"><span class="btn">Licences</span><span class="btn">Source code</span><span style="flex:1"></span><span class="btn pri" style="padding:9px 36px">Close</span></div></div></div>`
 };
 const P=document.getElementById("pages"),W=document.getElementById("win");
-function show(n){W.innerHTML=pages[n]();[...P.children].forEach(b=>b.classList.toggle("on",b.textContent===n));location.hash=encodeURIComponent(n)}
+function show(n){W.innerHTML=pages[n]();[...P.children].forEach(b=>b.classList.toggle("on",b.textContent===n))}
 Object.keys(pages).forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>show(n);P.append(b)});
-const h=decodeURIComponent(location.hash.slice(1));show(pages[h]?h:"Play: host");apply();
+show("Play: host");apply();
 </script></body></html>
