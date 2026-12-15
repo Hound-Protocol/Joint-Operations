@@ -1,0 +1,39 @@
+/build/
+/upstream/
+/work/
+/build-*/
+__pycache__/
+*.pyc
+
+/backups/
+/dist/
+
+# Agent settings and local secrets (never source dependencies).
+/.claude/
+/.env
+/.env.*
+
+# Local game installs, activation, saves and transient runtime logs.
+# These rules are root-only; intentional tests/fixtures remain tracked.
+# docs/evidence/.gitignore keeps regenerated contract reports local.
+/mgs-coop/
+/saves/
+/saves_host/
+/saves_guest/
+/coop-saves/
+/local-test-saves/
+/steam_settings/
+/lab.ini
+/client-host.txt
+/offline-link.ini
+/probe-install.json
+/probe.log
+/script-observer.log
+/dinput8.dll
+/mgsvtpp.exe
+/steam_api64.dll
+/mgs-coop-player-runtime.dat
+/mgs-coop-buddy-capacity*.dat
+
+# Local IDE state.
+/.vs/

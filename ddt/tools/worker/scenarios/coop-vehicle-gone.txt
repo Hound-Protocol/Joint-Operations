@@ -1,0 +1,216 @@
+# 0.13.6 online-vehicle-gone (docs/world-sync-protocol.md section 16): the host-authoritative VEHICLE_GONE world op,
+# lab key world_vehicle_gone=1 on both copies (default off until this run's frames). The 2026-10-22 two-PC session
+# (docs/STATUS.md 0.13.6, diag-other #2): the guest Fultoned jeep 25603, the host drove HIS copy of it, the guest's
+# seat-by-id read failed (local_read) and hid the host for ~25 s; he drove into the sea. Four parts, all in Wakh Sind
+# (30010, lab seed: authored jeeps veh_lv_*, removed with the retail Despawn by locator). The Mother Base sortie jeep
+# (no locator, Despawn by pool index, the session's own vehicle) is coop-vehicle-gone-mb.txt (real seed).
+# In A and C the loss is the lab lever debug vehicle_remove nearest sync (cause 3, lab): it Despawns this copy's
+# nearest free vehicle and calls the loss path directly (V.confirmed), so it skips the detection a real Fulton
+# needs (the FultonInfo watch and the IsAlive / GetPosition readback in V.poll). D covers that detection: the
+# lever's fulton form runs the engine's own vehicle Fulton (the stock Seize {options={"Fulton"}}) on the guest's
+# copy and watches it like the local player's FultonInfo; the readback must lose it (step=settle and/or
+# step=lost, NOT watch_drop; reason=still_alive). A player's real Fulton of a vehicle stays a manual check
+# (docs/STATUS.md 0.13.6: a gate before world_vehicle_gone may default on).
+# Coordinator only, hidden worker (never visible), copied lab saves, MGS_GAME_LUA_DIR unset, no build running, under
+# the shared verify lock, one worker session.
+# Run:
+#   pwsh -File tools/worker/Invoke-WorkerScenario.ps1 -ScenarioPath tools/worker/scenarios/coop-vehicle-gone.txt
+#        -PartnerProfile native -NativeStage gun -SaveSeed lab
+# Order since 2026-10-28 (M4 / E5): C first on J1 (075c1ea4 never seated the guest in C), then A on J2, B on J3, D on
+# J4 and the new E (a real player Fulton attempt on J5); the J numbers below are the parts' own jeeps in that order.
+# Expected (world_lua lines read "event=vehicle_gone; step=...", ';' expanded to '; '):
+#   both   event=vehicle_gone; step=on; mission=30010; role=host|guest (the key reached Lua as CFG r[15])
+#   A (guest loses jeep J1 -> the host's copy loses it too):
+#     guest  vehicle_remove;id=J1;via=locator;sync=1;alive=0, step=lever; ...; sync=1, step=lost; id=J1; cause=3,
+#            step=req; rid=R; id=J1; cause=3; sent=1, then step=req_done; rid=R; id=J1; result=gone
+#     host   step=rx_req; rid=R; id=J1; cause=3, step=applied; id=J1; via=locator; src=req; ok=1,
+#            step=tx; id=J1; cause=3; actor=1; rid=R; sent=1; host vehicle_gone_status gone=J1
+#     frames gone-a-after: J1 gone on BOTH screens (gone-a-before: on both)
+#   B (the divergence: the guest alone loses jeep J2; the host drives his copy of it):
+#     guest  vehicle_remove;id=J2;via=locator;sync=0;alive=0 and vehicle_gone_status gone=...J2L (L: this copy only);
+#            the host's status does NOT name J2; nothing on the wire (no step=req for J2, no host step=rx_req for J2)
+#     host   partner_status=local; st=0x400; names=on_vehicle; vehicle=J2 (he drives J2 on his copy)
+#     guest  frames diverge-drive-NN / diverge-stopped: the HOST must stay visible. Hidden run 075c1ea4 (before the
+#            Africa fix) hid him here (byid ...; reason=local_read, a named play refused unconfirmed, then
+#            partner_ride=hide; reason=ride). Since the Africa fix (docs/two-pc-test-2026-10-23.md bug 2) an id this
+#            copy lacks is absent and takes the visible fallback in free roam too: partner_ride_seat=byid; vehicle=J2;
+#            seat=0; offer=0; reason=absent, then partner_ride_seat=fallback; vehicle=J2; seat=0; reason=absent;
+#            show=warp; byid=0 (waitlogs below; check after the run that its vehicle= is the J2 of the guest's
+#            vehicle_remove result). partner_ride=hide; reason=ride must NOT appear for J2 (see NEVER).
+#     host   after his get-off, host vehicle_remove nearest (this copy only) removes J2 so both copies agree again
+#   C (never yank the local player out: the guest sits in jeep J3 while the host loses it):
+#     guest  step=rx; id=J3; ...; actor=2, step=hold; id=J3; src=rx; reason=local_rider (or occupied), J3 still under
+#            the guest in hold-guest-seated; after the guest's get-off step=applied; id=J3; via=locator; src=rx; ok=1
+#     host   vehicle_remove;id=J3;via=locator;sync=1;alive=0, step=tx; id=J3; cause=3; actor=2
+#   D (the real detection path: the engine's own Fulton of jeep J4 on the guest's copy):
+#     guest  vehicle_remove;id=J4;via=seize;sync=1;fulton=1, step=watch; id=J4; m=Seize; cause=1; att=lever,
+#            the stock event=obs; m=FultonInfo / Fulton lines for J4 (record their att), then step=lost; id=J4;
+#            cause=1 within 40 s (after step=settle when the instance stays in the pool), step=req; ...; cause=1
+#     host   step=rx_req; ...; cause=1, step=applied; id=J4; ...; src=req; ok=1; guest step=req_done; result=gone
+#     frames fulton-after: J4 gone on BOTH screens. A guest watch_drop; id=J4; reason=still_alive means a Fultoned
+#            instance stays alive: the detection does not work and world_vehicle_gone must stay off.
+# NEVER (any fails the run): a guest step=applied for J3 before its own get-off (partner_status=local; st=0x400 must
+#   end first); a removal of a vehicle the remover rides; step=error; world=... or partner_... faults; the viewer's own
+#   player moved by a partner write (viewer_changed); a removal on the copy that did not ask for it in part B; a
+#   step=matched or a removal of any id other than J1 / J3 / J4 on the receiving copy; in part B a guest
+#   partner_ride=hide; reason=ride or partner_ride_seat=refused; ...; reason=(unconfirmed|lua_refused) for J2.
+labsetting world_vehicle_gone=1
+labsetting partner_native_ride=seat
+labsetting nametag=1
+title 200
+waitgameplay host 120
+waitgameplay guest 120
+both debug godmode 1
+host debug time 43200
+host debug weather sunny
+waitlog host 'event=vehicle_gone; step=on; mission=30010; role=host' 30
+waitlog guest 'event=vehicle_gone; step=on; mission=30010; role=guest' 30
+guest debug teleport 805.0 342.1 1636.5 -60
+wait 2000
+stance host stand
+stance guest stand
+placebehind host guest 6 -0.7
+wait 4000
+# C (first since 2026-10-28, E5): the guest boards the nearest jeep J1 (the jeep coop-vehicle-seat.txt boards from
+# this goto spot; hidden run 075c1ea4 left the guest on a slope beside J3 and never seated it), then the host comes to
+# the same spot and loses J1 (synced): the guest holds the removal until it gets off.
+host run vehicle_gone_status
+host expect vgone;on=1;role=host;gone=none
+guest debug goto_vehicle jeep
+wait 3000
+host debug clear_enemies 100
+wait 1500
+guest press e 150
+wait 3000
+guest run vehicle_seats
+guest expect vehicle;id=256[0-9][0-9]
+host debug goto_vehicle jeep
+wait 3000
+host run vehicle_remove nearest sync
+host expect vehicle_remove;id=256[0-9][0-9];via=(locator|index);sync=1;alive=0
+waitlog host 'event=vehicle_gone; step=tx; id=256[0-9][0-9]; cause=3; actor=2; rid=0; seq=[0-9]+; sent=1' 10
+waitlog guest 'event=vehicle_gone; step=rx; id=256[0-9][0-9]; seq=[0-9]+; cause=3; actor=2; rid=0' 10
+waitlog guest 'event=vehicle_gone; step=hold; id=256[0-9][0-9]; src=rx; reason=(local_rider|occupied)' 10
+wait 3000
+both capture hold-guest-seated
+guest run vehicle_seats
+guest expect vehicle;id=256[0-9][0-9]
+guest press e 150
+wait 3500
+waitlog guest 'event=vehicle_gone; step=applied; id=256[0-9][0-9]; via=(locator|index); src=rx; ok=1' 15
+wait 1500
+both capture hold-applied
+guest run vehicle_gone_status
+guest expect vgone;on=1;role=guest;gone=.*held=none
+both debug heal
+both debug godmode 1
+wait 1500
+# A: both beside the next jeep J2; the guest loses it (synced).
+host debug goto_vehicle jeep
+guest debug goto_vehicle jeep
+wait 4000
+host debug clear_enemies 100
+wait 1500
+both capture gone-a-before
+guest run vehicle_remove nearest sync
+guest expect vehicle_remove;id=256[0-9][0-9];via=(locator|index);sync=1;alive=0
+waitlog guest 'event=vehicle_gone; step=req; rid=[0-9]+; id=256[0-9][0-9]; cause=3; sent=1' 10
+waitlog host 'event=vehicle_gone; step=rx_req; rid=[0-9]+; id=256[0-9][0-9]; cause=3' 10
+waitlog host 'event=vehicle_gone; step=applied; id=256[0-9][0-9]; via=(locator|index); src=req; ok=1' 10
+waitlog host 'event=vehicle_gone; step=tx; id=256[0-9][0-9]; cause=3; actor=1; rid=[0-9]+; seq=[0-9]+; sent=1' 10
+waitlog guest 'event=vehicle_gone; step=req_done; rid=[0-9]+; id=256[0-9][0-9]; result=gone' 10
+wait 1500
+both capture gone-a-after
+host run vehicle_gone_status
+host expect vgone;on=1;role=host;gone=256[0-9][0-9],256[0-9][0-9];
+guest run vehicle_gone_status
+guest expect vgone;on=1;role=guest;gone=256[0-9][0-9],256[0-9][0-9];
+# B: the next jeep J3; only the guest's copy loses it, then the host drives his copy.
+host debug goto_vehicle jeep
+guest debug goto_vehicle jeep
+wait 4000
+host debug clear_enemies 100
+wait 1500
+guest run vehicle_remove nearest
+guest expect vehicle_remove;id=256[0-9][0-9];via=(locator|index);sync=0;alive=0
+guest run vehicle_gone_status
+guest expect gone=.*256[0-9][0-9]L
+host run vehicle_gone_status
+host expect vgone;on=1;role=host;gone=256[0-9][0-9],256[0-9][0-9];held
+both capture diverge-before
+host press e 150
+wait 3000
+host run vehicle_seats
+host expect vehicle;id=256[0-9][0-9]
+waitlog host 'partner_status=local; st=0x400; names=on_vehicle; ride=2; vehicle=256[0-9][0-9]' 10
+# The guest's copy lacks J2: its seat-by-id read refuses (absent: the pool bit is clear; local_read before the Africa
+# fix, or for another refusal of the read chain); an absent J2 shows the visible fallback, never the ride hide.
+waitlog guest 'partner_ride_seat=byid; vehicle=256[0-9][0-9]; seat=0; offer=0; reason=(absent|local_read);' 15
+waitlog guest 'partner_ride_seat=fallback; vehicle=256[0-9][0-9]; seat=0; reason=absent; show=warp; byid=0' 5
+host hold w 1500 nowait
+guest burst diverge-drive 8 200
+host release
+host hold w+a 1500 nowait
+guest burst diverge-turn 6 200
+host release
+wait 2000
+both capture diverge-stopped
+host press e 150
+wait 3000
+both capture diverge-exited
+# The host's copy still has J2 (he stands beside it): remove it there too (this copy only), so part D's
+# goto_vehicle jeep picks the same J4 on both copies.
+host run vehicle_remove nearest
+host expect vehicle_remove;id=256[0-9][0-9];via=(locator|index);sync=0;alive=0
+state
+both debug heal
+both debug godmode 1
+wait 1500
+# D: the next jeep J4; the engine's own vehicle Fulton on the guest's copy, read back by the module's watch.
+both debug heal
+guest debug goto_vehicle jeep
+host debug goto_vehicle jeep
+wait 4000
+host debug clear_enemies 100
+wait 1500
+both capture fulton-before
+guest run vehicle_remove nearest fulton
+guest expect vehicle_remove;id=256[0-9][0-9];via=seize;sync=1;fulton=1
+waitlog guest 'event=vehicle_gone; step=watch; id=256[0-9][0-9]; m=Seize; cause=1; att=lever' 5
+guest burst fulton-lift 6 500
+waitlog guest 'event=obs; m=Fulton(Info)?; ent=0; id=256[0-9][0-9]' 20
+waitlog guest 'event=vehicle_gone; step=lost; id=256[0-9][0-9]; cause=1; role=guest' 40
+waitlog guest 'event=vehicle_gone; step=req; rid=[0-9]+; id=256[0-9][0-9]; cause=1; sent=1' 5
+waitlog host 'event=vehicle_gone; step=rx_req; rid=[0-9]+; id=256[0-9][0-9]; cause=1' 10
+waitlog host 'event=vehicle_gone; step=applied; id=256[0-9][0-9]; via=(locator|index); src=req; ok=1' 10
+waitlog guest 'event=vehicle_gone; step=req_done; rid=[0-9]+; id=256[0-9][0-9]; result=gone' 10
+wait 1500
+both capture fulton-after
+# The host's applied / the guest's req_done lines above can also match part A's; the cause=1 rx_req and this status
+# (J1, J2L, J3, J4) tie them to J4.
+host run vehicle_gone_status
+host expect vgone;on=1;role=host;gone=(256[0-9][0-9]L?,){3}256[0-9][0-9]L?;held=none
+# E (E5 2026-10-28): a real player Fulton of a jeep by the guest (no lever): hold the action key beside the next
+# jeep J5. A seed without the cargo Fulton (or a press that boards instead) shows no Fulton: then the lines below
+# time out and the frames show the guest seated or standing; the lever form of D stays the detection proof.
+both debug heal
+guest debug goto_vehicle jeep
+host debug goto_vehicle jeep
+wait 4000
+host debug clear_enemies 100
+wait 1500
+both capture pfulton-before
+guest hold e 1500
+guest hold e 1500
+guest hold e 1500
+guest release
+guest burst pfulton-lift 6 500
+waitlog guest 'event=vehicle_gone; step=watch; id=256[0-9][0-9]; m=FultonInfo; cause=1; att=local' 20
+waitlog guest 'event=vehicle_gone; step=lost; id=256[0-9][0-9]; cause=1; role=guest' 40
+waitlog host 'event=vehicle_gone; step=applied; id=256[0-9][0-9]; via=(locator|index); src=req; ok=1' 15
+wait 1500
+both capture pfulton-after
+guest run vehicle_seats
+host run vehicle_gone_status
+guest run vehicle_gone_status
+state

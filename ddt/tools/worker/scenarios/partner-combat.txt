@@ -1,0 +1,28 @@
+# Partner combat-pose evaluation: aim, fire, reload, aim while moving.
+title 200
+wait 4000
+waitgameplay host 120
+waitgameplay guest 240
+stance host stand
+stance guest stand
+host debug time 43200
+host debug weather sunny
+# Allow normal magazine consumption so reload has a real trigger.
+host debug infinite_ammo 0
+wait 2500
+placebehind guest host 4 3
+both capture start
+heldcapture host guest rmb aim 3
+heldcapture host host rmb aim-host 1
+wait 600
+heldcapture host guest rmb+lmb fire 3
+heldcapture host host rmb+lmb fire-host 1
+wait 700
+host press r
+guest burst reload 6 200
+wait 1800
+both capture reload-settled
+heldcapture host guest rmb+w aim-walk 5
+wait 900
+guest burst aim-walk-stop 3 300
+state

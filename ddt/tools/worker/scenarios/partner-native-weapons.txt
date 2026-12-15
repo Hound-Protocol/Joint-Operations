@@ -1,0 +1,385 @@
+# Native partner weapons (docs/native-puppet.md "Weapons"): visual fire through the partner's own trigger (F1 sample
+# rings), the magazine store row (F2), the shot noise filter (F3), the weapon gate (F4/W5), loadout manifest, the
+# partner's own reload (R1..R6: input frame v5, the event machine, the mirror's freeze and reconcile), the
+# generalized preload and writer (W2/W3: body 1 carries the remote's three slots or same-type substitutes) and the
+# weapon switch's slot follower (W4/W6).
+# Run (coordinator only, hidden worker; the gun stage defaults to partner_native_reload=event, partner_native_slot=write,
+# partner_native_equip=substitute):
+#   pwsh -File tools/worker/Invoke-WorkerScenario.ps1 -ScenarioPath tools/worker/scenarios/partner-native-weapons.txt -PartnerProfile native -NativeStage gun -BuildProfile research
+# Reload A/B (RA): the same with -LabSetting partner_native_reload=mirror, then =raw, then =event (the default).
+# Writer (SB): the default run (substitute); -LabSetting partner_native_equip=manifest (tier A1 only) and
+# -LabSetting partner_native_equip=stock46 (the old stock46-only body: the SA control) are the variants.
+# Slot follower (SA): -LabSetting partner_native_slot=call; -LabSetting partner_native_slot=off is the control.
+# The research build carries the stock46 gun pieces (MGS_LOCAL_OFFLINE_EQUIPMENT_TEST, _STOCK46_PRELOAD_TEST,
+# _STOCK46_WRITER_TEST), which also carry the generalized preload and writer; static proof first:
+#   python tools/generate_partner_contract.py --check; python tools/generate_equip_writer_pins.py --check
+# The gun stage carries partner_input_mask=0x224005E, partner_native_fire=visual and the default partner_native_noise=filter
+# (WorkerSessionCommon); never -AmmoExperiment (the magazine mirror replaces it). Lab saves, noon, 30010. "Receiver" = the
+# role filming the shooter's puppet (its body 1); captures record the capturing role's state.json "native" in captures.jsonl.
+# Evidence (receiver's "native" unless noted):
+#  static:  both generators' --check pass (above); both logs: partner_code_gate=ok, then
+#           partner_fire=installed; slots=0x2337de8,0x2337d18; target=0xd32c60, partner_noise=installed; slot=0x21876a8;
+#           target=0x515270 and partner_fire=live; reason=ok; owner=1 (once body 1 shows a gun class; before that
+#           partner_fire=masked; reason=weapon or gun_read; a noise refusal masks FIRE: reason=noise_<why>);
+#           partner_input=v5_peer; probes=.. once per mission in both logs (both copies send v5 after the peer's v5).
+#  aim:     gun.bit18 1 and node_active within 300 ms, aim_match; fire.live/armed/effective true, fire.refused "none";
+#           noise.installed/live true; rings.on true and rings.windows growing (the drains isolate the sample rings);
+#           weapon.kb_remote true for a keyboard shooter, weapon.remote_gun_base == gun.body_equip (46; remote_gun_equip is the
+#           shooter's record equip, the alias 873 of base 46 with the lab save), weapon.mismatch false.
+#  fire1:   trigger.requested +1 (>= 1 per FIRE press; the pellets of 46 are one shot) and trigger.fire_modes +1 within
+#           2 captures; fire.suppressed grows by the pellet count (>= 1); noise.dropped +1; frames show the muzzle flash.
+#  firehold: trigger.requested grows by the shooter's magazine drop (mag.remote before minus after) +-1;
+#           fire.suppressed_per_s > 0 while held.
+#  early manifest (weapons3): both logs partner_equip_base; rev=1; slot=s; alias=..; type=1..8; ...; base=<a stock gun
+#           id or 0>; scan=stock|gun_types|no_match (never a non-gun base such as 343: base 0 when no gun of the alias's
+#           type has its receiver) and partner_equip=sent; rev=1; ...; type=t0,t1,t2; ...; mission=40010 (sent from the
+#           title, before allocation_enter mission=30010); the peer partner_equip=manifest; rev=1; ...; type=..; v=2;
+#           mission=40010 at a lower line than its equip_preload=authorized of 30010. The FIRST mission after connecting
+#           preloads: equip_preload=authorized; ...; manifest=1; want=<base ids> then equip_preload=queued_verified in
+#           30010 (no equip_preload=refused; reason=no_manifest). The grammar has no mission reload/goto step: a
+#           second-mission check needs a separate run (each mission start seeds the store from the session's cache).
+#  writer (W2/W3; both logs and captures "writer" / "weapons-idle"):
+#           equip_preload=authorized; ...; ids=<the remote's base ids>; actions=<id>:none|protect|build@<entry>; evict=0,
+#           then equip_preload=queued_verified (a base id of another type than the manifest's: dropped=<id>:type_mismatch);
+#           equip_resident; mission=..; used=..
+#           (the stock cache census once per allocation; native.equip.resident [[index,id,type,receiver,flags,refs],..]);
+#           per slot, the two other slots first and the shooter's current slot last: equip_writer=plan; slot=s; want=<base>;
+#           want_type=<manifest type>; equip=<target>; tier=a1|c; family=optional|plain, then equip_writer=handle_bound (or
+#           handle_queued then observation_stopped; reason=model_wait_limit) for that slot. ALL THREE slots bound a1 or c
+#           (run 53e36944 bound only slot 1): an A1 refusal of any kind (no_base, type_mismatch, no_cache_entry, ...) logs
+#           equip_writer=a1_refused; ...; next=c, then one equip_writer=candidate; slot=s; ...; pass=type_receiver|type|
+#           slot_class; type=..; receiver=..; flags=3; refs=0; reason=ok|<why>; shape=<w0..w5>|none line per candidate (never
+#           an n3 entry such as 39, never 871/873/875, never the viewer's own weapon, never a candidate already dispatched);
+#           the expected hip pick is 36 (39 is n3), the secondary 9 (a1) or 6/16 (c) with an optional shape n.m(n) such as
+#           4.6.0.0.0.0 or 1.2.0.0.0.0 (never stock_optional_shape for an exe shape). A tier d slot names its last
+#           candidate (equip_writer=refused; ...; candidates=n; candidate=<id>; reason=<its reason>): report it.
+#           native.slots.writer.slots[s] {want, equip, tier, family, state bound|queued, handle, want_type, candidates,
+#           candidate}; native.slots.handles[s] == {equip, type} of each bound target; native.slots.plan[s] "same" (a1) or
+#           "sub" (c, the same type or the slot class) and partner_slot=plan; ...; tiers=sub|same,..; ok=0x7.
+#           Never: replace_filled=1, evict=1, two plan lines for one slot in one allocation,
+#           equip_writer=call_unverified (the dispatch ran and the readback refused, local_ammo_changed included:
+#           report it), a refused stock46_writer line (the stock46 writer stays off with substitute). Before the
+#           first plan, equip_writer=waiting; reason=<the first failing gate> lines may appear (at most 8 per
+#           allocation; slots.writer.slots[s].reason shows it). leak.ammo_leaks 0, the receiver's own slots unchanged.
+#  always (fire captures): every reload.probe1.shots increase is matched by a fire.suppressed increase within the
+#           capture (probe1.shots growing with fire.suppressed flat is a shot that never reached RequestBullet: a
+#           projectile or another unfiltered path; stop and report it with gun.body_equip and weapon.body_type);
+#           fire.owner_disarmed 0; leak.shot_leaks 0 and leak.shot_count unchanged; mag.local (the
+#           receiver's own magazine) unchanged; input.cam_cdeg_host steady (no camera kick); noise.dropped grows only with
+#           body 1's shots (every other noise record passes); frames show no impacts; the 1 Hz partner_fire lines in the receiver's log.
+#  mirror:  mag.inj follows mag.remote (the drain's injected magazine is the shooter's); mag.store.writes grows with
+#           mag.writes; gun.mag (the getter, i.e. the copied store row) == the mapped value; mag.store.last "none";
+#           mag.last "none"; mag.faulted false.
+#  aim-reload (R1..R4; mirror is the RA baseline): gun.mag < gun.cap before the R edge; the ring's gmode 11/12 within
+#           6 entries of the shooter's reload (rmode 11/12; event: reload.taps +1 and reload.entered +1, the log
+#           partner_reload=tap then entered; raw: entered by the raw R, reload.starts +1, no tap); reload.probe1.b20 +1
+#           (bit 20 seen right after phase 1 inside the drain); gun.b26 1 and gun.upper_req 5 while it reloads; mag.frozen
+#           grows and mag.writes does NOT while gmode is 11/12 (mirror: mag.writes +1 during it, the old fight). F1
+#           (weapons3, run 53e36944: body 1 exits natively after ~3.02 s at its own playback rate): the burst (18 x 200 ms)
+#           covers the exit: partner_reload=body_enter, then partner_reload=complete; setting=event; len_ms=2950..3100;
+#           remote_len_ms=..; refill_ms=~1560 (body 1's own refill); ...; completed=N; entered=N; late=0 for EVERY reload
+#           (reload.completed == reload.entered, reload.stuck_n 0, reload.releases 0, never partner_reload=stuck within
+#           8 s nor partner_reload=release, the 20 s lost-exit release: report it); the ring's gmode
+#           11 -> 8 with b26 0 and upper_req 2; between body_enter and the exit mag.frozen grows and mag.writes does not;
+#           mag.reconciles +1 at most, AFTER the exit (gun.mag == gun.cap, gun.m3e8 == gun.mag); mag.reload_seen counts
+#           the R edges; leak.ammo_leaks 0 (else mag.leak_off and partner_input=ammo_leak; mag_mirror=disabled: report it).
+#           A remote reload started while body 1 still reloads (the 2.0 s shooter reloading twice): at the exit
+#           partner_reload=complete; ...; queued_tap=1 and partner_reload=queued_tap; ...; reconcile=1, then entered again.
+#           Frames 200..1000 ms after R: the reload pose (rifle lowered / magazine), not the aim pose.
+#  aim-hold-reload: the shooter keeps aiming through the whole reload (holds re-issued every 1500 ms): instance 1's
+#           aiming exit (never exercised before): gmode 11 -> 7/15/14 within 3.1 s with b26 0, partner_reload=complete
+#           (len_ms ~3020), FIRE live afterwards.
+#  holster-reload: as aim-reload (the classifier path: event taps RELOAD for 4 windows, class 2 on the release).
+#  auto-reload: the shooter empties its magazine and fires once more: its own automatic reload (no R press) reaches
+#           the receiver as reload_seq (+1) and gmode 11/12 follows (event: a tap; raw/mirror: only if body 1's own dry
+#           fire on its mirrored empty magazine starts one, partner_reload=body_enter without a tap).
+#  rtap:    the receiver's partner rtap=1 test tap: partner_reload=rtap; queued=1, then tap and entered (or a
+#           fallback with its reason) in the receiver's log; reload.taps +1.
+#  crouch-fire: as fire1 with body act 14/15 (fired with the original weapon 46: before the switch section).
+#  switch1 / switch1-fire (hip), switch2 / switch2-fire / switch2-reload (secondary), with the slot the writer filled:
+#           slots.remote_slot follows the shooter (0, then 2; slots.remote_seq +1 per switch); partner_slot=write;
+#           target=0 (then 2) once per switch; slots.body_slot == slots.remote_slot within one capture and gun.hand_slot
+#           follows (the native activation; ring gmode 8 only while aiming); gun.body_equip == slots.writer.slots[s].equip;
+#           weapon.gate "match" (a1: the remote's base; c: the plan's substitute in the shooter's current slot, also with
+#           a manifest base 0 such as the hip alias 871: the plan's tier "sub" from the manifest's type) and no
+#           partner_weapon=mismatch (weapons3: all three slots switch; switch1 binds the hip substitute, e.g. 36);
+#           *-fire: FIRE live for bullet types 1..6 (trigger.requested +1, fire.suppressed grows, the muzzle flash),
+#           weapon.gate "projectile" and FIRE stripped for a grenade launcher (7) or missile (8); switch2-reload: as
+#           aim-reload with the secondary (gmode 11/12, partner_reload=entered then complete, gun.mag == gun.cap).
+#           A tier d slot keeps the old expectation: partner_slot=refused; reason=empty, weapon.gate "mismatch",
+#           FIRE|RELOAD stripped, body 1 stays on its slot (never unarmed).
+#  switch3a, switch3, switch-back-fire: the primary key twice (hip, then back): partner_slot=write; target=0 then 1;
+#           back in the back slot weapon.gate "match", FIRE live again (trigger.requested +1, fire.suppressed grows).
+#  aim-switch: a switch while aiming: the shooter's gun_mode 8 (reload.remote_mode 8 / ring rmode 8), the receiver's
+#           gmode 8 after its slot write (the native weapon-change mode), weapon.gate "switching" while it lasts
+#           (FIRE|RELOAD stripped), then "match" with the new weapon.
+#  g-switch2, g-switch2-fire, g-switch-back, g-switch-back-fire: the other direction (the host films the guest's
+#           partner): the same switch, fire and gate evidence on the host.
+#  equip:   both logs partner_equip=sent; rev=1; ... within 5 s of link-up; the peer partner_equip=manifest; rev=1 and
+#           partner_equip=apply; rev=1; slot=1; ... result=already (the back slot's base or its substitute is in hand).
+#  census:  partner_fire_census; bullets_ok=1; noise_vt=0x21876a8 (noise_vt_rva=1).
+#  noise:   the host's guard (host-local, spawned next to the host) near body 1 while only the guest fires: on the host
+#           noise.dropped > 0, no guard reaction (no event=phase ...;src=local without a host shot, no state change in
+#           enemy_list); the guard's life never drops on the host (no partner bullet).
+#  always:  native.mode active, fallbacks 0, faults 0, mag.faulted false, rings.last none; no partner_input=fault line.
+labsetting debug_soldier_warp=1
+title 200
+wait 4000
+waitgameplay host 120
+waitgameplay guest 240
+stance host stand
+stance guest stand
+host debug time 43200
+host debug weather sunny
+wait 3000
+resetpose host
+stance host stand
+placebehind guest host 4 3
+both capture start
+# Arbiter entry and the manifest exchange happen while idle (the fire filter installs once body 1 shows a gun class);
+# the generalized writer fills body 1's slots one at a time (readiness, dispatch, binding).
+wait 6000
+both capture weapons-idle
+wait 6000
+both capture writer
+# --- Host shoots, guest films its partner -----------------------------------
+heldcapture host guest rmb aim 3
+guest capture leak-before
+host hold rmb 1500 nowait
+wait 500
+host hold rmb+lmb 120 nowait
+guest burst fire1 6 100
+host hold rmb 1500 nowait
+wait 300
+host hold rmb+lmb 1200 nowait
+guest burst firehold 8 150
+host release
+wait 600
+guest capture leak-after
+# Reload while aiming (the mirror leaves the partner's magazine below capacity after the shots).
+host hold rmb 1500 nowait
+wait 400
+host hold rmb+r 120 nowait
+wait 150
+host hold rmb 1400 nowait
+guest burst aim-reload 18 200
+host release
+wait 1500
+# Reload while the shooter keeps aiming through the whole reload (instance 1's aiming exit). A hold lasts at most
+# 1500 ms (the bridge's limit): the aim is re-held between short bursts.
+host hold rmb 1500 nowait
+wait 400
+host hold rmb+lmb 120 nowait
+wait 300
+host hold rmb 1500 nowait
+wait 400
+host hold rmb+r 120 nowait
+wait 150
+host hold rmb 1500 nowait
+guest burst aim-hold-reload-a 3 150
+host hold rmb 1500 nowait
+guest burst aim-hold-reload-b 3 150
+host hold rmb 1500 nowait
+guest burst aim-hold-reload-c 3 150
+host hold rmb 1500 nowait
+guest burst aim-hold-reload-d 3 150
+host hold rmb 1500 nowait
+guest burst aim-hold-reload-e 3 150
+host release
+wait 1500
+# Reload while holstered (record).
+host hold rmb 800 nowait
+wait 300
+host hold rmb+lmb 120 nowait
+wait 1200
+host press r
+guest burst holster-reload 18 200
+wait 1500
+# Empty-magazine auto reload: the shooter spends its magazine (single presses while aiming), then one more
+# FIRE press on the empty magazine (its own automatic reload, no R press).
+host hold rmb 1500 nowait
+wait 400
+host hold rmb+lmb 100 nowait
+wait 120
+host hold rmb 1500 nowait
+wait 220
+host hold rmb+lmb 100 nowait
+wait 120
+host hold rmb 1500 nowait
+wait 220
+host hold rmb+lmb 100 nowait
+wait 120
+host hold rmb 1500 nowait
+wait 220
+host hold rmb+lmb 100 nowait
+wait 120
+host hold rmb 1500 nowait
+wait 220
+host hold rmb+lmb 100 nowait
+wait 120
+host hold rmb 1500 nowait
+wait 220
+host hold rmb+lmb 100 nowait
+wait 120
+host hold rmb 1500 nowait
+wait 220
+host hold rmb+lmb 100 nowait
+wait 120
+host hold rmb 1500 nowait
+wait 220
+host hold rmb+lmb 100 nowait
+wait 120
+host hold rmb 1500 nowait
+wait 220
+host hold rmb+lmb 100 nowait
+wait 120
+host hold rmb 1500 nowait
+wait 220
+host hold rmb+lmb 100 nowait
+wait 120
+host hold rmb 1500 nowait
+wait 220
+host hold rmb+lmb 120 nowait
+guest burst auto-reload 18 200
+host release
+wait 1500
+# The receiver's test tap (partner rtap=1) while the shooter aims with a spent round.
+host hold rmb 1500 nowait
+wait 300
+host hold rmb+lmb 120 nowait
+wait 400
+host hold rmb 1500 nowait
+guest run partner rtap=1
+guest burst rtap 5 200
+host release
+wait 1500
+# Crouched fire, still with the original weapon (46).
+stance host crouch
+wait 600
+host hold rmb 1500 nowait
+wait 500
+host hold rmb+lmb 120 nowait
+guest burst crouch-fire 5 120
+host release
+wait 600
+stance host stand
+wait 600
+# Weapon switch: the remote's gun is no longer body 1's (the weapon gate).
+host press 1
+wait 900
+guest burst switch1 3 250
+host hold rmb 1500 nowait
+wait 500
+host hold rmb+lmb 120 nowait
+guest burst switch1-fire 4 120
+host release
+wait 600
+host press 2
+wait 900
+guest burst switch2 3 250
+host hold rmb 1500 nowait
+wait 500
+host hold rmb+lmb 120 nowait
+guest burst switch2-fire 4 120
+host hold rmb 1500 nowait
+wait 400
+host hold rmb+r 120 nowait
+wait 150
+host hold rmb 1400 nowait
+guest burst switch2-reload 18 200
+host release
+wait 1500
+# Back to the back slot (the primary key twice: hip, then back) and fire with the original weapon again.
+host press 1
+wait 900
+guest capture switch3a
+host press 1
+wait 900
+guest burst switch3 3 250
+host hold rmb 1500 nowait
+wait 500
+host hold rmb+lmb 120 nowait
+guest burst switch-back-fire 4 120
+host release
+wait 600
+# A switch while aiming (the native weapon-change mode 8), then back.
+host hold rmb 1500 nowait
+wait 400
+host press 2
+guest burst aim-switch 5 150
+host release
+wait 600
+host press 1
+wait 900
+host press 1
+wait 900
+guest capture aim-switch-back
+# --- Guest shoots, host films (the other direction) ---------------------------
+resetpose guest
+stance guest stand
+placebehind host guest 4 3
+host capture g-leak-before
+guest hold rmb 1500 nowait
+wait 500
+guest hold rmb+lmb 120 nowait
+host burst g-fire1 5 100
+guest hold rmb 1500 nowait
+wait 300
+guest hold rmb+lmb 1200 nowait
+host burst g-firehold 6 150
+guest release
+wait 600
+host capture g-leak-after
+guest hold rmb 1500 nowait
+wait 400
+guest hold rmb+r 120 nowait
+wait 150
+guest hold rmb 1400 nowait
+host burst g-aim-reload 18 200
+guest release
+wait 1500
+guest press r
+host burst g-holster-reload 18 200
+wait 1500
+guest press 2
+wait 900
+host burst g-switch2 3 250
+guest hold rmb 1500 nowait
+wait 500
+guest hold rmb+lmb 120 nowait
+host burst g-switch2-fire 4 120
+guest release
+wait 600
+guest press 1
+wait 900
+guest press 1
+wait 900
+host burst g-switch-back 3 250
+guest hold rmb 1500 nowait
+wait 500
+guest hold rmb+lmb 120 nowait
+host burst g-switch-back-fire 4 120
+guest release
+wait 600
+# --- Noise: a host-local guard next to the host; only the guest fires ---------
+resetpose host
+stance host stand
+host run spawn_enemy here
+host expect ^guard_here;
+wait 3000
+placebehind guest host 4 3
+host run enemy_list 40
+both capture noise-before
+# Aim away from the host and the guard (the guest's real shots stay in the guest's world).
+guest mouse 1200 0
+wait 300
+guest hold rmb 1500 nowait
+wait 500
+guest hold rmb+lmb 1200 nowait
+host burst noise 5 300
+guest release
+wait 4000
+host run enemy_list 40
+both capture noise-after
+both capture end
+state

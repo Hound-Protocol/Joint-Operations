@@ -1,0 +1,73 @@
+# Partner locomotion evaluation (normal animated profile, lab saves, noon).
+# The guest films the host's body (its partner) from behind-right while the
+# host walks, runs, sprints, stops, crouches, crawls, turns and strafes.
+# Postures are confirmed from local engine readback. Each motion frame has a
+# renewed bounded hold and records both roles plus native frame timing.
+title 200
+wait 4000
+waitgameplay host 120
+waitgameplay guest 240
+stance host stand
+stance guest stand
+host debug time 43200
+host debug weather sunny
+wait 2500
+# Preserve this run's validated initial position/yaw as the phase benchmark.
+# The known lab seed starts near 800.860,339.262,1639.299 with yaw -60 degrees.
+resetpose host
+stance host stand
+placebehind guest host 5 4
+both capture start
+# run (W) then stop
+heldcapture host guest w run 5
+wait 900
+guest burst run-stop 3 300
+# sprint (Shift+W)
+resetpose host
+stance host stand
+placebehind guest host 5 4
+heldcapture host guest shift+w sprint 5
+wait 900
+guest burst sprint-stop 3 300
+# walk (Ctrl+W)
+resetpose host
+stance host stand
+placebehind guest host 5 4
+heldcapture host guest ctrl+w walk 5
+wait 900
+# crouch, crouch-walk, stand
+resetpose host
+stance host crouch
+placebehind guest host 5 4
+guest burst crouch 3 200
+heldcapture host guest w crouch-move 5
+wait 900
+# prone (hold C), crawl, stand
+resetpose host
+stance host prone
+placebehind guest host 5 4
+guest burst prone 3 200
+heldcapture host guest w crawl 5
+wait 900
+# Aim turns must change the source body heading past the native threshold.
+# Each also captures after the finite turn should have completed naturally.
+resetpose host
+stance host stand
+placebehind guest host 5 4
+aimturn host guest 1500 turn-right
+resetpose host
+stance host stand
+placebehind guest host 5 4
+aimturn host guest -1500 turn-left
+resetpose host
+stance host crouch
+placebehind guest host 5 4
+aimturn host guest 1500 crouch-turn-right
+# Aim while moving sideways, then observe the stop.
+resetpose host
+stance host stand
+placebehind guest host 5 4
+heldcapture host guest rmb+a strafe 5
+wait 900
+guest burst strafe-stop 3 300
+state

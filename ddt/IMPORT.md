@@ -1,0 +1,66 @@
+# Import of Diamond Dogs Together
+
+This folder is a snapshot of **Diamond Dogs Together (DDT)** by Taylor (GitHub `TrollTaylor`), taken as it is. Joint Operations continues this project ([ADR 0041](../Lexicon/decisions/0041-continue-ddt.md); credits in [CREDITS.md](../CREDITS.md)).
+
+| | |
+|---|---|
+| Source | https://github.com/TrollTaylor/diamond-dogs-together |
+| Commit | `3a03cec1df72ea2e53e2ebbeb5c52d4551820515` (adds the GPL-3.0 licence file; its parent `047e87ed` is the commit used for the archive tools in `native/archive/third_party/ddt`) |
+| Licence | GNU GPL version 3 (`ddt/LICENSE`), added by the author on 2026-12-15 |
+| Imported | 2026-12-15, as a snapshot. The upstream git history is not merged. |
+
+## What was changed on the way in
+Nothing in the code. Only these differences from upstream:
+
+| Change | Why |
+|---|---|
+| `AGENTS.md` renamed to `AGENTS.upstream.md` | It holds DDT's own agent rules. Agents working here follow our `CLAUDE.md`, not those rules. Read it as history. |
+| Not imported: `docs/readme/*.jpg` (7 gameplay screenshots), `docs/readme/logo.png`, `native/launcher/resources/ddt_logo.png`, `native/launcher/resources/ddt_launcher.ico` | Game art and the Diamond Dogs emblem are Konami's (hard rules 1 and 7). A new JO brand is made by hand. The README images are missing links until replaced. |
+
+## Nothing here is built or run
+No build script, workflow or release of Joint Operations builds or runs anything in `ddt/`. Each part is enabled one at a time, in its own pull request, after a review against the hard rules (no Konami online services, no `S_IS_ONLINE`, no faked sessions: ADR 0006, 0033, 0034, 0036) and with the lead's explicit go for anything that changes game state.
+
+## Licences inside this folder
+- DDT's own code: GPL-3.0 (`ddt/LICENSE`).
+- Parts adapted from **Dynamite** (unknown321, revision `c90f252f8200765f66c005d6bf4357fda0c0d98e`): **GPLv3 with the Commons Clause 1.0**. Not for sale. Terms: `ddt/third_party/dynamite/LICENSE`.
+- Parts adapted from **tpp-mod**: GPLv3. Terms: `ddt/third_party/tpp-mod/LICENSE`.
+- Other components (Dear ImGui, MinHook and so on): their own licences, listed in `ddt/THIRD_PARTY_NOTICES.md`.
+- Our licence-header check skips this folder, because these files keep their upstream notices.
+
+## Files DDT's own notices name as adapted from Dynamite
+- `ddt/lua/coop/client_join.lua`
+- `ddt/lua/coop/damage_lifecycle.lua`
+- `ddt/lua/coop/damage_parameters.lua`
+- `ddt/lua/coop/death_policy.lua`
+- `ddt/lua/coop/enemy_targeting.lua`
+- `ddt/lua/coop/equipment_loading.lua`
+- `ddt/lua/coop/host_admission.lua`
+- `ddt/lua/coop/host_session_trial.lua`
+- `ddt/lua/coop/respawn.lua`
+- `ddt/lua/coop/session_lifecycle.lua`
+- `ddt/native/archive_mount.cpp`
+- `ddt/native/combat_role_patch.cpp`
+- `ddt/native/damage_patch.cpp`
+- `ddt/native/dynamite_session_port.cpp`
+- `ddt/native/enemy_targeting.cpp`
+- `ddt/native/full_close_patch.cpp`
+- `ddt/native/include/mgscoop/client_session_request.hpp`
+- `ddt/native/launcher/assets/mgs_coop_four_player_controller.fpkd.bin`
+- `ddt/native/player_ghost_patch.cpp`
+- `ddt/native/player_team_patch.cpp`
+- `ddt/native/respawn_patch.cpp`
+- `ddt/native/result_patch.cpp`
+- `ddt/native/soldier_patch.cpp`
+- `ddt/native/teammate_marker_patch.cpp`
+- `ddt/native/trap_patch.cpp`
+- `ddt/tools/generate_preparing_disconnect_contract.py`
+
+## Files DDT's own notices name as adapted from tpp-mod
+- `ddt/lua/coop/client_join.lua`
+- `ddt/lua/coop/host_session_trial.lua`
+- `ddt/lua/coop/session_lifecycle.lua`
+- `ddt/native/archive_mount.cpp`
+- `ddt/native/dynamite_session_port.cpp`
+- `ddt/native/include/mgscoop/client_session_request.hpp`
+
+DDT's notices file is the source for these two lists. Other files may contain smaller adaptations; `ddt/THIRD_PARTY_NOTICES.md` is the full record.
