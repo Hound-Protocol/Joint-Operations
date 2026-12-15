@@ -55,6 +55,20 @@ h2{font-size:13px;margin:14px 0 6px;color:var(--amb);letter-spacing:.14em;font-w
 .row.off{color:var(--dim)}
 .row .v{font:15px JBM,monospace;letter-spacing:.04em}
 #foot{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:12px JBM,monospace;color:rgba(233,236,230,.4);letter-spacing:.06em}
+/* partner marker (the DDT "name tag"): floats above the partner's head */
+#fig{position:absolute;width:60px;height:100px;pointer-events:none;transform-origin:50% 100%}
+#fig i{position:absolute;left:50%;top:0;width:34%;height:17%;margin-left:-17%;border-radius:50%;background:rgba(233,236,230,.14)}
+#fig b{position:absolute;left:12%;right:12%;top:19%;bottom:0;border-radius:14px 14px 4px 4px;background:rgba(233,236,230,.1)}
+#mk{position:absolute;transform:translate(-50%,-100%);transition:top .15s ease,opacity .2s;text-align:center;pointer-events:none;color:var(--ink);font-family:Saira}
+#mk .pl{position:relative;display:inline-flex;align-items:baseline;gap:10px;background:var(--back);padding:3px 12px 4px;font-size:17px;line-height:21px;max-width:560px;border-left:3px solid var(--ink)}
+#mk .pl::before,#mk .pl::after{content:"";position:absolute;width:9px;height:9px;border:2px solid var(--ink);opacity:.9}
+#mk .pl::before{right:-1px;top:-1px;border-left:0;border-bottom:0}#mk .pl::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+#mk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.03em}
+#mk .ds{font:12px JBM,monospace;color:var(--dim);letter-spacing:.06em}
+#mk .tr{width:0;height:0;margin:3px auto 0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--ink)}
+#mk.hov .pl{border-color:var(--grn)}#mk.hov .pl::before,#mk.hov .pl::after{border-color:var(--grn)}#mk.hov .nm{color:var(--grn)}#mk.hov .tr{border-top-color:var(--grn)}
+#mkWhy{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);font:12px JBM,monospace;color:rgba(233,236,230,.5);letter-spacing:.08em}
+select,input[type=text]{font:14px Saira,sans-serif;background:#1a2528;color:#cfd6d0;border:1px solid #3a4a4a;padding:4px 8px}input[type=text]{width:130px}
 /* controls under the stage */
 #ctl{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
 .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -73,6 +87,7 @@ td.sn{font-family:JBM,monospace;color:var(--grn)}
  <div class="p" id="status"></div>
  <div class="p" id="toasts"></div>
  <div class="p" id="sync"></div>
+ <div id="fig"><i></i><b></b></div><div id="mk"><div class="pl"><span class="nm"></span><span class="ds"></span></div><div class="tr"></div></div><div id="mkWhy"></div>
  <div id="foot"></div>
 </div></div>
 <div id="ctl">
@@ -81,6 +96,9 @@ td.sn{font-family:JBM,monospace;color:var(--grn)}
   <button data-link="waiting">Waiting for invite</button><button data-link="listening">Host waiting</button><button data-link="connecting">Joining</button><button data-link="connected">Connected</button><button data-link="lost">Lost</button><button data-link="reconnecting">Reconnecting</button><button data-link="left">Partner left</button><button data-link="rejected">Refused</button><button data-link="disabled">Steam unavailable</button></div>
  <div class="grp"><span class="lb">SAVE</span><button data-ho="receiving">Getting host save</button><button data-ho="sending">Sending save</button><button data-ho="staged">Save ready</button><button data-ho="partner_restarting">Partner restarting</button><button data-ho="off">None</button></div>
  <div class="grp"><span class="lb">EVENTS</span><span id="evs"></span></div>
+ <div class="grp"><span class="lb">PARTNER MARKER</span><input id="mkName" type="text" maxlength="24" value="SHAKNOVA"><span class="sl">Distance<input id="rDist" type="range" min="2" max="320" value="18"><b id="vDist"></b></span>
+  <button data-st="0">Standing</button><button data-st="1">Crouching</button><button data-st="2">Prone</button><button id="bHov">Aiming at him: no</button>
+  <select id="mkOff"><option value="">Hide reason: none</option><option>off</option><option>hud</option><option>no_partner</option><option>lost</option><option>no_body</option><option>behind</option><option>offscreen</option></select><span class="dim" style="font-size:12px">drag on the stage to move him</span></div>
  <div class="grp"><span class="lb">VIEW</span><button id="bMode">Mode: compact</button><button id="bPanel">SYNC panel: on</button><button id="bHud">HUD: shown</button><button id="bSnd">Sound: on</button></div>
  <div class="grp"><span class="sl">Ping<input id="rRtt" type="range" min="10" max="400" value="42"><b id="vRtt"></b></span><span class="sl">Jitter<input id="rJit" type="range" min="0" max="80" value="6"><b id="vJit"></b></span><span class="sl">Loss<input id="rLoss" type="range" min="0" max="150" value="2"><b id="vLoss"></b></span></div>
 </div>
@@ -91,6 +109,7 @@ td.sn{font-family:JBM,monospace;color:var(--grn)}
 const W={{{SOUNDS}}};
 const AU={};for(const k in W){AU[k]=new Audio("data:audio/wav;base64,"+W[k]);AU[k].preload="auto"}
 const $=s=>document.querySelector(s);
+const M={x:960,foot:700,d:18,st:0,hov:false,off:"",name:"SHAKNOVA"};
 const S={role:"host",link:"connected",mode:"compact",panel:true,hud:true,sound:true,ho:"off",pct:0,rtt:42,jit:6,loss:2,
  route:"Steam direct",name:"SHAKNOVA",peer:"steam:...1234",own:"silver-1f",remote:"silver-1f",reason:"",left:false,partnerIn:"",
  down:0,downAt:0,partner:{drive:"native",gun:"matched"},pair:"PAIRED"};
@@ -178,12 +197,26 @@ function draw(){const now=performance.now();
   d.innerHTML=`<span class="k">${t.kind||""}</span>${esc(t.text)}`;tb.appendChild(d);y+=d.offsetHeight||64;y+=6}
  const sy=$("#sync");sy.classList.toggle("hide",!S.hud||!S.panel);
  sy.innerHTML=`<div class="tab"><span>SYNC</span></div>`+rows().map(r=>`<div class="row ${r[2]=="off"?"off":""}"><span>${r[0]}</span><span class="v ${r[2]&&r[2]!="off"?r[2]:""}">${esc(r[1])}</span></div>`).join("");
+ markerDraw();
  $("#foot").textContent=`JO silver-1f · loader 0.20.0 · build 1.0.15.4 · TRUEMAN · link ${S.link}`;
  $("#vRtt").textContent=S.rtt+" ms";$("#vJit").textContent=S.jit+" ms";$("#vLoss").textContent=(S.loss/10).toFixed(1)+" %";
  document.querySelectorAll("[data-role]").forEach(b=>b.classList.toggle("on",b.dataset.role==S.role));
  document.querySelectorAll("[data-link]").forEach(b=>b.classList.toggle("on",b.dataset.link==S.link));
  document.querySelectorAll("[data-ho]").forEach(b=>b.classList.toggle("on",b.dataset.ho==S.ho));
  $("#bMode").textContent="Mode: "+S.mode;$("#bPanel").textContent="SYNC panel: "+(S.panel?"on":"off");$("#bHud").textContent="HUD: "+(S.hud?"shown":"hidden");$("#bSnd").textContent="Sound: "+(S.sound?"on":"off")}
+/* the DDT rules: alpha 1 up to 40 m, 0.4 from 150 m (linear between), hidden beyond 300 m; head = foot + 1.80/1.25/0.55 m + 0.25 m */
+function markerDraw(){const mk=$("#mk"),fg=$("#fig"),why=$("#mkWhy");
+ const hs=[1.8,1.25,.55][M.st],d=M.d;let reason=M.off||(d>300?"range":"");
+ const al=d<=40?1:d>=150?.4:1-.6*(d-40)/110;
+ const pxPerM=1700/Math.max(d,2.5);const hp=hs*pxPerM;       // figure height in pixels
+ const headY=M.foot-hp,gap=.25*pxPerM;
+ fg.style.left=(M.x-30)+"px";fg.style.top=(M.foot-hp)+"px";fg.style.height=hp+"px";fg.style.width=Math.max(10,hp*.42)+"px";fg.style.marginLeft=(30-Math.max(10,hp*.42)/2)+"px";fg.style.opacity=reason?0:.9;
+ mk.style.left=M.x+"px";mk.style.top=(headY-Math.min(gap,14))+"px";mk.style.opacity=reason||!S.hud?0:al;
+ mk.classList.toggle("hov",M.hov);
+ let nm=(M.name||"").trim()||(S.role=="host"?"Player 2":"Host");mk.querySelector(".nm").textContent=nm;mk.querySelector(".ds").textContent=Math.round(d)+" m";
+ why.textContent=reason?"MARKER HIDDEN · "+reason:"";
+ $("#vDist").textContent=Math.round(d)+" m";$("#bHov").textContent="Aiming at him: "+(M.hov?"yes":"no");$("#bHov").classList.toggle("on",M.hov);
+ document.querySelectorAll("[data-st]").forEach(b=>b.classList.toggle("on",+b.dataset.st==M.st))}
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 function setLink(l){const prev=S.link;S.link=l;S.downAt=performance.now();
  if(l!="connected"&&(S.ho=="receiving"||S.ho=="sending"||S.ho=="staged")){S.ho="off";S.pct=0}   // a broken link ends a transfer
@@ -197,6 +230,11 @@ function setLink(l){const prev=S.link;S.link=l;S.downAt=performance.now();
 function setHo(h){S.ho=h;S.pct=h=="receiving"||h=="sending"?5:0;if(h=="staged"){add("Host's save is ready: MGSV restarts in a moment.","good","complete","save handoff")}
  if(h=="partner_restarting")add(`${S.name} is restarting MGSV on your save.`,"info","tick","save handoff");draw()}
 /* wiring */
+$("#mkName").oninput=e=>{M.name=e.target.value;draw()};$("#rDist").oninput=e=>{M.d=+e.target.value;draw()};
+document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{M.st=+b.dataset.st;draw()});
+$("#bHov").onclick=()=>{M.hov=!M.hov;draw()};$("#mkOff").onchange=e=>{M.off=e.target.value;draw()};
+{let drag=false;const sb=$("#stageBox");const mv=e=>{const r=sb.getBoundingClientRect(),k=1920/r.width;M.x=Math.max(60,Math.min(1860,(e.clientX-r.left)*k));M.foot=Math.max(300,Math.min(1040,(e.clientY-r.top)*k));draw()};
+ sb.addEventListener("pointerdown",e=>{drag=true;mv(e)});addEventListener("pointermove",e=>{if(drag)mv(e)});addEventListener("pointerup",()=>drag=false)}
 document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{S.role=b.dataset.role;draw()});
 document.querySelectorAll("[data-link]").forEach(b=>b.onclick=()=>setLink(b.dataset.link));
 document.querySelectorAll("[data-ho]").forEach(b=>b.onclick=()=>setHo(b.dataset.ho));
