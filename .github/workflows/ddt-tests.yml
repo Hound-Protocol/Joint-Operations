@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception
+# Copyright (C) 2026 Hound Protocol and contributors
+name: DDT tests
+
+# Builds everything in ddt/ and runs DDT's own CTest suite on a Windows runner (ADR 0041). Manual only
+# (Actions > DDT tests > Run workflow). No game files are used; tests that need them skip or fail, and the log says which.
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Which tests"
+        type: choice
+        options: [fast, all]
+        default: fast
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+      - name: MinHook at the revision DDT pins
+        shell: pwsh
+        run: |
+          git clone --quiet https://github.com/TsudaKageyu/minhook ddt/third_party/minhook
+          git -C ddt/third_party/minhook checkout --quiet c3fcafdc10146beb5919319d0683e44e3c30d537
+          git -C ddt/third_party/minhook rev-parse HEAD
+      - name: Hide non-version folders from DDT's SDK lookup
+        shell: pwsh
+        run: |
+          # DDT's tools/build.ps1 casts every folder under Windows Kits\10\Lib to a version number; the runner has "wdf".
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10"
+          foreach ($d in 'Lib','Include') {
+            Get-ChildItem "$kits\$d" -Directory | Where-Object { $_.Name -notmatch '^\d+\.\d+\.\d+\.\d+$' } | ForEach-Object {
+              Write-Host "hiding $($_.FullName)"; Move-Item -LiteralPath $_.FullName -Destination (Join-Path $env:RUNNER_TEMP ("hidden-$d-" + $_.Name))
+            }
+          }
+      - name: Configure, build every target, run the tests
+        shell: pwsh
+        working-directory: ddt
+        run: |
+          ./tools/build.ps1 -Configuration Release -ReleaseGun -ConfigureOnly
+          $env:_CL_ = '/WX-'
+          cmake --build build/native --parallel
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+          $a = @('--test-dir', 'build/native', '--output-on-failure', '-j', '2', '--timeout', '600')
+          if ('${{ inputs.scope }}' -eq 'fast') { $a += @('-L', 'fast') }
+          ctest @a 2>&1 | Tee-Object -FilePath ctest-log.txt | Select-Object -Last 80
+          "ctest exit: $LASTEXITCODE" | Tee-Object -Append ctest-log.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ddt-ctest-log
+          path: ddt/ctest-log.txt
+          retention-days: 14
