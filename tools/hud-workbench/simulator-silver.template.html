@@ -1,0 +1,219 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV-exception -->
+<!-- Copyright (C) 2026 Hound Protocol and contributors -->
+<!-- Silver HUD simulator (DDT base). One file; fonts (OFL) and the loader's sounds are embedded. A simulation only: it never talks to the game
+     or the network. Sentences are the ones of ddt/native/coop_hud.cpp and coop_reason_text.cpp. The look and the sound map are PROPOSALS for
+     the lead to judge (nothing of this is in the loader yet). Built by tools/hud-workbench/simulator.py --silver. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joint Operations · Silver HUD simulator</title>
+<style>
+@font-face{font-family:Saira;src:url(data:font/ttf;base64,{{SAIRA}}) format("truetype");}
+@font-face{font-family:JBM;src:url(data:font/ttf;base64,{{JBM}}) format("truetype");}
+:root{--ink:#E9ECE6;--amb:#F2C14E;--red:#F0786E;--grn:#A0DCA0;--dim:#8d9890;--back:rgba(10,18,20,.72)}
+*{box-sizing:border-box}
+body{margin:0;background:#11181a;color:#cfd6d0;font:15px/1.4 Saira,system-ui,sans-serif}
+#wrap{max-width:1500px;margin:0 auto;padding:14px}
+h1{font-size:18px;margin:0 0 2px;color:var(--amb);letter-spacing:.08em}
+h2{font-size:13px;margin:14px 0 6px;color:var(--amb);letter-spacing:.14em;font-weight:500}
+.sub{color:var(--dim);margin:0 0 10px;font-size:13px}
+#stageBox{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:1px solid #2a3a3a;background:#28342f}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;
+ background:repeating-linear-gradient(105deg,#2b3733 0 14px,#34453c 14px 24px)}
+.p{position:absolute;background:var(--back);color:var(--ink);font-family:Saira;transition:opacity .25s}
+.p::before{content:"";position:absolute;inset:-1px;pointer-events:none;
+ background:linear-gradient(var(--ink),var(--ink)) 0 0/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 0/2px 16px no-repeat,
+ linear-gradient(var(--ink),var(--ink)) 100% 0/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 100% 0/2px 16px no-repeat,
+ linear-gradient(var(--ink),var(--ink)) 0 100%/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 100%/2px 16px no-repeat,
+ linear-gradient(var(--ink),var(--ink)) 100% 100%/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 100% 100%/2px 16px no-repeat}
+.hide{opacity:0;pointer-events:none}
+.amb{color:var(--amb)}.red{color:var(--red)}.grn{color:var(--grn)}.dim{color:var(--dim)}
+.mono{font-family:JBM,monospace}
+.chip{font:13px JBM,monospace;border:1px solid rgba(233,236,230,.45);padding:0 6px;height:21px;line-height:19px;letter-spacing:.06em;display:inline-block;white-space:nowrap}
+.chip.grn{border-color:rgba(160,220,160,.7)}.chip.amb{border-color:rgba(242,193,78,.7)}
+.chip.red{background:var(--red);color:#1a0d0b;border-color:var(--red)}
+/* status line: top right, where DDT draws it */
+#status{right:48px;top:56px;width:640px;padding:8px 14px 9px}
+#status .tab{color:var(--amb);font-size:15px;letter-spacing:.16em;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(242,193,78,.3);height:21px;line-height:19px}
+#status .tab span:last-child{font:12px JBM,monospace;color:var(--dim);letter-spacing:.1em}
+#status .ln{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:19px;line-height:25px}
+#status .ln .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#status .dt{font:14px JBM,monospace;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status .pb{height:9px;margin-top:7px;position:relative;background:repeating-linear-gradient(90deg,rgba(233,236,230,.18) 0 2px,transparent 2px 6px)}
+#status .pb b{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(90deg,var(--grn) 0 2px,transparent 2px 6px)}
+/* toasts under it */
+#toasts{right:48px;top:0;width:640px;background:none}
+#toasts::before{display:none}
+.ts{position:absolute;right:0;width:640px;background:var(--back);border-left:3px solid var(--ink);padding:8px 14px 9px 12px;font-size:17px;line-height:21px;transition:opacity .3s,top .25s}
+.ts.good{border-color:var(--grn)}.ts.warn{border-color:var(--amb)}.ts.bad{border-color:var(--red)}
+.ts .k{font:12px JBM,monospace;letter-spacing:.14em;color:var(--dim);display:block;margin-bottom:1px}
+.ts.good .k{color:var(--grn)}.ts.warn .k{color:var(--amb)}.ts.bad .k{color:var(--red)}
+/* sync panel: left column (optional) */
+#sync{left:48px;top:240px;width:262px;padding:9px 0 8px}
+#sync .tab{text-align:center;color:var(--amb);font-size:18px;letter-spacing:.12em;height:23px;line-height:23px}
+#sync .tab span{border-bottom:2px solid var(--amb);padding:0 2px 1px;display:inline-block;min-width:40px}
+.row{display:flex;justify-content:space-between;align-items:center;height:25px;font-size:17px;border-bottom:1px solid rgba(233,236,230,.09);padding:0 12px}
+.row.off{color:var(--dim)}
+.row .v{font:15px JBM,monospace;letter-spacing:.04em}
+#foot{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:12px JBM,monospace;color:rgba(233,236,230,.4);letter-spacing:.06em}
+/* controls under the stage */
+#ctl{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp .lb{color:var(--dim);font-size:12px;letter-spacing:.12em;margin-right:2px}
+button{font:14px Saira,sans-serif;background:#1a2528;color:#cfd6d0;border:1px solid #3a4a4a;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--amb)}button.on{border-color:var(--amb);color:var(--amb)}
+input[type=range]{width:120px;accent-color:#F2C14E}
+.sl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim)}.sl b{font:13px JBM,monospace;color:var(--ink);min-width:54px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid #26343a;padding:3px 8px;text-align:left}th{color:var(--amb);font-weight:500;letter-spacing:.1em;font-size:12px}
+td.sn{font-family:JBM,monospace;color:var(--grn)}
+</style></head><body><div id="wrap">
+<h1>JOINT OPERATIONS · SILVER HUD SIMULATOR</h1>
+<p class="sub">A simulation only: nothing here talks to the game or the network. Sentences are the real ones of the DDT loader (status line, toasts). The look, the SYNC panel and the sound map are proposals. Keys: H hide, M compact/full, S sound.</p>
+<div id="stageBox"><div id="stage">
+ <div class="p" id="status"></div>
+ <div class="p" id="toasts"></div>
+ <div class="p" id="sync"></div>
+ <div id="foot"></div>
+</div></div>
+<div id="ctl">
+ <div class="grp"><span class="lb">YOU ARE</span><button data-role="host">Host</button><button data-role="guest">Guest</button></div>
+ <div class="grp"><span class="lb">LINK</span>
+  <button data-link="waiting">Waiting for invite</button><button data-link="listening">Host waiting</button><button data-link="connecting">Joining</button><button data-link="connected">Connected</button><button data-link="lost">Lost</button><button data-link="reconnecting">Reconnecting</button><button data-link="left">Partner left</button><button data-link="rejected">Refused</button><button data-link="disabled">Steam unavailable</button></div>
+ <div class="grp"><span class="lb">SAVE</span><button data-ho="receiving">Getting host save</button><button data-ho="sending">Sending save</button><button data-ho="staged">Save ready</button><button data-ho="partner_restarting">Partner restarting</button><button data-ho="off">None</button></div>
+ <div class="grp"><span class="lb">EVENTS</span><span id="evs"></span></div>
+ <div class="grp"><span class="lb">VIEW</span><button id="bMode">Mode: compact</button><button id="bPanel">SYNC panel: on</button><button id="bHud">HUD: shown</button><button id="bSnd">Sound: on</button></div>
+ <div class="grp"><span class="sl">Ping<input id="rRtt" type="range" min="10" max="400" value="42"><b id="vRtt"></b></span><span class="sl">Jitter<input id="rJit" type="range" min="0" max="80" value="6"><b id="vJit"></b></span><span class="sl">Loss<input id="rLoss" type="range" min="0" max="150" value="2"><b id="vLoss"></b></span></div>
+</div>
+<h2>SOUND MAP (PROPOSAL; the files are the loader's, already licensed)</h2>
+<table id="smap"></table>
+</div>
+<script>
+const W={{{SOUNDS}}};
+const AU={};for(const k in W){AU[k]=new Audio("data:audio/wav;base64,"+W[k]);AU[k].preload="auto"}
+const $=s=>document.querySelector(s);
+const S={role:"host",link:"connected",mode:"compact",panel:true,hud:true,sound:true,ho:"off",pct:0,rtt:42,jit:6,loss:2,
+ route:"Steam direct",name:"SHAKNOVA",peer:"steam:...1234",own:"silver-1f",remote:"silver-1f",reason:"",left:false,partnerIn:"",
+ down:0,downAt:0,partner:{drive:"native",gun:"matched"},pair:"PAIRED"};
+let toasts=[];let lastSnd=0;
+/* the sound map: event or HUD moment -> sound file (all of them are in native/loader/assets) */
+const SMAP=[
+ ["HUD shown (H, first draw)","boot","the loader's start-up cue"],
+ ["HUD hidden (H)","shutdown","same as the Bronze F7"],
+ ["connected","connected","good news"],["reconnected","done","back after a gap"],
+ ["lost / peer left","warning","you lose your partner"],
+ ["refused / different version / Steam unavailable / join code not valid","failed","a hard stop"],
+ ["Steam connection ended / partner has no body / world note (warn)","warning","something to read"],
+ ["joining","search","the sonar ping, once"],
+ ["invite sent","step","a small forward step"],["join code copied","copy","confirms the copy"],
+ ["world note (info) / join ignored","notify","for your information"],
+ ["save handoff (progress, each new sentence)","tick","quiet"],["save handoff done / ready","complete","the save is ready"]];
+const EV={
+ connected:{l:"Connected",s:"connected",f:()=>[`Connected to ${who()} (${S.route}).`,"good"]},
+ reconnected:{l:"Reconnected",s:"done",f:()=>[`Reconnected to ${who()} after 12 s.`,"good"]},
+ lost:{l:"Lost",s:"warning",f:()=>[S.role=="host"?`Lost the connection to ${who()} - waiting for them to come back.`:"Lost the connection to the host - reconnecting...","warn"]},
+ peer_left:{l:"Partner left",s:"warning",f:()=>[S.role=="host"?`${S.name} left the session.`:"The host left - waiting for them to come back.","warn"]},
+ refused:{l:"Refused",s:"failed",f:()=>["The host refused the link: it runs a different mod version (silver-1e). Update to the same version.","bad"]},
+ version:{l:"Other version",s:"failed",f:()=>["Different mod version: you run silver-1f, the other PC runs silver-1e. Both players need the same version.","bad"]},
+ steam_off:{l:"Steam unavailable",s:"failed",f:()=>["Steam unavailable: co-op cannot use Steam networking in this game start.","bad"]},
+ steam_end:{l:"Steam ended",s:"warning",f:()=>["The Steam connection ended: host not answering.","warn"]},
+ invite_sent:{l:"Invite sent",s:"step",f:()=>[`Invite sent to ${S.name}.`,"info"]},
+ joining:{l:"Joining",s:"search",f:()=>[`Joining ${S.name} from the invite...`,"info"]},
+ join_refused:{l:"Code not valid",s:"failed",f:()=>["That join code is not valid (bad_format). Copy it again.","bad"]},
+ code_copied:{l:"Code copied",s:"copy",f:()=>["Join code copied: paste it to your friend (it is a key, keep it private).","info"]},
+ no_body:{l:"No body",s:"warning",f:()=>["Your partner started a mission on a pack list that co-op does not support (battle-gear hangar): their character is not shown here.","warn"]},
+ world_mismatch:{l:"Other mission",s:"notify",f:()=>["Your partner is in Mother Base; you are in free roam. Co-op only pairs when you are both in the same Mother Base, free roam or helicopter.","warn"]},
+ heli_wait:{l:"Heli wait",s:"notify",f:()=>["Waiting up to 2 min for your partner to reach this helicopter. Choose the deployment again to fly alone.","info"]},
+ join_ignored:{l:"Code ignored",s:"notify",f:()=>["That code was not used: you are already connected or connecting to a host.","warn"]}
+};
+const who=()=>S.name||(S.role=="host"?"your friend":"the host");
+function play(n,force){if(!S.sound&&!force)return;const a=AU[n];if(!a)return;const now=performance.now();if(!force&&now-lastSnd<350)return;lastSnd=now;const c=a.cloneNode();c.volume=.6;c.play().catch(()=>{})}
+function post(k){const e=EV[k];const [text,tone]=e.f();add(text,tone,e.s,k)}
+function norm(t){return t.replace(/[0-9]+/g,"#")}
+function add(text,tone,snd,k){const now=performance.now();
+ for(const t of toasts){if(t.until>now&&t.text===text){t.until=now+4000;return}}
+ for(const t of toasts){if(t.until>now&&norm(t.text)===norm(text)){t.text=text;t.tone=tone;t.until=now+4000;return}}
+ toasts=toasts.filter(t=>t.until>now);if(toasts.length>=3)toasts.shift();
+ toasts.push({text,tone,until:now+4000,born:now,kind:(k||"").replace(/_/g," ").toUpperCase()});if(snd)play(snd)}
+const RTT=()=>S.rtt, route=()=>S.route;
+/* the status line: the same text as FormatLine, split into pieces we can style */
+function line(){const secs=Math.max(0,Math.round((performance.now()-S.downAt)/1000));const nm=S.name;let chip="",tone="info",t="";
+ const c=S.link;
+ if(c=="connected"){tone="good";chip="CONNECTED";
+  if(S.ho=="receiving"||S.ho=="sending")t=`${who()} - ${route()} ${RTT()} ms | ${S.ho=="receiving"?"getting host save":"sending your save"} ${S.pct}%`;
+  else if(S.ho=="staged")t=`${who()} | host save ready - MGSV restarts`;
+  else if(S.pair=="DIFFERENT MISSION")t=`${who()} - ${route()} ${RTT()} ms | partner in Mother Base`;
+  else t=`${who()} - ${route()} ${RTT()} ms | ${S.partner.drive}; gun ${S.partner.gun}`}
+ else if(c=="listening"){tone="info";chip="WAITING";t=S.ho=="partner_restarting"?`${nm} restarting - loading your save, waiting for them`:"code ready - F9 to copy/invite"}
+ else if(c=="waiting"){tone="info";chip="WAITING";t="waiting for an invite - F9 > Partner / Co-op > Online to paste a code"}
+ else if(c=="lost"){tone="warn";chip="LOST";t=S.ho=="partner_restarting"?`${nm} restarting - loading your save, waiting for them`:`partner lost ${secs} s - waiting for them to come back`}
+ else if(c=="left"){tone="warn";chip=S.role=="host"?"PARTNER LEFT":"HOST LEFT";t="waiting for them to come back"}
+ else if(c=="connecting"){tone="info";chip=`JOINING ${secs} s`;t=who()}
+ else if(c=="reconnecting"){tone="warn";chip=`RECONNECTING ${secs} s`;t=""}
+ else if(c=="rejected"){tone="bad";chip="REFUSED";t="different mod version"}
+ else if(c=="disabled"){tone="bad";chip="OFF";t="Steam unavailable"}
+ return {chip,tone,t}}
+const rows=()=>{const on=S.link=="connected";const dash="--";
+ const tn=(v,a,b)=>v>=b?"red":v>=a?"amb":"grn";
+ return [["LINK",S.link=="connected"?"CONNECTED":S.link=="listening"||S.link=="waiting"?"WAITING":S.link=="lost"?"LOST":S.link=="connecting"?"JOINING":S.link=="reconnecting"?"RETRY":S.link=="left"?"LEFT":S.link=="rejected"?"REFUSED":"OFF",
+   {connected:"grn",lost:"amb",left:"amb",reconnecting:"amb",rejected:"red",disabled:"red"}[S.link]||""],
+  ["ROUTE",on?S.route.replace("Steam ","").toUpperCase():dash,on?"":"off"],
+  ["PING",on?S.rtt+" ms":dash,on?tn(S.rtt,100,200):"off"],
+  ["JITTER",on?S.jit+" ms":dash,on?tn(S.jit,20,40):"off"],
+  ["LOSS",on?(S.loss/10).toFixed(1)+" %":dash,on?tn(S.loss,10,40):"off"],
+  ["BUILD",S.own==S.remote||!on?S.own:S.own+" / "+S.remote,on&&S.own!=S.remote?"red":""],
+  ["PEER",on?S.peer:dash,on?"":"off"],
+  ["WORLD",on?S.pair:dash,on?(S.pair=="PAIRED"?"grn":"amb"):"off"],
+  ["SAVE",S.ho=="receiving"||S.ho=="sending"?S.pct+" %":S.ho=="staged"?"READY":S.ho=="partner_restarting"?"RESTART":dash,S.ho=="off"?"off":"grn"]]};
+function draw(){const now=performance.now();
+ const st=$("#status"),L=line();
+ st.innerHTML=`<div class="tab"><span>CO-OP</span><span>${S.role.toUpperCase()} · ${S.mode.toUpperCase()}</span></div>
+ <div class="ln"><span class="chip ${L.tone=="good"?"grn":L.tone=="warn"?"amb":L.tone=="bad"?"red":""}">${L.chip}</span><span class="t">${esc(L.t)}</span></div>`+
+ (S.mode=="full"&&S.link=="connected"?`<div class="dt">rtt ${S.rtt} ms | jitter ${S.jit} ms | loss ${Math.floor(S.loss/10)}.${S.loss%10}% | ${S.own} | ${S.peer}</div>`:"")+
+ ((S.ho=="receiving"||S.ho=="sending")&&S.link=="connected"?`<div class="pb"><b style="width:${S.pct}%"></b></div>`:"");
+ st.classList.toggle("hide",!S.hud);
+ toasts=toasts.filter(t=>t.until>now-300);
+ const tb=$("#toasts");tb.classList.toggle("hide",!S.hud);
+ const top=56+st.offsetHeight+10;tb.style.top=top+"px";tb.innerHTML="";
+ let y=0;for(const t of toasts){const d=document.createElement("div");d.className="ts "+t.tone;d.style.top=y+"px";const live=t.until>now;d.style.opacity=live?(now-t.born<150?(now-t.born)/150:1):0;
+  d.innerHTML=`<span class="k">${t.kind||""}</span>${esc(t.text)}`;tb.appendChild(d);y+=d.offsetHeight||64;y+=6}
+ const sy=$("#sync");sy.classList.toggle("hide",!S.hud||!S.panel);
+ sy.innerHTML=`<div class="tab"><span>SYNC</span></div>`+rows().map(r=>`<div class="row ${r[2]=="off"?"off":""}"><span>${r[0]}</span><span class="v ${r[2]&&r[2]!="off"?r[2]:""}">${esc(r[1])}</span></div>`).join("");
+ $("#foot").textContent=`JO silver-1f · loader 0.20.0 · build 1.0.15.4 · TRUEMAN · link ${S.link}`;
+ $("#vRtt").textContent=S.rtt+" ms";$("#vJit").textContent=S.jit+" ms";$("#vLoss").textContent=(S.loss/10).toFixed(1)+" %";
+ document.querySelectorAll("[data-role]").forEach(b=>b.classList.toggle("on",b.dataset.role==S.role));
+ document.querySelectorAll("[data-link]").forEach(b=>b.classList.toggle("on",b.dataset.link==S.link));
+ document.querySelectorAll("[data-ho]").forEach(b=>b.classList.toggle("on",b.dataset.ho==S.ho));
+ $("#bMode").textContent="Mode: "+S.mode;$("#bPanel").textContent="SYNC panel: "+(S.panel?"on":"off");$("#bHud").textContent="HUD: "+(S.hud?"shown":"hidden");$("#bSnd").textContent="Sound: "+(S.sound?"on":"off")}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function setLink(l){const prev=S.link;S.link=l;S.downAt=performance.now();
+ if(l!="connected"&&(S.ho=="receiving"||S.ho=="sending"||S.ho=="staged")){S.ho="off";S.pct=0}   // a broken link ends a transfer
+ if(l=="connected"){S.left=false;post(prev=="lost"||prev=="reconnecting"?"reconnected":"connected")}
+ else if(l=="lost"&&S.ho!="partner_restarting")post("lost");
+ else if(l=="left")post("peer_left");
+ else if(l=="connecting")post("joining");
+ else if(l=="rejected")post("refused");
+ else if(l=="disabled")post("steam_off");
+ draw()}
+function setHo(h){S.ho=h;S.pct=h=="receiving"||h=="sending"?5:0;if(h=="staged"){add("Host's save is ready: MGSV restarts in a moment.","good","complete","save handoff")}
+ if(h=="partner_restarting")add(`${S.name} is restarting MGSV on your save.`,"info","tick","save handoff");draw()}
+/* wiring */
+document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{S.role=b.dataset.role;draw()});
+document.querySelectorAll("[data-link]").forEach(b=>b.onclick=()=>setLink(b.dataset.link));
+document.querySelectorAll("[data-ho]").forEach(b=>b.onclick=()=>setHo(b.dataset.ho));
+$("#evs").innerHTML=Object.keys(EV).map(k=>`<button data-ev="${k}">${EV[k].l}</button>`).join(" ");
+document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{const k=b.dataset.ev;if(k=="world_mismatch")S.pair="DIFFERENT MISSION";post(k);draw()});
+const setMode=()=>{S.mode=S.mode=="compact"?"full":"compact";draw()},setPanel=()=>{S.panel=!S.panel;draw()},setSound=()=>{S.sound=!S.sound;draw()};
+function setHud(){S.hud=!S.hud;play(S.hud?"boot":"shutdown");draw()}
+$("#bMode").onclick=setMode;$("#bPanel").onclick=setPanel;$("#bHud").onclick=setHud;$("#bSnd").onclick=setSound;
+$("#rRtt").oninput=e=>{S.rtt=+e.target.value;draw()};$("#rJit").oninput=e=>{S.jit=+e.target.value;draw()};$("#rLoss").oninput=e=>{S.loss=+e.target.value;draw()};
+addEventListener("keydown",e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.toLowerCase();if(k=="h")setHud();else if(k=="m")setMode();else if(k=="s")setSound()});
+$("#smap").innerHTML="<tr><th>WHEN</th><th>SOUND</th><th>WHY</th></tr>"+SMAP.map(r=>`<tr><td>${esc(r[0])}</td><td class="sn"><a href="#" data-snd="${r[1]}" style="color:inherit">${r[1]}.wav ▶</a></td><td>${esc(r[2])}</td></tr>`).join("");
+document.querySelectorAll("[data-snd]").forEach(a=>a.onclick=e=>{e.preventDefault();play(a.dataset.snd,true)});
+/* a save transfer fills by itself; the stage scales to the page */
+setInterval(()=>{if(S.link=="connected"&&(S.ho=="receiving"||S.ho=="sending")){S.pct=Math.min(100,S.pct+4);if(S.pct>=100){S.pct=100;setHo("staged")}else if(S.pct%20==0)add(`${S.ho=="receiving"?"Getting the host's save":"Sending your save"}: ${S.pct} %.`,"info","tick","save handoff")}},500);
+function fit(){const b=$("#stageBox");$("#stage").style.transform="scale("+b.clientWidth/1920+")"}addEventListener("resize",fit);fit();
+setInterval(draw,100);
+S.downAt=performance.now();toasts=[];draw();
+/* the first toast of a session, like the game's first line */
+setTimeout(()=>{post("connected");draw()},300);
+</script></body></html>

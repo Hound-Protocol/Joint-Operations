@@ -4851,6 +4851,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F193",
+   "title": "Silver HUD simulator",
+   "module": "launcher",
+   "difficulty": "medium",
+   "skills": "HTML, JavaScript",
+   "depends": [],
+   "goal": "Preview the HUD for the DDT-based loader (status line, toasts, SYNC panel, sounds) in the HUD workbench before any loader change.",
+   "deliverable": "simulator-silver.template.html, simulator.py --silver, README and changelog.",
+   "acceptance": [
+    "Page builds with no leftover placeholders and no script errors; every DDT event has its real sentence and a sound; lead reviews the design."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"

@@ -223,6 +223,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F190 | Launcher: Update follows the tier releases (silver-1d, silver-1e ...) | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F191 | Native Linux launcher (jo-launcher) | launcher | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F192 | Website 2.6.6: Linux download label | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F193 | Silver HUD simulator | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2716,3 +2717,14 @@ Module: web · Difficulty: 🟢 Easy · Skills: JavaScript
 
 **Acceptance criteria**
 - Browser tests pass; a release with a linux zip shows a Linux button.
+
+## F193
+**Silver HUD simulator**  
+Module: launcher · Difficulty: 🟡 Medium · Skills: HTML, JavaScript
+
+**Goal.** Preview the HUD for the DDT-based loader (status line, toasts, SYNC panel, sounds) in the HUD workbench before any loader change.
+
+**Deliverable.** simulator-silver.template.html, simulator.py --silver, README and changelog.
+
+**Acceptance criteria**
+- Page builds with no leftover placeholders and no script errors; every DDT event has its real sentence and a sound; lead reviews the design.

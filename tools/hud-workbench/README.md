@@ -19,6 +19,9 @@ The sample values are made up. The background is a placeholder pattern.
 ## The simulator
 `python3 tools/hud-workbench/simulator.py hud-simulator.html` (also written by `render.sh`) builds one HTML file you open in any browser. Buttons and keys play the Bronze HUD: pairing, partner events, faults, partner position, chat, pins, hide panels. It is a mock of the design in `simulator.template.html`; it does not run the loader's code, so change the design in `jo_hud.h` first and mirror it there.
 
+### The Silver simulator (DDT base)
+`python3 tools/hud-workbench/simulator.py --silver hud-simulator-silver.html` builds the page for the Silver HUD: the status line (compact and full), up to three toasts, an optional SYNC panel fed by what the DDT link really publishes (state, route, ping, jitter, loss, build, peer, world pairing, save transfer), the real sentences of `ddt/native/coop_hud.cpp` and `coop_reason_text.cpp`, and a sound for each event (the loader's own, already licensed sound files). It is a design preview: the look, the panel rows and the sound map are proposals until the lead approves them; the loader does not use them yet. SNAPSHOTS, DESYNC, FRAME and PLAYERS of the Bronze panel are not shown because the DDT link does not publish them.
+
 ## Change something
 | I want to | Edit |
 |---|---|
