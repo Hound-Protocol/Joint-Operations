@@ -4759,6 +4759,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F189",
+   "title": "Launcher: Play finds the Steam account under Wine without registry keys",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "C++",
+   "depends": [],
+   "goal": "On Bazzite Play said Steam is not running or not logged in, because the account came only from loginusers.vdf MostRecent.",
+   "deliverable": "The account falls back to the one that holds MGSV saves, or the only account folder; test.",
+   "acceptance": [
+    "Core tests pass in Windows CI; Play no longer shows the Steam not running message on Bazzite while Steam is open."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
