@@ -215,6 +215,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F182 | Launcher look: Joint Operations name, website palette and fonts | launcher | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 | F183 | Workflow: launcher screenshots | testing | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 | F184 | Launcher interface simulator | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F185 | Launcher simulator: HUD style and new logo | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2620,3 +2621,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills: HTML, CSS
 
 **Acceptance criteria**
 - Pages render with the real fonts; output lists changed tokens.
+
+## F185
+**Launcher simulator: HUD style and new logo**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: HTML, CSS
+
+**Goal.** The simulator matches the Joint Operations HUD design.
+
+**Deliverable.** Simulator restyled; new logo and Hound Protocol mark added as resources.
+
+**Acceptance criteria**
+- Simulator pages render with the new logo and HUD styling.
