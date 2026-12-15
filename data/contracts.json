@@ -4534,6 +4534,26 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F179",
+   "title": "Silver 1-A: first Windows PC launcher smoke test",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "Windows, testing",
+   "depends": [],
+   "goal": "Verify that the Silver 1-A launcher starts and operates on a real Windows PC.",
+   "deliverable": "Lead-reported Windows PC launcher smoke test recorded in the roadmap and contract board.",
+   "acceptance": [
+    "Silver 1-A launcher starts and works on a Windows PC; MGSV in-game loading is tracked separately."
+   ],
+   "refs": [],
+   "kind": "work",
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
