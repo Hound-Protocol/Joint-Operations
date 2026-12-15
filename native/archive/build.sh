@@ -17,6 +17,22 @@ g++ $FLAGS -o out/jo-arc datbuild.cpp $SRC
 ./out/jo-arc qar-extract out/sample.dat 18e19c9e359926d7 out/sample-entry.bin >/dev/null
 [ "$(cat out/sample-entry.bin)" = "ok" ]
 ./out/jo-arc qar-find out/sample.dat 6f6b | grep -q '1 entries match'
+# Write commands: build a package from nothing, edit it, put it in an archive, read everything back
+./out/jo-arc fpk-add - /Assets/test/a.fox2 out/sample-entry.bin out/t1.fpkd >/dev/null
+./out/jo-arc fpk-add out/t1.fpkd /Assets/test/b.fox2 out/sample-entry.bin out/t2.fpkd >/dev/null
+./out/jo-arc fpk-list out/t2.fpkd | grep -q '2 entries'
+./out/jo-arc fpk-remove out/t2.fpkd /Assets/test/a.fox2 out/t3.fpkd >/dev/null
+./out/jo-arc fpk-list out/t3.fpkd | grep -q '1 entries'
+./out/jo-arc fpk-extract out/t3.fpkd /Assets/test/b.fox2 out/t3-entry.bin >/dev/null
+cmp out/sample-entry.bin out/t3-entry.bin
+if ./out/jo-arc fpk-remove out/t3.fpkd /Assets/test/nope.fox2 out/t4.fpkd 2>/dev/null; then echo "missing entry was accepted"; exit 1; fi
+if ./out/jo-arc fpk-add out/t3.fpkd /Assets/test/c.fox2 out/sample-entry.bin out/t3.fpkd 2>/dev/null; then echo "same-file output was accepted"; exit 1; fi
+./out/jo-arc qar-build out/built.dat 3011E0 0123456789abcdef=out/t3.fpkd fedcba9876543210=out/sample-entry.bin >/dev/null
+./out/jo-arc qar-list out/built.dat | grep -q '2 entries'
+./out/jo-arc qar-check out/built.dat | grep -q '2 ok, 0 failed'
+./out/jo-arc qar-extract out/built.dat 0123456789abcdef out/back.fpkd >/dev/null
+cmp out/back.fpkd out/t3.fpkd
+if ./out/jo-arc qar-build out/dup.dat 3011E0 01=out/t3.fpkd 01=out/t3.fpkd 2>/dev/null; then echo "duplicate hash was accepted"; exit 1; fi
 if command -v python3 >/dev/null 2>&1; then
   [ "$(python3 test/qar_reference.py)" = "$(sha256sum out/sample.dat | cut -d' ' -f1)" ]
   echo "reference writer matches"

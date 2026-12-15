@@ -190,6 +190,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F157 | ADR 0040: reuse of DDT author's code with permission | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F158 | ADR 0040 update: lift the DDT release block | legal | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F159 | Archive tools: adopt Taylor's QAR/FPK/FOX2 code, own jo-arc tool | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F160 | jo-arc write commands: fpk-remove, fpk-add, qar-build | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2320,3 +2321,14 @@ Module: launcher · Difficulty: 🟡 Medium · Skills:
 - Host tests and the CLI smoke test pass
 - Provenance and exclusions recorded in third_party/ddt/NOTICE.md
 - Nothing adapted from Dynamite; no game data committed; repo checks pass
+
+## F160
+**jo-arc write commands: fpk-remove, fpk-add, qar-build**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** Let the archive tool build a changed package and a runtime archive from files, with read-back checks.
+
+**Deliverable.** Three jo-arc commands in native/archive/datbuild.cpp, smoke tests in build.sh, README and changelog
+
+**Acceptance criteria**
+- Host tests and the CLI smoke test pass; inputs never written; output read back before saving
