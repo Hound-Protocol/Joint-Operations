@@ -4417,6 +4417,50 @@
     "Claude"
    ],
    "status": "claimed"
+  },
+  {
+   "id": "F174",
+   "title": "Roadmap and ADR 0042 for Silver 1-A",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "docs",
+   "depends": [],
+   "goal": "Show the new direction and the download.",
+   "deliverable": "docs and site",
+   "acceptance": [
+    "Merged, checks green."
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
+  },
+  {
+   "id": "F175",
+   "title": "Website 2.6.0: download opens",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "docs",
+   "depends": [],
+   "goal": "Show the new direction and the download.",
+   "deliverable": "docs and site",
+   "acceptance": [
+    "Merged, checks green."
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-15"
