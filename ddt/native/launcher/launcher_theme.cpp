@@ -499,8 +499,31 @@ void BeginCard(const char* id, float logical_height, ImU32 background, ImU32 bor
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, Px(10.0f, 8.0f));
 }
 
+// The HUD look of the website: four short corner brackets on every card (drawn inside the card's own rectangle, so
+// nothing moves and nothing else changes).
+static void DrawCardBrackets() {
+    ImDrawList* d = ImGui::GetWindowDrawList();
+    const ImVec2 a = ImGui::GetWindowPos();
+    const ImVec2 b = ImVec2(a.x + ImGui::GetWindowWidth(), a.y + ImGui::GetWindowHeight());
+    if (b.x - a.x < Px(40.0f) || b.y - a.y < Px(40.0f)) return;
+    const float len = Px(9.0f);
+    const float inset = 1.0f;
+    const ImU32 color = col::Rgb(0x90, 0x94, 0x95, 0xB0);
+    const float t = 1.0f;
+    const float x0 = a.x + inset, y0 = a.y + inset, x1 = b.x - inset, y1 = b.y - inset;
+    d->AddLine(ImVec2(x0, y0), ImVec2(x0 + len, y0), color, t);
+    d->AddLine(ImVec2(x0, y0), ImVec2(x0, y0 + len), color, t);
+    d->AddLine(ImVec2(x1, y0), ImVec2(x1 - len, y0), color, t);
+    d->AddLine(ImVec2(x1, y0), ImVec2(x1, y0 + len), color, t);
+    d->AddLine(ImVec2(x0, y1), ImVec2(x0 + len, y1), color, t);
+    d->AddLine(ImVec2(x0, y1), ImVec2(x0, y1 - len), color, t);
+    d->AddLine(ImVec2(x1, y1), ImVec2(x1 - len, y1), color, t);
+    d->AddLine(ImVec2(x1, y1), ImVec2(x1, y1 - len), color, t);
+}
+
 void EndCard() {
     ImGui::PopStyleVar(1);
+    DrawCardBrackets();
     ImGui::EndChild();
 }
 

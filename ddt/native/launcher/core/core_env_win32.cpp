@@ -10,6 +10,7 @@
 #include <tlhelp32.h>
 
 #include "core_env.hpp"
+#include "core_steam_locate.hpp"
 
 #include <cstdio>
 
@@ -228,6 +229,98 @@ public:
     bool ClearClipboard() override {
         ClipboardLock lock;
         return lock.open() && EmptyClipboard();
+    }
+
+    bool GetEnvVar(const std::wstring& name, std::wstring& out) override {
+        out.clear();
+        std::wstring buf(512, L'\0');
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            const DWORD n = GetEnvironmentVariableW(name.c_str(), buf.data(), static_cast<DWORD>(buf.size()));
+            if (n == 0) return false;
+            if (n < buf.size()) {
+                buf.resize(n);
+                out = buf;
+                return true;
+            }
+            buf.assign(static_cast<std::size_t>(n) + 1, L'\0');
+        }
+        return false;
+    }
+    std::vector<std::wstring> LogicalDrives() override {
+        std::vector<std::wstring> out;
+        const DWORD mask = GetLogicalDrives();
+        for (int i = 0; i < 26; ++i) {
+            if (!(mask & (1u << i))) continue;
+            const std::wstring root = {static_cast<wchar_t>(L'A' + i), L':', L'\\'};
+            const UINT type = GetDriveTypeW(root.c_str());
+            if (type == DRIVE_FIXED || type == DRIVE_REMOVABLE) out.push_back(root);   // no network drives, no discs
+        }
+        return out;
+    }
+    bool RunningUnderWine() override {
+        HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+        return ntdll && GetProcAddress(ntdll, "wine_get_version") != nullptr;
+    }
+    bool StartProgram(const std::wstring& exe, const std::wstring& work_dir) override {
+        if (exe.empty() || !IsFile(exe)) return false;
+        std::wstring cmd = L"\"" + exe + L"\"";
+        STARTUPINFOW si{};
+        si.cb = sizeof(si);
+        PROCESS_INFORMATION pi{};
+        if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, CREATE_NEW_PROCESS_GROUP, nullptr,
+                            work_dir.empty() ? nullptr : work_dir.c_str(), &si, &pi))
+            return false;
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        return true;
+    }
+    bool OpenFolder(const std::wstring& folder, std::string& note) override {
+        note.clear();
+        const std::wstring full = FullPath(folder);
+        if (full.empty() || !IsDir(full)) {
+            note = "That folder does not exist.";
+            return false;
+        }
+        if (RunningUnderWine()) {
+            // The Linux file manager: Wine's "start /unix" runs xdg-open on the Linux side. Whether the opener exists is
+            // visible from here (Z: is the Linux root, inside Proton's container too). Nothing tells us it worked, so
+            // the page also shows the folder's Linux path.
+            std::string unix = WindowsToUnixPath(full);
+            if (unix.empty()) {
+                using UnixNameFn = char*(__cdecl*)(LPCWSTR);
+                HMODULE kernel = GetModuleHandleW(L"kernel32.dll");
+                auto fn = kernel ? reinterpret_cast<UnixNameFn>(reinterpret_cast<void*>(GetProcAddress(kernel, "wine_get_unix_file_name"))) : nullptr;
+                if (fn) {
+                    char* p = fn(full.c_str());
+                    if (p) {
+                        unix = p;
+                        HeapFree(GetProcessHeap(), 0, p);
+                    }
+                }
+            }
+            if (!unix.empty() && unix.find('"') == std::string::npos && IsFile(L"Z:\\usr\\bin\\xdg-open")) {
+                wchar_t sys[MAX_PATH] = {};
+                const UINT n = GetSystemDirectoryW(sys, MAX_PATH);
+                if (n > 0 && n < MAX_PATH) {
+                    const std::wstring start = std::wstring(sys, n) + L"\\start.exe";
+                    std::wstring cmd = L"\"" + start + L"\" /unix /usr/bin/xdg-open \"" + Wide(unix) + L"\"";
+                    STARTUPINFOW si{};
+                    si.cb = sizeof(si);
+                    si.dwFlags = STARTF_USESHOWWINDOW;
+                    si.wShowWindow = SW_HIDE;
+                    PROCESS_INFORMATION pi{};
+                    if (CreateProcessW(start.c_str(), cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
+                        CloseHandle(pi.hThread);
+                        CloseHandle(pi.hProcess);
+                        note = "Opening it in your file manager. If nothing opens, copy the folder path below.";
+                        return true;
+                    }
+                }
+            }
+            note = "Your file manager could not be started from here; Wine's own folder window opens instead. You can also copy the folder path.";
+        }
+        const HINSTANCE r = ShellExecuteW(nullptr, L"open", full.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+        return reinterpret_cast<INT_PTR>(r) > 32;
     }
 
     std::wstring DesktopDir() override {

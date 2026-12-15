@@ -332,38 +332,141 @@ void LauncherUi::ResultLine(Result& result) {
 }
 
 // ---- Wrong folder and the automatic setup ----------------------------------
+void LauncherUi::FolderPathRow(const std::string& windows_path) {
+    const std::string shown = model_.display_path(windows_path);
+    const float button_w = 84.0f;
+    const float text_w = ImGui::GetContentRegionAvail().x - Px(button_w + 12.0f);
+    const float y = ImGui::GetCursorPosY();
+    ImGui::SetCursorPosY(y + Px(8.0f));
+    Text(shown.c_str(), col::kTextDim, kSmall, GetFonts().mono, text_w);
+    const float after = ImGui::GetCursorPosY();
+    ImGui::SameLine(ImGui::GetStyle().WindowPadding.x + text_w + Px(12.0f));
+    ImGui::SetCursorPosY(y);
+    ImGui::PushID(windows_path.c_str());
+    if (Button("Copy##path", ButtonKind::quiet, ImVec2(button_w, 32.0f), true, Icon::copy, true)) ImGui::SetClipboardText(shown.c_str());
+    ImGui::PopID();
+    ImGui::SetCursorPosY(std::fmax(after, y + Px(36.0f)));
+}
+
+// Search this PC (Steam or MGSV in an unusual place) and Choose folder; shared by the wrong-folder page, the setup
+// failure card and Settings.
+void LauncherUi::SteamFinder(const char* id) {
+    ImGui::PushID(id);
+    const SteamSearchView search = model_.steam_search();
+    if (search.running) {
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        Spinner(ImVec2(p.x + Px(9.0f), p.y + Px(11.0f)), 6.5f, col::kAccent, time_);
+        ImGui::SetCursorScreenPos(ImVec2(p.x + Px(26.0f), p.y));
+        Text("Searching this PC...", col::kText, kBody, GetFonts().semibold, -1.0f);
+        ImGui::SameLine(0.0f, Px(10.0f));
+        if (Button("Stop##search", ButtonKind::quiet, ImVec2(0, 28.0f))) model_.cancel_steam_search();
+        Text(search.status.c_str(), col::kTextFaint, kSmall, GetFonts().mono, 0.0f);
+    } else {
+        if (Button("Search this PC##find", ButtonKind::secondary, ImVec2(0, 34.0f), true, Icon::folder, true)) {
+            steam_result_ = Result{};
+            model_.start_steam_search();
+        }
+        ImGui::SameLine();
+        if (Button("Choose folder...##find", ButtonKind::secondary, ImVec2(0, 34.0f), true, Icon::folder, true) && shell_.pick_folder) {
+            std::string folder;
+            if (shell_.pick_folder("Choose the Steam folder, a Steam library or the MGSV game folder", folder)) {
+                std::string message;
+                const bool ok = model_.choose_steam_folder(folder, message);
+                steam_result_ = Result{ok, message, std::string()};
+            }
+        }
+        if (search.finished && !search.status.empty()) Text(search.status.c_str(), col::kTextDim, kSmall, nullptr, 0.0f);
+        // Found places: one button each (a single Steam folder is used by itself).
+        std::vector<std::string> places = search.steam_folders;
+        if (search.steam_folders.empty()) places = search.game_folders;
+        if (places.size() > 1 || (places.size() == 1 && model_.steam_folder().empty() && !model_.setup_needs_steam_folder())) {
+            std::size_t shown = 0;
+            for (const std::string& f : places) {
+                if (++shown > 6) break;
+                ImGui::PushID(static_cast<int>(shown));
+                if (Button(model_.display_path(f).c_str(), ButtonKind::quiet, ImVec2(0, 30.0f), true, Icon::check, true)) {
+                    std::string message;
+                    const bool ok = model_.choose_steam_folder(f, message);
+                    steam_result_ = Result{ok, message, std::string()};
+                }
+                ImGui::PopID();
+            }
+        }
+    }
+    if (!steam_result_.text.empty()) ResultLine(steam_result_);
+    ImGui::PopID();
+}
+
 void LauncherUi::WrongFolderPage() {
-    PageHeader("Move me to your game folder",
-               "Joint Operations has to be in the same folder as MGSV (the folder with mgsvtpp.exe).");
+    const InstallHere install = model_.install_here();
+    const bool wine = model_.running_under_wine();
+    PageHeader(install.possible ? "Install Joint Operations" : "Move me to your game folder",
+               install.possible ? "Joint Operations has to be in the same folder as MGSV. One click puts it there."
+                                : "Joint Operations has to be in the same folder as MGSV (the folder with mgsvtpp.exe).");
     const std::string here = model_.game_dir();
     const std::string found = model_.discovered_game_dir();
     BeginCard("##where", 0.0f, col::kCard, col::Rgb(0xD7, 0x7A, 0x6E, 0x90));
     SectionLabel("THIS COPY IS IN");
-    Text(here.c_str(), col::kTextDim, kSmall, GetFonts().mono, 0.0f);
+    FolderPathRow(here);
     EndCard();
     Gap(4.0f);
     BeginCard("##how");
-    SectionLabel("HOW TO FIX IT");
-    Text("1.  Open your MGSV folder.", col::kText, kBody, nullptr, 0.0f);
-    Text("2.  Extract everything from the Joint Operations zip into it.", col::kText, kBody, nullptr, 0.0f);
-    Text("3.  Start DiamondDogsTogether.exe from there.", col::kText, kBody, nullptr, 0.0f);
-    Gap(4.0f);
     if (!found.empty()) {
-        SectionLabel("STEAM HAS MGSV HERE");
-        Text(found.c_str(), col::kTextDim, kSmall, GetFonts().mono, 0.0f);
+        SectionLabel("MGSV IS HERE");
+        FolderPathRow(found);
+        if (install.possible) {
+            Text("Install copies Joint Operations into that folder and starts it from there. Nothing else in the folder is changed.",
+                 col::kTextDim, kSmall, nullptr, 0.0f);
+        } else if (!install.message.empty()) {
+            Message(Icon::warning, col::kBad, install.message);
+        }
+        if (!install.possible) {
+            Gap(4.0f);
+            SectionLabel("BY HAND");
+            Text("1.  Open your MGSV folder.", col::kText, kBody, nullptr, 0.0f);
+            Text("2.  Extract everything from the Joint Operations zip into it.", col::kText, kBody, nullptr, 0.0f);
+            Text("3.  Start DiamondDogsTogether.exe from there.", col::kText, kBody, nullptr, 0.0f);
+        }
     } else {
-        Text("In Steam, right-click Metal Gear Solid V: The Phantom Pain, then Manage > Browse local files.",
+        SectionLabel("HOW TO FIX IT");
+        Text("Joint Operations did not find MGSV by itself. Search this PC, or choose the folder yourself.",
+             col::kText, kBody, nullptr, 0.0f);
+        Text("In Steam, right-click Metal Gear Solid V: The Phantom Pain, then Manage > Browse local files, shows where it is.",
              col::kTextDim, kSmall, nullptr, 0.0f);
+        Gap(4.0f);
+        SteamFinder("wrong");
     }
     EndCard();
     Gap(6.0f);
     if (!found.empty()) {
-        if (Button("Open my game folder", ButtonKind::primary, ImVec2(0, 40.0f), true, Icon::folder, true))
+        if (install.possible) {
+            if (Button("Install into my game folder", ButtonKind::primary, ImVec2(0, 40.0f), true, Icon::download, true)) {
+                std::string message;
+                if (model_.install_into_game_folder(message)) {
+                    std::string start_message;
+                    if (model_.open_installed_copy(start_message)) {
+                        if (shell_.close_window) shell_.close_window();
+                    } else {
+                        install_result_ = Result{false, start_message, std::string()};
+                    }
+                } else {
+                    install_result_ = Result{false, message, std::string()};
+                }
+            }
+            ImGui::SameLine();
+        }
+        if (Button("Open my game folder", install.possible ? ButtonKind::secondary : ButtonKind::primary, ImVec2(0, 40.0f), true, Icon::folder, true))
             if (shell_.open_folder) shell_.open_folder(found);
         ImGui::SameLine();
     }
     if (Button("Check again", found.empty() ? ButtonKind::primary : ButtonKind::secondary, ImVec2(0, 40.0f)))
         model_.recheck();
+    if (!install_result_.text.empty()) {
+        Gap(4.0f);
+        ResultLine(install_result_);
+    }
+    if (wine && !found.empty())
+        Text("If no window opens, copy the path above into your file manager.", col::kTextFaint, kSmall, nullptr, 0.0f);
 }
 
 // The automatic setup on Play (there is no Setup page): a small line while
@@ -405,6 +508,11 @@ void LauncherUi::SetupStatus() {
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() - Px(4.0f));
     Text(why.c_str(), col::kTextDim, kSmall, nullptr, 0.0f);
     if (updating) Text("Joint Operations is updating. Co-op gets ready again once it has restarted.", col::kTextDim, kSmall, nullptr, 0.0f);
+    if (model_.setup_needs_steam_folder() && !updating) {
+        Gap(2.0f);
+        SteamFinder("setup");
+        Gap(2.0f);
+    }
     if (Button("Try again##setup", ButtonKind::primary, ImVec2(0, 32.0f), !updating)) {
         logs_result_ = Result{};
         model_.start_setup();
@@ -1152,6 +1260,17 @@ void LauncherUi::SettingsPage(Phase phase) {
     if (Button("Open##folder", ButtonKind::secondary, ImVec2(button_w, 34.0f), phase != Phase::not_in_game_folder,
                Icon::folder, true))
         if (shell_.open_folder) shell_.open_folder(dir);
+    EndCard();
+    Gap(6.0f);
+    SectionLabel("STEAM FOLDER");
+    BeginCard("##steam_folder");
+    const std::string chosen = model_.steam_folder();
+    Text(chosen.empty() ? "Found automatically. Choose it here only if co-op cannot find Steam."
+                        : model_.display_path(chosen).c_str(),
+         col::kTextDim, kSmall, chosen.empty() ? nullptr : GetFonts().mono, 0.0f);
+    Gap(2.0f);
+    SteamFinder("settings");
+    if (!chosen.empty() && Button("Use automatic##steam", ButtonKind::quiet, ImVec2(0, 30.0f))) model_.clear_steam_folder();
     EndCard();
 
     // Developer tests (off by default; players never need them).

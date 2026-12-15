@@ -22,6 +22,7 @@ struct ShellServices {
     // Shows a folder picker (Settings > Debug: the local test's second game folder); false when cancelled.
     std::function<bool(const std::string& utf8_title, std::string& utf8_folder_out)> pick_folder;
     std::function<void(const std::string& utf8_url)> open_url;
+    std::function<void()> close_window;   // closes this launcher window (after Install into my game folder)
 };
 
 struct LogoTexture {
@@ -60,6 +61,8 @@ private:
     void PageHeader(const char* title, const char* subtitle);
     void SetupStatus();
     void WrongFolderPage();
+    void SteamFinder(const char* id);   // Search this PC / Choose Steam folder / what was found
+    void FolderPathRow(const std::string& windows_path);   // the path as the player's file manager shows it, with Copy
     void PlayPage(Phase phase);
     void HostTab(Phase phase);
     void JoinTab(Phase phase);
@@ -101,6 +104,8 @@ private:
 
     // Tools
     Result tool_result_;   // the last Tools action
+    Result install_result_;   // Install into my game folder / Open my game folder
+    Result steam_result_;     // Search this PC / Choose Steam folder
     Result logs_result_;   // Collect logs from the setup failure banner / error card
     std::string uninstall_report_;
     Popup popup_request_ = Popup::none;

@@ -34,6 +34,7 @@
 
 #include "backends/imgui_impl_dx11.h"
 #include "backends/imgui_impl_win32.h"
+#include "core/core_env.hpp"
 #include "ddt_launcher_resource.h"
 #include "imgui.h"
 #include "launcher_app.hpp"
@@ -413,7 +414,14 @@ ddt::ShellServices MakeServices(bool interactive) {
     };
     s.open_folder = [](const std::string& folder) {
         const std::wstring w = Wide(folder);
-        if (Exists(w, true)) ShellExecuteW(g_app->hwnd, L"open", w.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+        if (!Exists(w, true)) return;
+        // Under Wine / Proton the Linux file manager is asked for (Env::OpenFolder); on Windows it is Explorer.
+        static std::shared_ptr<ddt::core::Env> env = ddt::core::MakeWin32Env();
+        std::string note;
+        if (!env || !env->OpenFolder(w, note)) ShellExecuteW(g_app->hwnd, L"open", w.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    };
+    s.close_window = []() {
+        if (g_app && g_app->hwnd) PostMessageW(g_app->hwnd, WM_CLOSE, 0, 0);
     };
     s.reveal_file = [](const std::string& file) {
         const std::wstring w = Wide(file);

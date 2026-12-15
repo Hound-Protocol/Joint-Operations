@@ -20,8 +20,10 @@
 
 #include "core_install.hpp"
 #include "core_log.hpp"
+#include "core_package_install.hpp"
 #include "core_saves.hpp"
 #include "core_session.hpp"
+#include "core_steam_env.hpp"
 #include "core_text.hpp"
 #include "core_update.hpp"
 #include "launcher/runtime_dat.hpp"
@@ -225,6 +227,15 @@ std::string Join(const std::vector<std::string>& lines) {
     return out;
 }
 
+// "Search this PC" on its own thread; the window polls it.
+struct SteamSearchJob {
+    std::mutex m;
+    std::atomic<bool> cancel{false};
+    bool running = false, finished = false, cancelled = false, truncated = false, applied = false;
+    std::string current;
+    std::vector<std::string> steam, games;
+};
+
 class RealModel final : public LauncherModel {
 public:
     // no_launch: --write-session (developer): Host / Join write the session
@@ -236,6 +247,8 @@ public:
           start_(start), local_host_(local ? std::move(local) : MakeWin32LocalHost()) {
         paths_ = GetInstancePaths(game_dir_);
         LoadSettings(paths_, settings_);
+        SetLauncherFolder(paths_.game);
+        SetSteamChoice(settings_.steam_folder.empty() ? std::wstring() : Wide(settings_.steam_folder));
         // After an update the old launcher has closed (launcher_main waited for
         // it, or for the mutex of an updater before 0.14.4), so its exe can go
         // now; Windows may need a moment to let go of the exiting process's
@@ -269,6 +282,8 @@ public:
     }
 
     ~RealModel() override {
+        if (search_) search_->cancel = true;
+        if (search_thread_.joinable()) search_thread_.join();
         // The setup first (0.14.4 review): the window closed while co-op gets ready ends the process (and the setup with
         // it) before it waits for anything else. It used to join a pending update check first (its WinHTTP waits last up
         // to about a minute), so the setup ran on with the window gone, next to the setup of a window opened again
@@ -332,6 +347,7 @@ public:
         if (UpdateBusy(busy)) return;
         auto_paused_ = false;
         setup_busy_.clear();
+        steam_needs_folder_ = false;
         if (setup_thread_.joinable()) setup_thread_.join();
         {
             std::lock_guard<std::mutex> lock(shared_->m);
@@ -523,6 +539,7 @@ public:
     }
 
     void tick() override {
+        ApplyFinishedSearch();
         CollectLocalCheck();
         if (local_start_ && !CollectLocalStart()) return;   // the local test is still starting on its own thread
         const std::int64_t now = env_->NowMs();
@@ -602,6 +619,10 @@ public:
                 } else {
                     phase_ = Phase::needs_setup;
                     last_error_ = error;
+                    {
+                        const SteamAccount account = ResolveSteamAccount(*env_, paths_.game);
+                        steam_needs_folder_ = !account.ok && account.steam_root.empty();
+                    }
                     // A failure the player clears by closing or starting something (Try again while Steam still
                     // logs in, fb1031) goes back to waiting: the plain sentence, no failure banner, and the setup
                     // runs again by itself once that has gone. Anything else waits for Try again, as before.
@@ -635,6 +656,154 @@ public:
     }
 
     std::string discovered_game_dir() const override { return discovered_; }
+
+    // A finished search that found exactly one Steam folder (and the setup is waiting for it) uses it by itself.
+    void ApplyFinishedSearch() {
+        if (!search_ || search_->applied) return;
+        std::string only;
+        {
+            std::lock_guard<std::mutex> lock(search_->m);
+            if (!search_->finished) return;
+            search_->applied = true;
+            if (search_->steam.size() == 1) only = search_->steam.front();
+        }
+        if (only.empty() || !setup_needs_steam_folder()) return;
+        std::string message;
+        choose_steam_folder(only, message);
+    }
+
+    // ---- Finding Steam and the game folder ----
+    SteamSearchView steam_search() const override {
+        SteamSearchView v;
+        if (!search_) return v;
+        std::lock_guard<std::mutex> lock(search_->m);
+        v.running = search_->running;
+        v.finished = search_->finished;
+        v.cancelled = search_->cancelled;
+        v.steam_folders = search_->steam;
+        v.game_folders = search_->games;
+        if (v.running) {
+            v.status = "Looking in " + display_path(search_->current);
+        } else if (v.cancelled) {
+            v.status = "The search was stopped.";
+        } else if (v.finished) {
+            if (v.steam_folders.empty() && v.game_folders.empty())
+                v.status = search_->truncated ? "Nothing found before the search had to stop. Choose the folder yourself."
+                                              : "No Steam folder was found on this PC. Choose the folder yourself.";
+            else
+                v.status = v.steam_folders.size() + v.game_folders.size() == 1 ? "Found it." : "Found more than one. Choose yours.";
+        }
+        return v;
+    }
+
+    void start_steam_search() override {
+        if (search_ && search_->running) return;
+        if (search_thread_.joinable()) search_thread_.join();
+        auto job = std::make_shared<SteamSearchJob>();
+        job->running = true;
+        search_ = job;
+        auto env = env_;
+        search_thread_ = std::thread([job, env]() {
+            std::size_t count = 0;
+            const SearchResult r = SearchThisPc(*env, job->cancel, [&](const std::wstring& folder) {
+                if ((++count % 40) != 1) return;   // the text changes often enough to look alive, the lock is rarely taken
+                const std::string text = Utf8(folder);
+                std::lock_guard<std::mutex> lock(job->m);
+                job->current = text;
+            });
+            std::lock_guard<std::mutex> lock(job->m);
+            for (const std::wstring& f : r.steam_roots) job->steam.push_back(Utf8(f));
+            for (const std::wstring& f : r.game_folders) job->games.push_back(Utf8(f));
+            job->cancelled = r.cancelled;
+            job->truncated = r.truncated;
+            job->running = false;
+            job->finished = true;
+        });
+    }
+
+    void cancel_steam_search() override {
+        if (search_) search_->cancel = true;
+    }
+
+    bool choose_steam_folder(const std::string& folder, std::string& message_out) override {
+        if (stage_ != Stage::none || phase_ == Phase::setting_up) {
+            message_out = "Wait until co-op is ready or the game has closed, then choose the folder.";
+            return false;
+        }
+        const std::wstring chosen = FullPath(Wide(folder));
+        const FolderKind kind = ClassifyFolder(chosen, DiskLocateFs());
+        if (kind == FolderKind::unknown) {
+            message_out = "That folder is not a Steam folder. Choose the folder that has a \"steamapps\" folder in it: Steam's own folder, "
+                          "a Steam library, or the MGSV game folder itself (the one with mgsvtpp.exe).";
+            return false;
+        }
+        SetSteamChoice(chosen);
+        settings_.steam_folder = Utf8(chosen);
+        std::string error;
+        if (IsDir(paths_.mod)) SaveSettings(paths_, settings_, error);
+        Log(std::string("steam_folder=chosen; kind=") + (kind == FolderKind::steam_root ? "steam" : kind == FolderKind::library ? "library" : "game"));
+        message_out = kind == FolderKind::game_folder ? "Using this MGSV folder." : "Using this Steam folder.";
+        steam_needs_folder_ = false;
+        if (search_) search_->applied = true;
+        {
+            std::lock_guard<std::mutex> lock(shared_->m);
+            shared_->setup_failed_once = false;
+        }
+        Recheck();
+        if (phase_ == Phase::needs_setup) start_setup();
+        return true;
+    }
+
+    std::string steam_folder() const override { return settings_.steam_folder; }
+
+    void clear_steam_folder() override {
+        if (stage_ != Stage::none || phase_ == Phase::setting_up) return;
+        SetSteamChoice(L"");
+        settings_.steam_folder.clear();
+        std::string error;
+        if (IsDir(paths_.mod)) SaveSettings(paths_, settings_, error);
+        Recheck();
+    }
+
+    bool setup_needs_steam_folder() const override { return phase_ == Phase::needs_setup && steam_needs_folder_; }
+
+    // ---- Install into the game folder ----
+    InstallHere install_here() const override {
+        InstallHere r;
+        if (phase_ != Phase::not_in_game_folder || install_target_.empty()) return r;
+        r.target = install_target_;
+        r.possible = install_possible_;
+        r.message = install_message_;
+        return r;
+    }
+
+    bool install_into_game_folder(std::string& message_out) override {
+        if (phase_ != Phase::not_in_game_folder || !install_possible_) {
+            message_out = install_message_.empty() ? std::string("There is nothing to install here.") : install_message_;
+            return false;
+        }
+        if (!InstallPackageInto(*env_, game_dir_, Wide(install_target_), message_out)) {
+            Recheck();   // what is in the way may have changed
+            return false;
+        }
+        return true;
+    }
+
+    bool open_installed_copy(std::string& message_out) override {
+        if (install_target_.empty()) {
+            message_out = "The game folder is not known.";
+            return false;
+        }
+        return StartInstalledCopy(*env_, Wide(install_target_), message_out);
+    }
+
+    bool running_under_wine() const override { return env_->RunningUnderWine(); }
+
+    std::string display_path(const std::string& windows_path) const override {
+        if (!env_->RunningUnderWine()) return windows_path;
+        const std::string unix = WindowsToUnixPath(Wide(windows_path));
+        return unix.empty() ? windows_path : unix;
+    }
 
     bool cancel_launch(std::string& error_out) override {
         if (stage_ != Stage::launching && stage_ != Stage::relaunch_wait) {
@@ -1172,11 +1341,19 @@ private:
         recheck_busy_.clear();
         last_error_.clear();
         discovered_.clear();
+        install_target_.clear();
+        install_message_.clear();
+        install_possible_ = false;
         paths_ = GetInstancePaths(game_dir_);
         if (!IsFile(paths_.exe)) {
             phase_ = Phase::not_in_game_folder;
             const std::vector<std::wstring> found = FindMgsvGameFolders(*env_);
-            if (!found.empty()) discovered_ = Utf8(found.front());
+            if (!found.empty()) {
+                discovered_ = Utf8(found.front());
+                // This copy sits outside the game folder: can it install itself there?
+                install_target_ = discovered_;
+                install_possible_ = CheckInstallHere(*env_, game_dir_, found.front(), install_message_);
+            }
             return;
         }
         // Character and HUD: the settings, else the earlier install's record.
@@ -1776,6 +1953,11 @@ private:
     std::thread after_thread_;
     Phase phase_ = Phase::needs_setup;
     std::string last_error_, discovered_;
+    std::string install_target_, install_message_;
+    bool install_possible_ = false;
+    bool steam_needs_folder_ = false;
+    std::shared_ptr<SteamSearchJob> search_;
+    std::thread search_thread_;
     Character character_ = Character::dd_male;
     std::string hud_ = "compact";
     Settings settings_;

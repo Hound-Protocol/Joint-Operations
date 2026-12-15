@@ -25,6 +25,7 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -35,9 +36,12 @@
 #include "core_localtest.hpp"
 #include "core_log.hpp"
 #include "core_model.hpp"
+#include "core_package_install.hpp"
 #include "core_paths.hpp"
 #include "core_saves.hpp"
 #include "core_session.hpp"
+#include "core_steam_env.hpp"
+#include "core_steam_locate.hpp"
 #include "core_text.hpp"
 #include "core_update.hpp"
 #include "core_util.hpp"
@@ -69,6 +73,8 @@ void CheckEq(const std::string& a, const std::string& b, const char* what, int l
 }
 #define CHECK(expr) Check((expr), #expr, __LINE__)
 #define CHECK_EQ(a, b) CheckEq((a), (b), #a, __LINE__)
+
+#include "steam_locate_cases.hpp"   // the portable Steam / game folder search cases (also run on any host)
 
 bool Has(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
 std::string Replace(std::string s, const std::string& from, const std::string& to) {
@@ -130,6 +136,12 @@ public:
     std::string clip;
     bool clip_set = false;
     std::wstring desktop, temp;
+    bool wine = false;                                // RunningUnderWine()
+    std::vector<std::wstring> drives;                 // LogicalDrives()
+    std::map<std::wstring, std::wstring> envvars;     // GetEnvVar()
+    std::vector<std::wstring> started;                // StartProgram() calls: "exe|work_dir"
+    std::vector<std::wstring> opened_folders;         // OpenFolder() calls
+    bool start_ok = true;
     std::function<void()> on_sleep;
     std::function<void()> on_registry;   // called before each registry read (outside the lock)
 
@@ -258,6 +270,32 @@ public:
         std::lock_guard<std::recursive_mutex> l(m);
         clip.clear();
         clip_set = false;
+        return true;
+    }
+    bool GetEnvVar(const std::wstring& name, std::wstring& out) override {
+        std::lock_guard<std::recursive_mutex> l(m);
+        auto it = envvars.find(name);
+        if (it == envvars.end()) return false;
+        out = it->second;
+        return true;
+    }
+    std::vector<std::wstring> LogicalDrives() override {
+        std::lock_guard<std::recursive_mutex> l(m);
+        return drives;
+    }
+    bool RunningUnderWine() override {
+        std::lock_guard<std::recursive_mutex> l(m);
+        return wine;
+    }
+    bool StartProgram(const std::wstring& exe, const std::wstring& work_dir) override {
+        std::lock_guard<std::recursive_mutex> l(m);
+        started.push_back(exe + L"|" + work_dir);
+        return start_ok;
+    }
+    bool OpenFolder(const std::wstring& folder, std::string& note) override {
+        std::lock_guard<std::recursive_mutex> l(m);
+        opened_folders.push_back(folder);
+        note.clear();
         return true;
     }
     std::wstring DesktopDir() override { return desktop; }
@@ -792,7 +830,224 @@ void TestSetHash() {
     }
 }
 
+// Steam is found when the registry does not name it (Wine / Proton / another drive), and the account follows.
+void TestSteamLadder() {
+    SetLauncherFolder(L"");
+    SetSteamChoice(L"");
+    const std::wstring active_key = FakeEnv::Key(false, L"Software\\Valve\\Steam\\ActiveProcess", L"ActiveUser");
+    {
+        // The registry has no Steam keys at all, Steam is the folder above the game (the Proton case): the only account with saves.
+        Fixture f(L"ladder-above-game");
+        f.env->strings.clear();
+        f.env->dwords.erase(active_key);
+        const SteamAccount a = ResolveSteamAccount(*f.env, f.game);
+        CHECK(a.ok && IEquals(a.steam_root, f.steam) && a.account == 12345 && !a.active && IEquals(a.userdata, f.userdata));
+        // Without a game folder and no hints there is nothing to find.
+        CHECK(!ResolveSteamAccount(*f.env, L"").ok && ResolveSteamAccount(*f.env, L"").steam_root.empty());
+        CHECK(OwnSteamId(*f.env) == 0);   // real Windows: no ActiveUser, no guess
+    }
+    {
+        // The registry names a Steam folder that does not exist (a fresh prefix): the search carries on.
+        Fixture f(L"ladder-bad-registry");
+        f.env->strings[FakeEnv::Key(false, L"Software\\Valve\\Steam", L"SteamPath")] = L"C:/Program Files (x86)/Steam-does-not-exist";
+        const SteamAccount a = ResolveSteamAccount(*f.env, f.game);
+        CHECK(a.ok && IEquals(a.steam_root, f.steam));
+    }
+    {
+        // Under Wine: Steam's own loginusers.vdf names the account when two accounts have MGSV saves and the registry has none.
+        Fixture f(L"ladder-wine-recent");
+        WriteText(f.steam + L"\\userdata\\67890\\287700\\local\\TPP_GAME_DATA0", "someone-else");
+        WriteText(f.steam + L"\\config\\loginusers.vdf",
+                  "\"users\"\n{\n\t\"76561197960333618\"\n\t{\n\t\t\"MostRecent\"\t\t\"0\"\n\t}\n"
+                  "\t\"76561197960278073\"\n\t{\n\t\t\"MostRecent\"\t\t\"1\"\n\t}\n}\n");
+        f.env->strings.clear();
+        f.env->dwords.erase(active_key);
+        CHECK(!ResolveSteamAccount(*f.env, f.game).ok);   // not Wine: two accounts, Steam not running: the player must log in
+        f.env->wine = true;
+        const SteamAccount a = ResolveSteamAccount(*f.env, f.game);
+        CHECK(a.ok && a.account == 12345 && !a.active);
+        SetLauncherFolder(f.game);   // what the window does at start
+        CHECK(OwnSteamId(*f.env) == 76561197960265728ull + 12345ull);
+        SetLauncherFolder(L"");
+    }
+    {
+        // The player's own choice, and a Steam far away from the game folder.
+        Fixture f(L"ladder-choice");
+        const std::wstring far_steam = f.root + L"\\Elsewhere\\MySteam";
+        WriteText(far_steam + L"\\userdata\\555\\287700\\local\\TPP_GAME_DATA0", "x");
+        f.env->strings.clear();
+        f.env->dwords.erase(active_key);
+        SetSteamChoice(far_steam);
+        const SteamAccount a = ResolveSteamAccount(*f.env, L"");
+        CHECK(a.ok && IEquals(a.steam_root, far_steam) && a.account == 555);
+        // Two Steam folders and only the game's one has MGSV saves under it: that one.
+        std::string error;
+        CHECK(RemoveTree(far_steam + L"\\userdata\\555\\287700"));
+        CHECK(WriteAtomic(far_steam + L"\\userdata\\555\\other.txt", std::string("x"), true, error));
+        const SteamAccount b = ResolveSteamAccount(*f.env, f.game);
+        CHECK(b.ok && IEquals(b.steam_root, f.steam));
+        SetSteamChoice(L"");
+    }
+    {
+        // The registry says nothing and this program sits in the game folder: that folder is found (and listed once).
+        Fixture f(L"ladder-folder-of-launcher");
+        f.env->strings.clear();
+        f.env->wine = true;
+        f.env->drives = {};
+        SetLauncherFolder(f.game);
+        const auto found = FindMgsvGameFolders(*f.env);
+        CHECK(found.size() == 1 && IEquals(found[0], f.game));
+        SetLauncherFolder(L"");
+    }
+    {
+        // Search this PC on the real disk walks a folder tree and finds a Steam folder and its game.
+        Fixture f(L"ladder-search");
+        f.env->strings.clear();
+        f.env->drives = {f.root + L"\\SearchHere\\"};
+        CreateDirectories(f.root + L"\\SearchHere\\a\\b");
+        std::string error;
+        CHECK(CopyTree(f.steam, f.root + L"\\SearchHere\\a\\b\\Steam", error));
+        std::atomic<bool> cancel{false};
+        const SearchResult r = SearchThisPc(*f.env, cancel, nullptr);
+        CHECK(!r.cancelled && steam_locate_cases::Contains(r.steam_roots, f.root + L"\\SearchHere\\a\\b\\Steam"));
+        CHECK(steam_locate_cases::Contains(r.game_folders, f.root + L"\\SearchHere\\a\\b\\Steam\\steamapps\\common\\MGS_TPP"));
+        std::atomic<bool> stop{true};
+        CHECK(SearchThisPc(*f.env, stop, nullptr).cancelled);
+    }
+    SetLauncherFolder(L"");
+    SetSteamChoice(L"");
+}
+
+// ---- Install into my game folder --------------------------------------------------------------
+// A package folder as the zip extracts it (launcher, loader, licence and README, package.json with the hashes).
+std::wstring MakePackageFolder(const std::wstring& dir, const std::string& loader_text = "FAKE-LOADER") {
+    RemoveTree(dir);
+    CreateDirectories(dir + L"\\mgs-coop");
+    WriteText(dir + L"\\DiamondDogsTogether.exe", "FAKE-LAUNCHER");
+    WriteText(dir + L"\\dinput8.dll", loader_text);
+    WriteText(dir + L"\\mgs-coop\\LICENSE.txt", "licence text");
+    WriteText(dir + L"\\mgs-coop\\README.txt", "readme text");
+    json::Value p = json::Value::Object();
+    p["product"] = "mgs-coop-local-package";
+    p["version"] = DDT_CORE_VERSION;
+    json::Value files = json::Value::Array();
+    for (const char* name : {"DiamondDogsTogether.exe", "dinput8.dll", "mgs-coop/LICENSE.txt", "mgs-coop/README.txt"}) {
+        std::wstring rel = Wide(name);
+        std::replace(rel.begin(), rel.end(), L'/', L'\\');
+        json::Value row = json::Value::Object();
+        row["source"] = name;
+        row["target"] = name;
+        row["sha256"] = Sha256Hex(ReadText(dir + L"\\" + rel));
+        files.Push(row);
+    }
+    p["files"] = files;
+    p["executable_sha256"] = kExeSha256;
+    p["steam_dll_sha256"] = kSteamApiSha256;
+    WriteText(dir + L"\\mgs-coop\\package.json", json::Dump(p) + "\n");
+    return dir;
+}
+
+void TestInstallIntoGameFolder() {
+    SetLauncherFolder(L"");
+    SetSteamChoice(L"");
+    {
+        Fixture f(L"install-here", false);
+        const std::wstring src = MakePackageFolder(f.root + L"\\Downloads\\JointOperations");
+        WriteText(f.paths.exe, "FAKE-GAME-EXE");   // the game folder: only the game exe so far
+        std::string problem, message;
+        CHECK(CheckInstallHere(*f.env, src, f.game, problem) && problem.empty());
+        CHECK(InstallPackageInto(*f.env, src, f.game, message));
+        CHECK(ReadText(f.game + L"\\DiamondDogsTogether.exe") == "FAKE-LAUNCHER" && ReadText(f.game + L"\\dinput8.dll") == "FAKE-LOADER");
+        CHECK(ReadText(f.paths.mod + L"\\LICENSE.txt") == "licence text" && ReadText(f.paths.mod + L"\\README.txt") == "readme text");
+        CHECK(ReadText(f.paths.package_json) == ReadText(src + L"\\mgs-coop\\package.json"));
+        CHECK(ReadPackage(f.paths).ok);
+        CHECK(ReadText(f.paths.exe) == "FAKE-GAME-EXE");   // the game itself is never touched
+        CHECK(!PathExists(f.game + L"\\dinput8.dll.before-install"));
+        // The source folder is left as it was.
+        CHECK(ReadText(src + L"\\dinput8.dll") == "FAKE-LOADER");
+        // Installing again over its own files is fine.
+        CHECK(InstallPackageInto(*f.env, src, f.game, message));
+        // The installed copy starts from the game folder.
+        CHECK(StartInstalledCopy(*f.env, f.game, message));
+        CHECK(f.env->started.size() == 1 && IEquals(f.env->started[0], f.game + L"\\DiamondDogsTogether.exe|" + f.game));
+    }
+    {
+        // Refusals change nothing.
+        Fixture f(L"install-refuse", false);
+        const std::wstring src = MakePackageFolder(f.root + L"\\Downloads\\JointOperations");
+        std::string problem, message;
+        CHECK(!CheckInstallHere(*f.env, src, f.game, problem) && Has(problem, "mgsvtpp.exe"));   // no game exe yet
+        WriteText(f.paths.exe, "FAKE-GAME-EXE");
+        CHECK(!CheckInstallHere(*f.env, src, src, problem) && Has(problem, "already"));
+        // MGSV is running from that folder.
+        f.env->AddGame(9400, f.paths.exe, f.env->NowMs());
+        CHECK(!InstallPackageInto(*f.env, src, f.game, message) && Has(message, "running") && !PathExists(f.game + L"\\dinput8.dll"));
+        f.env->Kill(9400);
+        // Another mod's dinput8.dll is never replaced.
+        WriteText(f.game + L"\\dinput8.dll", "SOME-OTHER-MOD");
+        CHECK(!InstallPackageInto(*f.env, src, f.game, message) && Has(message, "another mod"));
+        CHECK(ReadText(f.game + L"\\dinput8.dll") == "SOME-OTHER-MOD" && !PathExists(f.paths.mod));
+        DeleteFileChecked(f.game + L"\\dinput8.dll");
+        // A package whose file does not match its package.json (a damaged or edited download).
+        WriteText(src + L"\\mgs-coop\\README.txt", "edited");
+        CHECK(!InstallPackageInto(*f.env, src, f.game, message) && Has(message, "README") && !PathExists(f.game + L"\\dinput8.dll") &&
+              !PathExists(f.paths.mod));
+        // No package.json at all.
+        DeleteFileChecked(src + L"\\mgs-coop\\package.json");
+        CHECK(!CheckInstallHere(*f.env, src, f.game, problem) && !problem.empty());
+    }
+    {
+        // An older Joint Operations install is replaced by the newer files; its leftovers do not stay.
+        Fixture f(L"install-update", false);
+        const std::wstring src = MakePackageFolder(f.root + L"\\Downloads\\JointOperations");
+        WriteText(f.paths.exe, "FAKE-GAME-EXE");
+        WriteText(f.game + L"\\dinput8.dll", "OLD-LOADER");
+        WriteText(f.game + L"\\DiamondDogsTogether.exe", "OLD-LAUNCHER");
+        json::Value old = json::Value::Object();
+        old["product"] = "mgs-coop-local-package";
+        old["version"] = "0.0.1";
+        CreateDirectories(f.paths.mod);
+        WriteText(f.paths.package_json, json::Dump(old) + "\n");
+        std::string message;
+        CHECK(InstallPackageInto(*f.env, src, f.game, message));
+        CHECK(ReadText(f.game + L"\\dinput8.dll") == "FAKE-LOADER" && ReadText(f.game + L"\\DiamondDogsTogether.exe") == "FAKE-LAUNCHER");
+        CHECK(ListDirectory(f.game).size() >= 3);
+        for (const DirEntry& e : ListDirectory(f.game)) CHECK(e.name.find(L"before-install") == std::wstring::npos);
+    }
+    {
+        // A copy that fails half way is undone: the launcher file is held open by another program.
+        Fixture f(L"install-rollback", false);
+        const std::wstring src = MakePackageFolder(f.root + L"\\Downloads\\JointOperations");
+        WriteText(f.paths.exe, "FAKE-GAME-EXE");
+        WriteText(f.game + L"\\DiamondDogsTogether.exe", "OLD-LAUNCHER");
+        HANDLE hold = CreateFileW((f.game + L"\\DiamondDogsTogether.exe").c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        CHECK(hold != INVALID_HANDLE_VALUE);
+        std::string message;
+        CHECK(!InstallPackageInto(*f.env, src, f.game, message) && !message.empty());
+        if (hold != INVALID_HANDLE_VALUE) CloseHandle(hold);
+        CHECK(!PathExists(f.game + L"\\dinput8.dll") && !PathExists(f.paths.mod + L"\\README.txt") && !PathExists(f.paths.package_json));
+        CHECK(ReadText(f.game + L"\\DiamondDogsTogether.exe") == "OLD-LAUNCHER");
+    }
+    {
+        // The window: a launcher that sits outside the game folder installs into the game folder Steam knows.
+        Fixture f(L"install-model", false);
+        WriteText(f.paths.exe, "FAKE-GAME-EXE");
+        const std::wstring src = MakePackageFolder(f.root + L"\\Downloads\\JointOperations");
+        auto m = MakeRealModelWithEnv(src, f.env);
+        CHECK(m->phase() == Phase::not_in_game_folder && IEquals(Wide(m->discovered_game_dir()), f.game));
+        const InstallHere plan = m->install_here();
+        CHECK(plan.possible && IEquals(Wide(plan.target), f.game));
+        std::string message;
+        CHECK(m->install_into_game_folder(message));
+        CHECK(ReadText(f.game + L"\\DiamondDogsTogether.exe") == "FAKE-LAUNCHER");
+        CHECK(m->open_installed_copy(message) && f.env->started.size() == 1);
+    }
+    SetLauncherFolder(L"");
+}
+
 void TestPathsAndDiscovery() {
+    SetLauncherFolder(L"");
+    SetSteamChoice(L"");
     CHECK(Has(GamePathProblem(L"C:\\"), "top of a drive"));
     CHECK(!GamePathProblem(L"C:\\Games\\MGS\x00E9TPP").empty());
     CHECK(GamePathProblem(L"C:\\Games\\MGS_TPP").empty());
@@ -2234,10 +2489,16 @@ void TestSetupBusy() {
         f.env->dwords.erase(FakeEnv::Key(false, L"Software\\Valve\\Steam\\ActiveProcess", L"ActiveUser"));
         CHECK(!RunSetup(*f.env, f.paths, "dd_male", "compact", nullptr, nullptr, error) && Has(error, "Start Steam"));
         CHECK(Has(ReadText(f.paths.launcher_log), "setup=failed; step=0; reason=steam_login"));
-        f.env->strings.clear();   // Steam is not installed for this Windows user: nothing to wait for
+        // Steam is not installed for this Windows user: nothing to wait for. (The fixture's Steam folder is the one above the
+        // game, which the search would find, so it is put aside for this check.)
+        std::string aside_error;
+        CHECK(MovePath(f.steam + L"\\userdata", f.steam + L"\\userdata.aside", aside_error));
+        f.env->strings.clear();
         CHECK(SetupBusyReason(*f.env, f.paths).empty());
-        CHECK(!RunSetup(*f.env, f.paths, "dd_male", "compact", nullptr, nullptr, error) && Has(error, "Steam was not found"));
+        CHECK(!RunSetup(*f.env, f.paths, "dd_male", "compact", nullptr, nullptr, error) && Has(error, "Steam was not found") &&
+              Has(error, "Search this PC"));
         CHECK(Has(ReadText(f.paths.launcher_log), "setup=failed; step=0; reason=steam_missing"));
+        CHECK(MovePath(f.steam + L"\\userdata.aside", f.steam + L"\\userdata", aside_error));
         CHECK(!PathExists(f.paths.friend_install) && f.RealSavesUntouched());
     }
     // The sentences: short and plain, one per token.
@@ -4855,6 +5116,9 @@ int main(int argc, char** argv) {
         {"Redaction", TestRedaction, 10},
         {"SetHash", TestSetHash, 10},
         {"PathsAndDiscovery", TestPathsAndDiscovery, 120},
+        {"SteamLocate", steam_locate_cases::TestSteamLocate, 60},
+        {"SteamLadder", TestSteamLadder, 120},
+        {"InstallIntoGameFolder", TestInstallIntoGameFolder, 120},
         {"ActivationAndCleanup", TestActivationAndCleanup, 450},
         {"Handoff", TestHandoff, 1450},
         {"ShareSave", TestShareSave, 480},

@@ -55,6 +55,7 @@ struct Settings {
     std::string hud;         // compact | full | off ("" = not chosen)
     bool debug = false;      // Settings > Debug mode (developer tests)
     std::string local_guest; // the local two-window test's second game folder ("" = none)
+    std::string steam_folder; // the folder the player chose for Steam / the library / the game ("" = look for it)
     json::Value raw = json::Value::Object();
 };
 bool LoadSettings(const InstancePaths& paths, Settings& out);
@@ -88,7 +89,8 @@ struct SteamAccount {
     std::uint32_t account = 0;
     bool active = false;   // from Steam's ActiveUser (else the only account with MGSV saves)
 };
-SteamAccount ResolveSteamAccount(Env& env);
+// game_dir: the MGSV folder being set up ("" = none): a Steam folder above it is found even when the registry says nothing.
+SteamAccount ResolveSteamAccount(Env& env, const std::wstring& game_dir = std::wstring());
 std::uint32_t SteamActiveUser(Env& env);
 // The player's own SteamID64 (ActiveUser), 0 when Steam is not running / logged in.
 std::uint64_t OwnSteamId(Env& env);
