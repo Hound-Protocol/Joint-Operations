@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- DDT CI (F171, ADR 0041): new manual `DDT tests` workflow builds all of `ddt/` and runs DDT's own CTest suite. First results are in the run log.
 - DDT CI (F170, ADR 0041): the manual `DDT build` workflow now also makes a player zip (launcher, loader, licences, README, package.json). Not run in a game.
 - DDT (F169, ADR 0041): the launcher in `ddt/` now checks our release page for updates, not Taylor's. Listed in `ddt/IMPORT.md`.
 - CI (F168, ADR 0041): the DDT build now uses DDT's release settings, and `ddt/IMPORT.md` records the first successful Windows build.

@@ -4350,6 +4350,28 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F171",
+   "title": "DDT tests in CI",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "ci",
+   "depends": [],
+   "goal": "Know which of DDT's own tests pass on our side.",
+   "deliverable": "ddt-tests.yml and a run",
+   "acceptance": [
+    "Workflow runs and logs the CTest result."
+   ],
+   "refs": [],
+   "kind": "work",
+   "working": [
+    "Forge77"
+   ],
+   "agents": [
+    "Claude"
+   ],
+   "status": "claimed"
   }
  ],
  "updated": "2026-12-15"

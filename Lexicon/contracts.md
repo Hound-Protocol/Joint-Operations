@@ -201,6 +201,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F168 | DDT build with release settings; build record | testing | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F169 | DDT launcher: update address points to our repository | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F170 | DDT CI builds the player zip | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F171 | DDT tests in CI | testing | 🟢 Easy | — | claimed | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2452,3 +2453,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills: powershell
 
 **Acceptance criteria**
 - Workflow run succeeds and lists the zip contents.
+
+## F171
+**DDT tests in CI**  
+Module: testing · Difficulty: 🟢 Easy · Skills: ci
+
+**Goal.** Know which of DDT's own tests pass on our side.
+
+**Deliverable.** ddt-tests.yml and a run
+
+**Acceptance criteria**
+- Workflow runs and logs the CTest result.
