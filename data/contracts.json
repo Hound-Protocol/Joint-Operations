@@ -4190,6 +4190,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F164",
+   "title": "Wording: Joint Operations keeps its own name and symbols (ADR 0041)",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "docs",
+   "depends": [],
+   "goal": "Say that JO builds on DDT code under its own identity.",
+   "deliverable": "ADR 0041, README, CREDITS, CLAUDE.md, changelog wording",
+   "acceptance": [
+    "Checks pass."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
