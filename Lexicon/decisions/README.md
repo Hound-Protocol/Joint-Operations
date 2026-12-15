@@ -59,4 +59,4 @@ Status: Proposed · Date: YYYY-MM-DD · Deciders:
 ## Consequences
 ## Alternatives considered
 ```
-| [0041](0041-continue-ddt.md) | Joint Operations continues DDT: the whole repository is adopted with credit; Dynamite-derived files keep their licence; hard rules still decide what is enabled | Accepted |
+| [0041](0041-continue-ddt.md) | Joint Operations builds on DDT under its own name and symbols: the whole repository is adopted with credit; Dynamite-derived files keep their licence; hard rules still decide what is enabled | Accepted |

@@ -1,4 +1,4 @@
-# 0041: Joint Operations continues Diamond Dogs Together
+# 0041: Joint Operations builds on Diamond Dogs Together
 Status: Accepted · Date: 2026-12-15 · Deciders: project lead · Amends 0027 (point 6), 0040 (point 2) and HP-POL-003 section 3
 
 ## Context
@@ -6,10 +6,10 @@ Diamond Dogs Together (DDT) is an MGSV 1.0.15.4 co-op mod by Taylor (GitHub `Tro
 
 DDT is far ahead of our own code on the second player. It is about 740 source files. About 30 of them are marked in its own notices as adapted from Dynamite (unknown321) or tpp-mod.
 
-ADR 0027 point 6 and ADR 0040 point 2 kept all Dynamite-derived parts out. The lead has now decided that the project continues DDT as a whole.
+ADR 0027 point 6 and ADR 0040 point 2 kept all Dynamite-derived parts out. The lead has now decided that the project builds on DDT as a whole, under its own name.
 
 ## Decision
-1. **Joint Operations is the continuation of DDT.** We take the whole repository, finish it and maintain it. The project organisation (policies, documents, roadmap, website) is written around that.
+1. **Joint Operations stays Joint Operations,** with our own name, logo and symbols. DDT's name, emblem and branding are not used. We adopt the code of the whole DDT repository, finish it and maintain it as ours, with credit. The project organisation (policies, documents, roadmap, website) is written around that.
 2. **No file is left out for provenance reasons.** Files adapted from Dynamite and tpp-mod come in with their upstream licence text, their source revision and a mark in `THIRD_PARTY_NOTICES.md`. We keep every original notice and credit.
 3. **Credit.** Taylor, unknown321 (Dynamite), the tpp-mod authors and every other upstream author are credited in `CREDITS.md`, the README and the website. Dynamite has its own page there.
 4. **Licences stay per file.** Our own code remains GPL-3.0-only with the additional permission in `LICENSING.md`. Dynamite-derived files keep GPLv3 with the Commons Clause as received: they may not be sold. We take no donations (ADR 0039) and sell nothing. Nobody may sell a build that contains them. No lawyer has reviewed this; ADR 0025 already requires a legal opinion before a public release.
