@@ -1,0 +1,142 @@
+#pragma once
+// World sync (lua/coop/world_*.lua, docs/world-sync-protocol.md): spliced in
+// this order right after partner_sync_source. Each file is one do ... end
+// block of at most 32000 bytes; CMakeLists.txt emits a file over 16000 bytes
+// as two adjacent raw literals (the MSVC limit applies to each literal).
+constexpr char world_sync_source[] = R"MGS_WORLD(
+@MGS_WORLD_SYNC_SOURCE@
+)MGS_WORLD";
+constexpr char world_enemy_source[] = R"MGS_WORLD(
+@MGS_WORLD_ENEMY_SOURCE@
+)MGS_WORLD";
+constexpr char world_outcome_source[] = R"MGS_WORLD(
+@MGS_WORLD_OUTCOME_SOURCE@
+)MGS_WORLD";
+constexpr char world_phase_source[] = R"MGS_WORLD(
+@MGS_WORLD_PHASE_SOURCE@
+)MGS_WORLD";
+constexpr char world_env_source[] = R"MGS_WORLD(
+@MGS_WORLD_ENV_SOURCE@
+)MGS_WORLD";
+constexpr char world_probe_source[] = R"MGS_WORLD(
+@MGS_WORLD_PROBE_SOURCE@
+)MGS_WORLD";
+constexpr char world_goto_source[] = R"MGS_WORLD(
+@MGS_WORLD_GOTO_SOURCE@
+)MGS_WORLD";
+constexpr char world_follow_seed_source[] = R"MGS_WORLD(
+@MGS_WORLD_FOLLOW_SEED_SOURCE@
+)MGS_WORLD";
+constexpr char world_follow_source[] = R"MGS_WORLD(
+@MGS_WORLD_FOLLOW_SOURCE@
+)MGS_WORLD";
+constexpr char world_handoff_source[] = R"MGS_WORLD(
+@MGS_WORLD_HANDOFF_SOURCE@
+)MGS_WORLD";
+constexpr char world_align_source[] = R"MGS_WORLD(
+@MGS_WORLD_ALIGN_SOURCE@
+)MGS_WORLD";
+constexpr char world_recovery_source[] = R"MGS_WORLD(
+@MGS_WORLD_RECOVERY_SOURCE@
+)MGS_WORLD";
+// arrival-prevent: the arrival helicopter watchdog, start-state and landing-message logs (after recovery).
+constexpr char world_arrival_source[] = R"MGS_WORLD(
+@MGS_WORLD_ARRIVAL_SOURCE@
+)MGS_WORLD";
+constexpr char world_downed_source[] = R"MGS_WORLD(
+@MGS_WORLD_DOWNED_SOURCE@
+)MGS_WORLD";
+constexpr char world_sleep_clock_source[] = R"MGS_WORLD(
+@MGS_WORLD_SLEEP_CLOCK_SOURCE@
+)MGS_WORLD";
+constexpr char world_partner_sleep_source[] = R"MGS_WORLD(
+@MGS_WORLD_PARTNER_SLEEP_SOURCE@
+)MGS_WORLD";
+constexpr char world_friendly_source[] = R"MGS_WORLD(
+@MGS_WORLD_FRIENDLY_SOURCE@
+)MGS_WORLD";
+constexpr char world_revive_input_source[] = R"MGS_WORLD(
+@MGS_WORLD_REVIVE_INPUT_SOURCE@
+)MGS_WORLD";
+constexpr char world_buddy_source[] = R"MGS_WORLD(
+@MGS_WORLD_BUDDY_SOURCE@
+)MGS_WORLD";
+constexpr char world_ride_pose_source[] = R"MGS_WORLD(
+@MGS_WORLD_RIDE_POSE_SOURCE@
+)MGS_WORLD";
+constexpr char world_horse_cargo_source[] = R"MGS_WORLD(
+@MGS_WORLD_HORSE_CARGO_SOURCE@
+)MGS_WORLD";
+constexpr char world_buddy_ride_source[] = R"MGS_WORLD(
+@MGS_WORLD_BUDDY_RIDE_SOURCE@
+)MGS_WORLD";
+constexpr char world_place_source[] = R"MGS_WORLD(
+@MGS_WORLD_PLACE_SOURCE@
+)MGS_WORLD";
+constexpr char world_place_guest_source[] = R"MGS_WORLD(
+@MGS_WORLD_PLACE_GUEST_SOURCE@
+)MGS_WORLD";
+// 0.13.6 online-vehicle-gone: VEHICLE_GONE / REQ_VEHICLE_GONE (spliced last).
+constexpr char world_vehicle_source[] = R"MGS_WORLD(
+@MGS_WORLD_VEHICLE_SOURCE@
+)MGS_WORLD";
+// M4 VEHICLE_STATE (after world_vehicle.lua whose helpers it uses).
+constexpr char world_vehicle_state_source[] = R"MGS_WORLD(
+@MGS_WORLD_VEHICLE_STATE_SOURCE@
+)MGS_WORLD";
+// Enemy round 8 / 9 B, the LRRP trucks follow the host's (lab key lrrp_follow; docs/world-sync-design.md 7.21, 7.25; after VEHICLE_STATE).
+constexpr char world_lrrp_source[] = R"MGS_WORLD(
+@MGS_WORLD_LRRP_SOURCE@
+)MGS_WORLD";
+// The user's vehicle decisions of 2026-10-29 (D11, D12, D14; CFG r[15] bits 8 / 16 / 32).
+constexpr char world_vehicle_rules_source[] = R"MGS_WORLD(
+@MGS_WORLD_VEHICLE_RULES_SOURCE@
+)MGS_WORLD";
+// The vehicle fixes of 2026-10-29: the guest's vehicle damage report (VEHICLE_DAMAGE op 58, CFG r[15] bit 128).
+constexpr char world_vehicle_damage_source[] = R"MGS_WORLD(
+@MGS_WORLD_VEHICLE_DAMAGE_SOURCE@
+)MGS_WORLD";
+// M1 host-owned companion (lab key companion_host_owned, CFG r[16]).
+constexpr char world_companion_source[] = R"MGS_WORLD(
+@MGS_WORLD_COMPANION_SOURCE@
+)MGS_WORLD";
+// M2 D-Dog hold and the companion lab levers (split from world_buddy.lua and world_companion.lua).
+constexpr char world_companion_dog_source[] = R"MGS_WORLD(
+@MGS_WORLD_COMPANION_DOG_SOURCE@
+)MGS_WORLD";
+// D7 dog guard: the guest's copy of the host's D-Dog cannot be hurt, follows the host dog's state, restore fallback.
+constexpr char world_companion_guard_source[] = R"MGS_WORLD(
+@MGS_WORLD_COMPANION_GUARD_SOURCE@
+)MGS_WORLD";
+// M3 experiments E2/E17/E18: the sortie (relief) vehicle lab levers and census (spliced last).
+constexpr char world_relief_source[] = R"MGS_WORLD(
+@MGS_WORLD_RELIEF_SOURCE@
+)MGS_WORLD";
+// M3 sortie vehicle on both copies (route A; lab key world_relief, CFG r[17]).
+constexpr char world_relief_sync_source[] = R"MGS_WORLD(
+@MGS_WORLD_RELIEF_SYNC_SOURCE@
+)MGS_WORLD";
+// Supply drops synced (r1101; SUPPLY op 0x45, lab key world_supply).
+constexpr char world_supply_source[] = R"MGS_WORLD(
+@MGS_WORLD_SUPPLY_SOURCE@
+)MGS_WORLD";
+// Enemy sync M4+ (docs/world-sync-design.md 7.10: SOLDIER_SNAP 0x4B and the soft follow, lab key soldier_snap; spliced last).
+constexpr char world_snap_source[] = R"MGS_WORLD(
+@MGS_WORLD_SNAP_SOURCE@
+)MGS_WORLD";
+// Horse plan M1 shared D-Horse (lua/coop/world_horse_share.lua, lab key world_horse_share; after the snap chunk).
+constexpr char world_horse_share_source[] = R"MGS_WORLD(
+@MGS_WORLD_HORSE_SHARE_SOURCE@
+)MGS_WORLD";
+// Horse plan M3 ride behind your partner (lua/coop/world_horse_pillion.lua, lab key world_horse_pillion; after the share chunk).
+constexpr char world_horse_pillion_source[] = R"MGS_WORLD(
+@MGS_WORLD_HORSE_PILLION_SOURCE@
+)MGS_WORLD";
+// Enemy sync M7 FM1, the far mirror (docs/world-sync-design.md 7.15: SOLDIER_ACT 0x58, lab key soldier_act; after snap).
+constexpr char world_mirror_source[] = R"MGS_WORLD(
+@MGS_WORLD_MIRROR_SOURCE@
+)MGS_WORLD";
+// Enemy round 7 track A, the y read-backs and the far put-back (docs/world-sync-design.md 7.20; after the mirror)
+constexpr char world_readback_source[] = R"MGS_WORLD(
+@MGS_WORLD_READBACK_SOURCE@
+)MGS_WORLD";

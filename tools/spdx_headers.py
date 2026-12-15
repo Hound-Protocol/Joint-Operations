@@ -6,7 +6,7 @@
   python3 tools/spdx_headers.py           add the header where it is missing
   python3 tools/spdx_headers.py --check   list files without it, exit 1 if any
 
-Third-party code (native/loader/third_party) is never touched: it keeps its own notices.
+Third-party code (native/loader/third_party, and the whole ddt/ folder, ADR 0041) is never touched: it keeps its own notices.
 """
 import subprocess, sys, os
 
@@ -14,7 +14,7 @@ SPDX = "SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-JO-Steamworks-MGSV
 COPY = "Copyright (C) 2026 Hound Protocol and contributors"
 SLASH = (".cpp", ".h", ".hpp", ".c", ".rs", ".js", ".mjs")
 HASH = (".py", ".sh", ".yml", ".yaml")
-SKIP = ("third_party/", "LICENSES/", "node_modules/")
+SKIP = ("third_party/", "LICENSES/", "node_modules/", "ddt/")
 
 
 def files():

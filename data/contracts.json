@@ -4167,6 +4167,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F163",
+   "title": "Import DDT snapshot into ddt/ (ADR 0041)",
+   "module": "docs",
+   "difficulty": "medium",
+   "skills": "docs",
+   "depends": [],
+   "goal": "Bring the whole of Diamond Dogs Together in as a snapshot, with provenance.",
+   "deliverable": "ddt/ folder, ddt/IMPORT.md, notices rows, changelog",
+   "acceptance": [
+    "Checks pass; nothing in ddt/ is built or run."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
