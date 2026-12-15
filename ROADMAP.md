@@ -91,13 +91,13 @@ Done
 - [x] Hard-rule review of DDT (`research/ddt-hard-rule-review.md`)
 - [x] Website download page opens for tier releases
 - [x] Earlier Bronze work kept as history: Packline movement, handshake and events (loader 0.20.0), Workbench 0.29.0, tier tags (ADR 0028)
+- [x] First Silver 1-A run on a Windows PC: launcher starts and works (lead-reported, 2026-12-15)
+- [x] Silver 1-A runtime validation: DDT 0.15.4 loads in-game on a copied MGSV game folder (tester-confirmed, 2026-12-15)
+- [x] Real two-PC Steam test: partner movement, event delivery and selected world-state synchronization confirmed (tester-confirmed, 2026-12-15)
 
 Next (in this order)
 - [ ] Publish Silver 1-A (pre-release, first test build) and watch the first reports
-- [x] First Silver 1-A run on a Windows PC: launcher starts and works (lead-reported, 2026-12-15)
-- [ ] Launch MGSV on a copy of the game folder and confirm the mod loads in-game (Windows, one PC)
 - [ ] First run on Linux with Proton (unknown; networking may need work)
-- [ ] Two-PC test over Steam
 - [ ] Rename the launcher and files to Joint Operations (hotfix letters 1-B and later)
 - [ ] Decide the master-server redirect, session creation and FOB-path patches (ADR 0033, 0034, 0036; off until decided)
 - [ ] Merge our HUD, location tracking and browser data API onto DDT's loader, one piece at a time
