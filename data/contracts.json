@@ -4690,6 +4690,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F186",
+   "title": "Website: docs search keeps its highlight (Site 2.6.5)",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "JavaScript, Playwright",
+   "depends": [],
+   "goal": "Fix the docs-search highlight that disappeared when the page was drawn twice, found by the browser tests on Firefox.",
+   "deliverable": "Site 2.6.5: highlight words stay with their document until another opens; CHANGELOG entry and version bump.",
+   "acceptance": [
+    "Browser tests pass in Chromium, Firefox and WebKit at desktop and phone size without the retry."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
