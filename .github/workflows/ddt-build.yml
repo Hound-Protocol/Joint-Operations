@@ -36,7 +36,7 @@ jobs:
           $kits = "${env:ProgramFiles(x86)}\Windows Kits\10"
           foreach ($d in 'Lib','Include') {
             Get-ChildItem "$kits\$d" -Directory | Where-Object { $_.Name -notmatch '^\d+\.\d+\.\d+\.\d+$' } | ForEach-Object {
-              Write-Host "hiding $($_.FullName)"; Rename-Item -LiteralPath $_.FullName -NewName ($_.Name + '.off')
+              Write-Host "hiding $($_.FullName)"; Move-Item -LiteralPath $_.FullName -Destination (Join-Path $env:RUNNER_TEMP ("hidden-$d-" + $_.Name))
             }
           }
       - name: Configure (every local experiment off)
