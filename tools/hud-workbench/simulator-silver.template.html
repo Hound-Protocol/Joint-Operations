@@ -200,7 +200,7 @@ function draw(){const now=performance.now();
  const sy=$("#sync");sy.classList.toggle("hide",!S.hud||!S.panel);
  sy.innerHTML=`<div class="tab"><span>SYNC</span></div>`+rows().map(r=>`<div class="row ${r[2]=="off"?"off":""}"><span>${r[0]}</span><span class="v ${r[2]&&r[2]!="off"?r[2]:""}">${esc(r[1])}</span></div>`).join("");
  markerDraw();
- $("#foot").textContent=`MultiHUD · JO silver-1f · loader 0.20.0 · build 1.0.15.4 · TRUEMAN · link ${S.link}`;
+ $("#foot").textContent=`MultiHUD © 2026 Hound Protocol · GPL-3.0-only · JO silver-1f · loader 0.20.0 · build 1.0.15.4 · TRUEMAN · link ${S.link}`;
  $("#vRtt").textContent=S.rtt+" ms";$("#vJit").textContent=S.jit+" ms";$("#vLoss").textContent=(S.loss/10).toFixed(1)+" %";
  document.querySelectorAll("[data-role]").forEach(b=>b.classList.toggle("on",b.dataset.role==S.role));
  document.querySelectorAll("[data-link]").forEach(b=>b.classList.toggle("on",b.dataset.link==S.link));
