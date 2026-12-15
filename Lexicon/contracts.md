@@ -209,6 +209,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F176 | silver-1a is Taylor's unchanged DDT 0.15.4 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F177 | Website 2.6.1: download page tidy | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F178 | Website 2.6.2 and release titles | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F179 | Website 2.6.3: roadmap synchronization status | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2548,3 +2549,14 @@ Module: web · Difficulty: 🟢 Easy · Skills: js
 
 **Acceptance criteria**
 - Merged.
+
+## F179
+**Website 2.6.3: roadmap synchronization status**  
+Module: web · Difficulty: 🟢 Easy · Skills: js
+
+**Goal.** Show the evidence boundary on the roadmap page.
+
+**Deliverable.** site change
+
+**Acceptance criteria**
+- Merged; smoke test passes.

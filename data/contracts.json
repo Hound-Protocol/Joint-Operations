@@ -4534,6 +4534,29 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F179",
+   "title": "Website 2.6.3: roadmap synchronization status",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "js",
+   "depends": [],
+   "goal": "Show the evidence boundary on the roadmap page.",
+   "deliverable": "site change",
+   "acceptance": [
+    "Merged; smoke test passes."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-15"
   }
  ],
  "updated": "2026-12-15"
