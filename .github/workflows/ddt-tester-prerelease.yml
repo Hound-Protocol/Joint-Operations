@@ -37,7 +37,30 @@ jobs:
         shell: pwsh
         working-directory: ddt
         run: |
-          ./tools/Prepare-Dependencies.ps1 -ProjectRoot $PWD
+          # DDT is nested inside this repository, so initialize the pinned inputs
+          # directly instead of using its standalone-checkout dependency script.
+          $minhook = Join-Path $PWD 'third_party/minhook'
+          if (Test-Path -LiteralPath $minhook) { throw 'MinHook destination already exists; refusing to overwrite it.' }
+          git clone --quiet https://github.com/TsudaKageyu/minhook $minhook
+          if ($LASTEXITCODE -ne 0) { throw 'Could not clone MinHook.' }
+          git -C $minhook checkout --quiet c3fcafdc10146beb5919319d0683e44e3c30d537
+          if ($LASTEXITCODE -ne 0) { throw 'Could not select the pinned MinHook revision.' }
+          $minhookRevision = (git -C $minhook rev-parse HEAD).Trim()
+          if ($minhookRevision -cne 'c3fcafdc10146beb5919319d0683e44e3c30d537') { throw "Unexpected MinHook revision: $minhookRevision" }
+
+          $work = Join-Path $PWD 'work'
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+          $archive = Join-Path $env:RUNNER_TEMP 'lua-5.1.5.tar.gz'
+          Invoke-WebRequest -Uri 'https://www.lua.org/ftp/lua-5.1.5.tar.gz' -OutFile $archive
+          $luaHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+          if ($luaHash -cne '2640FC56A795F29D28EF15E13C34A47E223960B0240E8CB0A82D9B0738695333') { throw "Lua 5.1.5 archive hash mismatch: $luaHash" }
+          tar -xzf $archive -C $work
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the pinned Lua 5.1.5 source.' }
+          $luaHeader = Join-Path $work 'lua-5.1.5/src/lua.h'
+          if (!(Test-Path -LiteralPath $luaHeader) -or !(Select-String -LiteralPath $luaHeader -Pattern '^#define\s+LUA_RELEASE\s+"Lua 5\.1\.5"' -Quiet)) {
+            throw 'Extracted Lua source is not the expected Lua 5.1.5 tree.'
+          }
+          Write-Host "Dependencies pinned: MinHook $minhookRevision; Lua SHA-256 $luaHash."
 
       - name: Prepare Windows SDK lookup
         shell: pwsh
