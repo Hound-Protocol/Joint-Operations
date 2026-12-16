@@ -480,14 +480,15 @@ do
     F.clear(c)
     local txBefore = #c.tx
     F.msg(env, 'Player', 'OnPlayerMachineGun', 123, 456, 789, 1011)
+    env.PlayerInfo.GetLocalPlayerIndex = function() return 1 end
     F.msg(env, 'Player', 'OnPlayerMortar')
     F.msg(env, 'Player', 'OnPlayerGatling', 7)
     F.msg(env, 'Player', 'StartCarryIdle', 8, 9)
     F.msg(env, 'Player', 'EndCarryAction')
     check(count(c.logs, 'event=player_probe;') == 5, 'the five known Player interaction messages are observed')
-    check(has(c.logs, 'event=player_probe;name=OnPlayerMachineGun;role=2;mission=30010;a0=123;a1=456;a2=789;a3=1011'),
+    check(has(c.logs, 'event=player_probe;name=OnPlayerMachineGun;role=2;mission=30010;local_index=0;a0=123;a1=456;a2=789;a3=1011'),
         'emplacement Player message preserves all raw numeric arguments')
-    check(has(c.logs, 'event=player_probe;name=OnPlayerMortar;role=2;mission=30010;a0=nil;a1=nil;a2=nil;a3=nil'),
+    check(has(c.logs, 'event=player_probe;name=OnPlayerMortar;role=2;mission=30010;local_index=1;a0=nil;a1=nil;a2=nil;a3=nil'),
         'argument-free Player message is represented explicitly')
     check(has(c.logs, 'event=player_probe;name=StartCarryIdle;role=2;mission=30010;a0=8;a1=9;a2=nil;a3=nil') and
         has(c.logs, 'event=player_probe;name=EndCarryAction;role=2;mission=30010'),
