@@ -23,7 +23,7 @@ Each contract becomes an issue labeled `contract`, `module:<name>`, `difficulty:
 ## After publishing
 - Contractors claim with `/claim` on an issue and leave with `/unclaim`; the claims workflow assigns them and the board shows their tokens.
 - A contract is done when its pull request (with `Closes #N`) is merged. A records signer then issues the record ([HP-SOP-004](HP-SOP-004-records-and-ranks.md)).
-- New contracts after the first playable Bronze release are written straight as issues with the same labels, using the contract issue template.
+- After activation, new contracts are written directly as GitHub issues with the same labels, using the contract issue template.
 
 ## Undo
 If something was published by mistake, close the issues with a comment and the label `wontfix`. Do not delete them: the history stays visible ([HP-POL-007](HP-POL-007-chain-of-command.md), transparency).
