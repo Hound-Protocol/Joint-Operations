@@ -546,3 +546,19 @@ Do not globally set `trm_isSkipAddResourceToTempBuffer` without testing every ta
 The deminified `TppEnemy.lua` shows that `SetRecovered(gameId)` only sets `svars.ene_isRecovered[index]` when `mvars.ene_recoverdStateIndexByGameObjectId[gameId]` contains that ID. `ExecuteOnRecoveredCallback` uses the same mapping and only calls the mission's `OnRecovered` callback when the mission state permits it.
 
 Therefore these functions are bookkeeping/callback dispatch for registered recoverable targets. They are **not** a generic command that starts a container, permanent-gimmick, animal or emplacement Fulton lift. Do not use them as a substitute for the missing receiver-side native operation.
+
+
+## 17. CQC source audit — final outcome is not the interaction
+
+The current enemy observer confirms the distinction:
+
+- `E.observe` receives `Neutralize`, `Unconscious`, `Dying`, `Damage`, `Holdup` and `Conscious` as separate GameObject messages.
+- It reduces them to generic world-state causes (for example, `Neutralize` becomes cause 2) and later commits the target's life state.
+- It preserves an attack ID only for the `Dead` event. The current outcome packet does not preserve the full CQC action type/phase or the target's CQC interaction animation.
+- `partner_melee.cpp` is a separate player-vs-player strike path; it does not implement enemy CQC holds, throws or takedowns.
+
+The game-side reference has multiple distinct CQC outcomes and damage types: CQC punch/finish, choke, throw, hold-throw, wall throw, behind throw and ladder throw; the result system also records `NeutralizeCause.CQC`. The stock `Pad.lua` maps both `PL_CQC` and `PL_KNOCK` to the same R1 button. Therefore a single boolean “CQC pressed” is not a sufficient protocol.
+
+**Implementation consequence:** preserve the existing enemy life-state outcome channel, but add a separate semantic interaction record only after target identity and action phase are observable. It must distinguish target, attacker, action family and phase (start/hold/finish/throw/release), and be idempotent. Do not send the raw CQC pad bit to every remote body. The receiver should only attempt the stock action when the target copy is resolved, in a compatible state and within the validated interaction envelope; otherwise it should refuse the animation mirror while still accepting the authoritative final outcome.
+
+The current Player-message probe does not capture CQC because no generic Player CQC message has been confirmed. The next useful read-only probe is the raw argument tuple for enemy `Neutralize` / `Unconscious` / `Dying` / `Damage` messages correlated with local native act 91–96 and 113–114. This is the next diagnostic extension if the first runtime logs do not reveal the CQC target/cause.
