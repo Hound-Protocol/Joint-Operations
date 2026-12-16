@@ -71,7 +71,7 @@ Keycard roles are shown separately in the member list, so the server reads like 
 **PROBING** (historical archive; everyone; #probe-briefing read only)
 - #probe-briefing: archived Probe notices and historical kit instructions; do not announce new probes here
 - #probe-reports: historical reports only; retain them as evidence and do not repost crash dumps
-- #probe-help: legacy Workbench and Probe support history; use #test-sessions and #reverse-engineering for current Bronze work
+- #probe-help: legacy Workbench and Probe support history; use #test-sessions and #reverse-engineering for current Silver work
 
 **ADMINISTRATION** (LV7, LV6)
 - #admin-board, #legal-and-funding, #mod-log
