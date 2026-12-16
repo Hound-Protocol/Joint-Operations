@@ -44,7 +44,8 @@ Hound Protocol is developing **MGSV: Joint Operations**, an open-source multipla
 Discord: https://discord.gg/QTpJ89kMCM · Site: https://hound-protocol.github.io/joint-operations-web/
 
 ## Short post (Discord servers, Bluesky, X, Mastodon)
-Building MGSV: Joint Operations, an unofficial open-source multiplayer mod in development for Metal Gear Solid V (PC). Bronze 1 (ALPHA) targets two-player open free roam; up to 16 players is the long-term target, not a demonstrated capability. Probe builds have run on Windows and Proton. Early stage. Looking for reverse engineers, netcode devs, Proton testers and docs writers. Contract-based: take a task, deliver it, leave any time. https://discord.gg/QTpJ89kMCM
+
+MGSV: Joint Operations is a playable two-player online co-op beta for Metal Gear Solid V on PC. Silver 1-F supports Mother Base and Afghanistan/Africa free roam. Full story co-op is not complete; Linux/Proton gameplay and larger sessions still need acceptance. We are looking for Windows testers, reverse engineers, networking developers, vehicle/AI specialists and documentation contributors. https://discord.gg/N4QdnMubgM
 
 ## One-liner (bios, signatures)
 MGSV: Joint Operations · playable two-player co-op beta for MGSV PC · Silver 1-F · discord.gg/N4QdnMubgM
@@ -56,7 +57,7 @@ Use these as replies to "what could I do?" or as separate posts in specialist co
 |---|---|---|
 | **RE / hooks** | Find out how the game spawns the player and companions, and whether more controllable characters can exist. The core unknown of the project | C04, C06, C19 |
 | **Networking** | Prove the transport outside the game, then measure 16 players. Steamworks or GameNetworkingSockets experience helps | C09, C10, C20 |
-| **Proton tester** | Validate the loader and connection probes under Proton; help establish future playable-build compatibility. Bazzite, SteamOS or any distro with Steam | C02, C05, C21 |
+| **Proton tester** | Validate the native launcher on a real Linux desktop, then test in-game host/join and sustained co-op under Bazzite/Proton. Record Steam, Proton, GPU and driver details. | C02, C05, C21 |
 | **Windows tester** | Pin the game build and keep a clean, repeatable test rig | C01, C12 |
 | **Tooling** | A mock Steam DLL and bad-network profiles so we can test on one PC | C11, C12 |
 | **Docs and community** | Keep the docs readable and help with onboarding | C15, docs fixes |
