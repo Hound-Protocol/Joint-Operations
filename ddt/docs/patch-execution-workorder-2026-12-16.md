@@ -594,7 +594,7 @@ The same `instance-limit-report.txt` contains a field-access map for `tpp::gm::p
 
 ### 19.1 Emplacement controller blocks
 
-All offsets below are **relative to the `Player2PadOperatorControllerImpl` object**, not absolute addresses:
+All offsets below are **relative to the `Player2PadOperatorControllerImpl` object**, not absolute addresses. The field map is from `instance-limit-report.txt`; do not combine it with dev-build offsets until the executable/build mapping is verified:
 
 | Interaction | State block | Accessing methods in report |
 |---|---:|---|
@@ -632,4 +632,29 @@ Decompile the controller methods first, because they share target-search state:
 
 Also inspect `ExecuteRegisterActionButton`, `MakeExecActionButtonWithKeyType`, `ExecActionButtonWithKeyType`, `OnUpdateShowActionIcon`, `UpdateExecActionCompleted` and `GetShowIconUniqId`; these are the action-button/target-selection path around `StartCqcActionIcon`. Compare `GetCurrentFultonTargetId` (a 16-bit field at `this+0x3C38`) with the GameObject ID and the `Fulton` message identity tuple; do not assume they are the same identifier.
 
-For each method, record the absolute function address from the exact executable, its callees, object-ID fields, GameObject commands, input masks, action-state transitions and any message sends. The current report provides member offsets and method names, not the method bodies. Its carry methods are specifically trashbox/toilet carry interactions; it does not identify a general soldier-body carry implementation.
+The separate `JO-INV-04_FOX-PAD-INPUT-CHAIN.txt` contains dev-build decompilation bodies for the same symbols. In that dev mapping, `UpdateGatlinggun` calls `SearchGimmickId` with type index `0x50`, `UpdateMortar` uses `0x51`, and `UpdateMachinegun` uses `0x52`; all search within a 5.0 m interaction radius and update breakable-gimmick state. Their retail/build-1 addresses are respectively `0x140B05DA0`, `0x140B06810` and `0x140B065C0`; the dev decompilation addresses are `0x140A5C0D0`, `0x140A5CAC0` and `0x140A5C890`. The dev bodies use different `this+` offsets from the retail field map. Use the matching executable's addresses and offsets only.
+
+The same report shows `ExecuteRegisterActionButton` at retail `0x140AFCCE0` dispatching through `MakeExecActionButtonWithKeyType`, `ExecActionButtonWithKeyType`, `UpdateActionIconInput` and `UpdateExecActionCompleted`. `StartCqcActionIcon` at retail `0x140B03900` calls HUD `CommonDataManager::StartCqcActionIcon`; this is an action-icon/UI call, **not** the CQC execution function. Treat `GetCurrentFultonTargetId` as a candidate target index for the controller's current UI/interaction context, not a proven cross-instance GameObject ID.
+
+For each method, record the absolute function address from the exact executable, its callees, object-ID fields, GameObject commands, input masks, action-state transitions and any message sends. The current report provides member offsets and method names, not the retail method bodies. Its carry methods are specifically trashbox/toilet carry interactions; it does not identify a general soldier-body carry implementation.
+
+
+## 20. Build-mapping warning — retail and dev bodies must not be mixed
+
+The recovered `JO-INV-04` and `JO-INV-05` reports explicitly contain separate build-1 retail and dev address mappings. For the emplacement search methods:
+
+| Method | Retail/build-1 address | Dev address |
+|---|---:|---:|
+| `UpdateGatlinggun` | `0x140B05DA0` | `0x140A5C0D0` |
+| `UpdateMachinegun` | `0x140B065C0` | `0x140A5C890` |
+| `UpdateMortar` | `0x140B06810` | `0x140A5CAC0` |
+
+The decompiled bodies available in `JO-INV-04` are at the dev addresses. The field offsets in `instance-limit-report.txt` are from a different address mapping and do not match those dev bodies. The algorithmic clues (type IDs 0x50/0x51/0x52 and 5 m search radius) are useful, but the dev `this+` offsets must not be copied into a retail patch.
+
+Before any native hook or memory access is implemented:
+1. Identify the exact executable SHA/version used by both PCs.
+2. Select the corresponding build mapping in the Ghidra database.
+3. Decompile the retail/build-1 method bodies at the retail addresses if that is the runtime executable.
+4. Reconcile class size, vtable, member offsets and function addresses against that exact binary.
+
+This build distinction is a hard safety gate. A correct algorithm with offsets from the wrong executable can still corrupt the controller or target object.
