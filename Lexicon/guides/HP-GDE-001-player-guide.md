@@ -1,7 +1,6 @@
 # Player Guide: Installing and Playing
 Code: HP-GDE-001 · Version 1.2 · Effective 2026-12-16 · Owner: Administration · For: players
 
-Code: HP-GDE-001 · Version 1.2 · Effective 2026-12-16 · Owner: Administration · For: players
 
 > **Status:** Silver 1-F (BETA) provides a playable two-player co-op baseline in Mother Base, Afghanistan free roam and Africa free roam. Story missions, side ops, the hospital prologue and cutscenes are not generally co-op yet. The [current status](../current-status.md) lists the evidence and limitations.
 
