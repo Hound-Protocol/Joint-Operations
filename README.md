@@ -32,7 +32,7 @@
 
 **Joint Operations** provides a fully playable two-player online co-op experience within its currently supported MGSV scope: **Mother Base, Afghanistan free roam and Africa free roam**. The project is in the **Silver 1 (BETA)** release line; the latest published beta is **Silver 1-F**.
 
-The recorded real two-PC Steam test on 15 December 2026 confirmed partner movement, event delivery and selected shared-world synchronization. The inherited runtime also contains a much broader set of co-op and world-sync features, but individual systems still have different levels of validation. See [Current status & Priority 1](Lexicon/current-status.md) for the capability matrix, evidence boundaries and remaining work.
+A real two-PC Steam test on 15 December 2026 confirmed partner movement, event delivery and selected shared-world synchronization. The supported two-player mode is playable; the remaining work is to expand coverage, harden edge cases and qualify more systems and platforms. The inherited runtime also contains a much broader set of co-op and world-sync features, but individual systems still have different levels of validation. See [Current status & Priority 1](Lexicon/current-status.md) for the capability matrix, evidence boundaries and remaining work.
 
 Joint Operations is an unofficial, fan-made, non-commercial project by Hound Protocol. It is not affiliated with or endorsed by Konami.
 
