@@ -14,6 +14,12 @@
       "path": "README.md"
     },
     {
+      "id": "current-status",
+      "title": "Current Status & Priority 1 Plan",
+      "group": "Project",
+      "path": "Lexicon/current-status.md"
+    },
+    {
       "id": "credits",
       "title": "Credits",
       "group": "Project",
