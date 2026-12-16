@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The first playable tier i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Release gate fix:** the DDT release worker gate required 16 Lua and patch checks that need extracted retail game scripts, which a clean GitHub runner does not have, so every "DDT tester prerelease" run stopped with "Required audited test is missing". They are now listed as local-only, like the three fixtures before them (#341). They still run for developers who have the inputs. No game files are involved.
 - **MultiHUD simulator:** the footer now reads "MultiHUD © 2026 Hound Protocol · GPL-3.0-only" (copyright notice, licence unchanged).
 - **MultiHUD simulator update (F193):** the Silver HUD preview is 20% smaller, the SYNC panel sits top left at the height of the status panel with "Press H to toggle MultiHUD" above it, and a partner marker (the DDT name tag, same rules) is previewed in the Silver look. Design preview only.
 - **Silver HUD simulator (F193):** `python3 tools/hud-workbench/simulator.py --silver <file>` builds a browser page that previews the Silver HUD on the DDT base: status line, toasts, a SYNC panel from the data the DDT link publishes, the real sentences, and a sound for each event. A design preview only; the loader is unchanged until the lead approves the design.
