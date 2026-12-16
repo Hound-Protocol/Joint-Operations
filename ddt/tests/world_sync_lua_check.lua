@@ -508,6 +508,35 @@ do
         'Player interaction census has a per-mission cap')
 end
 
+-- Fulton lifecycle census: retain the start identity tuple and later result arguments for every target class.
+do
+    local env, c = fixture({role = 1})
+    F.start(env, c)
+    F.clear(c)
+    local txBefore = #c.tx
+    F.msg(env, 'GameObject', 'Fulton', 9001, 111, 222, 333)
+    F.msg(env, 'GameObject', 'FultonInfo', 9001, 0, 1)
+    F.msg(env, 'GameObject', 'FultonFailed', 9002, 4, 5, 6)
+    check(count(c.logs, 'event=fulton_probe;') == 3, 'Fulton, FultonInfo and FultonFailed are all observed')
+    check(has(c.logs, 'event=fulton_probe;msg=Fulton;id=9001;type=1;identity1=111;identity2=222;resource=333'),
+        'Fulton start preserves locator/animal, dataset and resource arguments')
+    check(has(c.logs, 'event=fulton_probe;msg=FultonInfo;id=9001;type=1;player=0;reduce=1;extra=nil'),
+        'FultonInfo preserves player and container-reduction arguments')
+    check(has(c.logs, 'event=fulton_probe;msg=FultonFailed;id=9002;type=1;a1=4;a2=5;a3=6'),
+        'Fulton failure arguments are retained')
+    check(#c.tx == txBefore, 'Fulton census is read-only and sends no world event')
+end
+
+-- Fulton lifecycle census is bounded.
+do
+    local env, c = fixture({role = 2})
+    F.start(env, c)
+    F.clear(c)
+    for i = 1, 130 do F.msg(env, 'GameObject', 'Fulton', 9000 + i, i, 2, 3) end
+    check(count(c.logs, 'event=fulton_probe;') == 128 and count(c.logs, 'event=fulton_probe_cap') == 1,
+        'Fulton lifecycle census has a per-mission cap')
+end
+
 local function hs(name) return string.format('%.0f', u32(name)) end
 
 -- 5. Host: commits from its own world, the echo, backward only after reached, UNKNOWN never.
