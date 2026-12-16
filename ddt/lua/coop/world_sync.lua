@@ -208,6 +208,7 @@ do
     W.ownerOn, W.snapOn, W.routeOn, W.bodyOn, W.puppetOn, W.brainOn = false, false, false, false, false, false
     W.perceiveOn, W.liftOn, W.actOn, W.deadOn, W.reachOn = false, false, false, false, false
     W.attribOverride, W.pr, W.gt = {}, nil, nil
+    W.playerObsCount, W.playerKind = 0, {}
     W.stats = {commits = 0, reqs = 0, applies = 0, noops = 0, ledger = 0, div = 0, obs = 0, resend = 0, unmapped = 0, bad_value = 0}
   end
   W.reset()
@@ -278,10 +279,14 @@ do
     W.t0, W.statsAt = W.now(), W.now()
     if missing ~= "" then W.log("event=missing;names=" .. sub(missing, 1, 140)) end
     -- Raw Fox.StrCode32 values (never W.h) for the message comparison.
-    local M = {GameObject = W.api.str32("GameObject"), Weather = W.api.str32("Weather"), ChangeWeather = W.api.str32("ChangeWeather")}
-    W.M, W.kind = M, {}
+    local M = {GameObject = W.api.str32("GameObject"), Player = W.api.str32("Player"), Weather = W.api.str32("Weather"), ChangeWeather = W.api.str32("ChangeWeather")}
+    W.M, W.kind, W.playerKind = M, {}, {}
     for _, k in ipairs({"Dead", "Neutralize", "Unconscious", "Dying", "Conscious", "Fulton", "FultonInfo", "FultonFailed",
       "Holdup", "ChangePhase", "Damage"}) do M[k] = W.api.str32(k); W.kind[M[k]] = k end
+    -- Read-only stock Player messages: emplacement operation and carry lifecycle probes.
+    for _, k in ipairs({"OnPlayerMachineGun", "OnPlayerMortar", "OnPlayerGatling", "StartCarryIdle", "EndCarryAction"}) do
+      W.playerKind[W.api.str32(k)] = k
+    end
     W.buildMaps()
     W.w1 = W.level >= 2 and W.feature.enemies == true and W.w1ok and W.rosterOk
     for _, f in ipairs(W.startHooks) do f() end
@@ -383,6 +388,19 @@ do
   -- Observer (after the original; records only, never sends).
   function W.observe(class, msg, a0, a1, a2, a3)
     local M = W.M
+    if class == M.Player then
+      local name = W.playerKind[msg]
+      if not name then return end
+      W.playerObsCount = W.playerObsCount + 1
+      local function raw(v) return type(v) == "number" and fmt("%.0f", v) or type(v) end
+      if W.playerObsCount <= 128 then
+        W.log(fmt("event=player_probe;name=%s;role=%d;mission=%d;a0=%s;a1=%s;a2=%s;a3=%s",
+          name, W.role or 0, W.mission or 0, raw(a0), raw(a1), raw(a2), raw(a3)))
+      elseif W.playerObsCount == 129 then
+        W.log("event=player_probe_cap")
+      end
+      return
+    end
     if class == M.Weather then
       if msg == M.ChangeWeather then W.weatherDirty = true end
       return
