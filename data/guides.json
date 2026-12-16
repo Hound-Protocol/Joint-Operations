@@ -505,7 +505,7 @@
       "effective": "2026-12-16",
       "owner": "Development",
       "for": "Development and Administration, after the first playable Bronze release",
-      "summary": "Turning planned contracts into GitHub issues after the first playable Bronze release.",
+      "summary": "Publishing approved contract plans as GitHub issues, activation checks and rollback.",
       "path": "Lexicon/guides/HP-SOP-010-publishing-contracts.md"
     },
     {
