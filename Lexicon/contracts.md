@@ -225,6 +225,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F192 | Website 2.6.6: Linux download label | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F193 | Silver HUD simulator | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F194 | Team page: Community Manager role for Aaron Zhivkov | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F195 | Download page: Launcher name without DDT | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2740,3 +2741,14 @@ Module: web · Difficulty: 🟢 Easy · Skills: JSON
 
 **Acceptance criteria**
 - The team card reads Community Manager · Security Unit Chief; site checks pass.
+
+## F195
+**Download page: Launcher name without DDT**  
+Module: web · Difficulty: 🟢 Easy · Skills: JavaScript
+
+**Goal.** The download page release title says Launcher, not DDT Launcher.
+
+**Deliverable.** 13-download.js title, changelog, Site 2.6.8.
+
+**Acceptance criteria**
+- Release title reads 'Joint Operations <tag> · Launcher 0.1.0'; site checks pass.

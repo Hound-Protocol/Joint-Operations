@@ -4897,7 +4897,30 @@
     "Forge77"
    ],
    "completed": "2026-12-15"
+  },
+  {
+   "id": "F195",
+   "title": "Download page: Launcher name without DDT",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "JavaScript",
+   "depends": [],
+   "goal": "The download page release title says Launcher, not DDT Launcher.",
+   "deliverable": "13-download.js title, changelog, Site 2.6.8.",
+   "acceptance": [
+    "Release title reads 'Joint Operations <tag> · Launcher 0.1.0'; site checks pass."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-16"
   }
  ],
- "updated": "2026-12-15"
+ "updated": "2026-12-16"
 }
