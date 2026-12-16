@@ -522,7 +522,7 @@ do
     env.Tpp.IsEnemyWalkerGear = function() return false end
     env.Tpp.IsAnimal = function() return false end
     env.Tpp.IsVolgin = function() return false end
-    env.Tpp.IsQuiet = function() return false end
+    env.Tpp.IsBossQuiet = function() return false end
     env.Tpp.IsParasiteSquad = function() return false end
     local txBefore = #c.tx
     F.msg(env, 'GameObject', 'Fulton', 9001, 111, 222, 333)
