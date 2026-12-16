@@ -107,3 +107,13 @@ A passing offline test cannot establish the last two categories. The current bra
 3. Audit update/install fixtures for exact manifest/hash and interrupted-apply rollback cases before adding tests.
 4. Keep slow local-socket/package suites manually runnable; consider a scheduled full-suite run only after the automatic fast lane is stable.
 5. Keep real Steam two-PC and in-game acceptance receipts separate from offline CTest results.
+
+## CI follow-up — PR #351 (2026-12-16)
+
+The first automatic Windows run surfaced four failures. They were not all introduced by the new transport scenario:
+
+- equipment_stock_writer_tests crashed without an assertion. The contract test's expected-reason comparisons were hardened so unexpected null returns become readable failures rather than null-pointer strcmp calls. CI must still establish whether this fully resolves the crash.
+- debug_overlay_tests failed its “away sleeper draws a status pill under the tag” pixel check. The fixture used Configure(), which does not clear published link/downed state; its new setup explicitly calls ResetForTest() first.
+- launcher_icon_tests and launcher_assets_current were known import-time mismatches: the generator assumed DDT's former Diamond Dogs banner, while the repository's logo is the JO mark. The generator now scales the supplied mark unchanged, and the Windows launcher configure step regenerates its resources before compiling them. Existing icon and executable-resource assertions are retained.
+
+The CTest fast label is the intended quick CI scope, not an arbitrary small subset: by the test-label contract it includes native/Lua fixtures and excludes the explicitly designated slow suites. A count of 255 fast-labelled tests is therefore expected for this checkout.
