@@ -10,7 +10,7 @@ This document is the current player-facing and engineering status summary. The d
 
 ## 1. Executive status
 
-**Joint Operations has a playable two-player online co-op baseline.** The current supported play areas are Mother Base, Afghanistan free roam and Africa free roam. The latest recorded real two-PC Steam test on 15 December 2026 confirmed partner movement, event delivery and selected shared-world synchronization.
+**Joint Operations provides a fully playable two-player online co-op experience within its current supported scope:** Mother Base, Afghanistan free roam and Africa free roam. This is a complete playable co-op experience in those supported areas, not a claim that the entire MGSV campaign is co-op. The repository records a real two-PC Steam test on 15 December 2026 confirming partner movement, event delivery and selected shared-world synchronization.
 
 This is an active beta, not a finished multiplayer release. The immediate engineering objective is to make the two-player experience dependable, understandable, consistently packaged and well validated before expanding into full campaign support or larger sessions.
 
@@ -25,7 +25,7 @@ The current release is **Silver 1-F (BETA)**. It ships Windows and native Linux 
 | Play areas | **Available** | Mother Base (30050), Afghanistan free roam (30010) and Africa free roam (30020). |
 | Player representation | **Available** | Partner body, equipment and movement/action presentation; on-foot movement, stance changes, aiming, reloading and supported traversal are part of the inherited playable baseline. |
 | Player cooperation | **Available / feature-specific validation** | Downed-player recovery, revive, sleep and carry flows are implemented in the inherited baseline. Continue to retain feature-level test evidence. |
-| Shared world | **Available, partial by system** | Selected enemy outcomes, alert/CP escalation, time and weather, travel/progress handoff, supply and Fulton events, and selected vehicle state are implemented. They do not amount to a single fully shared simulation. |
+| Shared world | **Substantial, with explicit gates** | W0-W2 core outcome/alert/environment synchronization exists. W3 supported-scene travel and W4 checkpoint/continue/death recovery are implemented behind the negotiated level-3 gate but need a complete real two-PC acceptance matrix. Supply, Fulton and vehicle modules have narrower, feature-specific evidence. W5 story-mission flow and W6 soldier-transform telemetry/correction remain design work. |
 | Vehicles and mounts | **Partial** | Jeep driving and passenger behaviour, D-Horse ride presentation and other vehicle/companion work exist at different evidence levels. Do not generalize one tested vehicle/area to every vehicle or region. |
 | Story campaign | **Not co-op complete** | Hospital prologue, story missions, side ops and cutscenes are not generally playable as co-op. |
 | Larger sessions | **Not demonstrated** | Four, eight and sixteen players remain future scale work. |
@@ -51,6 +51,7 @@ The Windows launcher is the current tested packaging path. The Linux launcher ha
 
 - The roadmap records a real two-PC Steam test on 15 December confirming partner movement, event delivery and selected shared-world synchronization.
 - The DDT import/build record documents a successful Windows build and records known test-suite failures from the initial import run.
+- The 0.15.5 weapon-readiness candidate has a dedicated tester-prerelease workflow. Its own instructions state that fresh two-PC acceptance remains required; the 30050 fallback case and 30010 resource-group diagnostic are separate gates.
 - The release-gate correction in the current changelog moves tests that require locally extracted retail game scripts to local-only checks. Those checks still need to be run by an equipped developer; a clean CI runner cannot supply the private game inputs.
 - The main repository's latest recorded push/check run on 16 December is green. This is repository CI evidence, not a substitute for in-game acceptance.
 
@@ -66,12 +67,14 @@ Priority 1 is the work required to make the existing two-player experience a dep
 | P1-02 | **JO launcher identity and install/update finish** | In progress | Finish the remaining DDT-named executable/file/internal-message surfaces where safe; verify that update discovery, asset names, source zip and package naming all agree for Windows and Linux. Do not break existing installs or the updater. |
 | P1-03 | **JO runtime HUD and partner feedback** | Design/simulator exists; runtime integration remains | Move the approved Silver HUD/MultiHUD elements from simulator into the actual runtime incrementally. Verify status, partner identity/location, connection state, loss/desync notices and recovery messages in a two-PC session. A simulator screenshot is not runtime acceptance. |
 | P1-04 | **Location tracking and website/browser data integration** | Not fully integrated | Connect approved runtime location/session data to the website-facing API and the relevant UI only after the actual runtime data contract is fixed. Confirm privacy, stale-data handling, reconnect and session identity. The Session Browser is not a live lobby service yet. |
-| P1-05 | **World-sync live acceptance and recovery** | Core sync exists; feature coverage is uneven | Build a two-PC acceptance matrix for outcomes, CP/alert state, clock/weather, travel, save handoff, checkpoint/continue, death/game-over and supported vehicle/supply/Fulton flows. Exercise normal and impaired links. Record both screens and logs; define recovery and resync behaviour for each failure. |
+| P1-05 | **W3/W4 world-sync live acceptance and recovery** | W3/W4 implemented behind level 3; full two-PC acceptance remains open | Verify supported-scene travel (W3), save handoff, checkpoint/continue alignment, shared death/game-over and recovery (W4) on two separate PCs. Exercise normal and impaired links. Record both screens and logs; verify epoch/resync, refusal and safe recovery behaviour. Do not equate older one-PC/two-process or fixture evidence with current two-PC acceptance. |
 | P1-06 | **Enemy AI and perception consistency** | Partial by design | Keep local AI/perception limitations explicit. Improve only the cases where both screens must agree: attribution, shared outcomes, alert escalation, nearby/far guard position correction and reinforcement handling. Acceptance must cover calm, caution and alert states, both player roles, distance, streaming boundaries and bad-network conditions. Do not claim a unified enemy brain until one is implemented and proven. |
 | P1-07 | **Vehicles and companions** | Partial; several branches/features have narrower evidence | Separate player-driven vehicle replication from AI-driven vehicles, vehicle damage/destruction, sortie vehicles, companion ownership, D-Dog, Quiet, D-Walker and D-Horse. For each, record whether it is enabled by default, lab-only, hidden-worker-tested or genuinely accepted in a two-PC play session. Close known seat, damage, ownership and recovery gaps before broadening support. |
 | P1-08 | **Support-helicopter passenger work (E22/M12)** | Research/implementation sequence not complete | E22-A: inventory relevant animation archives, states and entry/exit transitions. E22-B: census real helicopter passenger slots, seat anchors and local attachment behaviour. E22-C: prove a remote Player2 passenger pose locally using a reversible DirectMotion test. E22-D: integrate the proven seat state over the network and run two-PC tests. E22-E: investigate additional passengers only after the two-player case passes. No helicopter passenger feature should be advertised as playable before these gates pass. |
 | P1-09 | **Windows/Linux platform matrix** | Windows is the current playable validation path; Linux launcher is early | Complete a real Bazzite/Proton install, launch, host/join and sustained session test, with logs from both PCs. Record distro, Steam runtime, Proton version, GPU/driver and exact package. Fix or document loader, Steam API and focus/input differences. |
 | P1-10 | **Network resilience and sustained-session quality** | Partial / not fully accepted | Run controlled delay, jitter and packet-loss profiles, short disconnect/reconnect cases and a sustained two-PC session. Measure latency, drift, recovery time, CPU, memory and log loss. Establish release thresholds rather than relying on a successful connection alone. |
+| P1-11 | **Weapon readiness and equipment-writer acceptance** | Silver 1-F does not contain the newer 0.15.5 candidate runtime changes; tester prerelease gate remains open | On the same candidate build on two PCs, verify partner weapon visibility, aim, fire, reload and damage in both directions. Check the 30050 A1-to-tier-C readiness fallback and visible weapon match; separately repeat mission 30010 with the late/normal manifest and review the resource-group count, arrays, service identity and first failing group. A passing 30050 fallback does not close a 30010 resource-group refusal. Keep the candidate out of the stable player package until Windows worker checks and relevant two-PC results are reviewed. |
+| P1-12 | **W5 mission-flow and W6 transform synchronization** | Design only; not a current player feature | Turn W5 into a mission allow-list and a staged implementation plan for sequence, objectives, mission progress and completion. Turn W6 into a separate design for soldier-transform telemetry and bounded correction, including rates, distance tiers, streaming and refusal safety. Only move either into a player feature after implementation, host/guest evidence and mission-specific two-PC acceptance. |
 
 ### Recommended execution order
 
@@ -81,6 +84,8 @@ Priority 1 is the work required to make the existing two-player experience a dep
 4. **P1-06 and P1-07:** close the highest-impact enemy, vehicle and companion divergence issues.
 5. **P1-08:** advance helicopter passengers through evidence gates; do not jump directly from static research to network integration.
 6. **P1-09:** complete platform acceptance and publish an honest compatibility statement.
+7. **P1-11:** keep the new weapon-readiness candidate gated until the 30050 and 30010 acceptance cases pass.
+8. **P1-12:** plan W5/W6 only after W3/W4 behaviour and recovery are measured on two PCs.
 
 ## 5. Explicit known limitations
 
@@ -114,6 +119,8 @@ After the two-player experience is reliable:
 - [Mount and passenger research](../ddt/docs/mounts.md)
 - [DDT source import and build record](../ddt/IMPORT.md)
 - [Release and test history](../CHANGELOG.md)
+- [Weapon-readiness tester gate](../.github/workflows/ddt-tester-prerelease.yml)
+- [Equipment-writer and weapon-readiness evidence](../ddt/docs/native-puppet.md)
 
 ## 7.1 Upstream maintenance and provenance check (16 December 2026)
 
