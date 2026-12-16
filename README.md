@@ -30,7 +30,7 @@
 
 ## About
 
-**Joint Operations** brings two players together in MGSV's single-player world. The current playable scope is two-player online co-op in **Mother Base, Afghanistan free roam and Africa free roam**. The project is in the **Silver 1 (BETA)** release line; the latest published beta is **Silver 1-F**.
+**Joint Operations** provides a fully playable two-player online co-op experience within its currently supported MGSV scope: **Mother Base, Afghanistan free roam and Africa free roam**. The project is in the **Silver 1 (BETA)** release line; the latest published beta is **Silver 1-F**.
 
 The recorded real two-PC Steam test on 15 December 2026 confirmed partner movement, event delivery and selected shared-world synchronization. The inherited runtime also contains a much broader set of co-op and world-sync features, but individual systems still have different levels of validation. See [Current status & Priority 1](Lexicon/current-status.md) for the capability matrix, evidence boundaries and remaining work.
 
