@@ -12,7 +12,7 @@ unsigned checks=0;
 void Check(bool v) {++checks;if(!v){std::fprintf(stderr,"stock writer check %u failed\n",checks);std::exit(1);}}
 // A refusal test must report an unexpected success, not dereference nullptr.
 bool IsReason(const char* actual,const char* expected) {
-    if(actual && IsReason(actual, expected)) return true;
+    if(actual && std::strcmp(actual, expected)==0) return true;
     std::fprintf(stderr,"stock writer expected refusal %s, got %s\n",expected,actual?actual:"success");
     return false;
 }
