@@ -373,7 +373,7 @@ def main():
     open(ICO_PATH, 'wb').write(encode_ico(icons))
     lw, lh, logo = emblem
     open(EMBLEM_PATH, 'wb').write(encode_png(lw, lh, logo))
-    print('wrote Joint Operations launcher assets (ddt_launcher.ico (%s px) and ddt_logo.png (%dx%d)' % (' '.join(str(s) for s in sorted(ICON_SIZES)), lw, lh))
+    print('wrote Joint Operations launcher assets: ddt_launcher.ico (%s px), ddt_logo.png (%dx%d)' % (' '.join(str(s) for s in sorted(ICON_SIZES)), lw, lh))
     return 0
 
 
