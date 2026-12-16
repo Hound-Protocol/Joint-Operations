@@ -12,7 +12,7 @@ This document is the current player-facing and engineering status summary. The d
 
 **Joint Operations provides a fully playable two-player online co-op experience within its current supported scope:** Mother Base, Afghanistan free roam and Africa free roam. This is a complete playable co-op experience in those supported areas, not a claim that the entire MGSV campaign is co-op. The repository records a real two-PC Steam test on 15 December 2026 confirming partner movement, event delivery and selected shared-world synchronization.
 
-This is an active beta, not a finished multiplayer release. The immediate engineering objective is to make the two-player experience dependable, understandable, consistently packaged and well validated before expanding into full campaign support or larger sessions.
+This is an active beta, not a claim that every MGSV activity or every platform is supported. The immediate engineering objective is to make the supported two-player experience dependable, consistently packaged and well validated, then expand campaign, vehicle, companion, platform and larger-session coverage.
 
 The current release is **Silver 1-F (BETA)**. It ships Windows and native Linux launcher packages. The Linux launcher has passed automated and hidden-window checks, but a real desktop installation and Linux/Proton gameplay acceptance have not yet been recorded. Do not describe Linux gameplay as supported until that test is complete.
 
