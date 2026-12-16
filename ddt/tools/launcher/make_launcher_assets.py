@@ -1,20 +1,12 @@
-"""Build the launcher's icon and in-window logo from the project logo.
+"""Build the Joint Operations launcher's icon and in-window mark.
 
-Reads docs/readme/logo.png (the Diamond Dogs Together logo: two dog heads in the
-diamond with the "DIAMOND DOGS TOGETHER" banner, RGBA) and writes
+Reads docs/readme/logo.png (the Joint Operations mark, RGBA) and writes
   native/launcher/resources/ddt_launcher.ico  the app icon, 16 20 24 32 40 48 64 96 128 256 px
-  native/launcher/resources/ddt_logo.png      the logo 256 px wide, shown in the window
+  native/launcher/resources/ddt_logo.png      the mark 256 px wide, shown in the window
 
-Every icon size is the logo itself, scaled down. Nothing is drawn by hand:
-  - an exact area (box) filter in premultiplied alpha, the logo centred and as wide
-    as the icon;
-  - the logo is moved up or down by less than half a pixel so the diamond's top edge
-    falls on a pixel boundary, which keeps the rim crisp at small sizes;
-  - a light unsharp mask, a little stronger at small sizes (SHARPEN);
-  - at 48 px and below the banner is drawn without its lettering: "DIAMOND DOGS
-    TOGETHER" would be 1 to 3 px tall there and only adds grey noise. The banner's
-    face is repainted with its own shading (a least-squares plane fit of its clean
-    pixels); the diamond, the dogs and the banner's shape are untouched.
+Every icon size uses the current Joint Operations mark unchanged:
+  - an exact area (box) filter in premultiplied alpha, centred in the icon;
+  - a light unsharp mask, a little stronger at small sizes (SHARPEN).
 The 256 px image is PNG-compressed, the others are 32-bit bitmaps with a mask (the
 usual icon layout, which every part of Windows reads).
 
@@ -44,12 +36,9 @@ ICO_PATH = os.path.join(OUT_DIR, 'ddt_launcher.ico')
 EMBLEM_PATH = os.path.join(OUT_DIR, 'ddt_logo.png')
 
 ICON_SIZES = (256, 128, 96, 64, 48, 40, 32, 24, 20, 16)
-PLAIN_BANNER_UP_TO = 48          # sizes at or below this drop the banner lettering
 SHARPEN = {256: 0.3, 128: 0.5, 96: 0.5, 64: 0.7, 48: 1.0, 40: 1.0, 32: 1.0, 24: 1.0, 20: 1.0, 16: 1.0}
 SHARPEN_SIGMA = 0.7
 EMBLEM_WIDTH = 256
-# A point on the banner's face, between its two lines of lettering (logo pixels).
-BANNER_SEED = (300, 375)
 
 
 # ---- PNG -----------------------------------------------------------------------
@@ -111,90 +100,6 @@ def encode_png(width, height, rgba):
 
     return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 6, 0, 0, 0)) +
             chunk(b'IDAT', zlib.compress(rows, 9)) + chunk(b'IEND', b''))
-
-
-# ---- The banner without its lettering ------------------------------------------
-def _flood(start, allowed, width, height):
-    """4-connected flood fill from the indices in `start` through indices where allowed[i]."""
-    seen = bytearray(width * height)
-    stack = [i for i in start if allowed[i]]
-    for i in stack:
-        seen[i] = 1
-    while stack:
-        i = stack.pop()
-        x, y = i % width, i // width
-        for j, ok in ((i - 1, x > 0), (i + 1, x < width - 1), (i - width, y > 0), (i + width, y < height - 1)):
-            if ok and allowed[j] and not seen[j]:
-                seen[j] = 1
-                stack.append(j)
-    return seen
-
-
-def _grow(mask, steps, width, height):
-    """Dilate a 0/1 mask by `steps` 4-neighbour steps (pixels within that city-block distance)."""
-    out = bytearray(mask)
-    edge = [i for i in range(width * height) if mask[i]]
-    for _ in range(steps):
-        nxt = []
-        for i in edge:
-            x, y = i % width, i // width
-            for j, ok in ((i - 1, x > 0), (i + 1, x < width - 1), (i - width, y > 0), (i + width, y < height - 1)):
-                if ok and not out[j]:
-                    out[j] = 1
-                    nxt.append(j)
-        edge = nxt
-    return out
-
-
-def plain_banner(width, height, rgba):
-    """The logo with the banner's lettering removed: the banner's light face (the region
-    around BANNER_SEED) with its holes (the letters) filled, repainted with a plane fit
-    of the face's own clean pixels. Everything outside the face is the logo unchanged."""
-    n = width * height
-    light = bytearray(1 if rgba[i * 4 + 3] > 127 and rgba[i * 4] + rgba[i * 4 + 1] + rgba[i * 4 + 2] > 450 else 0
-                      for i in range(n))
-    sx, sy = BANNER_SEED
-    face = _flood([sy * width + sx], light, width, height)
-    xs = [i % width for i in range(n) if face[i]]
-    ys = [i // width for i in range(n) if face[i]]
-    if not (20000 <= len(xs) <= 50000 and min(ys) > 250 and max(ys) < 470 and max(xs) - min(xs) > 400):
-        raise SystemExit('logo.png changed: the banner face around BANNER_SEED is not where expected; '
-                         'review plain_banner() before regenerating')
-    # Holes = pixels the outside cannot reach without crossing the face.
-    not_face = bytearray(1 - v for v in face)
-    border = [i for i in range(width)] + [n - width + i for i in range(width)] + \
-             [y * width for y in range(height)] + [y * width + width - 1 for y in range(height)]
-    outside = _flood(border, not_face, width, height)
-    filled = bytearray(1 - v for v in outside)
-    holes = bytearray(f & (1 - a) for f, a in zip(filled, face))
-    near_letters = _grow(holes, 3, width, height)
-    near_edge = _grow(outside, 3, width, height)
-    # Least-squares plane c = a + b*x + d*y per channel over the face's clean, bright pixels.
-    pts = [i for i in range(n) if face[i] and not near_letters[i] and not near_edge[i] and
-           rgba[i * 4] + rgba[i * 4 + 1] + rgba[i * 4 + 2] > 555]
-    cx = sum(i % width for i in pts) / len(pts)
-    cy = sum(i // width for i in pts) / len(pts)
-    sxx = sum((i % width - cx) ** 2 for i in pts)
-    syy = sum((i // width - cy) ** 2 for i in pts)
-    sxy = sum((i % width - cx) * (i // width - cy) for i in pts)
-    det = sxx * syy - sxy * sxy
-    planes = []
-    for c in range(3):
-        mean = sum(rgba[i * 4 + c] for i in pts) / len(pts)
-        sxv = sum((i % width - cx) * rgba[i * 4 + c] for i in pts)
-        syv = sum((i // width - cy) * rgba[i * 4 + c] for i in pts)
-        planes.append((mean, (sxv * syy - syv * sxy) / det, (syv * sxx - sxv * sxy) / det))
-    # Repaint the filled face except its outermost ring (the soft edge against the banner's border).
-    keep_edge = _grow(outside, 1, width, height)
-    out = bytearray(rgba)
-    for i in range(n):
-        if filled[i] and not keep_edge[i]:
-            dx, dy = i % width - cx, i // width - cy
-            for c in range(3):
-                mean, bx, by = planes[c]
-                out[i * 4 + c] = max(0, min(255, int(mean + bx * dx + by * dy + 0.5)))
-            out[i * 4 + 3] = 255
-    return out
 
 
 # ---- Scaling -------------------------------------------------------------------
@@ -322,9 +227,8 @@ def diamond_top(width, height, rgba):
 
 
 def render_icons(width, height, rgba):
-    """{size: RGBA bytes} for every icon size, all rendered from the logo."""
-    plain = plain_banner(width, height, rgba)
-    prefix = {'full': premultiplied_prefix(width, height, rgba), 'plain': premultiplied_prefix(width, height, plain)}
+    """{size: RGBA bytes} for every icon size, all rendered from the JO mark."""
+    prefix = premultiplied_prefix(width, height, rgba)
     top = diamond_top(width, height, rgba)
     side = max(width, height)
     icons = {}
@@ -332,9 +236,8 @@ def render_icons(width, height, rgba):
         k = size / side
         ox = (size - width * k) / 2
         oy = (size - height * k) / 2
-        oy = int(oy + top * k + 0.5) - top * k  # the diamond's top edge on a pixel boundary
-        source = prefix['plain' if size <= PLAIN_BANNER_UP_TO else 'full']
-        planes = straight(area_scale(width, height, source, size, size, k, k, ox, oy), size, size)
+        oy = int(oy + top * k + 0.5) - top * k  # preserve the mark's top edge at small sizes
+        planes = straight(area_scale(width, height, prefix, size, size, k, k, ox, oy), size, size)
         icons[size] = to_rgba(sharpen(planes, size, size, SHARPEN[size]), size, size)
     return icons
 
@@ -465,12 +368,12 @@ def main():
             problems.append('ddt_logo.png differs from the logo render')
         for line in problems:
             print('FAIL: ' + line)
-        print('launcher assets: %s' % ('out of date, run tools/launcher/make_launcher_assets.py' if problems else 'match the logo'))
+        print('Joint Operations launcher assets: %s' % ('out of date, rerun the launcher asset generator' if problems else 'match the logo'))
         return 1 if problems else 0
     open(ICO_PATH, 'wb').write(encode_ico(icons))
     lw, lh, logo = emblem
     open(EMBLEM_PATH, 'wb').write(encode_png(lw, lh, logo))
-    print('wrote ddt_launcher.ico (%s px) and ddt_logo.png (%dx%d)' % (' '.join(str(s) for s in sorted(ICON_SIZES)), lw, lh))
+    print('wrote Joint Operations launcher assets (ddt_launcher.ico (%s px) and ddt_logo.png (%dx%d)' % (' '.join(str(s) for s in sorted(ICON_SIZES)), lw, lh))
     return 0
 
 
