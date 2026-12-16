@@ -384,3 +384,35 @@ These require the matching 1.0.15.4 executable and local Ghidra/FOX2 research, p
 9. Prepare one coordinated patch/release candidate; publish only after project lead approval.
 
 **Current conclusion:** the best first-shot strategy is not a broad generic interaction synchronizer. It is to preserve the existing specialized world systems, add only the missing lifecycle/state channels, and qualify each native receiver operation before sending it over the network.
+
+
+## 10. Additional source research — permanent-gimmick identity and Fulton taxonomy
+
+External game-side reference reviewed: `TinManTex/mgsv-deminified-lua` (deminified MGSV Lua; useful reference, not a substitute for the target executable/runtime).
+
+### 10.1 Stable permanent-gimmick identity candidate
+
+`TppGimmick.lua` provides:
+
+- `TppGimmick.SetUpIdentifierTable(identifierTable)`: builds `mvars.gim_identifierTable` keyed by game-object type, `StrCode32(locatorName)` and `Fox.PathFileNameCode32(dataSetName)`, mapping to the mission's stable gimmick identifier.
+- `TppGimmick.GetGimmickID(gameId, locatorNameHash, dataSetNameHash)`: resolves that stable identifier from the three-part identity.
+- `TppGimmick.GetGameObjectId(gimmickId)`: resolves the local copy's GameObject ID from the stable identifier and local identifier parameter table.
+- `TppGimmick.IsBroken` / `ResetGimmick` / visibility helpers: show that the Lua layer can resolve and query some permanent-gimmick state by identifier, but do not expose an established general-purpose emplacement operator/aim/fire API.
+
+**Implementation consequence:** for permanent gimmicks, the first identity experiment should be the stable mission identifier, not raw pool index or nearest-by-position. Check that the identifier table includes each relevant Fultonable emplacement/container in each target mission and that `GetGameObjectId` resolves it on both copies. Only if the table does not cover a target should type+pose matching be considered, with a uniqueness check and explicit refusal on ambiguity.
+
+### 10.2 Anti-air terminology must be disambiguated
+
+The deminified `TppGimmick.GIMMICK_TYPE` table has distinct values for `MORTAR`, `ANTIAIR` and `AACR` (anti-air radar). The game object taxonomy separately includes `GATLINGGUN`, `MORTAR` and `MACHINEGUN`. Do not assume Aaron's “anti-air emplacement” means the anti-air radar object. Probe and record the actual GameObject type, permanent-gimmick type and locator for the exact object he operates.
+
+### 10.3 Confirmed Fultonable game-object taxonomy
+
+`TppDefine.FULTONABLE_GIMMICK_TYPE` explicitly includes Gatling gun, mortar and machine gun. `TppPlayer.gmpForFultonedObject` includes Walker Gear, Common Walker Gear, Battle Gear, Vehicle, Fultonable Container, Gatling Gun, Mortar and Machine Gun. The `PlayerFulton` callback receives `playerIndex, gameId`, resolves `GameObject.GetTypeIndex(gameId)`, and updates Fulton GMP cost only when the callback belongs to the local player.
+
+This provides a concrete minimum target-class census for W2 and W3. It does not establish that all animal/hostage Fultons use the same event, identity or completion path. Those must be probed separately.
+
+**Accounting hazard:** do not synthesize the local `PlayerFulton` callback on the receiver without proving the player-index and GMP/save side effects. Existing Fulton work already has a separate credit policy; new target classes need an explicit exactly-once reward policy.
+
+### 10.4 Native interaction API remains unqualified
+
+The deminified `TppGimmick.lua` does not provide a generic command to claim, aim, fire or release a permanent mortar/machine-gun/gatling emplacement. The available permanent-gimmick parameter classes and object identifiers are discovery leads only. W3 still requires observe-only message/input/state probes and native reverse engineering before a receiver-side operation can be implemented safely.
