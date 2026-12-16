@@ -513,3 +513,29 @@ The branch now contains a small, read-only extension to `world_sync.lua` and reg
 **Validation status:** source and fixture changes are committed on this research branch and included in PR #353. The DDT Windows CI run is pending. No game runtime / two-PC result exists yet. The instrumentation is not a gameplay fix and is not merged into `main`.
 
 The first runtime run should collect one mortar, machine-gun, anti-air/gatling, NPC carry start/drop, and each available Fulton target class from both host and guest. Do not enable any new gameplay replication from these observations alone.
+
+
+## 16. Fulton reward ownership — callback audit
+
+The deminified `TppTerminal.OnFulton` does more than presentation. Before target-type dispatch it calls:
+
+1. `TppEnemy.SetRecovered(gameId)`;
+2. `TppEnemy.ExecuteOnRecoveredCallback(gameId, gimmickInstanceOrAnimalId, gimmickDataSet, staffOrResourceId, ...)`;
+3. `TppEnemy._OnFulton(...)` only when `Tpp.IsLocalPlayer(playerIndex)`;
+4. the target-type handler selected by `DoFuncByFultonTypeSwitch`.
+
+The type handlers have different reward guards:
+
+- Soldier/hostage handlers have local-player-specific counters and rescue records, but can still add temporary staff.
+- Container, common gimmick, buddy and animal handlers use `mvars.trm_isSkipAddResourceToTempBuffer` to skip resource/buddy/animal-buffer effects.
+- Enemy Walker Gear has a skip-buffer check with a mission-specific invasion bypass.
+- Vehicle and other special target handlers must be audited separately before assuming the same rule.
+
+The existing `fulton_one_save` wrapper skips the entire receiver-side `TppTerminal.OnFulton` callback once when the partner's soldier lift is confirmed. It is not simply a local-player-index check.
+
+**Consequence for general Fulton:** do not assume passing the remote `playerIndex` prevents duplicate rewards. For a general object-Fulton implementation, define a per-target-type exactly-once policy and prove whether the receiver must:
+- run the stock native lift and skip the full terminal callback;
+- run the stock callback with a narrowly scoped reward-suppression flag;
+- or apply a state-only mirror without invoking terminal accounting.
+
+Do not globally set `trm_isSkipAddResourceToTempBuffer` without testing every target type and restoring the original value even on errors. The receiver must still reach the correct local world state, and the Fultoner must receive exactly one intended reward. This is a release-blocking semantic decision, not a cosmetic setting.
