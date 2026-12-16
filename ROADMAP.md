@@ -98,12 +98,14 @@ Status: **Active.** Joint Operations has a playable two-player online co-op base
 - [ ] **P1-02 JO launcher finish:** complete remaining launcher/file/internal-message naming, update asset validation and Windows/Linux package consistency without breaking existing installs.
 - [ ] **P1-03 Runtime HUD:** integrate the approved Silver HUD/MultiHUD from simulator into the actual loader/runtime; verify partner, connection, desync and recovery feedback in-game.
 - [ ] **P1-04 Location and web integration:** connect verified runtime location/session data to the website-facing API; the Session Browser remains a design/mock-up until a real lobby service exists.
-- [ ] **P1-05 World-sync acceptance:** run a structured two-PC matrix for outcomes, alert/CP, time/weather, travel, save handoff, checkpoints, death/game-over, vehicles, supply and Fulton behaviour.
+- [ ] **P1-05 W3/W4 world-sync acceptance:** complete a real two-PC matrix for supported-scene travel, save handoff, checkpoint/continue alignment, shared death/game-over and recovery. W3/W4 exist behind level 3, but the complete live acceptance remains open; fixtures and older one-PC/two-process runs do not close it.
 - [ ] **P1-06 Enemy consistency:** improve attribution, shared outcomes, alert escalation, nearby/far guard correction and reinforcement handling while keeping local AI/perception limitations clear.
 - [ ] **P1-07 Vehicles and companions:** validate player-driven and AI-driven vehicles, damage/destruction, sortie vehicles, D-Dog, Quiet, D-Walker and D-Horse separately; distinguish default-on, gated and lab-only features.
 - [ ] **P1-08 Support-helicopter passengers:** complete E22-A asset/state inventory, E22-B live seat/anchor census, E22-C local DirectMotion proof and E22-D two-PC network integration before considering extra passengers.
 - [ ] **P1-09 Linux gameplay:** carry the native Linux launcher through real desktop, Bazzite/Proton install, host/join and sustained-session acceptance.
 - [ ] **P1-10 Network quality:** controlled loss/delay/jitter, reconnect and soak tests with measurable latency, drift, recovery, CPU and memory limits.
+- [ ] **P1-11 Weapon readiness:** gate the 0.15.5 candidate on fresh two-PC checks for weapon visibility, aim, fire, reload and damage in both directions. Verify the 30050 readiness fallback and separately inspect the 30010 resource-group refusal; one mission passing does not close the other.
+- [ ] **P1-12 W5/W6 synchronization design:** take W5 mission sequence/objectives/progress/completion and W6 soldier-transform telemetry/correction from design into staged engineering plans, with clear mission/area allow-lists and two-PC acceptance criteria. Neither is a player feature yet.
 
 ### Priority 1 acceptance rule
 Do not mark an item complete because source code exists, a simulator looks correct or a hidden-worker test passes. Each workstream needs a reproducible build reference, the exact test environment, both players' evidence where relevant, a pass/fail result and a recorded limitation list. Detailed gates and known limitations: [Current status & Priority 1](Lexicon/current-status.md).
