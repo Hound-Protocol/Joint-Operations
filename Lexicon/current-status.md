@@ -115,6 +115,12 @@ After the two-player experience is reliable:
 - [DDT source import and build record](../ddt/IMPORT.md)
 - [Release and test history](../CHANGELOG.md)
 
+## 7.1 Upstream maintenance and provenance check (16 December 2026)
+
+The upstream DDT repository is still public and is not archived, but its own README says it is no longer maintained and points readers to Joint Operations. At the time of this check, the upstream repository had zero open issues; its latest published gameplay release was **v0.15.4** (6 November 2026). The 13 December README-maintenance commit was followed by the 15 December commit adding the GPL-3.0 licence file; no newer gameplay release was present.
+
+This confirms the maintenance handover context without implying that upstream's repository has been deleted or formally archived. JO retains the source/licence and build provenance in [DDT import record](../ddt/IMPORT.md), [credits](../CREDITS.md) and [third-party notices](../THIRD_PARTY_NOTICES.md).
+
 ## 8. Status discipline
 
 Use these labels consistently:
