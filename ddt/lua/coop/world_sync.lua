@@ -420,6 +420,18 @@ do
         if kind == "Fulton" then
           W.log(fmt("event=fulton_probe;msg=Fulton;id=%s;type=%s;identity1=%s;identity2=%s;resource=%s",
             raw(a0), typeIndex, raw(a1), raw(a2), raw(a3)))
+          local tpp = W.get(_G, "Tpp")
+          local function flag(name)
+            local f = W.get(tpp, name)
+            if type(f) ~= "function" then return "n" end
+            local ok, value = pcall(f, a0)
+            if not ok then return "e" end
+            return value and "1" or "0"
+          end
+          W.log(fmt("event=fulton_class;id=%s;type=%s;S=%s;H=%s;V=%s;C=%s;G=%s;B=%s;W=%s;A=%s;X=%s;Q=%s;P=%s",
+            raw(a0), typeIndex, flag("IsSoldier"), flag("IsHostage"), flag("IsVehicle"), flag("IsFultonContainer"),
+            flag("IsFultonableGimmick"), flag("IsBuddy"), flag("IsEnemyWalkerGear"), flag("IsAnimal"), flag("IsVolgin"),
+            flag("IsQuiet"), flag("IsParasiteSquad")))
         elseif kind == "FultonInfo" then
           W.log(fmt("event=fulton_probe;msg=FultonInfo;id=%s;type=%s;player=%s;reduce=%s;extra=%s",
             raw(a0), typeIndex, raw(a1), raw(a2), raw(a3)))
