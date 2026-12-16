@@ -69,7 +69,20 @@ def render():
 if __name__ == "__main__":
     text = render()
     if "--check" in sys.argv:
-        if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
+        if not OUT.exists():
+            sys.exit("Lexicon/contracts.md is missing. Run: python3 tools/contracts_md.py")
+        actual = OUT.read_text(encoding="utf-8")
+        if actual != text:
+            expected_lines, actual_lines = text.splitlines(), actual.splitlines()
+            for i in range(max(len(expected_lines), len(actual_lines))):
+                expected = expected_lines[i] if i < len(expected_lines) else "<end of file>"
+                found = actual_lines[i] if i < len(actual_lines) else "<end of file>"
+                if expected != found:
+                    sys.exit(
+                        f"Lexicon/contracts.md is out of date at line {i + 1}.\\n"
+                        f"Expected: {expected!r}\\nActual:   {found!r}\\n"
+                        "Run: python3 tools/contracts_md.py"
+                    )
             sys.exit("Lexicon/contracts.md is out of date. Run: python3 tools/contracts_md.py")
         print("Lexicon/contracts.md is up to date.")
     else:
