@@ -14,6 +14,12 @@
       "path": "README.md"
     },
     {
+      "id": "current-status",
+      "title": "Current Status & Priority 1 Plan",
+      "group": "Project",
+      "path": "Lexicon/current-status.md"
+    },
+    {
       "id": "credits",
       "title": "Credits",
       "group": "Project",
@@ -693,7 +699,7 @@
     },
     {
       "id": "hp-gde-007",
-      "title": "HP-GDE-007 Sessions Guide: Hosting, Joining and Detection",
+      "title": "HP-GDE-007 Sessions Guide: Hosting, Joining and Synchronization",
       "group": "Handbook",
       "path": "Lexicon/guides/HP-GDE-007-sessions.md"
     },

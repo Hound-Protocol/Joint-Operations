@@ -1,5 +1,5 @@
 # Contributor Policy
-Code: HP-POL-001 · Version 1.1 · Effective 2026-10-23 · Owner: Administration · Applies to: everyone who contributes
+Code: HP-POL-001 · Version 1.2 · Effective 2026-12-16 · Owner: Administration · Applies to: everyone who contributes
 
 ## 1. Purpose
 This policy sets the rules every contributor accepts when they work on MGSV: Joint Operations, whatever their department or grade. It protects contributors, players and the project.
@@ -7,7 +7,7 @@ This policy sets the rules every contributor accepts when they work on MGSV: Joi
 ## 2. Who can contribute
 - Anyone who accepts this policy, the [Code of Conduct](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/code-of-conduct.md) and the [AI Use Policy](HP-POL-002-ai-use-policy.md).
 - You need your own legal copy of Metal Gear Solid V for any work that touches the game.
-- Before the first playable Bronze build, development is done by the project lead ([ADR 0009](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/decisions/0009-departments-and-ranks.md)). Testers and reviewers (Quality) are welcome now; staff seats are filled once there is a playable prototype. Contracts open after 0.1.
+- Joint Operations now has a playable two-player Silver 1 beta. Testers, reviewers and contributors may help through approved work and pull requests. A planned contract becomes claimable only after the project lead publishes it as an open GitHub issue and activates the live issue board. Staff seats and authority remain appointments made through Administration ([ADR 0009](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/decisions/0009-departments-and-ranks.md)). See [Current status & Priority 1](../current-status.md).
 
 ## 3. Your contributions
 1. **Sign off every commit** with `git commit -s`. Your sign-off certifies that you wrote the work or have the right to submit it, and that you license it under the project license.

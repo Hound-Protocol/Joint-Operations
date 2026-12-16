@@ -1,10 +1,10 @@
 # Contributing to MGSV: Joint Operations
 
-Status: Current · Updated: 2026-12-04
+Status: Current · Updated: 2026-12-16
 
 Hound Protocol works like a contract network. Anyone can pick up a contract, deliver it, and leave. Contractors form the **Contractor Department**, one of four departments alongside Administration, Development and Quality ([departments.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md)). This file explains how.
 
-> **Current milestone: Bronze 1 (ALPHA).** The project lead is building the first playable two-player milestone. Testers and reviewers are welcome now; contracts open to contractors after the first playable Bronze release. Testers and reviewers are welcome now.
+> **Current milestone: Silver 1 (BETA).** Joint Operations has a playable two-player online co-op baseline in Mother Base and Afghanistan/Africa free roam. Testers and reviewers are welcome. Planned contracts become claimable only when the project lead publishes them as open GitHub issues and activates the live board. See [Current status & Priority 1](Lexicon/current-status.md).
 >
 > **Not sure you can contribute?** Read [Can I Contribute?](Lexicon/guides/HP-GDE-017-can-i-contribute.md): almost certainly yes. Using AI tools? See [Working with AI Assistants](Lexicon/guides/HP-GDE-018-working-with-ai-assistants.md).
 >
@@ -20,7 +20,7 @@ Hound Protocol works like a contract network. Anyone can pick up a contract, del
 - Only builds compiled from reviewed code are tested by the team.
 
 ## The contract board
-Contracts are GitHub issues with the `contract` label. The website's Contribute page reads them directly.
+Only published GitHub issues with the `contract` label are claimable. The planned catalogue in `data/contracts.json` is not a live issue until it has been published. The website's Contribute page reads live issues after the project lead activates the board.
 
 | Label | Meaning |
 |---|---|
@@ -40,7 +40,7 @@ Status on the board:
 - **Done:** the issue is closed.
 
 ## How to take a contract
-1. Pick an open contract on the board whose dependencies are done.
+1. Confirm that the Contribute page is in live-issue mode and pick an open contract issue whose dependencies are done. A planned catalogue entry without a published issue cannot be claimed.
 2. Comment `/claim` on the issue. Your name shows in the card's Contributors list. Several people can claim the same contract. `/unclaim` leaves it.
 3. Do the work on a branch in your fork.
 4. Open a pull request that says `Closes #<issue>`.
@@ -74,7 +74,7 @@ Every completed contract (delivered, reviewed by Quality and merged) earns **poi
 | **S+** | 125 | Can be invited into a department |
 | **S++** | 200 | Candidate for a lead position |
 
-Each contract has a **difficulty**, 🟢 **Easy**, 🟡 **Medium** or 🔴 **Hard**, so you know what you are about to take on. It is information, not a gate: anyone can take any contract. Contracts marked **Core** are on the Bronze 1 critical path and stay with the Development Department. The full structure, with the four departments, is in [departments.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md).
+Each contract has a **difficulty**, 🟢 **Easy**, 🟡 **Medium** or 🔴 **Hard**, so you know what you are about to take on. It is information, not a gate: anyone can take any contract. Contracts marked **Core** are reserved for the Development Department when designated in the live issue. The full structure, with the four departments, is in [departments.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md).
 
 ## Submitting a mod to the repository
 Open an issue with the `mod-submission` label. Include the mod name, version, author, link, and what you tested. Reviewed mods are listed as Compatible or Known issues on the website.

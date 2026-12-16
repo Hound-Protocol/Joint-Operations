@@ -1,24 +1,24 @@
 # Pre-development plan
 
-Status: Historical foundation-gate plan · Updated: 2026-12-10 · Owner: project lead
+Status: Historical foundation-gate record · Updated: 2026-12-16 · Owner: project lead
 
-> Bronze 1 development is already underway. This document records the original pre-development gates and their remaining blockers; the active engineering sequence is the [Bronze work order](work-orders/bronze-1a.md) and the [Roadmap](../ROADMAP.md). Do not use the old Phase 2 / version 0.1 sequence below as the current implementation plan.
+> This document records the original foundation and Bronze feasibility gates. Bronze 1 is historical; the active release line is **Silver 1 (BETA)** and the current two-player co-op baseline is playable. Use the [Roadmap](../ROADMAP.md) and [Current status & Priority 1](current-status.md) for active delivery priorities. The Bronze work order remains historical engineering evidence, not the current release plan.
 
 This record tracks the project foundations and the gates that still matter before a player-facing release. It links to the detailed documents rather than repeating them.
 
 ## 1. Where we stand
 | Area | State |
 |---|---|
-| Goal and scope | Set as a long-term design target: multiplayer in the single-player world, up to 16 players. Current Bronze 1 (ALPHA) milestone: two-player open free roam; no playable build yet ([ADR 0001](decisions/0001-multiplayer-scope.md), [ADR 0027](decisions/0027-bronze-scope-and-native-build.md)) |
+| Goal and scope | Current playable beta: two-player online co-op in Mother Base and Afghanistan/Africa free roam. Up to 16 players remains a long-term target, not demonstrated capacity. Full campaign co-op is not complete ([ADR 0001](decisions/0001-multiplayer-scope.md), [Current status](current-status.md)) |
 | Team and name | Hound Protocol, an open-source, non-commercial community; contract-based contribution, departments and keycards ([governance](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/governance.md)). Critical seats wait for a playable prototype |
 | Repository and website | Public repository, website live on GitHub Pages, releases published automatically, CI in three browser engines |
 | Research | Desk research done for engine, modding tools, Steam, Proton, law, funding, prior art and the enemy AI ([research index](../research/README.md)) |
 | Architecture | Drafted, with two candidate strategies ([ADR 0002](decisions/0002-integration-strategy.md)) |
 | Legal | License chosen (GPL-3.0 with a Steamworks and MGSV permission, [ADR 0005](decisions/0005-license.md)); Steam App ID position still open, a gate |
-| Code | Native C++ loader 0.20.0 and Rust Workbench 0.29.0 exist. Packline movement, session and event-delivery slices have host-side tests; a working second character and playable build are not yet proven. |
+| Code | The Silver player runtime and launcher are in the DDT-derived runtime tree; the earlier native C++ Bronze loader and Rust Workbench remain in the repository as historical tooling. A real two-PC Steam test recorded partner movement, event delivery and selected world-state synchronization on 2026-12-15. |
 
 ## 2. Gates before development
-The project has moved beyond the original pre-development-only stage. Remaining items below are release and scale gates; Bronze implementation is governed by the linked work order.
+The project has moved beyond pre-development and Bronze feasibility. The remaining items below are historical foundation, legal, platform and scale gates; the active Silver delivery sequence is governed by the [Roadmap](../ROADMAP.md) and [Current status & Priority 1](current-status.md).
 
 ### G1 Legal and license
 - [x] Choose the license ([ADR 0005](decisions/0005-license.md)); replace the LICENSE placeholder with the full text
@@ -81,7 +81,8 @@ Full list in the [risk register](risk-register.md). The top three:
 3. Not enough contributors with reverse-engineering skills (G2).
 
 ## 6. Current source of truth
-- Bronze implementation and gates: `Lexicon/work-orders/bronze-1a.md`.
+- Historical Bronze implementation and gates: `Lexicon/work-orders/bronze-1a.md`.
+- Active Silver player/runtime status and delivery priorities: `Lexicon/current-status.md`.
 - Native Player2 proof, two-PC acceptance and runtime gates: `Lexicon/engineering/JO-POC-01/`.
 - Networking implementation and open protocol work: `Lexicon/packline.md`.
 - Cross-project sequence: `ROADMAP.md`.

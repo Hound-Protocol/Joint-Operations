@@ -1,7 +1,7 @@
 # Tester's Field Manual
-Code: HP-GDE-020 · Version 1.4 · Effective 2026-12-03 · Owner: Quality · For: testers and anyone asked to test a feature
+Code: HP-GDE-020 · Version 1.5 · Effective 2026-12-16 · Owner: Quality · For: testers and anyone asked to test a feature
 
-This is the hands-on manual for testing: what to click, what to try to break, and how to measure. It works for the website now and for the game from the first playable Bronze release. You do not need to code.
+This is the hands-on manual for testing: what to click, what to try to break, and how to measure. It covers the website and the current Silver 1 beta test process. You do not need to code.
 
 **Where it fits:**
 - The [Quality Guide](HP-GDE-004-quality-testing.md) has your test rig, the kinds of tests and the bug report template.
@@ -95,38 +95,49 @@ Measure, so we can compare releases.
 
 **Compare:** put the numbers next to the previous release's. A drop of more than 10 points, or a Core Web Vital crossing its limit, is a finding (S3 normally, S2 if a page becomes hard to use).
 
-## 6b. Test builds (now, before the first playable Bronze build)
-Before the first playable build we test **Probes**: kits that add our logger to the game and report what it sees. Probe names are **N-MX**: N a new test, M a deeper pass of the same test, X a small targeted variant.
-1. The website no longer lists test kits. Bronze 1 (Alpha) is being built: follow progress on Discord and use only builds the project lead gives you. Each test is four steps (install, play about 5 minutes, quit fully, report).
-2. Post the report zip in **#probe-reports** on Discord with the pinned template. Ask in **#probe-help** if the Workbench misbehaves.
-3. Tick **Include crash dumps** when asked. A dump holds game memory: it is only used to find the crash and is never published.
-4. **Remove** puts the game folder back exactly as it was.
+## 6b. Current game builds and release checks
 
-The kit is described in `workbench/README.md`; results are recorded in `research/test-runs/`.
+The current player-facing build is **Silver 1-F (BETA)**. Use only a release linked from the official website or the [Joint Operations GitHub releases](https://github.com/Hound-Protocol/Joint-Operations/releases). Old Probe kits and Probe reports are historical evidence, not the current game test process.
 
-## 7. The game and the mod (from the first playable Bronze build)
+1. Read the release notes and confirm both PCs use the same Joint Operations release and supported MGSV build.
+2. Follow the [Player Guide](HP-GDE-001-player-guide.md) for the relevant platform. Windows is the current gameplay validation path.
+3. For each run, record the release tag, game build, OS, Steam version and Proton version (if used).
+4. Collect logs from both PCs after quitting MGSV normally. Do not send game files, raw memory dumps, passwords or unredacted personal data.
+5. Post the report in the relevant Quality channel: **#windows**, **#proton-linux** or **#bug-reports**. Use **#test-sessions** to arrange a paired run.
+
+Silver 1-F includes a native Linux launcher, but the real desktop launch and Linux/Proton gameplay test are still outstanding. Do not mark Linux gameplay as passed from launcher-only tests.
+
+Historical Probe records remain in `research/test-runs/` and **#probe-reports**. Keep them as evidence; do not create new Probe releases.
+
+## 7. The game and the mod (current Silver beta)
+
 **Safety first:**
-- Play offline only. Nothing we test may touch Konami's servers or anti-cheat ([HP-POL-003](HP-POL-003-clean-room-and-ip.md)).
-- Copy your save folder before every test day.
-- Never attach game files to a report. Attach the mod's log only.
-- Test with no other mods unless a mod is what you are testing.
+- Test offline from Konami's online services. Nothing we test may touch MGO, FOB or anti-cheat ([HP-POL-003](HP-POL-003-clean-room-and-ip.md)).
+- Back up your save folder before a test day. Joint Operations uses a separate co-op save copy.
+- Never attach game files or memory dumps to a public report. Attach the mod logs only, with identifiers and personal paths removed.
+- Test with no other mods unless the test specifically concerns compatibility.
 
-**What to click, in order:**
-1. **Install:** follow the [Player Guide](HP-GDE-001-player-guide.md) exactly as written, on Windows or on Proton ([HP-GDE-002](HP-GDE-002-linux-proton.md)). Every step that is unclear is a documentation bug.
-2. **Smoke:** the game starts, the mod loads, the main menu appears, the mod version is shown.
-3. **Host:** open a session; check each privacy choice (friends, invitation, public).
-4. **Join:** from the Session Browser and from a Steam invite. The launcher checks your install and opens **Sortie Prep**; **Deploy** puts you in the host's world.
-5. **Play:** move, fight, pick up items and use the helicopter with 2 players, then 4, 8 and 16 when we can.
-6. **Detection:** get one player spotted, and check that only that player joins **Detected**. Then get a second player spotted (they join the same status), and let it wind down (everyone returns to Hidden). The rules are in [HP-GDE-007](HP-GDE-007-sessions.md).
-7. **Leave:** clients leave and rejoin; the host leaves (the session must end cleanly for everyone).
+**Two-PC acceptance flow:**
+1. **Install:** use the release instructions and the [Player Guide](HP-GDE-001-player-guide.md). Verify the game version and the launcher/package version on both PCs.
+2. **Smoke:** the launcher finds the game, installs the correct files, starts MGSV and shows the expected release. Record failures before attempting fixes.
+3. **Host and join:** one PC hosts; the other joins with the current code or a Steam invite. Do not use the Session Browser as if it were a live lobby service.
+4. **Core play:** meet in Mother Base, Afghanistan free roam and Africa free roam as separate test cases. Test partner movement and supported actions in both directions.
+5. **World events:** test only the events listed in the feature charter. Record both screens for enemy outcomes, alert/CP state, clock/weather, travel, supply/Fulton and any vehicle or companion system in scope.
+6. **Progress and recovery:** test supported save handoff, checkpoint/continue and downed-player recovery separately. Record what occurs on each PC.
+7. **Connection quality:** run the specified network profile and record latency, drift, packet loss, recovery and any log gaps.
+8. **Exit:** both players quit normally. Check that the session closes cleanly and the normal saves remain separate.
+
+**Scope:** the accepted baseline is two players in Mother Base and the two free-roam areas. Story missions, hospital prologue, side ops, cutscenes, host migration and larger sessions are not release features. Linux/Proton gameplay requires a separate live acceptance.
+
+**Do not generalize:** a hidden-worker test, one-PC/two-copy run, fixture test or simulator can support engineering confidence, but it is not a real two-PC acceptance result.
 
 **Pinch the game:**
-- Join during a cutscene, a loading screen, the pause menu or extraction.
-- Alt-Tab away for a minute. Unplug the network for 10 seconds, then plug it back in.
-- Have two players grab the same item, or extract the same target, at the same moment.
-- Have the host load a checkpoint or restart the mission while clients are in.
-- Mix Windows and Proton players; mix controller and keyboard; mix very different frame rates and resolutions.
-- Rejoin repeatedly (10 times in a row), and stay in one session for 2 hours (soak).
+- Disconnect a client for the exact duration in the charter, then reconnect only if the feature is meant to recover.
+- Have both players interact with the same target at once, where the test plan says it is safe.
+- Cross supported area boundaries and test travel only when it is in scope.
+- Compare host and guest screens before, during and after a synchronized event.
+- Record guard/vehicle/companion drift instead of relying on memory.
+- Mix controller and keyboard only when both input paths are part of the test.
 
 ## 8. Benchmarking the game
 **Method:** the same save, the same route, the same settings, run **3 times** for 90 seconds each. Always measure **without the mod first** (baseline), then with it as host, then as a client. The cost of the mod is the difference.

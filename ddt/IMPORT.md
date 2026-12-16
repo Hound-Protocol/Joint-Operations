@@ -46,7 +46,7 @@ Changed after the first launcher start on Windows (lead's request, 2026-12-15). 
 ## Changes to DDT code by Joint Operations
 | Change | Why |
 |---|---|
-| The launcher's update check and its release-page link now use `Hound-Protocol/Joint-Operations` instead of Taylor's repository (`core_update.cpp`, `launcher_ui_logic.cpp`, the matching test expectations, `package-readme-player.txt`, `check-release.ps1`). | A build of ours must never fetch an update from another project's release page. The update check only accepts a release asset named like DDT's player zip, which our current releases do not have, so it finds no update until we publish one (INFERRED from the source; not run). |
+| The launcher's update check and its release-page link now use `Hound-Protocol/Joint-Operations` instead of Taylor's repository (`core_update.cpp`, `launcher_ui_logic.cpp`, the matching test expectations, `package-readme-player.txt`, `check-release.ps1`). | A build of ours must never fetch an update from another project's release page. That import-time limitation was superseded by the tier-aware updater work recorded as F190 in CHANGELOG.md. The launcher now identifies the Silver tier/tag, compares version and hotfix order, and looks for the Joint Operations Windows/Linux assets. The local update-cycle test is recorded in the changelog; keep checking the published asset names and hashes on each release. |
 
 ## Files added by Joint Operations (package)
 | File | What it is |
@@ -56,8 +56,12 @@ Changed after the first launcher start on Windows (lead's request, 2026-12-15). 
 ## Test record (CI, `DDT tests` workflow, fast scope)
 OBSERVED: 253 fast tests, 250 passed, 3 failed on the first run. Two failed because `docs/readme/logo.png` was not imported (Konami/Diamond Dogs art). We added our own logo there (`docs/readme/logo.png`, a copy of `workbench/assets/icon-512.png`), DDT's icon generator (`tools/launcher/make_launcher_assets.py`) is written for Taylor's emblem and refuses ours ("banner face ... not where expected"), so the icon tests keep failing until we replace or drop that generator (open item). The third, `debug_overlay_tests` (check "away sleeper draws a status pill under the tag", 1 of 180 checks), is UNKNOWN: cause not found yet. Full run (fast and slow, 287 tests): 274 passed, 13 failed. Reasons found in the log: seven `lab_scripts_tests` shards could not read the six partner-lab fixture logs because our `.gitignore` (`*.log`) kept them out of the import (fixed by an exception and adding the files; they hold no IPs or Steam IDs); `launcher_icon_tests` and `launcher_assets_current` expect DDT's own icon format (ten sizes, 32-bit) and our icon has other sizes (open item); `friend_package_tests_1` needs `rg` (ripgrep), missing on the runner; `ddt_core_tests_1` and `ddt_local_watch_process` fail on process and journal checks that look runner-specific (UNKNOWN, not investigated); `debug_overlay_tests` is UNKNOWN.
 
-## Nothing here is built or run
-No build script, workflow or release of Joint Operations builds or runs anything in `ddt/`. Each part is enabled one at a time, in its own pull request, after a review against the hard rules (no Konami online services, no `S_IS_ONLINE`, no faked sessions: ADR 0006, 0033, 0034, 0036) and with the lead's explicit go for anything that changes game state.
+## Current build and activation boundary
+The DDT build workflow now builds the imported Windows launcher/loader source and retains CI artifacts; the release workflow publishes the Silver player packages and source. This import record's first successful build is a CI build record, not proof that every current repository source file is the exact source of a published player binary.
+
+Silver 1-A was the upstream author's exact DDT 0.15.4 package. Silver 1-B through Silver 1-F release notes describe launcher/platform changes and state that the in-game loader remained unchanged. Meanwhile, the current `ddt/` source snapshot reports version 0.15.5 in CMake. Before publishing a changed player runtime, record the exact source commit, build flags, receipt, binary hashes and package contents; do not infer that the current 0.15.5 tree is already in Silver 1-F.
+
+Game-touching changes still require a separate review against the hard rules (no Konami online services, no `S_IS_ONLINE`, no faked sessions: ADR 0006, 0033, 0034, 0036) and the project lead's explicit approval where required. Research-only or lab-only options must not be enabled in a player package by accident.
 
 ## Licences inside this folder
 - DDT's own code: GPL-3.0 (`ddt/LICENSE`).

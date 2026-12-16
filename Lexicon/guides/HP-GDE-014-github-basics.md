@@ -1,5 +1,5 @@
 # GitHub Basics
-Code: HP-GDE-014 · Version 1.3 · Effective 2026-12-03 · Owner: Development · For: everyone new to GitHub
+Code: HP-GDE-014 · Version 1.4 · Effective 2026-12-16 · Owner: Development · For: everyone new to GitHub
 
 GitHub is where Joint Operations lives: the code, the documents, the contract board, the releases and the website. You need a free account to report problems, take contracts or sign in to the website. This guide takes you from no account to your first pull request. No programming is needed for most of it.
 
@@ -41,8 +41,8 @@ Most of this is easier to read on our website: the **Roadmap**, **Contribute** (
 4. Never attach game files, and never paste passwords, tokens or keys ([HP-POL-004](HP-POL-004-security-policy.md)).
 
 ## 5. Take a contract
-Contracts open to contractors after the first playable Bronze build; the board already shows the plan ([CONTRIBUTING](../../CONTRIBUTING.md)).
-1. On the website's **Contribute** page, pick a contract whose dependencies are done, and open it on GitHub.
+The Contribute page may show planned contract entries before they are claimable. Only published, open GitHub issues are claimable; the project lead activates the live issue board separately ([CONTRIBUTING](../../CONTRIBUTING.md)).
+1. On the website's **Contribute** page, confirm the board is showing live GitHub issues. Pick an open issue whose dependencies are done. A planned catalogue entry without a published issue cannot be claimed.
 2. Comment exactly `/claim` on the issue (the website's **Claim on GitHub** button copies it and opens the issue). GitHub assigns you and your name shows on the card. `/unclaim` leaves it.
 3. Read the goal, the deliverable and the acceptance criteria. Ask questions on the issue, so everyone can see the answer.
 

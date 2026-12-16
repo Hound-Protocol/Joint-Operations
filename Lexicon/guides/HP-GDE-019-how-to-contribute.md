@@ -1,13 +1,13 @@
 # How to Contribute
-Code: HP-GDE-019 · Version 1.0 · Effective 2026-10-23 · Owner: Development · For: everyone who wants to help
+Code: HP-GDE-019 · Version 1.1 · Effective 2026-12-16 · Owner: Development · For: everyone who wants to help
 
 These are the contribution guidelines: how contributing works from the first look to the signed record, and the rules everyone follows.
 
 **Not sure you can contribute?** Start with [Can I Contribute?](HP-GDE-017-can-i-contribute.md). Almost everyone can, and it shows you where you fit in five questions.
 
 ## 1. What you can do now
-- **Before the first playable Bronze release:** Bronze 1 (ALPHA) is being built by the project lead. Testers, reviewers, and help with documents and research are welcome now; ask on the [Discord](HP-GDE-008-discord-members.md).
-- **After the first playable Bronze release:** contracts on the board open to everyone. You can already read them on the website's **Contribute** page.
+- **Current stage:** Silver 1 (BETA) has a playable two-player co-op baseline. Testers, reviewers and contributors are welcome; see [Current status & Priority 1](../current-status.md) for supported scope and open work.
+- **Contracts:** the planned catalogue is visible on the Contribute page, but only published, open GitHub issues are claimable. The project lead activates the issue board separately; verify that an issue exists and is open before claiming it.
 
 ## 2. Get ready (once)
 1. A GitHub account with two-factor turned on ([GitHub Basics](HP-GDE-014-github-basics.md), [Account Security](HP-GDE-010-account-security.md)).
@@ -16,7 +16,7 @@ These are the contribution guidelines: how contributing works from the first loo
 4. Sign in on the website: your Profile shows your keycard and what your clearance opens ([Using the Website](HP-GDE-015-using-the-website.md)).
 
 ## 3. Taking a contract
-1. **Pick** an open contract on the Contribute page. Difficulty (Easy, Medium, Hard) tells you what to expect; it is not a gate. An Easy one is a good start.
+1. **Pick** an open GitHub contract issue that is shown as live on the Contribute page. Planned catalogue entries are not claimable until published as issues. Difficulty (Easy, Medium, Hard) tells you what to expect; it is not a gate. An Easy one is a good start.
 2. **Claim** it on the website: sign in, then **Claim** on the card. GitHub vouches for your account, and you appear in the card's **Contributors** list at once. **Unclaim** leaves it. On GitHub, commenting `/claim` on the issue does the same. Several people can claim the same contract; say hello and split the work.
 3. **Work** on a branch in your fork. Sign off every commit (`git commit -s`).
 4. **Open a pull request** that says `Closes #number`, and fill in the template, including whether you used AI tools ([Working with AI Assistants](HP-GDE-018-working-with-ai-assistants.md)).

@@ -58,8 +58,8 @@ Gates and sequence are in Lexicon/pre-development.md.
 - [ ] Branch protection requires the Checks and Contributor standing checks
 - [ ] Proton test environment defined (contract C02)
 
-## Phase 1: Research and feasibility (see Lexicon/phase1-research-plan.md)
-Desk research and initial probes are complete in many areas. Runtime questions that affect Bronze remain open and are carried into the Bronze work order; broad scale questions are deferred until the two-player gate passes.
+## Phase 1: Research and feasibility — historical Bronze research
+Desk research and the original probes established the feasibility baseline. The Bronze-native Player2 route remained unresolved in that implementation, but the project has since moved to the Silver player runtime and has a playable two-player baseline. Treat the unchecked items below as historical research or future scale questions, not evidence that the current co-op build is unplayable. Active delivery work is in [Current status & Priority 1](Lexicon/current-status.md).
 - [x] Summarize networking playbook into research/ in our own words
 - [x] Desk research: Steam interfaces (R13), file formats and tools, Proton on Bazzite
 - [x] Desk research: how the enemy AI notices, reports and hunts (research/ai-system.md)
@@ -69,40 +69,58 @@ Desk research and initial probes are complete in many areas. Runtime questions t
 - [x] Loader 0.0.2: crash and debug-output watch, to see why a third player fails
 - [x] Public probes: Probe 3-0B on GitHub pre-releases and the website's Download page
 - [x] First real run on Windows: loader works, build 1.0.15.4 pinned (research/test-runs/)
-- [x] Consolidated static research on native Player2 architecture, retail single/two-player FOX2 variants, input-adapter ownership and IH reserve soldiers (research/); runtime capability remains unproven
-- [x] Audited DDT's native Player2 partner-puppet, input-isolation and experimental allocation architecture (research/prior-art/diamond-dogs-together-implementation-audit.md); JO runtime proof remains open
-- [ ] Decode the retail Player2 FOX2 variants structurally and trace their runtime loader/instance path (JO-INV-12 onward)
-- [ ] Engine session spike: 3 or more players in one session (R12; deferred until the two-player Bronze gate is passed)
+- [x] Consolidated static research on native Player2 architecture, retail single/two-player FOX2 variants, input-adapter ownership and IH reserve soldiers (research/); this describes the earlier Bronze-native route, not the current Silver gameplay runtime
+- [x] Audited the inherited DDT partner-puppet, input-isolation and experimental allocation architecture (research/prior-art/diamond-dogs-together-implementation-audit.md); the current two-player playable baseline is separately recorded in the Silver evidence
+- [ ] Continue retail Player2 FOX2/runtime research for future capacity expansion; it is not a blocker to the current two-player Silver baseline (JO-INV-12 onward)
+- [ ] Engine session spike: 3 or more players in one session (R12; future scale work after Priority 1 two-player hardening)
 - [x] Steam Networking Messages reachable from the game process and used for two-PC link tests (R13); Steam Networking Sockets rig test remains open
-- [x] Desk research on launch and second-player routes published; native Player2 runtime route remains unproven
+- [x] Desk research on launch and second-player routes published; the old Bronze-native route remains historical, while the Silver runtime provides the playable two-player baseline
 - [x] Draft state inventory published (research/state-inventory.md); runtime ownership and cost measurements remain open
 - [ ] Enemy AI on a rig: perception of several players, CP phases, search targets (C28)
-- [ ] Decide and validate the long-term Steam transport: current Bronze implementation uses Networking Messages; Sockets remain proposed (ADR 0018)
+- [ ] Evaluate Steam Networking Sockets as a future transport option; the current Silver runtime uses Steam Networking Messages / Steam relay (see DDT steam-online documentation and ADR 0018)
 - [x] Harness and partner simulator built and host-tested, with a seeded bad-network link model (loss, delay, jitter); see ADR 0030 (accepted), `tools/harness` and `native/loader/jo_impair.h`
-- [ ] Run the controlled bad-network profiles on real links (this is Bronze step S8)
+- [ ] Run the controlled bad-network profiles on real links (carried forward as Priority 1 P1-10)
 
-## Phase 2: Silver 1 (BETA), built on Diamond Dogs Together
-Status: active. Joint Operations is a continuation of Diamond Dogs Together (DDT), with its author's permission and the GPL-3.0 licence he added (ADR 0041, ADR 0042). The first test build is **Silver 1-A**. Bronze 1 work is history; its results are in [the Bronze work order](Lexicon/work-orders/bronze-1a.md) and the Packline and HUD code stays.
+## Phase 2: Silver 1 (BETA) — playable two-player co-op
 
-Done
-- [x] DDT adopted as a whole snapshot with credit to its author, Dynamite and tpp-mod (ADR 0041, `CREDITS.md`, `ddt/IMPORT.md`)
-- [x] Windows build of the loader and launcher in CI; player zip and GPL source zip workflow (`DDT build`, `DDT release`)
-- [x] DDT's own tests run in CI: 274 of 287 pass (open items in `ddt/IMPORT.md`)
-- [x] Hard-rule review of DDT (`research/ddt-hard-rule-review.md`)
-- [x] Website download page opens for tier releases
-- [x] Earlier Bronze work kept as history: Packline movement, handshake and events (loader 0.20.0), Workbench 0.29.0, tier tags (ADR 0028)
-- [x] First Silver 1-A run on a Windows PC: launcher starts and works (lead-reported, 2026-12-15)
-- [x] Silver 1-A runtime validation: DDT 0.15.4 loads in-game on a copied MGSV game folder (tester-confirmed, 2026-12-15)
-- [x] Real two-PC Steam test: partner movement, event delivery and selected world-state synchronization confirmed (tester-confirmed, 2026-12-15)
+Status: **Active.** Joint Operations has a playable two-player online co-op baseline in Mother Base (30050), Afghanistan free roam (30010) and Africa free roam (30020). The current release line is Silver 1 (BETA); **Silver 1-F**, published 15 December 2026, is the latest beta. Bronze 1 is historical. The current feature matrix and execution gates are in [Current status & Priority 1](Lexicon/current-status.md).
 
-Next (in this order)
-- [ ] Publish Silver 1-A (pre-release, first test build) and watch the first reports
-- [ ] First run on Linux with Proton (unknown; networking may need work)
-- [ ] Rename the launcher and files to Joint Operations (hotfix letters 1-B and later)
-- [ ] Decide the master-server redirect, session creation and FOB-path patches (ADR 0033, 0034, 0036; off until decided)
-- [ ] Merge our HUD, location tracking and browser data API onto DDT's loader, one piece at a time
-- [ ] Voice chat with walkie-talkies, chat and difficulty tuning for larger teams
-- [ ] GATE: legal opinion and Steam App ID position before a stable public release (ADR 0025)
+### Established baseline
+- [x] Inherited multiplayer runtime builds and is packaged through the JO release workflow.
+- [x] Windows launcher and player package published; Silver 1-F includes a native Linux launcher package.
+- [x] Runtime co-op loads in a copied MGSV installation (tester-confirmed, 15 December 2026).
+- [x] Real two-PC Steam session recorded: partner movement, event delivery and selected world-state synchronization confirmed (15 December 2026).
+- [x] Player-facing documentation now distinguishes playable free-roam / Mother Base co-op from incomplete campaign support.
+- [x] Earlier Bronze Packline, session and event-delivery work retained as historical engineering work.
+
+### Priority 1 — next delivery sequence
+- [ ] **P1-01 Release reliability:** repeat current Windows clean-install and two-PC acceptance; verify update, rollback, save safety, source and binary provenance; keep runner-only and local-only checks explicit.
+- [ ] **P1-02 JO launcher finish:** complete remaining launcher/file/internal-message naming, update asset validation and Windows/Linux package consistency without breaking existing installs.
+- [ ] **P1-03 Runtime HUD:** integrate the approved Silver HUD/MultiHUD from simulator into the actual loader/runtime; verify partner, connection, desync and recovery feedback in-game.
+- [ ] **P1-04 Location and web integration:** connect verified runtime location/session data to the website-facing API; the Session Browser remains a design/mock-up until a real lobby service exists.
+- [ ] **P1-05 W3/W4 world-sync acceptance:** complete a real two-PC matrix for supported-scene travel, save handoff, checkpoint/continue alignment, shared death/game-over and recovery. W3/W4 exist behind level 3, but the complete live acceptance remains open; fixtures and older one-PC/two-process runs do not close it.
+- [ ] **P1-06 Enemy consistency:** improve attribution, shared outcomes, alert escalation, nearby/far guard correction and reinforcement handling while keeping local AI/perception limitations clear.
+- [ ] **P1-07 Vehicles and companions:** validate player-driven and AI-driven vehicles, damage/destruction, sortie vehicles, D-Dog, Quiet, D-Walker and D-Horse separately; distinguish default-on, gated and lab-only features.
+- [ ] **P1-08 Support-helicopter passengers:** complete E22-A asset/state inventory, E22-B live seat/anchor census, E22-C local DirectMotion proof and E22-D two-PC network integration before considering extra passengers.
+- [ ] **P1-09 Linux gameplay:** carry the native Linux launcher through real desktop, Bazzite/Proton install, host/join and sustained-session acceptance.
+- [ ] **P1-10 Network quality:** controlled loss/delay/jitter, reconnect and soak tests with measurable latency, drift, recovery, CPU and memory limits.
+- [ ] **P1-11 Weapon readiness:** gate the 0.15.5 candidate on fresh two-PC checks for weapon visibility, aim, fire, reload and damage in both directions. Verify the 30050 readiness fallback and separately inspect the 30010 resource-group refusal; one mission passing does not close the other.
+- [ ] **P1-12 W5/W6 synchronization design:** take W5 mission sequence/objectives/progress/completion and W6 soldier-transform telemetry/correction from design into staged engineering plans, with clear mission/area allow-lists and two-PC acceptance criteria. Neither is a player feature yet.
+
+### Priority 1 acceptance rule
+Do not mark an item complete because source code exists, a simulator looks correct or a hidden-worker test passes. Each workstream needs a reproducible build reference, the exact test environment, both players' evidence where relevant, a pass/fail result and a recorded limitation list. Detailed gates and known limitations: [Current status & Priority 1](Lexicon/current-status.md).
+
+### Future work — after the two-player baseline is dependable
+- [ ] Story missions, hospital prologue, side ops, cutscenes and shared campaign progression.
+- [ ] Four-, eight- and sixteen-player capacity, measured on real sessions.
+- [ ] Seamless join/leave, reconnection and eventual host migration.
+- [ ] Production lobby/session registry, voice/radio, mod API and dedicated-server research.
+- [ ] Bandwidth, interest-management and performance work at larger player counts.
+
+### Release and governance gates
+- [ ] Record the Steam App ID public-use position and obtain the required legal review before a stable public release (see [legal register](Lexicon/legal.md)).
+- [ ] Resolve outstanding release-workflow and test-suite failures; tests that need local retail-game inputs must remain explicitly local-only and must be run by an equipped developer.
+- [ ] Complete Quality sign-off for the Windows beta and, separately, for Linux/Proton before claiming platform support.
 
 Updates (set by the lead, 2026-12-15)
 - **Major update:** a step forward with many changes. Released on Sundays between 20:00 and 23:00 (Lisbon time); a delay is announced.

@@ -5,14 +5,16 @@
 <h1 align="center">MGSV: Joint Operations</h1>
 
 <p align="center">
-  <strong>A multiplayer mod in development for Metal Gear Solid V: The Phantom Pain. Long-term target: up to 16 players in open-world sessions.</strong><br>
-  Windows and Proton probe-tested · No playable build yet · Unofficial fan project
+  <strong>Two-player online co-op for Metal Gear Solid V: The Phantom Pain.</strong><br>
+  Mother Base · Afghanistan free roam · Africa free roam · Silver 1-F (BETA)
 </p>
 
 <p align="center">
   <a href="https://hound-protocol.github.io/joint-operations-web/">Website</a> ·
   <a href="https://hound-protocol.github.io/joint-operations-web/#/docs">Documentation</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="Lexicon/current-status.md">Current status &amp; Priority 1</a> ·
+  <a href="https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f">Latest beta</a> ·
   <a href="https://discord.gg/N4QdnMubgM">Discord</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
@@ -27,88 +29,99 @@
 ---
 
 ## About
-**Joint Operations** aims to bring the game's online functionality into the single-player world. The long-term session design has one **host** and up to 15 **clients**, with the host commanding the session from the helicopter, the Command Center and Mother Base. Seamless arrivals and departures through the game's own mechanics are a design goal, not a demonstrated feature.
 
-It is a **multiplayer mod**. Hound Protocol and Joint Operations are an independent fan project: Konami has no part in it and no connection to it.
+**Joint Operations** provides a fully playable two-player online co-op experience within its currently supported MGSV scope: **Mother Base, Afghanistan free roam and Africa free roam**. The project is in the **Silver 1 (BETA)** release line; the latest published beta is **Silver 1-F**.
 
-**Hound Protocol** is the fan organization behind it, at [github.com/Hound-Protocol](https://github.com/Hound-Protocol). It is not related to other projects with a similar name. It is led by one project lead (the owner, level LV7); the other leadership seats are filled once there is a playable prototype ([chain of command](Lexicon/guides/HP-POL-007-chain-of-command.md)).
+A real two-PC Steam test on 15 December 2026 confirmed partner movement, event delivery and selected shared-world synchronization. The supported two-player mode is playable; the remaining work is to expand coverage, harden edge cases and qualify more systems and platforms. The inherited runtime also contains a much broader set of co-op and world-sync features, but individual systems still have different levels of validation. See [Current status & Priority 1](Lexicon/current-status.md) for the capability matrix, evidence boundaries and remaining work.
 
-> **Status: Bronze 1 (ALPHA) in development.** Nothing is playable yet. Earlier probes verified that the loader runs on Windows and through Proton and that Steam Networking Messages can connect two game processes. The current Bronze work has added a tested-in-memory Packline movement/session/events layer, but no live two-PC movement acceptance or working second character is proven. Windows and Proton playable support remain unverified. Bronze 1 targets two players in open free roam. Findings: [research/test-runs](research/test-runs/).
+Joint Operations is an unofficial, fan-made, non-commercial project by Hound Protocol. It is not affiliated with or endorsed by Konami.
 
-## Highlights
-| Feature | Status | What that means |
-|---|---|---|
-| **Up to 16 players** | Long-term target | One host and up to 15 clients; capacity in JO free roam is not yet demonstrated |
-| **Two-player free roam** | Bronze 1 goal | First playable milestone; no working second character or live two-PC acceptance yet |
-| **Windows and Linux** | Probe-tested only | Loader and connection tests ran on Windows and Linux via Proton; playable support remains unverified |
-| **One-click join** | Planned | Website session search and in-game deployment ([ADR 0008](Lexicon/decisions/0008-browser-launch.md)) |
-| **Built in the open** | Current | Decisions, risks and research notes are published |
+## Current capability
+
+| Feature | Status |
+|---|---|
+| Two-player online co-op | **Playable beta** |
+| Mother Base, Afghanistan and Africa free roam | **Supported play areas** |
+| Partner movement and presentation | **Available** |
+| Shared world events and state | **Substantial coverage; feature-specific gaps remain** |
+| Vehicles and companions | **Partial; support varies by vehicle/system** |
+| Story missions, hospital prologue, side ops and cutscenes | **Not generally co-op yet** |
+| Three or more players | **Not demonstrated** |
+| Windows | **Current gameplay validation path** |
+| Native Linux launcher | **Packaged in Silver 1-F; real desktop and gameplay acceptance pending** |
+| 16-player sessions | **Long-term target, not a current capability** |
+
+For the latest installation instructions and known issues, use the [Silver 1-F release notes](.github/release-notes/silver-1f.md) and [GitHub release](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f).
 
 ## Roadmap
-| Phase | Goal | Status |
-|---|---|---|
-| 0 · Foundation | Organization, docs, website, research | Substantially complete; remaining environment and governance checks are tracked in ROADMAP.md |
-| 1 · Research and feasibility | Engine sessions, Steam interfaces, Player2 route, state to sync | Desk research is extensive; runtime Player2 and transport questions remain open |
-| 2 · Bronze 1 (ALPHA) | Two players in open free roam | Active: Packline slices are implemented; Player2, live two-PC validation, HUD and soak gates remain |
-| 3 · Scale | 4, 8, then 16 players | Planned |
-| 4 · Experience | Seamless join and leave, mod API, server browser | Planned |
 
-Full details: [ROADMAP.md](ROADMAP.md).
+The active phase is **Silver 1 (BETA)**: harden the two-player experience, integrate the remaining Joint Operations runtime systems, validate world synchronization and close the most important gameplay gaps. The next delivery priorities and acceptance criteria are maintained in [Current status & Priority 1](Lexicon/current-status.md).
 
 ## Hound Protocol
-Hound Protocol is an open-source, non-commercial community. We make Joint Operations, a multiplayer mod for Metal Gear Solid V: The Phantom Pain. It is organized in four departments:
+
+Hound Protocol is the independent, non-commercial community behind Joint Operations. It is organized into four departments:
 
 | Department | Role |
 |---|---|
-| **Administration** | Direction, decisions, accounts, community |
+| **Administration** | Direction, decisions, accounts and community |
 | **Development** | Architecture and code |
-| **Quality** | Testing, reviews, release sign-off |
+| **Quality** | Testing, reviews and release sign-off |
 | **Contractor** | Contributors who take contracts and are graded E to S++ in each field |
 
-Access works like keycards, from **LV1** (visitor) to **LV7** (owner), and every staff member has a verifiable **Hound ID**. Sign in on the website with GitHub to see your keycard and the restricted documents your clearance opens. Every completed contract earns a signed record that anyone can check on the website. See [departments and grades](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md), [keycard access](Lexicon/decisions/0011-keycard-access.md) and [sign-in](Lexicon/decisions/0017-hound-id-sign-in.md).
+Access works like keycards, from **LV1** (visitor) to **LV7** (owner), and every staff member has a verifiable **Hound ID**. Sign in on the website with GitHub to see your keycard and the restricted documents your clearance opens. Every completed contract earns a signed contributor record.
 
 ## Get involved
-- **Play:** follow the [Player Guide](Lexicon/guides/HP-GDE-001-player-guide.md) when a playable Bronze build is released.
-- **Test:** testers on Windows and Linux are welcome now. Join the [Discord](https://discord.gg/N4QdnMubgM) ([how](Lexicon/guides/HP-GDE-008-discord-members.md)) and read the [Quality Guide](Lexicon/guides/HP-GDE-004-quality-testing.md) and the [Tester's Field Manual](Lexicon/guides/HP-GDE-020-testers-field-manual.md).
-- **New to GitHub?** [GitHub Basics](Lexicon/guides/HP-GDE-014-github-basics.md) takes you from no account to your first pull request.
-- **Build:** contracts open after the first playable Bronze build. Start with the [Contributor Quick Start](Lexicon/guides/HP-GDE-003-contributor-quick-start.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Hand-written and AI-assisted work are welcome and credited equally, under the [AI Use Policy](Lexicon/guides/HP-POL-002-ai-use-policy.md). Generative AI art, music and voices are not accepted. We are AI-assisted, not vibecoded: a person decides, claims carry evidence labels, and work that has not run live is marked as not run ([how we define it](Lexicon/guides/HP-POL-002-ai-use-policy.md#1a-ai-assisted-not-vibecoded)).
+- **Play and test:** check the [latest beta](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f), read its known issues, then share test results in the [Discord](https://discord.gg/N4QdnMubgM).
+- **Contribute:** read [Can I Contribute?](Lexicon/guides/HP-GDE-017-can-i-contribute.md), the [Contributor Quick Start](Lexicon/guides/HP-GDE-003-contributor-quick-start.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Report a problem:** use the GitHub issue templates or the Discord bug-report channel. Include the release, game build, operating system and steps to reproduce.
+- **Follow progress:** the [roadmap](ROADMAP.md), [changelog](CHANGELOG.md) and [current status](Lexicon/current-status.md) describe what is available and what remains.
+
+Hand-written and AI-assisted work are welcome and credited equally, under the [AI Use Policy](Lexicon/guides/HP-POL-002-ai-use-policy.md). Generative AI art, music and voices are not accepted. We are AI-assisted, not vibecoded: a person decides, claims carry evidence labels, and work that has not run live is marked as not run ([policy](Lexicon/guides/HP-POL-002-ai-use-policy.md#1a-ai-assisted-not-vibecoded)).
+
+## Continuity and long-term stewardship
+
+Joint Operations has formally inherited and taken over the codebase of Diamond Dogs Together (DDT), an upstream project that had been abandoned. With the original author's permission and the GPL-3.0 terms retained, Hound Protocol continues that work under the Joint Operations name, with responsibility for long-term maintenance, further development and support for the MGSV multiplayer community. Upstream attribution and the full source/licence record remain in [CREDITS.md](CREDITS.md), [ddt/IMPORT.md](ddt/IMPORT.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Documentation
+
 | Area | Start here |
 |---|---|
+| Current feature and evidence status | [Current status & Priority 1](Lexicon/current-status.md) |
+| Project sequence | [Roadmap](ROADMAP.md) |
 | Everything, by topic | [Knowledge map](Lexicon/knowledge-map.md) |
-| Handbook: guides, policies, procedures | [Lexicon/guides/](Lexicon/guides/) or the website's **Docs → Handbook** |
-| Using the website | [HP-GDE-015](Lexicon/guides/HP-GDE-015-using-the-website.md) |
-| Plan and gates | [Lexicon/pre-development.md](Lexicon/pre-development.md) |
-| Architecture | [Lexicon/architecture.md](Lexicon/architecture.md) |
-| Decisions | [Lexicon/decisions/](Lexicon/decisions/README.md) |
-| Research | [research/](research/README.md) |
-| Contracts | [Lexicon/contracts.md](Lexicon/contracts.md) |
-| Governance and team | [Lexicon/governance.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/governance.md) · [Lexicon/team.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/team.md) |
-| Legal | [Lexicon/legal.md](Lexicon/legal.md) · [Clean-Room and IP Policy](Lexicon/guides/HP-POL-003-clean-room-and-ip.md) |
+| Handbook: guides, policies and procedures | [Lexicon/guides/](Lexicon/guides/) or the website's **Docs → Handbook** |
+| Architecture | [Architecture](Lexicon/architecture.md) |
+| Decisions | [Decisions](Lexicon/decisions/README.md) |
+| Research | [Research](research/README.md) |
+| Contracts | [Contracts](Lexicon/contracts.md) |
+| Legal and clean-room policy | [Legal](Lexicon/legal.md) · [Clean-Room and IP Policy](Lexicon/guides/HP-POL-003-clean-room-and-ip.md) |
 | Security | [SECURITY.md](SECURITY.md) |
 
 ## Repository layout
-```
-Lexicon/         plans, decisions, governance, and the handbook (Lexicon/guides/)
-research/     sourced research notes
-data/         project records: contracts, contributor records, certificates, infractions, staff, library and handbook indexes
-tools/        checks, Discord setup, contract and record tools
-.github/      CI workflows, templates, code owners
-```
-The website lives in its own repository, [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web), and reads the documents and records from this one.
 
-## Requirements and rules
-- Your own legal copy of MGSV on Steam. This project does not distribute the game or any of its files.
-- No game files or third-party mod code are included in JO releases. Public projects may be studied for documented facts and prior art; sources and clean-room boundaries are recorded in [research](research/README.md) and the [Clean-Room and IP Policy](Lexicon/guides/HP-POL-003-clean-room-and-ip.md).
+```
+ddt/          inherited multiplayer runtime, launcher, tests and engineering records
+Lexicon/      project status, decisions, plans and handbook
+research/     sourced research notes and dated test reports
+data/         project records: contracts, contributor records, certificates and indexes
+tools/        checks, release, Discord, contract and record tools
+.github/      CI workflows, release notes, templates and code owners
+```
 
-## Research acknowledgements
-Joint Operations builds on the code of **Diamond Dogs Together** by **Taylor** (GitHub `TrollTaylor`), who stopped maintaining it and passed it on to us. We keep our own name and symbols ([ADR 0041](Lexicon/decisions/0041-continue-ddt.md)). Parts of DDT were adapted from **Dynamite** by **unknown321**, which keeps its licence (GPLv3 with the Commons Clause: not for sale). Full credits are in [CREDITS.md](CREDITS.md); the findings and provenance are in [Dynamite research](research/prior-art/dynamite.md) and the [DDT source audit](research/prior-art/diamond-dogs-together-implementation-audit.md). [Third-party notices](THIRD_PARTY_NOTICES.md) lists the components actually used or bundled by JO.
+The website lives in its own repository, [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web), and reads project documents and records from this repository.
+
+## Requirements and safety
+
+- Each player needs their own legal copy of MGSV: The Phantom Pain on Steam, using the supported game build stated by the release.
+- Joint Operations does not distribute game files.
+- Nothing may touch Konami's online services, MGO, FOB or anti-cheat.
+- Do not combine the beta with another mod that replaces the same loader file unless the release notes explicitly say it is supported.
 
 ## License
-Code is **GPL-3.0-only** with an additional permission under GPLv3 section 7 for linking/combining with MGSV and the Steamworks SDK. The standard GPL text is in [LICENSE](LICENSE); the exact additional permission is stated in [LICENSING.md](LICENSING.md). Documentation is **CC BY-SA 4.0**. The Hound Protocol and Joint Operations names and logos are reserved. Forks are welcome; they must stay open, keep the credits and use their own name. See also [ADR 0005](Lexicon/decisions/0005-license.md).
+
+The JO code is **GPL-3.0-only**, subject to the additional permission stated in [LICENSING.md](LICENSING.md). Documentation is **CC BY-SA 4.0**. Imported components retain their applicable upstream terms in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The Hound Protocol and Joint Operations names and logos are reserved.
 
 ## Disclaimer
+
 MGSV: Joint Operations is an unofficial, fan-made, non-commercial project. It is not affiliated with, endorsed by or sponsored by Konami. *Metal Gear*, *Metal Gear Solid* and related names are trademarks of their respective owners.

@@ -1,51 +1,55 @@
 # Frequently Asked Questions
 
-Short answers to what people ask most. The details are in the [Overview](../README.md), the [Player Guide](guides/HP-GDE-001-player-guide.md) and the [Sessions Guide](guides/HP-GDE-007-sessions.md). The answers describe intended behavior; no playable release exists yet.
+Short answers to common questions. The current capability and evidence summary is in [Current status & Priority 1](current-status.md); the detailed plan is in the [Roadmap](../ROADMAP.md).
 
-## Is it free?
+## Is Joint Operations playable?
 
-Yes. Joint Operations is free and open source, and it always will be.
+Yes. The current beta provides a fully playable two-player online co-op experience in its supported areas: Mother Base, Afghanistan free roam and Africa free roam. The latest published beta is [Silver 1-F](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f). Read its release notes before installing.
 
-## Do I need my own copy of the game?
+## Is the whole game playable in co-op?
 
-Yes, Metal Gear Solid V: The Phantom Pain on Steam. We never share game files.
+No. The supported baseline covers Mother Base and the two free-roam regions. The hospital prologue, story missions, side ops and cutscenes are not generally playable as co-op yet. Campaign support is a separate development phase.
 
-## Is it connected to Konami?
+## How many players can join?
 
-No. Hound Protocol and Joint Operations are an independent fan project: Konami has no part in it and no connection to it.
+The current playable baseline is **two players: one host and one guest**. Three-or-more-player sessions have not been demonstrated. Up to 16 players remains a long-term target, not a current promise.
 
-## How many players?
+## What can we do together?
 
-The long-term target is up to 16 per session (one host and up to 15 clients). The current Bronze 1 (ALPHA) milestone targets two players in open free roam. No playable build exists yet.
+The inherited runtime includes partner movement and presentation, supported player actions and traversal, downed-player recovery, revive and carry flows, shared enemy outcomes, selected alert/CP state, time and weather, travel/progress handoff, supply and Fulton events, and parts of vehicle and companion behaviour. Coverage varies by subsystem and some advanced features have only lab or hidden-worker evidence. See [Current status & Priority 1](current-status.md) for what is accepted, partial or still experimental.
 
-## When can I play?
+## How do we host and join?
 
-Bronze 1 is the first playable milestone, but no playable build exists yet. Follow the [roadmap](../ROADMAP.md) and the [Dev Log](devlog.md) to see where we are.
+Both players need their own Steam copy of MGSV, the same compatible game build and the same Joint Operations release. Keep Steam running. The host chooses **Play → Host → Host game** and shares the join code or sends a Steam invite. The guest chooses **Play → Join**, selects a character, enters the code or accepts the invite, then continues into the same supported area. The host plays Snake.
+
+## Do we need to be at the same point in the story?
+
+Both games must be able to enter the same supported scene: Mother Base, Afghanistan free roam or Africa free roam. When the guest's co-op save is out of sync, the supported save-handoff flow can stage the host's progress for the guest at the title screen and restart the game once. Read the release notes and two-PC play guide before testing it.
 
 ## Does it work on Linux or Steam Deck?
 
-The loader and connection probes have run on Windows and Linux via Proton. Playable-mod compatibility for Linux or Steam Deck has not yet been established. See the [Linux and Proton Guide](guides/HP-GDE-002-linux-proton.md) for probe setup.
+Silver 1-F includes a native Linux launcher package. That establishes that a Linux launcher is packaged, not that in-game co-op is accepted on Linux. The launcher still needs a real desktop/Bazzite test, and Linux/Proton gameplay needs its own two-PC acceptance. Windows is the current gameplay validation path.
+
+## Is there a Session Browser?
+
+Not yet as a live matchmaking service. The website's Session Browser concept is not a production lobby or session registry. Current joining uses the launcher and Steam invite/code flow.
 
 ## What happens if the host leaves?
 
-The session ends for everyone. Moving the session to another player (host migration) is a later-phase feature, not part of Bronze 1.
+Host migration is not implemented. A host loss must be treated as a session interruption; choose a stable host and report the exact behaviour and logs if the session does not close or recover cleanly.
 
-## How is detection intended to work?
+## Is Joint Operations connected to Konami?
 
-The session has one detection status: Hidden, Searching or Detected. A player who is spotted joins it; everyone else stays Hidden unless they are spotted too.
+No. Hound Protocol and Joint Operations are independent fan projects. The mod must not access Konami's online services, MGO, FOB or anti-cheat.
 
-## Do I need GitHub or Discord?
+## Is Joint Operations free?
 
-Not to play. Discord is where the community talks and helps; GitHub is where you report problems, take contracts and sign in to this site. The [Handbook](guides/HP-GDE-015-using-the-website.md) has a step-by-step guide for each: Joining the Discord and GitHub Basics.
+Yes. It is free and open source. Hound Protocol does not accept donations or sell the project.
 
 ## How can I help?
 
-Testers and reviewers are welcome now. Open Contribute, or say hello on Discord.
+Testers, reviewers, documentation contributors and developers are welcome. Read [Can I Contribute?](guides/HP-GDE-017-can-i-contribute.md) and join the [Discord](https://discord.gg/N4QdnMubgM). The contract issue board is activated separately by the project lead; do not assume every planned contract is currently claimable.
 
-## How is a session intended to work?
+## How is synchronization handled?
 
-The following describes the planned design, not a feature available in a playable build.
-
-1. **The host runs the session.** The host is the absolute authority of the session (**host-authoritative** architecture). For now the host is always a player running MGS V; a dedicated server is a research topic for later, because the game itself has to run. The host makes the decisions, progresses missions and sets the direction of the in-game flow. Mission state, enemies and the world are then synchronized with every client.
-2. **Clients share the session.** Clients run the same mission in their own game and receive the host's state: enemies, the detection status, events and the other players. Their game is kept in line with the host, so the scene matches on every screen. Each client controls their own character and camera, which respond instantly, and the host confirms the result.
-3. **Connect through Steam.** Connection is facilitated via Steam directly. No need for port forwarding, third-party software or additional setup. Navigate to the **Session Browser**, pick your session and hit Join. Simple and clean.
+Each player's game still runs its own local simulation. The network layer shares selected events and world facts, with host commitment for key shared outcomes. Enemy perception and AI remain local, so enemy behaviour, animations and positions can diverge. The current model is substantial synchronization, not one perfectly identical simulation on both PCs. See the [world-sync design](../ddt/docs/world-sync-design.md) and [protocol record](../ddt/docs/world-sync-protocol.md).

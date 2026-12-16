@@ -39,12 +39,12 @@ def render():
     out = ["# Contract specs", "",
            "Generated from `data/contracts.json` by `tools/contracts_md.py`. Edit the JSON, then run the tool.", "",
            "Every contract has a goal, a deliverable and acceptance criteria. The Quality Department checks each criterion before merging. "
-           "Difficulty (Easy, Medium, Hard) tells you how demanding a contract is. It is information only: anyone can take any contract. Core contracts are on the Bronze 1 critical path and reserved for the Development Department. "
+           "Difficulty (Easy, Medium, Hard) tells you how demanding a contract is. It is information only: anyone can take any contract. Core contracts are designated for critical-path work and reserved for the Development Department. "
            "Each completed contract earns points toward the contractor's grade in its field (E to S++). "
            "See [Contributing](../CONTRIBUTING.md) and [departments](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md).", "",
-           "Bronze 1 (ALPHA), the first playable milestone, is being built by the project lead. These contracts open to contractors after the first playable Bronze release. "
-           "Foundation work (IDs starting with F) is everyone's current work on the project, the owner's and AI-assisted work included: "
-           "it goes on the board when it starts and is checked off when it is done (`tools/work.py`, [HP-SOP-003](guides/HP-SOP-003-release.md)).", "",
+           "Joint Operations has a playable Silver 1 (BETA) release. This file remains the planned contract catalogue; a listed item is not automatically live or claimable. "
+           "A contract is claimable only after the project lead publishes it as an open GitHub issue and activates the live issue board ([HP-SOP-010](guides/HP-SOP-010-publishing-contracts.md)). Foundation entries (IDs starting with F) record earlier project setup work and should not be treated as open tasks unless a current matching issue is published and open. "
+           "The active delivery priorities are in [Current status & Priority 1](current-status.md).", "",
            "| ID | Contract | Module | Difficulty | Depends on | Status | People |", "|---|---|---|---|---|---|---|"]
     cs = data["contracts"]
     for c in cs:
@@ -69,7 +69,20 @@ def render():
 if __name__ == "__main__":
     text = render()
     if "--check" in sys.argv:
-        if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
+        if not OUT.exists():
+            sys.exit("Lexicon/contracts.md is missing. Run: python3 tools/contracts_md.py")
+        actual = OUT.read_text(encoding="utf-8")
+        if actual != text:
+            expected_lines, actual_lines = text.splitlines(), actual.splitlines()
+            for i in range(max(len(expected_lines), len(actual_lines))):
+                expected = expected_lines[i] if i < len(expected_lines) else "<end of file>"
+                found = actual_lines[i] if i < len(actual_lines) else "<end of file>"
+                if expected != found:
+                    sys.exit(
+                        f"Lexicon/contracts.md is out of date at line {i + 1}.\\n"
+                        f"Expected: {expected!r}\\nActual:   {found!r}\\n"
+                        "Run: python3 tools/contracts_md.py"
+                    )
             sys.exit("Lexicon/contracts.md is out of date. Run: python3 tools/contracts_md.py")
         print("Lexicon/contracts.md is up to date.")
     else:

@@ -1,6 +1,6 @@
 # Discord Blueprint
 
-Status: Current · Updated: 2026-12-03 · Server name: MGSV: Joint Operations | Hound Protocol · Member guide: [HP-GDE-008](guides/HP-GDE-008-discord-members.md)
+Status: Current · Updated: 2026-12-16 · Server name: MGSV: Joint Operations | Hound Protocol · Member guide: [HP-GDE-008](guides/HP-GDE-008-discord-members.md)
 
 <!-- hp:join-discord -->
 
@@ -71,7 +71,7 @@ Keycard roles are shown separately in the member list, so the server reads like 
 **PROBING** (historical archive; everyone; #probe-briefing read only)
 - #probe-briefing: archived Probe notices and historical kit instructions; do not announce new probes here
 - #probe-reports: historical reports only; retain them as evidence and do not repost crash dumps
-- #probe-help: legacy Workbench and Probe support history; use #test-sessions and #reverse-engineering for current Bronze work
+- #probe-help: legacy Workbench and Probe support history; use #test-sessions and #reverse-engineering for current Silver work
 
 **ADMINISTRATION** (LV7, LV6)
 - #admin-board, #legal-and-funding, #mod-log
@@ -91,8 +91,8 @@ Keycard roles are shown separately in the member list, so the server reads like 
 **VOICE**
 - Lobby, Dev Standup (Development and contractors), Test Session (Quality, Development and contractors)
 
-## Historical Probe archive and current Bronze testing
-The old Probe release track is retired. Existing JO_Workbench reports remain historical evidence: keep them in **#probe-reports** and record findings in `research/test-runs/`. Do not announce or prepare new Probe kits. Current Bronze 1 work follows [the work order](work-orders/bronze-1a.md); technical findings belong in **#reverse-engineering** and assigned test sessions in **#test-sessions**. Crash dumps in historical reports contain game memory: download them for analysis only, never repost or commit them.
+## Historical Probe archive and current Silver testing
+The old Probe release track is retired. Existing JO_Workbench reports remain historical evidence: keep them in **#probe-reports** and record findings in `research/test-runs/`. Do not announce or prepare new Probe kits. Current player testing follows the Silver 1 release notes and [Current status & Priority 1](current-status.md). Technical findings belong in **#reverse-engineering** and paired acceptance sessions in **#test-sessions**. Release-specific gameplay reports belong in **#windows** or **#proton-linux**. Crash dumps in historical reports contain game memory: download them for analysis only, never repost or commit them.
 
 The old `DISCORD_PROBE_WEBHOOK` workflow was for Probe announcements. Do not configure it for new Bronze builds; follow the current release process instead.
 
@@ -106,7 +106,7 @@ The old `DISCORD_PROBE_WEBHOOK` workflow was for Probe announcements. Do not con
 7. Moderators and Administration decide on conduct, Development on technical matters. Anyone can talk to anyone and appeal one level up ([HP-POL-007](guides/HP-POL-007-chain-of-command.md)).
 
 ## Welcome message (post in #welcome)
-Welcome to MGSV: Joint Operations, by Hound Protocol. We are developing an unofficial multiplayer mod for Metal Gear Solid V on PC. The current Bronze 1 (ALPHA) goal is two-player open free roam; up to 16 players is the long-term target, not a demonstrated capability. Loader and connection probes have run on Windows and Linux via Proton, but no playable build exists yet. Read #rules, check #roadmap, and pick a role in #welcome.
+Welcome to MGSV: Joint Operations, by Hound Protocol. The Silver 1 beta provides playable two-player online co-op in Mother Base, Afghanistan free roam and Africa free roam. The current priority is to harden synchronization, gameplay consistency and the release process. Story missions, side ops, the hospital prologue and cutscenes are not generally co-op yet; larger player counts and Linux/Proton gameplay remain unaccepted. Read #rules, check #roadmap and the current status, then choose a role.
 
 ## Bug report template (pin in #bug-reports)
 - Game version / build:
@@ -119,8 +119,8 @@ Welcome to MGSV: Joint Operations, by Hound Protocol. We are developing an unoff
 - Logs (no game files):
 
 ## Onboarding
-- Role picker (Onboarding): Windows Tester, Proton Tester. These give QUALITY access.
-- Keycard roles LV4 to LV6 are granted by the owner or Administration. LV3 and grade roles follow completed contracts. Staff seats (Discord admins, moderators) are filled once there is a playable prototype.
+- Role picker (Onboarding): Windows Tester, Proton Tester. These give QUALITY access; Proton Tester means testing/qualification, not a claim that Linux gameplay is already supported.
+- Keycard roles LV4 to LV6 are granted by the owner or Administration. LV3 and grade roles follow completed, published contracts. Staff seats (Discord admins, moderators) are appointments made by Administration.
 - New contributors read Lexicon/legal.md before getting DEVELOPMENT access.
 
 ## Moderation and safety
