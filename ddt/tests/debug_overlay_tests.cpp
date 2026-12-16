@@ -482,6 +482,7 @@ int main() {
                 }
                 std::fclose(out);
             };
+            hud::ResetForTest();
             hud::Configure(hud::Mode::compact, true);
             tag::Configure(true, true, tag::Settings{});
             tag::Frame anchor{};
