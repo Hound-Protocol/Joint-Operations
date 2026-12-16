@@ -658,3 +658,27 @@ Before any native hook or memory access is implemented:
 4. Reconcile class size, vtable, member offsets and function addresses against that exact binary.
 
 This build distinction is a hard safety gate. A correct algorithm with offsets from the wrong executable can still corrupt the controller or target object.
+
+
+## 21. Highest-priority cross-system hypothesis — global local-player identity overwrite
+
+The recovered Ghidra source exposes a potentially shared cause for interaction failures:
+
+- `PlayerInfoImpl::SetLocalPlayerId` is a static setter whose body is simply `g_localPlayerIndex = param_1`.
+- `Player2GameObjectImpl::AllocResourcesImpl` computes a per-object value at `this+0x224`, writes it to the object and a `Player2BlockController` static field, then calls `PlayerInfoService::SetLocalPlayerId(*(uint *)(this+0x224))` **unconditionally**.
+- The same `AllocResourcesImpl` subsequently creates a `Player2PadOperatorController` for that Player2 object.
+- The controller's action-button path reads an interface pointer through its parent Player2 object (`parent+0xB0` in the dev decompilation). The exact interface/vtable identity still needs resolving.
+- The game also has a process-level `PadMapping` singleton with logical-to-physical pad getters/setters for pads 0–3. This proves a pad mapping layer exists; it does not yet prove that each mirrored Player2 object receives an independent pad.
+
+**Why this matters:** if creating the remote mirror Player2 executes the same `AllocResourcesImpl` path with player index 1 after the local actor was initialized with index 0, the global `g_localPlayerIndex` could be overwritten. Systems that consult `PlayerInfo.GetLocalPlayerIndex` could then classify the wrong actor as local. This could affect CQC, carrying, Fulton, emplacement action selection and other interaction systems together, rather than requiring four unrelated fixes.
+
+**Status: high-priority hypothesis, not a confirmed root cause.** The current report does not prove that the mirror actor executes this exact allocation path or what value its `this+0x224` contains. Do not patch `SetLocalPlayerId` yet.
+
+The Player-message diagnostic now records `PlayerInfo.GetLocalPlayerIndex()` as `local_index` at each emplacement/carry event. On the first two-PC run:
+1. Record the value immediately after partner spawn and at each interaction.
+2. Compare it with the actual local actor index on that PC.
+3. Compare host and guest results.
+4. If the value changes to the mirror's index, trace which actor's `AllocResourcesImpl` performed the last write and whether the mirror flag should suppress it.
+5. Only then consider guarding/restoring `SetLocalPlayerId` for mirror actors, with regression tests for local death, respawn, vehicle ownership, camera, CQC, Fulton and action-button input.
+
+This is the most promising shared-root-cause check to perform before implementing separate interaction replication protocols.
