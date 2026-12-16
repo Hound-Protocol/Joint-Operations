@@ -1,100 +1,103 @@
-Diamond Dogs Together @VERSION@
-Two-player co-op for METAL GEAR SOLID V: THE PHANTOM PAIN.
-A fan project, not affiliated with Konami.
+MGSV: JOINT OPERATIONS @VERSION@
+Two-player online co-op for METAL GEAR SOLID V: THE PHANTOM PAIN.
+Silver 1 (BETA) · Mother Base · Afghanistan free roam · Africa free roam
+An unofficial fan project by Hound Protocol; not affiliated with Konami.
 
 WHAT YOU NEED
-- MGSV: The Phantom Pain from Steam, game version 1.0.15.4, with no other
-  mods. Diamond Dogs Together stops if the game files are not the originals.
-- Steam running, each of you logged in to your own account (online).
-- The same Diamond Dogs Together version on both PCs.
-- A save that can Continue into Mother Base or free roam.
-- Windows 10 or 11.
+- Your own Steam copy of MGSV: The Phantom Pain, game version 1.0.15.4.
+- Steam running and signed in on both PCs.
+- The same Joint Operations release on both PCs.
+- A save that can Continue into Mother Base or supported free roam.
+- Windows 10 or 11 for this Windows package.
+- No other mod replacing the same dinput8.dll loader file.
 
-INSTALL (drag and drop)
+CURRENT SCOPE
+The playable baseline is two players: one host and one guest.
+Supported areas: Mother Base, Afghanistan free roam and Africa free roam.
+Story missions, the hospital prologue, side ops and cutscenes are not
+generally co-op yet. Three-or-more-player capacity is not demonstrated.
+Enemy AI/perception still runs locally on each PC; not every AI action,
+animation, vehicle or world object is identical on both screens.
+
+INSTALL
 1. Quit MGSV.
-2. Open the game folder: in Steam, right-click the game, then
-   Manage > Browse local files. It is the folder with mgsvtpp.exe.
-3. Copy everything from this zip into that folder: DiamondDogsTogether.exe,
-   dinput8.dll and the mgs-coop folder. Replace the files if Windows asks.
-4. Start DiamondDogsTogether.exe from the game folder.
-5. The first start gets co-op ready by itself (about a minute, nothing to
-   click): it checks the game files, backs up your real saves (they are
-   only read), makes a co-op copy of your save, and builds
-   mgs-coop\mgs-coop-player-runtime.dat from your own game files.
-   Nothing is downloaded. If that fails, Play says why and has Try again.
+2. Run the launcher included in this Windows package. Its executable keeps
+   the legacy filename DiamondDogsTogether.exe in this beta; the window
+   and product identity are Joint Operations.
+3. Let it search for Steam and MGSV. If it does not find the game, use
+   Search this PC or Choose folder.
+4. Use Install into my game folder to install the mod into the MGSV folder.
+   The launcher checks the copy and offers recovery if installation fails.
+5. The first setup checks the game, backs up the real saves and creates a
+   separate co-op save copy. It builds the runtime data locally from your
+   own game files. No MGSV game files are included in this package.
+6. Keep the launcher open while playing. Its In game page shows the session
+   and your partner's status.
 
-Starting MGSV from Steam on its own is still your normal game on your real
-saves. Co-op is on only for a game started from Diamond Dogs Together.
+Starting MGSV normally from Steam remains the normal single-player game.
+The co-op save is separate from your original Steam saves.
 
-PLAY
-- Host: open Play, choose Host and press "Host game". You play as Snake.
-  A join code is copied to the clipboard: send it to your partner (Steam
-  chat, Discord), or invite them from the Steam overlay (Shift+Tab) once
-  you are in the game. A new code is made every time you host.
-- Join: open Play, choose Join, pick your character, paste the code and
-  press "Join game". Or tick "Wait for a Steam invite instead" and accept
-  the host's invite in the Steam overlay.
-- Both: choose Continue at the title screen and meet in Mother Base or in
-  Afghanistan or Africa free roam. "Failed to log in" on the title screen
-  is expected: the game stays offline from Konami's servers.
-- Leave Diamond Dogs Together open while you play: it shows the connection.
-  If you close it, a hidden helper switches co-op off after the game exits.
-- Quit MGSV normally when you are done.
+HOST
+- Open Play, choose Host and press Host game.
+- MGSV starts and the launcher copies a new join code to the clipboard.
+- Send that code to your partner, or invite them through the Steam overlay
+  once you are in the game. A new code is generated for each hosted session.
+- The host plays as Snake.
 
-SAME POINT IN THE STORY
-Co-op pairs when both games are in the same Mother Base, free roam or
-helicopter. If the joiner's save starts somewhere else, the host's save is
-copied across at the title screen and MGSV restarts once on it (about a
-minute). Your own co-op copy is kept: Tools > Share save > Restore previous
-brings it back. To share by hand: quit the game, Tools > Share save >
-Export puts a zip on your Desktop; your partner uses Import... with it.
-Your real Steam saves are never part of this.
+JOIN
+- Open Play, choose Join, select your supported character and paste the
+  host's current code. Press Join game.
+- Or enable Wait for a Steam invite and accept the host's Steam invite.
+- Both players choose Continue and meet in the same supported area.
+- Keep the launcher open until you have finished playing.
+
+SAME PROGRESS
+Co-op pairing requires both games to enter the same supported scene.
+If the joiner's co-op save cannot reach the host's scene, the supported
+save-handoff flow can stage the host's progress for the guest at the title
+screen and restart the guest's game once. The normal single-player saves
+are not the co-op session save. Back up your saves before testing.
+
+LINUX
+Silver 1-F has a separate native Linux launcher package. Use the Linux
+release instructions for that package. It requires SDL2 and curl and can
+run without Wine or Bottles.
+Important: the native launcher package does not mean Linux/Proton gameplay
+has passed acceptance. A real desktop launch and two-PC Linux gameplay
+test are still pending. Treat Linux gameplay as experimental.
 
 TROUBLESHOOTING
-- "mgsvtpp.exe is not the expected Steam version" or a steam_api64.dll
-  message: verify the game files in Steam (Properties > Installed Files).
-- "dinput8.dll ... is not the one from this package", or "different
-  versions": copy the whole zip into the game folder again. Another mod
-  that uses dinput8.dll cannot run at the same time.
-- Not connecting: both PCs must be online in Steam, on the same version,
-  and the joiner needs the host's current code. The In game page and the
-  CO-OP line in the game say why.
-- Different missions: meet in the same Mother Base, free roam or
-  helicopter. A save still in the hospital opening always Continues into a
-  story mission, and co-op cannot join that: share a save first.
-- To report a problem: quit the game, Tools > Collect logs, and send the
-  zip from your Desktop. Join codes, the link key and your Windows user
-  name are removed; Steam IDs are cut down to the last four digits.
+- If the game build is not accepted, verify the MGSV files in Steam
+  (Properties > Installed Files) and confirm game version 1.0.15.4.
+- If the launcher reports a different or missing dinput8.dll, use the
+  launcher's install/repair path and confirm the correct package is used.
+- Both PCs must be online in Steam and on the same Joint Operations release.
+  The joiner needs the host's current code or a new Steam invite.
+- Both players must be in Mother Base, Afghanistan free roam or Africa
+  free roam. The hospital opening and story missions are not supported
+  co-op scenes.
+- Collect logs on both PCs after quitting MGSV normally. Do not send join
+  codes, link keys, passwords, memory dumps or game files.
+- Report the exact release, game build, Windows version, steps to reproduce
+  and what each player's screen showed.
 
 UNINSTALL
 1. Quit MGSV.
-2. Start DiamondDogsTogether.exe, open Tools and press Uninstall. It
-   switches co-op off, removes dinput8.dll (only when it is this
-   package's), sets the co-op settings aside and checks your real saves
-   against the first backup. It never overwrites a save.
-3. Delete DiamondDogsTogether.exe and the mgs-coop folder yourself if you
-   want them gone. The mgs-coop folder holds the backup of your real saves,
-   the co-op save copy and the logs: keep it until you no longer need them.
+2. Open the launcher, use Tools and choose Uninstall.
+3. Confirm that the original loader file is restored before starting MGSV
+   without Joint Operations.
+4. Keep the co-op save/backup folder until you no longer need it. Do not
+   delete backups before checking that your normal saves remain intact.
 
 LICENCES AND SOURCE
-mgs-coop\THIRD_PARTY_NOTICES.md lists the third-party code: Dynamite
-(GPLv3 with the Commons Clause), tpp-mod (GPLv3), MinHook (BSD 2-clause)
-and Dear ImGui (MIT); the full licence texts are next to it. The complete
-source code of the two programs in this zip is DDT-source-@VERSION@.zip:
-download it from the same release page as this zip (release v@VERSION@ on
-https://github.com/Hound-Protocol/Joint-Operations/releases). It was
-made from the commit of that repository named on the "source_commit" line
-of mgs-coop\package.json ("source_dirty": false means the files did not
-differ from that commit). The zip has MinHook's source files, where the
-repository has only a link to MinHook's own repository, and it leaves out
-the repository files the programs are not built from: README pictures, git
-settings, developer notes and launch scripts, and evidence files. The tag
-v@VERSION@ can be on a later commit: at least the record of this package
-in docs/STATUS.md is written after the package is built.
+The third-party notices and licence texts are in the package's mgs-coop
+folder. The matching source archive is published with this release on the
+Joint Operations GitHub Releases page. Use the source archive matching the
+exact release tag; do not assume a later repository commit is the source
+of an older published binary.
 
 NETWORK
-DiamondDogsTogether.exe goes online only to check this repository's
-GitHub releases for a newer version (when the window opens, and when you
-press Check for updates on Tools) and, when you press Update now, to
-download that release's DiamondDogsTogether zip. The setup downloads
-nothing. Co-op play itself goes through Steam.
+The launcher checks the Joint Operations GitHub Releases page for a newer
+matching tier release and downloads the matching package only when the
+player chooses to update. Co-op gameplay uses Steam networking/relay.
+It does not use Konami online services, MGO, FOB or anti-cheat.
