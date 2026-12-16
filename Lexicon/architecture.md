@@ -1,70 +1,132 @@
 # Architecture
 
-Status: Draft design target; not an implemented or capacity-tested architecture · Updated: 2026-12-10
+Status: Current Silver 1 (BETA) architecture overview · Updated: 2026-12-16
 
-## 1. Overview
-Joint Operations is a multiplayer mod in development ([ADR 0001](decisions/0001-multiplayer-scope.md)). The long-term design target is up to 16 players, but this capacity has not been demonstrated in JO or established for ordinary TPP free roam. The current Bronze 1 (ALPHA) milestone targets two players in open free roam. The host-authoritative model below is a design, not a playable feature ([ADR 0007](decisions/0007-host-authority.md)).
+This document summarizes the current player/runtime architecture. The inherited implementation's detailed source-level design and evidence remain in the DDT technical records. The accepted playable scope is **two players** in Mother Base, Afghanistan free roam and Africa free roam. See [Current status & Priority 1](current-status.md) for the feature matrix and acceptance boundaries.
 
-## 2. Current Bronze direction
-Bronze 1 is a native C++ implementation using Packline, with no JO Lua layer (ADR 0027). It targets two players in open free roam. This is the accepted Bronze direction, not proof that the engine can create and control a second character.
+## 1. Runtime model
 
-- **Current working transport:** Steam Networking Messages inside the game process, on channel 11 for Packline. Earlier two-PC link tests demonstrated the Messages link; the newer Packline movement, session and event layers have host-side tests.
-- **Not implemented or accepted for live play:** Steam Networking Sockets, the full native Player2 creation/input path, the complete game-event set, and the live two-PC Bronze acceptance test.
-- **Longer-term question:** the engine-native session route versus a wider host-authoritative replication layer remains a question for scale (ADR 0002, R12). It does not replace the accepted Bronze 1 implementation direction.
+Each player runs their own copy of MGSV and the Joint Operations runtime. The two game processes connect online through Steam Networking Messages / Steam relay. The current supported player session has one **host** and one **guest**.
 
-## 3. Components
-| # | Component | Language | Current status |
-|---|---|---|---|
-| 1 | Workbench / installer | Rust | JO_Workbench 0.29.0 installs and updates the loader, launches the game, runs the connection test and collects reports. |
-| 2 | Loader and hooks | C++ | Native dinput8.dll proxy, loader 0.20.0; version/build checks and guarded game observation. Bronze runtime lives here. |
-| 3 | Player2 adapter | C++ | Not proven. Native Player2 creation, lifecycle and isolated remote input are the main Bronze runtime gates (JO-POC-01). |
-| 4 | Packline | C++ | Movement, session handshake, keep-alive and Events delivery/JOIN/LEAVE have host-tested implementations. Current live path is Steam Networking Messages channel 11. |
-| 5 | Transport alternatives | C++ | Steam Networking Sockets is proposed for normal play; open-source GNS over UDP is a future direct/test path. Neither is the current Bronze live path. |
-| 6 | Lua | Lua | No JO Lua layer in Bronze (ADR 0027). Reconsider only for a later mission-script requirement. |
-| 7 | Matchmaking / registry | Web / service | Not implemented. Website Sessions page is a mock-up; server registry and jointops:// join remain proposals under ADRs 0008 and 0029. |
-| 8 | Website | Web | Static GitHub Pages site, separate repository. It does not currently host a live session service. |
+The mod does not replace MGSV with a separate dedicated simulation. Both game copies continue to run their own local game simulation. Joint Operations synchronizes selected player state, events and world facts so the two sessions can act as a shared co-op experience.
 
-## 4. Session model
-- Slot 1 is the host, who runs the session: helicopter seat, Aerial Command Center, briefings, radio calls, cutscenes and Mother Base command all belong to the host. Slots 2 to 16 are clients, each playing a staff member from the host's Mother Base roster.
-- Each player owns their own movement and camera. The host owns AI, mission state, world objects, time and weather.
-- **One shared detection status** ([ADR 0012](decisions/0012-shared-alert.md)): the session is Hidden, Searching or Detected. Players who are spotted join the status and are hunted; everyone else stays hidden until they are spotted too.
-- Late joiners receive a full snapshot, then updates.
-- If the host leaves, the session ends in Bronze 1. Host migration is a later-phase feature.
-- Joint Operations uses its own save files, separate from the player's normal saves.
+The published Silver 1-F beta supports:
+- two-player online sessions;
+- Mother Base (30050);
+- Afghanistan free roam (30010);
+- Africa free roam (30020);
+- host-created join codes and Steam invitations through the launcher;
+- a separate co-op save flow, including supported host progress handoff.
 
-## 5. Sync priorities
-In order: player avatars; AI ownership and targeting; combat and damage; markers and HUD; world objects; mission and story flags; vehicles and buddies; support functions (helicopter, supply drops); cutscenes. The full list with owners, priorities and costs is the [state inventory](../research/state-inventory.md) (R4, draft).
+Story missions, the hospital prologue, side ops and cutscenes are not generally co-op. A website Session Browser / production lobby service, host migration and sessions larger than two players are not implemented or accepted features.
 
-Netcode principles are summarized in [the playbook summary](../research/networking-playbook-summary.md): unreliable movement and reliable events, stable IDs, quantization and delta compression, interest management at 16 players, keep-alives.
+## 2. Networking and session lifecycle
 
-## 6. Open questions and gates
-1. **Second character:** can the retail free-roam runtime create, keep alive and independently control a native Player2 actor? This blocks Bronze 1.
-2. **Steam transport:** Steam Networking Messages is proven for the existing link. Can Sockets be reached and used reliably through the game's older Steam API? (R13 / ADR 0018; proposed, not yet validated.)
-3. **Player2 input isolation:** can the native Player2 input/update path be driven without affecting local Snake? (JO-POC-01).
-4. **Runtime synchronization:** which player and world events must be sent beyond the current movement and JOIN/LEAVE slices?
-5. **Release legal gate:** what is the written position for use of App ID 287700? (R10; release blocker.)
-6. **Scale:** what CPU, memory and bandwidth budgets hold at 4, 8 and 16 players? Deferred until Bronze is accepted (R9).
-7. **Joining / matchmaking:** can launch links reach the game without depending on Konami online services? (R14 / ADR 0008; later phase.)
+The current Silver runtime uses the Steam Networking Messages path through Steam's relay. Players do not need to configure manual port forwarding. Both PCs need Steam running, the same compatible Joint Operations release and a supported MGSV build.
 
-## 7. Testing
-See [development process](development-process.md), the [Bronze work order](work-orders/bronze-1a.md), and [JO-POC-01 test protocol](engineering/JO-POC-01/TEST_PROTOCOL.md). Host-side tests cover protocol components; live two-PC tests on Windows and Proton, bad-network profiles and the 60-minute soak remain outstanding.
+The normal player flow is:
+1. Host opens the Joint Operations launcher and creates a session.
+2. The launcher starts MGSV and provides a new join code.
+3. Guest joins with the code or a Steam invite.
+4. Both continue into the same supported area and pair.
+5. The launcher remains open to show connection and partner status.
 
+The join code belongs to one hosted session; a new one is generated when the host creates another session. Host migration is not available. If the host leaves, the session must end or be recovered according to the current implementation; a guest cannot take over as host.
 
-## 8. Player2 resource and engine proof gates
+The website Session Browser is not a production lobby or matchmaking service. Current hosting and joining use the launcher and Steam flow.
 
-The two retail Player2 GameObject FOX2 variants are distinct. JO-INV-12 now has FoxKit property confirmation that `totalCount` and `realizedCount` each change from 1 to 2 in two separately supplied file pairs. The pairs differ in size (2,128 versus 2,224 bytes) and bookkeeping changes, so their hashes and byte diffs must not be mixed. This confirms configuration fields, not runtime semantics, free-roam package selection or a second live actor. See [JO-INV-12](../research/fox2-player2-structural-investigation.md) and its [count-evidence addendum](../research/fox2-player2-count-evidence-addendum.md).
+## 3. Player state and world synchronization
 
-The Player2 input trace obtains a `TppPlayerPad` interface through Quark, but interface ownership and physical device selection remain unknown. See [JO-INV-13](../research/quark-player2-ownership.md).
+### 3.1 Players
 
-Bronze gates therefore require:
-1. Property-level FOX2 decode and runtime package-consumer trace.
-2. Verified 1.0.15.4 native creation and lifecycle path.
-3. Local Player2 activation and repeatability.
-4. Quark/TppPlayerPad ownership and local identity proof.
-5. Synthetic input isolation before any network-fed input.
+The partner's character is represented on the other game copy with synchronized player state and action presentation. The playable baseline includes movement and supported actions such as stance changes, aiming, reloading, throws and traversal. Downed-player recovery, revive, sleep and carry flows are also part of the inherited runtime, subject to feature-specific validation.
 
-The public wiki's level-data and FOB networking descriptions are reference leads, not proof that those paths are available unchanged in open free roam. Wiki addresses and example Quark offsets must not be copied into our pinned executable.
+Do not infer that every animation, weapon, character appearance, interaction or edge case is fully synchronized merely because basic movement is playable. See [two-PC play](../ddt/docs/two-pc-play.md) and the detailed runtime records.
 
-## 9. References
-- [Research index](../research/README.md)
-- [Decision records](decisions/README.md)
+### 3.2 Shared world facts
+
+The current synchronization model sends selected events and state changes. The world-sync implementation uses reliable ordered messages for discrete outcomes and a separate unreliable path for frequently changing telemetry.
+
+The design records host commitment for key shared facts such as:
+- enemy life-state outcomes and selected attributed events;
+- alert / Command Post escalation;
+- clock and weather;
+- supported travel, progress handoff and checkpoint/recovery operations;
+- selected vehicle, supply-drop and Fulton events.
+
+The guest may detect a local event and request that the host commit it. The receiver checks the request against the current session, entity, epoch and state before applying it. This is synchronization of selected facts, not a guarantee that every local game event or every object is replicated.
+
+See [world-sync design](../ddt/docs/world-sync-design.md) and [world-sync protocol](../ddt/docs/world-sync-protocol.md) for the message model, phases, gates and limitations.
+
+### 3.3 Enemy AI and perception
+
+Each PC still runs its own local enemy AI and perception. The synchronization layer shares selected outcomes, alert changes and enemy-position corrections; it does not yet create one identical enemy brain for both worlds.
+
+Consequences include possible differences in:
+- which player a guard sees, hears or targets;
+- guard animation and tactical decisions;
+- movement and position during streaming boundaries or large firefights;
+- reinforcement arrival and vehicle behaviour;
+- the timing of a correction between the two screens.
+
+Enemy consistency is a Priority 1 workstream. Do not describe enemy AI as fully host-authoritative or perfectly synchronized.
+
+### 3.4 Vehicles and companions
+
+Vehicle and companion support is feature-specific. Player-driven jeep behaviour, selected passenger/riding cases, vehicle state, D-Dog and other companion experiments have different acceptance levels. Some behaviour is default-enabled, some gated, some lab-only and some still research/design.
+
+Do not generalize a passing test for one vehicle type, mission or area to all vehicles and companions. The detailed source of truth is [vehicles and companions design](../ddt/docs/vehicles-companions-design.md) and [mounts research](../ddt/docs/mounts.md).
+
+## 4. Save, progress and mission flow
+
+Joint Operations uses a separate co-op save copy so normal single-player save data is not the session's working save. The supported save-handoff flow can stage the host's progress for a guest whose co-op save cannot reach the same supported scene, then restart the guest at the title screen.
+
+World-sync design records also describe supported travel, checkpoints and forward-only recovery operations. The exact support remains feature- and scene-specific.
+
+Full story progression is not yet a co-op feature. The campaign roadmap and design remain future work; story missions, the hospital prologue, side ops and cutscenes are not generally supported.
+
+## 5. Runtime components
+
+| Component | Current role | Source / evidence |
+|---|---|---|
+| Silver launcher | Finds the game, installs and updates the player package, creates/joins sessions and shows connection status | `ddt/native/launcher/`; Silver 1-F release notes |
+| Gameplay runtime | Inherited C++ / Lua gameplay, session and synchronization implementation | `ddt/native/`, `ddt/lua/coop/` |
+| Steam connection | Online link and relay path for the current two-player session | `ddt/docs/steam-online.md`, `ddt/docs/link-protocol.md` |
+| World synchronization | Selected enemy outcomes, alert, clock/weather and other supported world operations | `ddt/docs/world-sync-design.md`, `ddt/docs/world-sync-protocol.md` |
+| Player / vehicle presentation | Partner state, movement, actions, vehicles, companions and mounts | `ddt/docs/two-pc-play.md`, `ddt/docs/vehicles-companions-design.md`, `ddt/docs/mounts.md` |
+| Earlier Bronze Packline | Historical native C++ movement/session/event prototype and diagnostic tooling | `native/loader/`, `workbench/`; not the current Silver gameplay runtime |
+| Website | Static project site, documentation, release information and project records | `Hound-Protocol/joint-operations-web`; no production lobby service |
+
+The exact source commit and build receipt for any future player-runtime release must be recorded. The current repository DDT source snapshot and the published Silver 1-F player runtime must not be assumed to have identical provenance; see [DDT import record](../ddt/IMPORT.md) and [engineering handoff](handoff.md).
+
+## 6. Current limitations and scale boundaries
+
+- Current supported session size: two players.
+- Four-, eight- and sixteen-player capacity is not demonstrated.
+- Host migration is not implemented.
+- The Session Browser is not backed by a production lobby/registry.
+- Enemy AI and perception still run locally on each PC.
+- Not every enemy, vehicle, companion, mission objective, pickup or world object is synchronized.
+- Story missions, hospital prologue, side ops and cutscenes are not generally co-op.
+- Linux includes a native launcher package, but real desktop launch and Linux/Proton gameplay acceptance remain outstanding.
+- Dedicated-server operation, seamless join/leave, public mod API and voice/radio remain future work.
+
+## 7. Priority 1 engineering direction
+
+The active engineering priorities are release reliability and provenance, launcher finish, runtime HUD/partner feedback, location/web integration, live world-sync and network-resilience acceptance, enemy consistency, vehicles/companions, helicopter passengers, Linux gameplay acceptance and performance/soak testing.
+
+The sequence and acceptance criteria are maintained in [Current status & Priority 1](current-status.md) and [ROADMAP.md](../ROADMAP.md). Do not use the historical Bronze Player2 feasibility gate as the current blocker for the already playable Silver two-player baseline.
+
+## 8. References
+
+- [Current project status and Priority 1 plan](current-status.md)
+- [Engineering handoff](handoff.md)
+- [Roadmap](../ROADMAP.md)
+- [Two-PC play](../ddt/docs/two-pc-play.md)
+- [Steam online connection](../ddt/docs/steam-online.md)
+- [Link protocol](../ddt/docs/link-protocol.md)
+- [World-sync design](../ddt/docs/world-sync-design.md)
+- [World-sync protocol](../ddt/docs/world-sync-protocol.md)
+- [Campaign roadmap](../ddt/docs/CAMPAIGN-ROADMAP.md)
+- [Vehicles and companions](../ddt/docs/vehicles-companions-design.md)
+- [Mounts and passenger research](../ddt/docs/mounts.md)
