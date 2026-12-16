@@ -439,23 +439,22 @@ Therefore, a log line such as `remote_slot=3; type=12` is expected support/throw
 
 The soldier delay is not merely an unexplained network lag. The current implementation deliberately waits for the Fultoner's terminal recovery state before starting the receiver's native extraction:
 
-1. `world_sync.lua W.observe` sees GameObject message `Fulton` and passes it to `world_enemy.lua E.observe`, which records `fpend/fmsg` and returns. It does not transmit a start event.
-2. `FultonInfo` is the only message currently passed to `W.fulton.observe`. The sender then transmits FULTON kind 1 for soldiers or kind 2 for vehicles.
+1. `world_sync.lua W.observe` sees GameObject message `Fulton`; `world_enemy.lua E.observe` records `fpend/fmsg` and returns. It does not transmit a start event.
+2. `FultonInfo` is the message passed to `W.fulton.observe`. The sender transmits the existing FULTON kind 1 for soldiers or kind 2 for vehicles at this stage.
 3. On the receiver, FULTON kind 1 only stores a note. It does **not** call `RequestForceFulton`.
 4. The soldier's world outcome is committed only after `E.localState` observes `IsRecovered` / the recovered action. The receiver then calls `RequestForceFulton` in `E.applyOne`, after the terminal state arrives.
 5. The receiver polls the soldier's recovered state every 250 ms, up to 20 s, with one retry at 5 s if no Fulton message was seen.
 
 Vehicles differ: the received FULTON kind 2 invokes `V.early`, which can start the receiver's own vehicle lift before the later `VEHICLE_GONE` confirmation. No equivalent early soldier-lift path exists.
 
-**First-shot experiment for soldier delay (not yet implemented):**
-- Add a distinct start announcement when the sender observes `Fulton`, keyed by the stable soldier entity hash, while retaining the existing `FultonInfo`/terminal event as success confirmation.
-- On the receiver, resolve the local soldier from that hash and test whether an early `RequestForceFulton` produces the same lift timing without corrupting local state.
-- Pair it with the existing `fulton_one_save` credit-skip mechanism only if the product decision is that the Fultoner's save owns the recruit. That option is currently off by default because the project had not settled the one-save/two-save policy.
-- Observe `FultonFailed` and determine whether an already-started receiver lift can be cancelled or safely allowed to fail. If it cannot be cancelled reliably, do not start a native lift early; seek a visual-only receiver operation instead.
-- Test both wormhole settings, failure cases, disconnection, and both host/guest directions.
+**Best first experiment (no new wire operation):**
+- Add an opt-in `fulton_early_soldier` behaviour at the existing receiver FULTON kind-1 handler. At the point the FULTON packet arrives (currently after `FultonInfo`), resolve the local soldier from the stable entity hash and call the already-used native `RequestForceFulton` path.
+- Record an idempotent `FU.started[h]` state. When the later authoritative `IsRecovered` outcome reaches `E.applyOne`, do not issue a second native request for a target already started.
+- Keep the existing `fulton_one_save` option independent. It controls whether the receiver's terminal callback/save credit is skipped; it is not inherently required to prevent a duplicate native request. Do not change its default or reward policy.
+- Observe `FultonFailed` after `FultonInfo`. If the receiver has already started a lift, determine whether the native action can be cancelled or rolled back. If it cannot, the early path must remain disabled until a stage that is proven failure-safe.
+- Measure the timing improvement against the current receiver wait, and test both wormhole settings, failure cases, disconnection, and both host/guest directions.
 
-This is a high-confidence explanation for the reported delay and a concrete experiment. It is not yet a safe code fix because the receiver-side native lift and duplicate-credit/cancellation semantics have not been proven.
-
+The raw `Fulton` start metadata is now captured by `fulton_probe` for correlation and future cancellation identity. A separate start wire event is a later option only if the existing FULTON kind-1 receive is too late. This is a high-confidence, contained experiment, but it is not yet a safe default fix because failure/cancellation semantics are unproven.
 
 ## 13. Fulton start metadata — a stronger identity path found
 
@@ -631,4 +630,6 @@ Decompile the controller methods first, because they share target-search state:
 6. `SearchFultonContainar` / `RemakeSearchFultonContainar` / `UpdateFultonContainar`.
 7. `StartCqcActionIcon` and its callers.
 
-For each method, record the absolute function address from the exact executable, its callees, object-ID fields, GameObject commands, input masks, action-state transitions and any message sends. The current report provides member offsets and method names, not the method bodies.
+Also inspect `ExecuteRegisterActionButton`, `MakeExecActionButtonWithKeyType`, `ExecActionButtonWithKeyType`, `OnUpdateShowActionIcon`, `UpdateExecActionCompleted` and `GetShowIconUniqId`; these are the action-button/target-selection path around `StartCqcActionIcon`. Compare `GetCurrentFultonTargetId` (a 16-bit field at `this+0x3C38`) with the GameObject ID and the `Fulton` message identity tuple; do not assume they are the same identifier.
+
+For each method, record the absolute function address from the exact executable, its callees, object-ID fields, GameObject commands, input masks, action-state transitions and any message sends. The current report provides member offsets and method names, not the method bodies. Its carry methods are specifically trashbox/toilet carry interactions; it does not identify a general soldier-body carry implementation.
