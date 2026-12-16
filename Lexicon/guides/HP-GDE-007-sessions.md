@@ -1,4 +1,5 @@
 # Sessions Guide: Hosting, Joining and Synchronization
+Code: HP-GDE-007 · Version 1.2 · Effective 2026-12-16 · Owner: Development · For: players
 
 Code: HP-GDE-007 · Version 1.2 · Effective 2026-12-16 · Owner: Development · For: players
 
