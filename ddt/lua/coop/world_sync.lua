@@ -393,9 +393,16 @@ do
       if not name then return end
       W.playerObsCount = W.playerObsCount + 1
       local function raw(v) return type(v) == "number" and fmt("%.0f", v) or type(v) end
+      local localIndex = "na"
+      local getLocalIndex = W.get(PlayerInfo, "GetLocalPlayerIndex")
+      if type(getLocalIndex) == "function" then
+        local ok, value = pcall(getLocalIndex)
+        if ok and type(value) == "number" then localIndex = fmt("%.0f", value)
+        elseif not ok then localIndex = "err" end
+      end
       if W.playerObsCount <= 128 then
-        W.log(fmt("event=player_probe;name=%s;role=%d;mission=%d;a0=%s;a1=%s;a2=%s;a3=%s",
-          name, W.role or 0, W.mission or 0, raw(a0), raw(a1), raw(a2), raw(a3)))
+        W.log(fmt("event=player_probe;name=%s;role=%d;mission=%d;local_index=%s;a0=%s;a1=%s;a2=%s;a3=%s",
+          name, W.role or 0, W.mission or 0, localIndex, raw(a0), raw(a1), raw(a2), raw(a3)))
       elseif W.playerObsCount == 129 then
         W.log("event=player_probe_cap")
       end
