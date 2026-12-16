@@ -1328,12 +1328,17 @@ void TestEndToEnd() {
     // deterministic-seed packet loss in the fake Steam leg and require the
     // reliable stream to recover without duplicate application delivery.
     net.SetLossPermille(100);
-    for (std::uint32_t i = 0; i < 64;) {
-        const auto r = g_host_end.link.SendReliable(2, i);
-        if (r == link::ReliableResult::queued) ++i;
+    std::uint32_t queued_reliable = 0;
+    const ULONGLONG queue_deadline = GetTickCount64() + 20000;
+    while (queued_reliable < 64 && GetTickCount64() < queue_deadline) {
+        const auto r = g_host_end.link.SendReliable(2, queued_reliable);
+        if (r == link::ReliableResult::queued) ++queued_reliable;
         else Sleep(5);
     }
-    Check(WaitFor([&] { return g_guest_end.link.GetCounters().rel_rx == 64; }, 20000) && g_guest_end.link.GetCounters().rel_bad == 0,
+    const bool all_reliable_queued = queued_reliable == 64;
+    Check(all_reliable_queued, "64 reliable messages queued within 20 s");
+    Check(all_reliable_queued && WaitFor([&] { return g_guest_end.link.GetCounters().rel_rx == 64; }, 20000) &&
+              g_guest_end.link.GetCounters().rel_bad == 0,
           "64 reliable messages recover from loss and arrive in order");
     Check(net.GetStats().dropped > 0, "the fake Steam leg actually dropped packets during reliable delivery");
     net.SetLossPermille(0);
