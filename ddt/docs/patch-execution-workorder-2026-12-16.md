@@ -472,3 +472,29 @@ The demified `TppTerminal.lua` establishes the exact two-message lifecycle:
 This is better than nearest-by-position matching for authored permanent gimmicks and should be the primary candidate for W2. It also avoids relying on the sender's raw GameObject pool index.
 
 **Remaining wall:** the receiver-side native extraction command still needs qualification per class. `TppTerminal` proves classification and reward processing, not that `RequestForceFulton` works for containers, gimmicks, animals, Walker Gear or buddies. The sender's start/success/failure lifecycle also needs an exactly-once reward policy and cancellation tests.
+
+
+## 14. Emplacement and carry event probes — stock Player messages found
+
+The deminified `TppTutorial.lua` registers these messages under the `Player` message class:
+
+- `OnPlayerMachineGun` → machine-gun tutorial.
+- `OnPlayerMortar` → mortar tutorial.
+- `OnPlayerGatling` → anti-aircraft tutorial.
+- `StartCarryIdle` → carry tutorial.
+  
+`TppPlayer.lua` also registers `EndCarryAction`. The tutorial callbacks ignore their arguments, so the exact argument payload and whether it includes the active target GameObject ID are not yet established.
+
+**Probe opportunity:** the current `world_sync.lua W.observe` only classifies `Weather` and `GameObject` messages. A read-only Player-message census can log the five events above with all raw arguments, local player act/status, position and timestamp. This is the lowest-risk next instrumentation step for W3/W5 because it does not send network state or mutate gameplay.
+
+For emplacement target identity, correlate the Player event with:
+- local player position/act and any mounted/operated status;
+- the nearest live permanent-gimmick identifiers from `TppGimmick`'s identifier table;
+- GameObject messages from the candidate emplacement;
+- its type-specific parameter/state readout.
+
+Do not infer that the event alone identifies which emplacement is active. The target must be independently resolved.
+
+For carry, correlate `StartCarryIdle` and `EndCarryAction` with the target soldier/hostage's GameObject messages, life state, `F_CARRIED` state/flag if accessible, and body transform. The existing `soldier_body` stream only corrects resting bodies, so the missing state is the live carrier-target relationship and attachment lifecycle.
+
+**CQC:** no equivalent generic Player CQC message has yet been confirmed in the deminified source. Continue with the native act/status census and enemy target messages; do not invent a Player message name or assume CQC bit `0x8000` is safe to pass through.
