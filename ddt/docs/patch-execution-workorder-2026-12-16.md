@@ -562,3 +562,28 @@ The game-side reference has multiple distinct CQC outcomes and damage types: CQC
 **Implementation consequence:** preserve the existing enemy life-state outcome channel, but add a separate semantic interaction record only after target identity and action phase are observable. It must distinguish target, attacker, action family and phase (start/hold/finish/throw/release), and be idempotent. Do not send the raw CQC pad bit to every remote body. The receiver should only attempt the stock action when the target copy is resolved, in a compatible state and within the validated interaction envelope; otherwise it should refuse the animation mirror while still accepting the authoritative final outcome.
 
 The current Player-message probe does not capture CQC because no generic Player CQC message has been confirmed. The next useful read-only probe is the raw argument tuple for enemy `Neutralize` / `Unconscious` / `Dying` / `Damage` messages correlated with local native act 91–96 and 113–114. This is the next diagnostic extension if the first runtime logs do not reveal the CQC target/cause.
+
+
+## 18. Prior Ghidra report recovered — concrete emplacement factory targets
+
+The user's Library contains `instance-limit-report.txt`, a Ghidra call-graph export. This is stronger than the initial string-only evidence:
+
+- `AllGimmickRegisterEntity` registers `TppPermanentGimmickGatlingGunParameter`, `TppPermanentGimmickMachineGunParameter`, `TppPermanentGimmickMortarParameter` and `TppPermanentGimmickFultonableContainerParameter`.
+- Machine-gun and mortar parameter registration calls FOX entity registration, `DefPropertyValue`, `ExportProperty` and `DefPropertyFilePtr`. The report proves the FOX2 entity classes are registered, but does not include their property names/values.
+- Dedicated game-object factories are present:
+  - Gatling gun: `TppPermanentGimmickGatlingGunGmObjectFactory::CreateGameObject` allocates from the block heap then calls `thunk_FUN_145e17040`.
+  - Machine gun: `TppPermanentGimmickMachineGunGmObjectFactory::CreateGameObject` allocates then calls `thunk_FUN_145e73a50`.
+  - Mortar: `TppPermanentGimmickMortarGmObjectFactory::CreateGameObject` allocates then calls `thunk_FUN_145e8bb00`.
+  - Fultonable container: `TppPermanentGimmickFultonableContainerGmObjectFactory::CreateGameObject` allocates then calls `thunk_FUN_145de2210`.
+
+These are factory allocation targets, not yet identified as constructors or interaction handlers. Do not name them as such until the thunk and target function are decompiled.
+
+**Next Ghidra pass (high-value, exact targets):**
+1. Resolve each thunk address in the exact game executable and follow it to the concrete constructor/initializer.
+2. Recover the vtable and enumerate virtual slots for each GameObject class.
+3. Identify the message/command dispatch entry, tick/update, and any player-occupancy or interaction state methods.
+4. Trace aim/traverse, trigger, ammo/cooldown and projectile creation separately.
+5. Compare the three emplacement classes to identify shared base behaviour, then compare the FultonableContainer class for a common extraction mechanism.
+6. Inspect the FOX2 parameter registration function's string references to recover property names; the current report only shows registration/export calls.
+
+This is now the primary native reverse-engineering route for W3 and the container part of W2. It replaces speculative searches for a generic Lua emplacement API.
