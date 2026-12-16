@@ -1,65 +1,83 @@
-# Handoff: Bronze 1 (ALPHA)
+# Handoff: Silver 1 (BETA)
 
-Updated 2026-12-11. This is the current engineering handoff. The detailed sequence and gates are in [the Bronze work order](work-orders/bronze-1a.md); do not infer completion from merged code alone.
+**Updated:** 16 December 2026  
+**Current player release:** Silver 1-F (BETA)  
+**Game target:** MGSV PC build 1.0.15.4  
+**Current playable scope:** two players, Mother Base, Afghanistan free roam and Africa free roam.
+
+This is the current engineering handoff. The authoritative capability matrix and ordered work list are in [Current status & Priority 1](current-status.md). The [Roadmap](../ROADMAP.md) is the phase-level plan. Bronze 1 and its work order are historical.
 
 ## 1. Current state
 
-- **Target:** two players in open free roam. No playable two-player build is proven yet.
-- **Current versions:** loader 0.20.0; JO_Workbench 0.29.0. The game build target remains 1.0.15.4.
-- **Accepted direction:** native C++ implementation, Packline networking, no JO Lua layer in Bronze (ADR 0027). Version naming is Bronze 1 (ALPHA); letters are hotfixes only (ADR 0028).
-- **Packline implemented with host tests:** PLAYER movement/smoothing, HELLO/WELCOME/REFUSE/PING/PONG, host-assigned slots, keep-alive, numbered/acknowledged Events and JOIN/LEAVE roster. The current link is Steam Networking Messages on channel 11.
-- **Not proven:** native Player2 creation, lifecycle and isolated remote input; live two-PC movement through Player2; Sockets transport; game-event replication; world-state consistency; 60-minute soak.
-- **Historical probes:** old Probe releases and test runs remain evidence. Do not create new Probe releases or rename historical artifacts.
+- **Playable baseline:** the project has playable two-player online co-op. A real two-PC Steam test recorded on 15 December 2026 confirmed partner movement, event delivery and selected world-state synchronization.
+- **Latest beta:** Silver 1-F, published 15 December 2026. It includes a Windows package and a native Linux launcher package.
+- **Platform boundary:** Windows is the current gameplay validation path. Linux launcher automated/hidden-window tests have passed, but a real desktop installation and Linux/Proton gameplay acceptance remain outstanding.
+- **Session boundary:** one host and one guest. Larger session capacity is not demonstrated.
+- **Gameplay boundary:** Mother Base and Afghanistan/Africa free roam are supported. The hospital prologue, story missions, side ops and cutscenes are not generally co-op yet.
+- **Synchronization boundary:** selected player state/events and world facts are shared. Each PC still runs local enemy AI/perception; identical AI, animation and physics are not promised.
 
-## 2. Merged implementation and remaining acceptance
+## 2. Published package versus repository source
 
-| Work | Implementation state | Remaining acceptance |
-|---|---|---|
-| S1 version/tag tooling | source PR #179 and website PR #14 merged | First actual bronze-1 publish run still needs verification; current releases page has no tier release |
-| S2 ADR 0025 follow-ups | PR #167 merged | None for the code/doc change |
-| S3 Workbench reshape | PR #192 merged; current app is 0.29.0 | Lead confirms the app starts and exposes only the intended Bronze functions |
-| S4 Packline | PRs #176, #193 and #194 merged; host-side tests | Live two-PC test and a working remote native Player2 actor |
-| S5a route scan | PR #174 merged; read-only and off by default | Collect and review route-scan output from the lead's PC |
-| S7 desync | PR #180 merged; partner-snapshot hash check | Extend evidence to game/world events and cross-state comparison |
+Keep the source and binary provenance explicit:
 
-## 3. First unresolved engineering gate
+- Silver 1-A was published as Taylor's exact DDT 0.15.4 build, unchanged.
+- Silver 1-B through Silver 1-F release notes describe launcher/platform changes; they state that the game loader remained unchanged through the 1-F line.
+- The current repository snapshot under the DDT source tree reports version **0.15.5** in CMake. It is a later development-source snapshot and must not automatically be described as the exact source of the currently published Silver 1-F game runtime.
+- Before a future player-runtime update, record the exact source commit, build flags, test receipt, binary hashes and package contents. Do not infer binary provenance from the branch's current CMake version.
 
-The route investigation has not established a second live Player2 actor.
+References: [Silver 1-A release notes](../.github/release-notes/silver-1a.md), [Silver 1-F release notes](../.github/release-notes/silver-1f.md), [DDT import record](../ddt/IMPORT.md), [current changelog](../CHANGELOG.md).
 
-- The executable contains the TppPlayer2 type name.
-- The two known fixed pointers both resolve to the same live player object.
-- The heap scan's 59 references to the player class table are an upper bound, not a count of live Player2 objects.
-- Earlier static and one-PC scans do not replace the required current route-scan run and review.
+## 3. Runtime and repository map
 
-Read [the partner-player research log](../research/partner-player-log.md) and [JO-POC-01](engineering/JO-POC-01/README.md). Do not write to game memory until the route evidence has been reviewed and the lead has explicitly approved the next experiment.
+| Path | Role |
+|---|---|
+| DDT source tree | Current Silver player runtime, launcher, tests and inherited gameplay/world-sync engineering records. Read the import record before changing it. Preserve upstream notices and the clean-room / hard-rule requirements. |
+| DDT native launcher | Silver launcher source. Windows and native Linux packaging paths are documented in the Silver release notes and changelog. |
+| DDT Lua/native gameplay | Current inherited gameplay and synchronization implementation. Confirm exact build provenance before treating a source change as included in a player release. |
+| native/loader | Earlier Bronze Packline/diagnostic loader. Historical reference; it is not the Silver player runtime. |
+| workbench | Earlier Rust JO_Workbench used for Bronze/probe workflows. Historical tooling; it is not the Silver player launcher. |
+| Lexicon/current-status.md | Current feature matrix, evidence boundary, P1 workstreams and acceptance criteria. |
+| research/test-runs | Dated test evidence. A one-PC/two-copy run or fixture is not a substitute for a real two-PC run. |
 
-### FOX2 configuration evidence update (2026-12-11)
+## 4. Priority 1 execution order
 
-Two separately supplied single-player/two-player FOX2 pairs now have parser-backed property evidence: both show a single serialized `PlayerGameObject` of type `TppPlayer2`, with `totalCount` and `realizedCount` changing from 1 to 2; the listed player parameters remain unchanged. One pair is the 2,224-byte retail pair documented by the supplied FoxKit report; a second 2,128-byte pair includes FoxKit `.asset` exports. Their hashes, offsets and provenance must remain separate. This confirms configuration values only—not free-roam loading, runtime realization, independent input or player capacity. See [JO-INV-12](../research/fox2-player2-structural-investigation.md#8-evidence-update--2026-12-11-parser-backed-count-confirmation). Existing S5a route-scan and lead-approval gates are unchanged.
+1. **Release reliability and tester acceptance:** current Windows clean install, host/join, saves, startup/shutdown, updater, rollback and two-PC acceptance; preserve source/binary hashes and make local-only test gates explicit.
+2. **Launcher and package finish:** complete remaining JO naming surfaces, update-asset and source-zip consistency, and Windows/Linux package validation without breaking existing installs.
+3. **Runtime HUD and partner feedback:** move the approved Silver/MultiHUD design from simulator into runtime incrementally; verify partner, connection, desync and recovery status in game.
+4. **Location / website integration:** establish the runtime data contract, then connect location/session data to the website. The Session Browser is not a production lobby service yet.
+5. **World-sync acceptance and network resilience:** two-PC matrix for outcomes, alert/CP, clock/weather, travel, save handoff, checkpoints, death/game-over, supply/Fulton, vehicles and impaired-link recovery.
+6. **Enemy consistency:** improve attribution, outcomes, alert escalation, nearby/far guard corrections and reinforcement handling. Do not claim a unified enemy brain; each copy still runs local AI/perception.
+7. **Vehicles and companions:** validate player-driven and AI-driven vehicles, damage/destruction, sortie vehicles, D-Dog, Quiet, D-Walker and D-Horse separately.
+8. **Support helicopter passengers (E22/M12):** E22-A asset/state inventory; E22-B live seat/anchor census; E22-C local DirectMotion proof; E22-D two-PC network integration; E22-E additional passenger research only after the two-player case passes.
+9. **Linux gameplay acceptance:** real desktop Bazzite/Proton install, launch, host/join and sustained two-PC session.
+10. **Soak/performance:** controlled loss, delay and jitter; reconnect cases; session-duration, CPU, memory, bandwidth and drift measurements.
 
-## 4. Current next steps
+## 5. Evidence and release discipline
 
-1. **Static work now available:** continue JO-INV-12 with a Ghidra trace of `totalCount` and `realizedCount` through FOX2 deserialization and `Player2InstanceSettings::RegisterSubEntity`. The FoxKit mapping is now confirmed; the fields' engine semantics are not. This static investigation can proceed without a game-memory write.
-2. Run the read-only S5a route scan on the lead's PC with the documented flag; return the generated route-scan.log for review. This remains a prerequisite to choosing and testing a runtime route.
-3. Use both the Ghidra findings and reviewed route-scan evidence to choose the native Player2 route or documented fallback. Keep all assumptions labelled as such.
-4. Obtain the lead's go before the first game-memory write.
-5. Prove Player2 creation, lifecycle and independent input before networking it.
-6. Continue the Bronze HUD, game events, world-state desync reporting and live two-PC integration only when their work-order gates are satisfied.
-7. Run loopback, controlled network impairment and the two-machine 60-minute soak. The lead signs off Bronze completion.
+Use the following labels in code reviews, reports and documentation:
 
-## 5. Release and platform blockers
+- **Playable / accepted:** available in the current player build and covered by the stated live acceptance.
+- **Implemented:** code exists, but live player acceptance may be incomplete.
+- **Lab / hidden-worker tested:** tested in controlled tooling or with two game copies on one PC.
+- **Designed / researched:** documented, not implemented as a player feature.
+- **Not started:** no implementation or qualifying evidence.
 
-- The Steam App ID 287700 public-use position is unresolved and remains a release blocker (Lexicon/legal.md, contract C14).
-- The legal review for the accepted local game-derived data build has not been obtained; it is required before public release of that feature (ADR 0025, HP-POL-003).
-- Steam Networking Sockets is proposed, not implemented. The current test path uses Steam Networking Messages.
-- Windows/Proton probe evidence is not the same as playable support.
+The initial DDT import test record reports 274 of 287 tests passed, with 13 failures documented in the import record. The release gate was subsequently changed so tests requiring locally extracted retail scripts are explicitly local-only; they still need to be run by an equipped developer. A green short repository check does not imply the full DDT test suite or all gameplay scenarios passed.
 
-## 6. Rules
+For any player-runtime change, attach:
+- exact source commit and release tag;
+- compiler, flags and build receipt;
+- SHA-256 for the loader, launcher and published packages;
+- relevant host-side tests and their outputs;
+- two-PC evidence from both sides for gameplay changes;
+- explicit list of scenarios not run and known limitations.
 
-- Read section 2 of the Bronze work order before starting; do not bypass gates.
-- New features require the lead's explicit go. Requested documentation changes and bug fixes may proceed directly.
-- One branch and one PR per change; squash merge after required checks pass. No force pushes and no direct pushes to main.
-- Never commit, upload or share game files, extracted assets, dumps or locally generated game-derived data.
-- Never touch Konami online services. No secrets pass through an agent.
-- Keep Steam IDs masked, omit IP addresses and personal paths, and retain AI attribution trailers.
-- Add notable shipped changes under Unreleased in CHANGELOG.md.
+## 6. Hard rules
+
+- No game files, extracted archives, memory dumps, retail scripts, user saves or private test artifacts in public commits/releases.
+- No access to Konami online services, MGO, FOB or anti-cheat.
+- Local game-derived runtime data remains on the player's PC.
+- Keep upstream licence notices and third-party credits intact.
+- Do not enable experimental or research-only flags in a player release without a separate review and explicit approval.
+- Do not mark a feature complete because a source branch, simulator or hidden-worker test exists.
+- Follow CLAUDE.md, the clean-room/IP policy and the relevant decision records.
