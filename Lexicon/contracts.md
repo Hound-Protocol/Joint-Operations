@@ -224,6 +224,7 @@ Bronze 1 (ALPHA), the first playable milestone, is being built by the project le
 | F191 | Native Linux launcher (jo-launcher) | launcher | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F192 | Website 2.6.6: Linux download label | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F193 | Silver HUD simulator | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F194 | Team page: Community Manager role for Aaron Zhivkov | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2728,3 +2729,14 @@ Module: launcher · Difficulty: 🟡 Medium · Skills: HTML, JavaScript
 
 **Acceptance criteria**
 - Page builds with no leftover placeholders and no script errors; every DDT event has its real sentence and a sound; lead reviews the design.
+
+## F194
+**Team page: Community Manager role for Aaron Zhivkov**  
+Module: web · Difficulty: 🟢 Easy · Skills: JSON
+
+**Goal.** List Community Manager before Security Unit Chief on Aaron Zhivkov's team card.
+
+**Deliverable.** site/data/team.json role line, changelog, Site 2.6.7.
+
+**Acceptance criteria**
+- The team card reads Community Manager · Security Unit Chief; site checks pass.
