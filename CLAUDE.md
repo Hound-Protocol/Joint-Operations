@@ -3,7 +3,8 @@
 Read by Claude Code and other AI agents at the start of every session in this repository. People can read it too: it is the short version of how this project is run. Longer rules live in the documents it links. When they disagree, the linked policy wins.
 
 ## The project in one paragraph
-**MGSV: Joint Operations** is an open-source multiplayer mod in development for *Metal Gear Solid V: The Phantom Pain* (PC, build 1.0.15.4). The long-term target is up to 16 players; the current Bronze 1 (ALPHA) goal is two-player open free roam. The loader has been tested on Windows and Linux via Proton. Packline movement, session handshake and event-delivery slices have host-side tests, but live two-PC movement and a working second character are not yet proven. It is made by **Hound Protocol**, a non-commercial fan organization. The project lead is **TrueMan** (GitHub `Forge77`). Work is organised in **tiers** (ADR 0026): Bronze (two players), Silver (more players), Platinum (polish, beta) and Release. The active milestone is **Bronze 1** (ADR 0027, as named by ADR 0028); suffix letters are hotfixes only. Test findings go into `research/test-runs/`. The website lives in a second repository, `Hound-Protocol/joint-operations-web`, which copies this repository's docs at deploy time.
+
+**MGSV: Joint Operations** is a playable two-player online co-op mod for *Metal Gear Solid V: The Phantom Pain* (PC, build 1.0.15.4). Current supported play areas are Mother Base, Afghanistan free roam and Africa free roam. The latest published beta is **Silver 1-F**. A real two-PC Steam test on 2026-12-15 confirmed partner movement, event delivery and selected world-state synchronization. Do not overstate this as complete campaign support, identical enemy AI on both PCs, Linux gameplay acceptance or support for more than two players. The authoritative feature matrix and P1 plan are in `Lexicon/current-status.md`. The current Silver player runtime is in the DDT source tree; `native/loader/` and `workbench/` retain earlier Bronze tooling. It is made by **Hound Protocol**, a non-commercial fan organization. The project lead is **TrueMan** (GitHub `Forge77`). Work is organised in **tiers** (ADR 0026): Bronze (ALPHA), Silver (BETA), Platinum (PRE-RELEASE) and Release. The active milestone is **Silver 1 (BETA)**; suffix letters are hotfixes only. Test findings go into `research/test-runs/`. The website lives in a second repository, `Hound-Protocol/joint-operations-web`, which copies this repository's docs at deploy time.
 
 ## Hard rules (never break these)
 1. **No game files in project channels.** No Konami executables, archives (`.dat`, `.fpk`, `.fpkd`), extracted assets, fonts or art, and nothing derived from them, in commits, releases, issues, Discord or chat. Checks fail on `.exe/.dll/.dat/.fpk/.fpkd/.pak/.arc` files. ADR 0025 permits game-derived runtime data to be built locally from the player's own installation; that output must stay on that PC and must never be uploaded, hosted or committed.
@@ -27,18 +28,24 @@ Read by Claude Code and other AI agents at the start of every session in this re
 - Decisions that change direction get a record in `Lexicon/decisions/` (next number after the highest) and a row in its README.
 
 ## Repository map
+
 | Path | What it is |
 |---|---|
-| `native/loader/` | C++ `dinput8.dll` loader and current Bronze runtime. Loader 0.20.0 contains Packline movement, session handshake and the Events delivery layer (JOIN/LEAVE); the current Steam path is Steam Networking Messages on channel 11. Game events, Steam Networking Sockets, native Player2 control and live two-PC acceptance are not complete. Build: `native/loader/build.sh`. See `native/loader/README.md`, `Lexicon/packline.md` and the Bronze work order. |
+| `ddt/` | Current Silver player runtime, launcher, tests and inherited gameplay/world-sync engineering records. Read `ddt/IMPORT.md` before changing it. Preserve upstream notices, hard rules and experimental gates. Confirm exact binary provenance before claiming a source change is included in a player release. |
+| `ddt/native/launcher/` | Silver launcher source for Windows and native Linux packages. See current release notes and the import record. |
+| `ddt/lua/coop/` and `ddt/native/` | Inherited gameplay, synchronization, session and vehicle/companion implementation. Check the current status matrix and detailed engineering records before editing. |
+| `native/loader/` | Earlier Bronze C++ loader with Packline, session handshake, JOIN/LEAVE and diagnostic work. Historical reference, not the current Silver player runtime. |
 | `native/archive/` | `jo-arc`, read-only archive tool (QAR v1, FPK/FPKD, FOX2). `third_party/ddt/` holds code adapted from DDT with its author's permission (ADR 0040). Build and test: `native/archive/build.sh`. |
-| `native/xinput/` | `xinput1_3.dll`, the controller stand-in (6-0B): forwards every XInput call to Windows and counts the game rhythm. Build: `native/xinput/build.sh` |
-| `native/linktest/` | `jo-linktest.exe`, the Workbench's connection test before the game (same link code). Build: `native/linktest/build.sh` |
-| `workbench/` | **JO_Workbench 0.29.0** (Rust, eframe/egui): installs and updates the loader, launches MGSV, runs the connection test and collects reports. Probe-only UI and probe tag handling have been retired. See `workbench/README.md`. |
-| `research/` | Sourced findings in our own words. `test-runs/` holds historical tester reports; current Player2 evidence and its confidence are summarized in `partner-player-log.md`. |
-| `Lexicon/` | Project documentation: architecture, decisions, guides (`guides/HP-*`), privacy, sign-in, contracts |
-| `data/` | JSON the website and tools read (contracts, docs index, records) |
-| `tools/` | Python tools: `work.py` (contracts), `release.py` (tier releases), `check_links.py`, `discord/` (server layout), plus research/report utilities retained for historical probe records. |
-| `.github/workflows/` | `checks.yml` (the short health check on every PR), `workbench.yml` (build, test and publish a probe; manual only), `pages.yml`, claim and standing bots |
+| `native/xinput/` | Earlier XInput diagnostic stand-in. Historical Bronze tooling. |
+| `native/linktest/` | Earlier Workbench connection test. Historical Bronze tooling. |
+| `workbench/` | Earlier Rust JO_Workbench 0.29.0 for the Bronze loader and diagnostics. Historical tooling, not the current Silver player launcher. |
+| `Lexicon/current-status.md` | Authoritative playable-scope summary, evidence boundaries and Priority 1 acceptance plan. |
+| `Lexicon/handoff.md` | Current engineering handoff for Silver 1 (BETA). |
+| `research/` | Sourced findings in our own words. `test-runs/` holds dated tester evidence; distinguish live two-PC tests from one-PC/two-copy and hidden-worker runs. |
+| `Lexicon/` | Project documentation: architecture, decisions, guides, policies, privacy, sign-in and contracts. |
+| `data/` | JSON the website and tools read (contracts, docs index, records). |
+| `tools/` | Python tools: work/contract tools, release tools, link checks, Discord setup and research/report utilities. |
+| `.github/workflows/` | CI workflows, release packaging, templates and contributor standing automation. |
 
 ## Checks to run before a PR
 ```bash
@@ -49,11 +56,11 @@ native/loader/build.sh && native/linktest/build.sh && native/xinput/build.sh   #
 Both native builds are reproducible: the publishing run rebuilds them and compares hashes. GitHub runs only the short health check (`checks.yml`) on pull requests, so build and test locally before every PR that touches native code or the Workbench.
 
 ## Tiers (versions)
-- The active milestone is **Silver 1 (BETA)**, built on DDT (ADR 0041, ADR 0042). Its first build is **Silver 1-A**; later fixes get `1-B` and so on (ADR 0028). Bronze 1 (ALPHA) is history. Updates are Major (Sundays 20:00 to 23:00), Utility or Hotfix. Releases are published by the lead (the `DDT release` workflow); sessions cannot create releases.
+- The active milestone is **Silver 1 (BETA)**. The latest published beta is **Silver 1-F**; earlier tags Silver 1-A through 1-E remain release history. Bronze 1 (ALPHA) is historical. Updates are Major (Sundays 20:00 to 23:00), Utility or Hotfix. Releases are published by the lead (the `DDT release` workflow); sessions cannot create releases.
 - Old `probe-*` releases and `7-1A`-style names remain unchanged as historical records. Do not create new probe releases or probe names.
 - The Workbench version lives in `workbench/Cargo.toml` (currently 0.29.0). `PROBE` is a legacy internal identifier; its displayed value follows the tier name.
 - The loader version lives in `JO_VERSION` in `native/loader/loader.cpp` (currently 0.20.0); keep `LOADER_VERSION` and `KNOWN_JO_LOADERS` in sync.
-- The active plan is `ROADMAP.md` (Phase 2). `Lexicon/work-orders/bronze-1a.md` is the record of the Bronze 1 steps. Read `ddt/IMPORT.md` before touching `ddt/`.
+- The active plan is `ROADMAP.md` (Phase 2) and `Lexicon/current-status.md` (feature matrix and P1 acceptance). `Lexicon/work-orders/bronze-1a.md` is historical. Read `ddt/IMPORT.md` before touching `ddt/`.
 
 ## Writing style
 Plain, concise, informative English for a non-native reader: short sentences, no jargon without a gloss, tables for comparisons. The lead prefers tidy, compressed conversations. Terminal instructions for the lead: one complete command block that covers the whole process and checks each step.
