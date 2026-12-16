@@ -2,6 +2,12 @@
 # Copyright (C) 2026 Hound Protocol and contributors
 name: DDT tests
 
+# Keep one authoritative Windows run per PR (or target branch). New commits supersede
+# older builds so rapid corrective pushes do not queue stale full-suite runs.
+concurrency:
+  group: ddt-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 # Builds everything in ddt/ and runs CTest on Windows (ADR 0041). PRs and main pushes run the fast suite;
 # the full suite remains manually selectable. No game files are used.
 on:
