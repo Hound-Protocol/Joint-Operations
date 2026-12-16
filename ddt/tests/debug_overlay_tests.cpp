@@ -501,14 +501,11 @@ int main() {
             const float bx = width * 0.56f, by = height * 0.58f;
             publish(true, false, false, 0, 2, false);
             const bool away_shot=shot();
-            coop_hud::RescuePrompt away_prompt{};
-            hud::DownedView diagnostic_down{};
-            diagnostic_down.valid=true; diagnostic_down.mission=30010; diagnostic_down.epoch=7; diagnostic_down.publish_ms=GetTickCount64();
-            diagnostic_down.teammateDown=true; diagnostic_down.teammateCause=2;
-            const bool away_classified=hud::ClassifyDowned(diagnostic_down,30010,GetTickCount64(),away_prompt);
             const auto away_stats=tag::GetRenderStats();
             const unsigned away_lit=lit(ax - 120, ay, ax + 120, ay + 40, false);
-            std::fprintf(stderr,"rescue diagnostic: shot=%u classified=%u state=%u tag_drawn=%u anchor=(%.1f,%.1f) expected=(%.1f,%.1f) lit=%u\\n",away_shot,away_classified,static_cast<unsigned>(away_prompt.state),away_stats.drawn,away_stats.last_px[0],away_stats.last_px[1],ax,ay,away_lit);
+            std::fprintf(stderr,"rescue diagnostic: shot=%u tag_drawn=%u anchor=(%.1f,%.1f) lit=%u\\n",
+                         static_cast<unsigned>(away_shot), away_stats.drawn,
+                         away_stats.last_px[0], away_stats.last_px[1], away_lit);
             Check(away_shot && away_lit >= 20, "away sleeper draws a status pill under the tag");
             Check(lit(bx, by - 30, bx + 230, by + 30, false) == 0, "an away teammate offers no Action button");
             dump("rescue_away");
