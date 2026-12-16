@@ -2,7 +2,7 @@
 Code: HP-GDE-007 · Version 1.2 · Effective 2026-12-16 · Owner: Development · For: players
 
 
-This guide describes the current Silver 1 beta session flow. Joint Operations currently supports a two-player baseline in Mother Base, Afghanistan free roam and Africa free roam. The [current status](../current-status.md) records the capability boundaries.
+This guide describes the current Silver 1 beta session flow. Joint Operations supports a fully playable two-player co-op experience in Mother Base, Afghanistan free roam and Africa free roam. The [current status](../current-status.md) records the capability boundaries.
 
 ## Host and guest
 
