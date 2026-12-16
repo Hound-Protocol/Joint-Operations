@@ -208,7 +208,7 @@ do
     W.ownerOn, W.snapOn, W.routeOn, W.bodyOn, W.puppetOn, W.brainOn = false, false, false, false, false, false
     W.perceiveOn, W.liftOn, W.actOn, W.deadOn, W.reachOn = false, false, false, false, false
     W.attribOverride, W.pr, W.gt = {}, nil, nil
-    W.playerObsCount, W.playerKind = 0, {}
+    W.playerObsCount, W.playerKind, W.fultonObsCount = 0, {}, 0
     W.stats = {commits = 0, reqs = 0, applies = 0, noops = 0, ledger = 0, div = 0, obs = 0, resend = 0, unmapped = 0, bad_value = 0}
   end
   W.reset()
@@ -407,6 +407,30 @@ do
     end
     local kind = class == M.GameObject and W.kind[msg]
     if not kind then return end
+    if kind == "Fulton" or kind == "FultonInfo" or kind == "FultonFailed" then
+      W.fultonObsCount = W.fultonObsCount + 1
+      local function raw(v) return type(v) == "number" and fmt("%.0f", v) or type(v) end
+      local typeIndex = "na"
+      local getType = W.get(GameObject, "GetTypeIndex")
+      if type(a0) == "number" and type(getType) == "function" then
+        local ok, value = pcall(getType, a0)
+        if ok and type(value) == "number" then typeIndex = fmt("%.0f", value) end
+      end
+      if W.fultonObsCount <= 128 then
+        if kind == "Fulton" then
+          W.log(fmt("event=fulton_probe;msg=Fulton;id=%s;type=%s;identity1=%s;identity2=%s;resource=%s",
+            raw(a0), typeIndex, raw(a1), raw(a2), raw(a3)))
+        elseif kind == "FultonInfo" then
+          W.log(fmt("event=fulton_probe;msg=FultonInfo;id=%s;type=%s;player=%s;reduce=%s;extra=%s",
+            raw(a0), typeIndex, raw(a1), raw(a2), raw(a3)))
+        else
+          W.log(fmt("event=fulton_probe;msg=FultonFailed;id=%s;type=%s;a1=%s;a2=%s;a3=%s",
+            raw(a0), typeIndex, raw(a1), raw(a2), raw(a3)))
+        end
+      elseif W.fultonObsCount == 129 then
+        W.log("event=fulton_probe_cap")
+      end
+    end
     local h, att = W.byId[a0], nil
     if kind == "ChangePhase" then h = W.cpById[a0] end
     if kind == "Dead" or kind == "Neutralize" or kind == "FultonInfo" then att = a1 elseif kind == "Damage" then att = a2 end
