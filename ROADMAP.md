@@ -81,34 +81,49 @@ Desk research and initial probes are complete in many areas. Runtime questions t
 - [x] Harness and partner simulator built and host-tested, with a seeded bad-network link model (loss, delay, jitter); see ADR 0030 (accepted), `tools/harness` and `native/loader/jo_impair.h`
 - [ ] Run the controlled bad-network profiles on real links (this is Bronze step S8)
 
-## Phase 2: Silver 1 (BETA), built on Diamond Dogs Together
-Status: active. Joint Operations is a continuation of Diamond Dogs Together (DDT), with its author's permission and the GPL-3.0 licence he added (ADR 0041, ADR 0042). The first test build is **Silver 1-A**. Bronze 1 work is history; its results are in [the Bronze work order](Lexicon/work-orders/bronze-1a.md) and the Packline and HUD code stays.
+## Phase 2: Silver 1 (BETA) — playable two-player co-op
 
-Done
-- [x] DDT adopted as a whole snapshot with credit to its author, Dynamite and tpp-mod (ADR 0041, `CREDITS.md`, `ddt/IMPORT.md`)
-- [x] Windows build of the loader and launcher in CI; player zip and GPL source zip workflow (`DDT build`, `DDT release`)
-- [x] DDT's own tests run in CI: 274 of 287 pass (open items in `ddt/IMPORT.md`)
-- [x] Hard-rule review of DDT (`research/ddt-hard-rule-review.md`)
-- [x] Website download page opens for tier releases
-- [x] Earlier Bronze work kept as history: Packline movement, handshake and events (loader 0.20.0), Workbench 0.29.0, tier tags (ADR 0028)
-- [x] First Silver 1-A run on a Windows PC: launcher starts and works (lead-reported, 2026-12-15)
-- [x] Silver 1-A runtime validation: DDT 0.15.4 loads in-game on a copied MGSV game folder (tester-confirmed, 2026-12-15)
-- [x] Real two-PC Steam test: partner movement, event delivery and selected world-state synchronization confirmed (tester-confirmed, 2026-12-15)
+Status: **Active.** Joint Operations has a playable two-player online co-op baseline in Mother Base (30050), Afghanistan free roam (30010) and Africa free roam (30020). The current release line is Silver 1 (BETA); **Silver 1-F**, published 15 December 2026, is the latest beta. Bronze 1 is historical. The current feature matrix and execution gates are in [Current status & Priority 1](Lexicon/current-status.md).
 
-Next (in this order)
-- [ ] Publish Silver 1-A (pre-release, first test build) and watch the first reports
-- [ ] First run on Linux with Proton (unknown; networking may need work)
-- [ ] Rename the launcher and files to Joint Operations (hotfix letters 1-B and later)
-- [ ] Decide the master-server redirect, session creation and FOB-path patches (ADR 0033, 0034, 0036; off until decided)
-- [ ] Merge our HUD, location tracking and browser data API onto DDT's loader, one piece at a time
-- [ ] Voice chat with walkie-talkies, chat and difficulty tuning for larger teams
-- [ ] GATE: legal opinion and Steam App ID position before a stable public release (ADR 0025)
+### Established baseline
+- [x] Inherited multiplayer runtime builds and is packaged through the JO release workflow.
+- [x] Windows launcher and player package published; Silver 1-F includes a native Linux launcher package.
+- [x] Runtime co-op loads in a copied MGSV installation (tester-confirmed, 15 December 2026).
+- [x] Real two-PC Steam session recorded: partner movement, event delivery and selected world-state synchronization confirmed (15 December 2026).
+- [x] Player-facing documentation now distinguishes playable free-roam / Mother Base co-op from incomplete campaign support.
+- [x] Earlier Bronze Packline, session and event-delivery work retained as historical engineering work.
+
+### Priority 1 — next delivery sequence
+- [ ] **P1-01 Release reliability:** repeat current Windows clean-install and two-PC acceptance; verify update, rollback, save safety, source and binary provenance; keep runner-only and local-only checks explicit.
+- [ ] **P1-02 JO launcher finish:** complete remaining launcher/file/internal-message naming, update asset validation and Windows/Linux package consistency without breaking existing installs.
+- [ ] **P1-03 Runtime HUD:** integrate the approved Silver HUD/MultiHUD from simulator into the actual loader/runtime; verify partner, connection, desync and recovery feedback in-game.
+- [ ] **P1-04 Location and web integration:** connect verified runtime location/session data to the website-facing API; the Session Browser remains a design/mock-up until a real lobby service exists.
+- [ ] **P1-05 World-sync acceptance:** run a structured two-PC matrix for outcomes, alert/CP, time/weather, travel, save handoff, checkpoints, death/game-over, vehicles, supply and Fulton behaviour.
+- [ ] **P1-06 Enemy consistency:** improve attribution, shared outcomes, alert escalation, nearby/far guard correction and reinforcement handling while keeping local AI/perception limitations clear.
+- [ ] **P1-07 Vehicles and companions:** validate player-driven and AI-driven vehicles, damage/destruction, sortie vehicles, D-Dog, Quiet, D-Walker and D-Horse separately; distinguish default-on, gated and lab-only features.
+- [ ] **P1-08 Support-helicopter passengers:** complete E22-A asset/state inventory, E22-B live seat/anchor census, E22-C local DirectMotion proof and E22-D two-PC network integration before considering extra passengers.
+- [ ] **P1-09 Linux gameplay:** carry the native Linux launcher through real desktop, Bazzite/Proton install, host/join and sustained-session acceptance.
+- [ ] **P1-10 Network quality:** controlled loss/delay/jitter, reconnect and soak tests with measurable latency, drift, recovery, CPU and memory limits.
+
+### Priority 1 acceptance rule
+Do not mark an item complete because source code exists, a simulator looks correct or a hidden-worker test passes. Each workstream needs a reproducible build reference, the exact test environment, both players' evidence where relevant, a pass/fail result and a recorded limitation list. Detailed gates and known limitations: [Current status & Priority 1](Lexicon/current-status.md).
+
+### Future work — after the two-player baseline is dependable
+- [ ] Story missions, hospital prologue, side ops, cutscenes and shared campaign progression.
+- [ ] Four-, eight- and sixteen-player capacity, measured on real sessions.
+- [ ] Seamless join/leave, reconnection and eventual host migration.
+- [ ] Production lobby/session registry, voice/radio, mod API and dedicated-server research.
+- [ ] Bandwidth, interest-management and performance work at larger player counts.
+
+### Release and governance gates
+- [ ] Record the Steam App ID public-use position and obtain the required legal review before a stable public release (see [legal register](Lexicon/legal.md)).
+- [ ] Resolve outstanding release-workflow and test-suite failures; tests that need local retail-game inputs must remain explicitly local-only and must be run by an equipped developer.
+- [ ] Complete Quality sign-off for the Windows beta and, separately, for Linux/Proton before claiming platform support.
 
 Updates (set by the lead, 2026-12-15)
 - **Major update:** a step forward with many changes. Released on Sundays between 20:00 and 23:00 (Lisbon time); a delay is announced.
 - **Utility update:** non-critical fixes after a Major update. Can be released any day.
 - **Hotfix:** fixes a critical error, above all when the mod does not work. Released as soon as possible.
-
 ## Phase 3: Scale to 16
 - [ ] 4, 8, then 16 players with stable sync
 - [ ] Priority and interest management
