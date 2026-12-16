@@ -168,7 +168,7 @@ private:
 // it, which needs a new accept.
 class FakeNet {
 public:
-    struct Stats { unsigned sends, bad_flags, bad_channel, accepts_true, accepts_false, accepts_existing, closes, infos; };
+    struct Stats { unsigned sends, bad_flags, bad_channel, accepts_true, accepts_false, accepts_existing, closes, infos, dropped; };
     std::uint32_t loss_permille = 0, dup_permille = 0, reorder_permille = 0, latency_ms = 0;
     std::int32_t info_state = sn::kConnConnected;
     std::int32_t info_flags = sn::kConnFlagRelayed;
@@ -219,7 +219,10 @@ public:
         if (size > 0x80000) return sn::kResultInvalidParam;
         users_[from].accepted.insert(to);  // sending implicitly accepts the destination
         User& dest = users_[to];
-        if (Rand() % 1000 < loss_permille) return sn::kResultOk;
+        if (Rand() % 1000 < loss_permille) {
+            ++stats_.dropped;
+            return sn::kResultOk;
+        }
         const unsigned copies = Rand() % 1000 < dup_permille ? 2u : 1u;
         for (unsigned c = 0; c < copies; ++c) {
             FakeMessage* m = MakeMessage(Id(from), data, static_cast<int>(size));
@@ -319,6 +322,10 @@ public:
     Stats GetStats() {
         Lock l(this);
         return stats_;
+    }
+    void SetLossPermille(std::uint32_t value) {
+        Lock l(this);
+        loss_permille = value > 1000 ? 1000 : value;
     }
     unsigned Closes(std::uint64_t self, std::uint64_t remote) {
         Lock l(this);
@@ -1317,14 +1324,19 @@ void TestEndToEnd() {
     }
     Check(WaitFor([&] { return g_host_end.link.GetCounters().frames_rx >= 500; }, 5000), "500 FRAMEs delivered");
     Check(g_host_end.link.GetCounters().frames_bad == 0, "no corrupted FRAME");
-    // 64 reliable messages on channel 2, host -> guest, in order.
+    // 64 reliable messages on channel 2, host -> guest, in order. Inject
+    // deterministic-seed packet loss in the fake Steam leg: DATA and the
+    // reverse-direction acknowledgements must recover without duplicate delivery.
+    net.SetLossPermille(100);
     for (std::uint32_t i = 0; i < 64;) {
         const auto r = g_host_end.link.SendReliable(2, i);
         if (r == link::ReliableResult::queued) ++i;
         else Sleep(5);
     }
-    Check(WaitFor([&] { return g_guest_end.link.GetCounters().rel_rx == 64; }, 8000) && g_guest_end.link.GetCounters().rel_bad == 0,
-          "64 reliable messages in order");
+    Check(WaitFor([&] { return g_guest_end.link.GetCounters().rel_rx == 64; }, 20000) && g_guest_end.link.GetCounters().rel_bad == 0,
+          "64 reliable messages recover from loss and arrive in order");
+    Check(net.GetStats().dropped > 0, "the fake Steam leg actually dropped packets during reliable delivery");
+    net.SetLossPermille(0);
     // A world DATAGRAM.
     Check(g_host_end.link.SendDatagram(1, 7, Now()), "datagram sent");
     Check(WaitFor([&] { return g_guest_end.link.GetCounters().datagrams_rx >= 1; }, 2000), "DATAGRAM delivered");
