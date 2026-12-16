@@ -16,7 +16,7 @@ The main weakness is the boundary between those existing tests:
 3. The fake Steam end-to-end test already has a packet-loss facility, but the current scenario configures latency, reordering and duplication only.
 4. The DDT CTest workflow is manual-only. The ordinary `Checks` workflow on PRs and main pushes validates repository metadata/docs and does not compile or run the DDT native suite.
 
-This branch adds a focused loss-recovery assertion to the existing fake-Steam end-to-end test and makes the fast DDT CTest suite run automatically for relevant PRs and main pushes. It does not change runtime code or the public release.
+This branch adds a focused loss-recovery assertion to the existing fake-Steam end-to-end test, makes the fast DDT CTest suite run automatically for relevant PRs and main pushes, and makes the Windows launcher regenerate its icon resources from the current JO mark at configure time. It does not change runtime behaviour or the public release.
 
 ## Existing coverage map
 
@@ -98,7 +98,7 @@ Every result must be labelled by the layer it actually exercises:
 - **Two-PC acceptance:** two real PCs through the actual Steam Networking Messages/relay path.
 - **In-game acceptance:** MGSV engine, actors, AI, animation, missions and save behaviour.
 
-A passing offline test cannot establish the last two categories. The current branch changes tests/workflow/docs only; no runtime source or release package is changed.
+A passing offline test cannot establish the last two categories. The current branch changes tests, workflow, build-time launcher asset generation and documentation; no gameplay/runtime behaviour or release package is changed.
 
 ## Recommended next work
 
