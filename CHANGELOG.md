@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The active release line i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Launcher 0.9.0:** the launcher UI version is now 0.9.0 (was 0.1.0), and the launcher simulator shows the same version line and the current tier (Silver 1-F). Version string only; no behaviour change.
 - **Current status and Priority 1 plan:** player-facing documentation now records the playable two-player baseline, the supported free-roam / Mother Base areas, evidence boundaries and the ordered Silver delivery priorities. Outdated statements that no playable build exists are being retired; campaign, scale and platform limitations remain explicit.
 - **Release gate fix:** the DDT release worker gate required 16 Lua and patch checks that need extracted retail game scripts, which a clean GitHub runner does not have, so every "DDT tester prerelease" run stopped with "Required audited test is missing". They are now listed as local-only, like the three fixtures before them (#341). They still run for developers who have the inputs. No game files are involved.
 - **MultiHUD simulator:** the footer now reads "MultiHUD © 2026 Hound Protocol · GPL-3.0-only" (copyright notice, licence unchanged).

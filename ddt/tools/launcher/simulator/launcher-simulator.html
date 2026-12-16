@@ -155,7 +155,7 @@ document.getElementById("reset").onclick=()=>{st={...defaults};document.querySel
 document.getElementById("copy").onclick=()=>{try{navigator.clipboard.writeText(document.getElementById("out").value)}catch(e){}};
 document.getElementById("shot").remove();
 const corners='<i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>';
-const nav=(on,state,pip)=>`${corners}<div id="nav"><img id="logo" src="${LOGO}" alt="Joint Operations"><div id="logoLine"></div>${["Play","In game","Tools","Settings"].map((n,i)=>`<div class="navi ${on==i?"on":""}">${n}${pip==i?'<span class="pip"></span>':""}</div>`).join("")}<div id="state"><span class="tagf">Silver 1-A beta</span><div class="st"><span class="dot"></span>${state}</div><small>version 0.15.4+206aa3b</small><div id="hp"><img src="${HPM}" alt="">HOUND PROTOCOL</div></div></div>`;
+const nav=(on,state,pip)=>`${corners}<div id="nav"><img id="logo" src="${LOGO}" alt="Joint Operations"><div id="logoLine"></div>${["Play","In game","Tools","Settings"].map((n,i)=>`<div class="navi ${on==i?"on":""}">${n}${pip==i?'<span class="pip"></span>':""}</div>`).join("")}<div id="state"><span class="tagf">Silver 1-F beta</span><div class="st"><span class="dot"></span>${state}</div><small>Version 0.15.4+206aa3b  ·  Launcher 0.9.0</small><div id="hp"><img src="${HPM}" alt="">HOUND PROTOCOL</div></div></div>`;
 const hdr=(t,s,tag)=>`<div class="top"><div><h1 class="t">${t}</h1><p class="sub">${s}</p></div>${tag||""}</div>`;
 const ic='<span style="display:inline-block;width:30px;height:30px;border:1px solid var(--border);margin-right:12px;vertical-align:middle;float:left"></span>';
 const pages={

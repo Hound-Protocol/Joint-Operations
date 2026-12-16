@@ -4920,6 +4920,29 @@
     "Forge77"
    ],
    "completed": "2026-12-16"
+  },
+  {
+   "id": "F196",
+   "title": "Launcher version 0.9.0",
+   "module": "launcher",
+   "difficulty": "easy",
+   "skills": "CMake, HTML",
+   "depends": [],
+   "goal": "Set the launcher UI version to 0.9.0 and bring the launcher simulator's version line and tier tag up to date.",
+   "deliverable": "ddt/CMakeLists.txt version, simulator template and built page, changelog.",
+   "acceptance": [
+    "Built launcher shows Launcher 0.9.0 (not built live here); simulator shows the same line; checks pass."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-16"
   }
  ],
  "updated": "2026-12-16"

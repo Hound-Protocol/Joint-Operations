@@ -226,6 +226,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F193 | Silver HUD simulator | launcher | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F194 | Team page: Community Manager role for Aaron Zhivkov | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F195 | Download page: Launcher name without DDT | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F196 | Launcher version 0.9.0 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2752,3 +2753,14 @@ Module: web · Difficulty: 🟢 Easy · Skills: JavaScript
 
 **Acceptance criteria**
 - Release title reads 'Joint Operations <tag> · Launcher 0.1.0'; site checks pass.
+
+## F196
+**Launcher version 0.9.0**  
+Module: launcher · Difficulty: 🟢 Easy · Skills: CMake, HTML
+
+**Goal.** Set the launcher UI version to 0.9.0 and bring the launcher simulator's version line and tier tag up to date.
+
+**Deliverable.** ddt/CMakeLists.txt version, simulator template and built page, changelog.
+
+**Acceptance criteria**
+- Built launcher shows Launcher 0.9.0 (not built live here); simulator shows the same line; checks pass.
