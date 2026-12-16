@@ -82,7 +82,7 @@
     {
       "id": "hp-gde-007",
       "code": "HP-GDE-007",
-      "title": "Sessions Guide: Hosting, Joining and Detection",
+      "title": "Sessions Guide: Hosting, Joining and Synchronization",
       "type": "Guide",
       "audience": "Players",
       "version": "1.2",
@@ -504,7 +504,7 @@
       "version": "1.1",
       "effective": "2026-12-16",
       "owner": "Development",
-      "for": "Development and Administration, after the first playable Bronze release",
+      "for": "Development and Administration, when the project lead authorizes contract-board activation",
       "summary": "Publishing approved contract plans as GitHub issues, activation checks and rollback.",
       "path": "Lexicon/guides/HP-SOP-010-publishing-contracts.md"
     },
