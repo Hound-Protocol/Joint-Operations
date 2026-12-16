@@ -1,5 +1,5 @@
 # Using the Website and Documentation
-Code: HP-GDE-015 · Version 2.0 · Effective 2026-12-03 · Owner: Administration · For: everyone
+Code: HP-GDE-015 · Version 2.1 · Effective 2026-12-16 · Owner: Administration · For: everyone
 
 The website at **hound-protocol.github.io/joint-operations-web** is the project's front door. It reads most of its content live from the repository, so what you see is current. This guide explains each section, how to find anything in the documentation, and how your Hound ID works.
 
@@ -16,9 +16,9 @@ The website at **hound-protocol.github.io/joint-operations-web** is the project'
 |---|---|
 | **About** | What Joint Operations is, and where to start: the Overview, Can I Contribute?, Linux and Proton, and this guide |
 | **Roadmap** | Joint Operations Motherbase: one platform per phase, filled as tasks are done. Click a platform to see its tasks |
-| **Download** | The game release when there is one, install steps for Windows and Linux, and requirements |
-| **Sessions** | The Session Browser, live once the first playable Bronze build is out: find a session, see players and ping, and join |
-| **Contribute** | The contract board, difficulty, and contractor grades |
+| **Download** | Current Silver release assets, install steps for Windows and Linux, known issues and requirements |
+| **Sessions** | Session Browser concept and session information. It is not a production lobby or matchmaking service; current joining uses the launcher and Steam code/invite flow |
+| **Contribute** | Planned contract catalogue, live GitHub issues when activated, difficulty and contractor grades |
 | **Team** | Hound Protocol, the chain of command, departments and open positions |
 | **Mods** | Mods tested to work with Joint Operations, and how to submit one |
 | **Docs** | All documentation, in two zones (below) |
@@ -54,7 +54,7 @@ Choose **Search by Name** (file numbers and titles, the default) or **Content** 
 Your Hound ID is your **GitHub account**. The website has no sign-in of its own ([ADR 0021](../decisions/0021-github-is-the-login.md)): everything that needs to know who you are happens on GitHub, which checks it.
 1. **See your card:** open **Profile** (the gear in the top bar), type your GitHub username and press **Show my Hound ID**. Every account holds a member card (**LV2**). Staff see their signed staff card, which counts only after its signature checks out in your browser. Your certificates and the contracts you work on show beside it.
 2. **Prove it's you:** anyone can look up anyone, so every card says *Not proven*. On your own card, press **Prove it's you**, run the command it shows (it signs a one-time challenge with your SSH signing key) and paste what it prints. Once the browser has checked it against your GitHub account, your card shows in the top bar for that tab. The key must be added on GitHub as a **signing key** ([HP-GDE-009](HP-GDE-009-grades-records-hound-ids.md)).
-3. **Claim a contract:** press **Claim on GitHub** on a card. It copies `/claim` and opens the contract's issue; paste it as a comment. GitHub assigns you, and the board shows your claim within about two minutes. `/unclaim` leaves it ([HP-SOP-001](HP-SOP-001-contract-lifecycle.md)).
+3. **Claim a contract:** first confirm the board is in live-issue mode. A catalogue plan is not claimable until its GitHub issue has been published and is open. Then press **Claim on GitHub** on the issue card. It copies `/claim` and opens the issue; paste it as a comment. GitHub assigns you, and the board shows your claim within about two minutes. `/unclaim` leaves it ([HP-SOP-001](HP-SOP-001-contract-lifecycle.md)).
 4. **Restricted documents** (Staff LV3, Leads LV5, Administration LV6) live in private GitHub repositories. The Library's restricted drawers show **Open on GitHub**; GitHub opens them to the members of the matching Hound-Protocol team. GitHub shows *404* when your account is not in the team yet: ask Administration.
 5. **Guests** the owner knows are invited to the right GitHub team for as long as they need it, then removed ([HP-SOP-007](HP-SOP-007-onboarding-offboarding.md)).
 
