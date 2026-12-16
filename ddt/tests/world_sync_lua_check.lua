@@ -513,13 +513,28 @@ do
     local env, c = fixture({role = 1})
     F.start(env, c)
     F.clear(c)
+    env.Tpp.IsSoldier = function() return false end
+    env.Tpp.IsHostage = function() return false end
+    env.Tpp.IsVehicle = function() return false end
+    env.Tpp.IsFultonContainer = function(id) return id == 9002 end
+    env.Tpp.IsFultonableGimmick = function(id) return id == 9001 end
+    env.Tpp.IsBuddy = function() return false end
+    env.Tpp.IsEnemyWalkerGear = function() return false end
+    env.Tpp.IsAnimal = function() return false end
+    env.Tpp.IsVolgin = function() return false end
+    env.Tpp.IsQuiet = function() return false end
+    env.Tpp.IsParasiteSquad = function() return false end
     local txBefore = #c.tx
     F.msg(env, 'GameObject', 'Fulton', 9001, 111, 222, 333)
+    F.msg(env, 'GameObject', 'Fulton', 9002, 211, 222, 333)
     F.msg(env, 'GameObject', 'FultonInfo', 9001, 0, 1)
     F.msg(env, 'GameObject', 'FultonFailed', 9002, 4, 5, 6)
-    check(count(c.logs, 'event=fulton_probe;') == 3, 'Fulton, FultonInfo and FultonFailed are all observed')
+    check(count(c.logs, 'event=fulton_probe;') == 4, 'Fulton, FultonInfo and FultonFailed are all observed')
     check(has(c.logs, 'event=fulton_probe;msg=Fulton;id=9001;type=1;identity1=111;identity2=222;resource=333'),
         'Fulton start preserves locator/animal, dataset and resource arguments')
+    check(has(c.logs, 'event=fulton_class;id=9001;type=1;S=0;H=0;V=0;C=0;G=1;B=0;W=0;A=0;X=0;Q=0;P=0') and
+        has(c.logs, 'event=fulton_class;id=9002;type=1;S=0;H=0;V=0;C=1;G=0;B=0;W=0;A=0;X=0;Q=0;P=0'),
+        'Fulton start records the stock target-class predicates')
     check(has(c.logs, 'event=fulton_probe;msg=FultonInfo;id=9001;type=1;player=0;reduce=1;extra=nil'),
         'FultonInfo preserves player and container-reduction arguments')
     check(has(c.logs, 'event=fulton_probe;msg=FultonFailed;id=9002;type=1;a1=4;a2=5;a3=6'),
