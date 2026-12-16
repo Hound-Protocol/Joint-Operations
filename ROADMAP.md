@@ -58,8 +58,8 @@ Gates and sequence are in Lexicon/pre-development.md.
 - [ ] Branch protection requires the Checks and Contributor standing checks
 - [ ] Proton test environment defined (contract C02)
 
-## Phase 1: Research and feasibility (see Lexicon/phase1-research-plan.md)
-Desk research and initial probes are complete in many areas. Runtime questions that affect Bronze remain open and are carried into the Bronze work order; broad scale questions are deferred until the two-player gate passes.
+## Phase 1: Research and feasibility — historical Bronze research
+Desk research and the original probes established the feasibility baseline. The Bronze-native Player2 route remained unresolved in that implementation, but the project has since moved to the Silver player runtime and has a playable two-player baseline. Treat the unchecked items below as historical research or future scale questions, not evidence that the current co-op build is unplayable. Active delivery work is in [Current status & Priority 1](Lexicon/current-status.md).
 - [x] Summarize networking playbook into research/ in our own words
 - [x] Desk research: Steam interfaces (R13), file formats and tools, Proton on Bazzite
 - [x] Desk research: how the enemy AI notices, reports and hunts (research/ai-system.md)
@@ -69,17 +69,17 @@ Desk research and initial probes are complete in many areas. Runtime questions t
 - [x] Loader 0.0.2: crash and debug-output watch, to see why a third player fails
 - [x] Public probes: Probe 3-0B on GitHub pre-releases and the website's Download page
 - [x] First real run on Windows: loader works, build 1.0.15.4 pinned (research/test-runs/)
-- [x] Consolidated static research on native Player2 architecture, retail single/two-player FOX2 variants, input-adapter ownership and IH reserve soldiers (research/); runtime capability remains unproven
-- [x] Audited DDT's native Player2 partner-puppet, input-isolation and experimental allocation architecture (research/prior-art/diamond-dogs-together-implementation-audit.md); JO runtime proof remains open
-- [ ] Decode the retail Player2 FOX2 variants structurally and trace their runtime loader/instance path (JO-INV-12 onward)
-- [ ] Engine session spike: 3 or more players in one session (R12; deferred until the two-player Bronze gate is passed)
+- [x] Consolidated static research on native Player2 architecture, retail single/two-player FOX2 variants, input-adapter ownership and IH reserve soldiers (research/); this describes the earlier Bronze-native route, not the current Silver gameplay runtime
+- [x] Audited the inherited DDT partner-puppet, input-isolation and experimental allocation architecture (research/prior-art/diamond-dogs-together-implementation-audit.md); the current two-player playable baseline is separately recorded in the Silver evidence
+- [ ] Continue retail Player2 FOX2/runtime research for future capacity expansion; it is not a blocker to the current two-player Silver baseline (JO-INV-12 onward)
+- [ ] Engine session spike: 3 or more players in one session (R12; future scale work after Priority 1 two-player hardening)
 - [x] Steam Networking Messages reachable from the game process and used for two-PC link tests (R13); Steam Networking Sockets rig test remains open
-- [x] Desk research on launch and second-player routes published; native Player2 runtime route remains unproven
+- [x] Desk research on launch and second-player routes published; the old Bronze-native route remains historical, while the Silver runtime provides the playable two-player baseline
 - [x] Draft state inventory published (research/state-inventory.md); runtime ownership and cost measurements remain open
 - [ ] Enemy AI on a rig: perception of several players, CP phases, search targets (C28)
-- [ ] Decide and validate the long-term Steam transport: current Bronze implementation uses Networking Messages; Sockets remain proposed (ADR 0018)
+- [ ] Evaluate Steam Networking Sockets as a future transport option; the current Silver runtime uses Steam Networking Messages / Steam relay (see DDT steam-online documentation and ADR 0018)
 - [x] Harness and partner simulator built and host-tested, with a seeded bad-network link model (loss, delay, jitter); see ADR 0030 (accepted), `tools/harness` and `native/loader/jo_impair.h`
-- [ ] Run the controlled bad-network profiles on real links (this is Bronze step S8)
+- [ ] Run the controlled bad-network profiles on real links (carried forward as Priority 1 P1-10)
 
 ## Phase 2: Silver 1 (BETA) — playable two-player co-op
 
