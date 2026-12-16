@@ -1325,8 +1325,8 @@ void TestEndToEnd() {
     Check(WaitFor([&] { return g_host_end.link.GetCounters().frames_rx >= 500; }, 5000), "500 FRAMEs delivered");
     Check(g_host_end.link.GetCounters().frames_bad == 0, "no corrupted FRAME");
     // 64 reliable messages on channel 2, host -> guest, in order. Inject
-    // deterministic-seed packet loss in the fake Steam leg: DATA and the
-    // reverse-direction acknowledgements must recover without duplicate delivery.
+    // deterministic-seed packet loss in the fake Steam leg and require the
+    // reliable stream to recover without duplicate application delivery.
     net.SetLossPermille(100);
     for (std::uint32_t i = 0; i < 64;) {
         const auto r = g_host_end.link.SendReliable(2, i);
