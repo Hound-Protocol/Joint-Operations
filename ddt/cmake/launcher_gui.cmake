@@ -1,6 +1,7 @@
 # Diamond Dogs Together launcher, GUI shell (C0, launcher spec 2026-10-23):
 # DiamondDogsTogether.exe (Win32 + DX11 + Dear ImGui, WIN32 subsystem) on the
 # LauncherModel interface with the mock model, plus its headless tests.
+if(WIN32 AND MSVC AND TARGET mgs_imgui)
 # Generate the Windows resource artwork from our own Joint Operations mark.
 # This replaces DDT's former Diamond Dogs banner-specific generator assumptions.
 find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
@@ -18,7 +19,6 @@ if(NOT _ddt_launcher_asset_result EQUAL 0)
   message(FATAL_ERROR
     "Joint Operations launcher asset generation failed: ${_ddt_launcher_asset_error}")
 endif()
-if(WIN32 AND MSVC AND TARGET mgs_imgui)
   set(_ddt_generated "${CMAKE_CURRENT_BINARY_DIR}/generated/launcher")
   configure_file(native/launcher/ddt_launcher_version.h.in "${_ddt_generated}/ddt_launcher_version.h" @ONLY)
   # The pure part (no ImGui, no window): UI logic, join-code check, mock model, self-test.
