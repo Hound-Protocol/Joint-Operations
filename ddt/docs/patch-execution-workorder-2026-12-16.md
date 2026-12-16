@@ -485,7 +485,7 @@ The deminified `TppTutorial.lua` registers these messages under the `Player` mes
   
 `TppPlayer.lua` also registers `EndCarryAction`. The tutorial callbacks ignore their arguments, so the exact argument payload and whether it includes the active target GameObject ID are not yet established.
 
-**Probe opportunity:** the current `world_sync.lua W.observe` only classifies `Weather` and `GameObject` messages. A read-only Player-message census can log the five events above with all raw arguments, local player act/status, position and timestamp. This is the lowest-risk next instrumentation step for W3/W5 because it does not send network state or mutate gameplay.
+**Probe opportunity:** the current branch now adds a read-only Player-message census for these five events. It records the message name, role, mission and raw argument types/values, with a 128-event cap. It does not yet record local player act/status, position or timestamp; those require a separately qualified read-only accessor and should be added only after the first runtime sample confirms the message payload.
 
 For emplacement target identity, correlate the Player event with:
 - local player position/act and any mounted/operated status;
@@ -498,3 +498,18 @@ Do not infer that the event alone identifies which emplacement is active. The ta
 For carry, correlate `StartCarryIdle` and `EndCarryAction` with the target soldier/hostage's GameObject messages, life state, `F_CARRIED` state/flag if accessible, and body transform. The existing `soldier_body` stream only corrects resting bodies, so the missing state is the live carrier-target relationship and attachment lifecycle.
 
 **CQC:** no equivalent generic Player CQC message has yet been confirmed in the deminified source. Continue with the native act/status census and enemy target messages; do not invent a Player message name or assume CQC bit `0x8000` is safe to pass through.
+
+
+## 15. Diagnostic implementation on the research branch
+
+The branch now contains a small, read-only extension to `world_sync.lua` and regression coverage in `tests/world_sync_lua_check.lua`:
+
+- `event=player_probe`: captures `OnPlayerMachineGun`, `OnPlayerMortar`, `OnPlayerGatling`, `StartCarryIdle` and `EndCarryAction`, with role, mission and raw arguments.
+- `event=fulton_probe`: captures `Fulton`, `FultonInfo` and `FultonFailed`, including GameObject type index and all raw message arguments. This preserves the `Fulton` start identity tuple needed to match the later `FultonInfo` result.
+- Each census is capped at 128 records per mission.
+- The observer runs after the original message callback and does not send network operations, alter game state, or call a receiver-side action.
+- The Lua fixture tests cover message-class filtering, argument preservation, caps and absence of world TX.
+
+**Validation status:** source and fixture changes are committed on this research branch and included in PR #353. The DDT Windows CI run is pending. No game runtime / two-PC result exists yet. The instrumentation is not a gameplay fix and is not merged into `main`.
+
+The first runtime run should collect one mortar, machine-gun, anti-air/gatling, NPC carry start/drop, and each available Fulton target class from both host and guest. Do not enable any new gameplay replication from these observations alone.
