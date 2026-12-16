@@ -4,7 +4,7 @@ Short answers to common questions. The current capability and evidence summary i
 
 ## Is Joint Operations playable?
 
-Yes. The current beta has a playable two-player online co-op baseline in Mother Base, Afghanistan free roam and Africa free roam. The latest published beta is [Silver 1-F](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f). Read its release notes before installing.
+Yes. The current beta provides a fully playable two-player online co-op experience in its supported areas: Mother Base, Afghanistan free roam and Africa free roam. The latest published beta is [Silver 1-F](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f). Read its release notes before installing.
 
 ## Is the whole game playable in co-op?
 
