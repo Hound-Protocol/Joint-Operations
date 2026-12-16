@@ -416,3 +416,20 @@ This provides a concrete minimum target-class census for W2 and W3. It does not 
 ### 10.4 Native interaction API remains unqualified
 
 The deminified `TppGimmick.lua` does not provide a generic command to claim, aim, fire or release a permanent mortar/machine-gun/gatling emplacement. The available permanent-gimmick parameter classes and object identifiers are discovery leads only. W3 still requires observe-only message/input/state probes and native reverse engineering before a receiver-side operation can be implemented safely.
+
+
+## 11. Additional source audit — weapon slot telemetry must be interpreted by lane
+
+A further read of `partner_slots.hpp/.cpp`, `partner_input.hpp`, `partner_input_hook.cpp` and `anim-round1-weapons.md` prevents a false-positive weapon fix:
+
+- The v5 `inv_slot` is the sender's live equipment-row slot.
+- The native gun follower is deliberately limited to slots 0, 1 and 2: hip primary, back primary and secondary.
+- Slot 3 is the support/thrown/placed lane, slot 4 is item, and slot 6 is attack arm. They have separate support/placed/arm paths.
+- ChangeEquip types 12/13 map to support slot 3; type 14 maps to hand/arm slot 6; type 17 maps to item slot 4.
+- The weapon gate intentionally reports `unsupported` for unsupported slot/type combinations and strips HOLD/FIRE/RELOAD as documented. A remote support item must not be made to pass as a firearm.
+
+Therefore, a log line such as `remote_slot=3; type=12` is expected support/thrown-lane refusal, not evidence that the gun slot follower is broken. `remote_slot=255` can mean the v5 gun group was invalid/unreadable for that sample; the source already contains a sender-hold fallback for that one-frame read failure.
+
+**Required log triage:** classify each record by `remote_slot`, equipment type, lane, `remote_v5` freshness/validity, `body_slot`, `body_equip`, and the corresponding support/arm/placed telemetry. Do not combine `partner_native_gun`'s slot field with `partner_weapon_ctx`'s remote slot as if they were the same field.
+
+**W1 implementation gate:** first reproduce the reported mismatch with a primary firearm in slots 0/1/2, a valid v5 sample, and a known stock/base equipment mapping. If the only mismatch is a slot-3 type-12 throw, preserve the current refusal and investigate the separate support/throw mirror instead. Do not broaden the firearm follower beyond 0..2 without a new native-call contract and dedicated tests.
