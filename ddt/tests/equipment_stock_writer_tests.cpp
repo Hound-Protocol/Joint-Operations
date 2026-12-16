@@ -18,14 +18,21 @@ LONG WINAPI TestCrashDiagnostics(EXCEPTION_POINTERS* info) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 void Check(bool v) {++checks;if(!v){std::fprintf(stderr,"stock writer check %u failed\n",checks);std::exit(1);}}
+// The helpers stay out of line: inlined into the long main(), the cold fprintf paths
+// grew its frame past the default 1 MB stack (0xc00000fd in Release).
+#if defined(_MSC_VER)
+#define STOCK_NOINLINE __declspec(noinline)
+#else
+#define STOCK_NOINLINE __attribute__((noinline))
+#endif
 // A refusal test must report an unexpected success, not dereference nullptr.
-bool IsReason(const char* actual,const char* expected) {
+STOCK_NOINLINE bool IsReason(const char* actual,const char* expected) {
     if(actual && std::strcmp(actual, expected)==0) return true;
     std::fprintf(stderr,"stock writer expected refusal %s, got %s\n",expected,actual?actual:"success");
     return false;
 }
 // A success test names the unexpected refusal.
-bool Passes(const char* actual) {
+STOCK_NOINLINE bool Passes(const char* actual) {
     if(!actual) return true;
     std::fprintf(stderr,"stock writer expected success, got %s\n",actual);
     return false;
