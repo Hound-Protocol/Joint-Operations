@@ -1,5 +1,5 @@
 # Can I Contribute?
-Code: HP-GDE-017 · Version 1.0 · Effective 2026-10-23 · Owner: Administration · For: anyone wondering whether they can help
+Code: HP-GDE-017 · Version 1.1 · Effective 2026-12-16 · Owner: Administration · For: anyone wondering whether they can help
 
 **Short answer: almost certainly yes.** You do not need to be a programmer, an expert, or available every week. Hound Protocol is a passion project with no deadlines and no time pressure. What we ask for is care. This guide helps you find out where you fit, in about five minutes.
 
@@ -24,15 +24,17 @@ Go down the list. Every "yes" is a way in.
 | Do you notice mistakes, unclear sentences or broken links? | **Review** documents and pull requests, or fix typos | [Reporting a Problem](HP-GDE-016-reporting-a-problem.md), section 6 of [GitHub Basics](HP-GDE-014-github-basics.md) |
 | Can you write clearly, or explain things to beginners? | Improve **guides and documentation** | [Documentation Style](HP-GDE-005-documentation-style.md) |
 | Do you like digging into how things work, reading docs and forums? | Do **research**: sourced notes in your own words | [Writing Research Notes](HP-GDE-013-research-notes.md), [Phase 1 plan](../phase1-research-plan.md) |
-| Can you program (C++, Lua, Python, JavaScript), or are you learning? | Take **contracts** once they open, from Easy to Hard | [Contributor Quick Start](HP-GDE-003-contributor-quick-start.md), the website's Contribute page |
+| Can you program (C++, Lua, Python, JavaScript), or are you learning? | Contribute through an approved issue or pull request; claimable contracts follow the live issue board | [Contributor Quick Start](HP-GDE-003-contributor-quick-start.md), [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 
 Not on the list? Design (made by people, no AI art), community help, translation, organizing tests, and explaining the project to newcomers all count too. Say what you like doing on Discord and we will find the place.
 
 ## 3. What is open right now
-The first playable Bronze build is being built by the project lead. Bronze 1 (ALPHA) is in development; no playable build exists yet. Until that release:
-- **Open now:** Windows testers, Proton testers, reviewers, and help with documents and research.
-- **After the first playable Bronze release:** contracts on the board open to everyone. You can already read them and pick the one you would like.
-- **After the playable prototype:** staff seats (technical lead, moderators, Discord admins, release signers). See [Governance](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/governance.md).
+Joint Operations has a playable two-player Silver 1 beta in Mother Base and the Afghanistan/Africa free-roam areas. Windows is the current gameplay validation path; Linux/Proton gameplay is still being qualified.
+- **Open now:** Windows beta testers, documentation reviewers, research contributors and developers working through approved pull requests.
+- **Contracts:** the contract catalogue is visible, but a contract is claimable only when its GitHub issue is published and open. The project lead activates the issue-based board separately; do not claim a planned catalogue entry as active work.
+- **Staff seats:** appointments remain an Administration decision. A playable beta does not automatically grant a role or authority. See [Governance](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/governance.md).
+
+Start with [Current status & Priority 1](../current-status.md) for the playable scope and current technical priorities.
 
 ## 4. Common worries
 | "But…" | The answer |
