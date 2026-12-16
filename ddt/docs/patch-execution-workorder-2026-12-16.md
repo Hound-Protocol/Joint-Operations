@@ -587,3 +587,48 @@ These are factory allocation targets, not yet identified as constructors or inte
 6. Inspect the FOX2 parameter registration function's string references to recover property names; the current report only shows registration/export calls.
 
 This is now the primary native reverse-engineering route for W3 and the container part of W2. It replaces speculative searches for a generic Lua emplacement API.
+
+
+## 19. Ghidra field map — shared Player interaction controller
+
+The same `instance-limit-report.txt` contains a field-access map for `tpp::gm::player::impl::Player2PadOperatorControllerImpl`. This is a high-value shared entry point: one controller contains distinct update/search state for Fulton containers, Fulton targets, Gatling guns, mortars and machine-gun emplacements.
+
+### 19.1 Emplacement controller blocks
+
+All offsets below are **relative to the `Player2PadOperatorControllerImpl` object**, not absolute addresses:
+
+| Interaction | State block | Accessing methods in report |
+|---|---:|---|
+| Gatling gun | `0x22B0–0x22C4` | `UpdateGatlinggun`, `SearchGatlinggun`, `RemakeSearchGatlinggun`, `SearchEludeGimmick`, `UpdateGimmickSearch` |
+| Mortar | `0x2650–0x2664` | `UpdateMortar`, `SearchMortar`, `RemakeSearchMortar`, `UpdateMoveStatus`, `UpdateGimmickSearch` |
+| Machine gun | `0x29F0–0x2A04` | `UpdateMachinegun`, `SearchMachinegun`, `RemakeSearchMachinegun`, `SearchEludeGimmick`, `UpdateGimmickSearch` |
+
+Each block contains three float fields, a 32-bit field, a shared float used by `UpdateGimmickSearch`, and a byte/uint search-state field. This strongly suggests per-interaction search/update state, but the report alone does not establish which fields are target pointers, timers, aim values or state flags.
+
+### 19.2 Fulton controller blocks
+
+- Fultonable container: `UpdateFultonContainar` uses `0x1B70–0x1B84`; the state is also read by `SearchFultonContainar`, `RemakeSearchFultonContainar`, `IsConatainarIsNuke`, `OnUpdateShowActionIcon` and `UpdateExecActionCompleted`.
+- General Fulton: `UpdateFulton` uses `0x3C10–0x3C24`; `SearchFulton` and `RemakeSearchFulton` share its state.
+- Fulton percentage/target/signal: `UpdateFultonPercentage` uses `0x3C30`; `GetCurrentFultonTargetId` reads `0x3C38`; `UpdateFultonSignalReciver` uses `0x3C3C–0x3C42`; `SetCalcFultonSignal` and `SetFultonSignalRecive` also touch `0x3C42`.
+
+This is a direct native route to identify how the game selects the active Fulton target and exposes the current target ID. Decompile these methods before designing a new target locator. The native current-target ID may be a more direct identity input than a mission-table scan, but its cross-copy stability must still be verified.
+
+### 19.3 CQC and carry caution
+
+`StartCqcActionIcon` is a method on this same controller, but the field map does not reveal a dedicated CQC state block. Treat it as an action-icon/interaction entry point, not proof of CQC execution or target control.
+
+The report's `SearchTrashboxCarry`, `SearchTrashboxForceIn`, `SearchTrashboxUnLoadCarry`, `SearchToiletCarry` and `SearchToiletUnLoadCarry` methods refer to container/toilet interactions. Do not confuse these with carrying a soldier or hostage on the player's shoulder. A separate body-carry implementation still needs to be found.
+
+### 19.4 Recommended Ghidra order
+
+Decompile the controller methods first, because they share target-search state:
+
+1. `UpdateGimmickSearch` and `UpdateMoveStatus`.
+2. `SearchGatlinggun` / `RemakeSearchGatlinggun` / `UpdateGatlinggun`.
+3. `SearchMortar` / `RemakeSearchMortar` / `UpdateMortar`.
+4. `SearchMachinegun` / `RemakeSearchMachinegun` / `UpdateMachinegun`.
+5. `SearchFulton` / `RemakeSearchFulton` / `UpdateFulton` / `GetCurrentFultonTargetId`.
+6. `SearchFultonContainar` / `RemakeSearchFultonContainar` / `UpdateFultonContainar`.
+7. `StartCqcActionIcon` and its callers.
+
+For each method, record the absolute function address from the exact executable, its callees, object-ID fields, GameObject commands, input masks, action-state transitions and any message sends. The current report provides member offsets and method names, not the method bodies.
