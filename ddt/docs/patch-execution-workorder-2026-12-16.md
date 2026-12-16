@@ -433,3 +433,25 @@ Therefore, a log line such as `remote_slot=3; type=12` is expected support/throw
 **Required log triage:** classify each record by `remote_slot`, equipment type, lane, `remote_v5` freshness/validity, `body_slot`, `body_equip`, and the corresponding support/arm/placed telemetry. Do not combine `partner_native_gun`'s slot field with `partner_weapon_ctx`'s remote slot as if they were the same field.
 
 **W1 implementation gate:** first reproduce the reported mismatch with a primary firearm in slots 0/1/2, a valid v5 sample, and a known stock/base equipment mapping. If the only mismatch is a slot-3 type-12 throw, preserve the current refusal and investigate the separate support/throw mirror instead. Do not broaden the firearm follower beyond 0..2 without a new native-call contract and dedicated tests.
+
+
+## 12. Fulton delay — source-level root cause identified
+
+The soldier delay is not merely an unexplained network lag. The current implementation deliberately waits for the Fultoner's terminal recovery state before starting the receiver's native extraction:
+
+1. `world_sync.lua W.observe` sees GameObject message `Fulton` and passes it to `world_enemy.lua E.observe`, which records `fpend/fmsg` and returns. It does not transmit a start event.
+2. `FultonInfo` is the only message currently passed to `W.fulton.observe`. The sender then transmits FULTON kind 1 for soldiers or kind 2 for vehicles.
+3. On the receiver, FULTON kind 1 only stores a note. It does **not** call `RequestForceFulton`.
+4. The soldier's world outcome is committed only after `E.localState` observes `IsRecovered` / the recovered action. The receiver then calls `RequestForceFulton` in `E.applyOne`, after the terminal state arrives.
+5. The receiver polls the soldier's recovered state every 250 ms, up to 20 s, with one retry at 5 s if no Fulton message was seen.
+
+Vehicles differ: the received FULTON kind 2 invokes `V.early`, which can start the receiver's own vehicle lift before the later `VEHICLE_GONE` confirmation. No equivalent early soldier-lift path exists.
+
+**First-shot experiment for soldier delay (not yet implemented):**
+- Add a distinct start announcement when the sender observes `Fulton`, keyed by the stable soldier entity hash, while retaining the existing `FultonInfo`/terminal event as success confirmation.
+- On the receiver, resolve the local soldier from that hash and test whether an early `RequestForceFulton` produces the same lift timing without corrupting local state.
+- Pair it with the existing `fulton_one_save` credit-skip mechanism only if the product decision is that the Fultoner's save owns the recruit. That option is currently off by default because the project had not settled the one-save/two-save policy.
+- Observe `FultonFailed` and determine whether an already-started receiver lift can be cancelled or safely allowed to fail. If it cannot be cancelled reliably, do not start a native lift early; seek a visual-only receiver operation instead.
+- Test both wormhole settings, failure cases, disconnection, and both host/guest directions.
+
+This is a high-confidence explanation for the reported delay and a concrete experiment. It is not yet a safe code fix because the receiver-side native lift and duplicate-credit/cancellation semantics have not been proven.
