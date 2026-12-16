@@ -455,3 +455,20 @@ Vehicles differ: the received FULTON kind 2 invokes `V.early`, which can start t
 - Test both wormhole settings, failure cases, disconnection, and both host/guest directions.
 
 This is a high-confidence explanation for the reported delay and a concrete experiment. It is not yet a safe code fix because the receiver-side native lift and duplicate-credit/cancellation semantics have not been proven.
+
+
+## 13. Fulton start metadata — a stronger identity path found
+
+The demified `TppTerminal.lua` establishes the exact two-message lifecycle:
+
+- GameObject `Fulton` calls `OnFultonMessage(gameId, gimmickInstanceOrAnimalId, gimmickDataSet, staffOrResourceId)`. The terminal stores these four values keyed by `gameId`.
+- GameObject `FultonInfo` calls `OnFultonInfoMessage(gameId, playerIndex, reduceThisContainer)`. The terminal retrieves the cached start metadata and calls `OnFulton(..., playerIndex, reduceThisContainer)`.
+- `OnFulton` marks the target recovered and dispatches by type: soldier, Volgin, hostage, vehicle, Fulton container, Fultonable gimmick, enemy Walker Gear, animal, Quiet, parasite squad or buddy.
+- The container callback explicitly uses `TppGimmick.GetGimmickID(gameId, locatorNameHash, dataSetNameHash)`, confirming that the second and third `Fulton` arguments are the stable locator/dataset identity inputs for that target class.
+- `TppTerminal.GIMMICK_RESOURCE_ID_TABLE` includes emplacement resource classes for east/west emplacement guns, mortar, and east/west anti-air Gatling guns.
+
+**Major implementation improvement:** capture the full `Fulton` start message arguments in the existing observer before they are lost. At `FultonInfo`, pair them with the success/actor data. For permanent gimmicks and containers, derive the stable gimmick identifier with `GetGimmickID` and resolve the receiving copy with `GetGameObjectId`. For animals, use the animal ID/database identity; for vehicles, retain the existing vehicle identity/pose logic; for soldiers and hostages, use the stable enemy entity identity.
+
+This is better than nearest-by-position matching for authored permanent gimmicks and should be the primary candidate for W2. It also avoids relying on the sender's raw GameObject pool index.
+
+**Remaining wall:** the receiver-side native extraction command still needs qualification per class. `TppTerminal` proves classification and reward processing, not that `RequestForceFulton` works for containers, gimmicks, animals, Walker Gear or buddies. The sender's start/success/failure lifecycle also needs an exactly-once reward policy and cancellation tests.
