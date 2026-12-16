@@ -56,6 +56,15 @@ Changed after the first launcher start on Windows (lead's request, 2026-12-15). 
 ## Test record (CI, `DDT tests` workflow, fast scope)
 OBSERVED: 253 fast tests, 250 passed, 3 failed on the first run. Two failed because `docs/readme/logo.png` was not imported (Konami/Diamond Dogs art). We added our own logo there (`docs/readme/logo.png`, a copy of `workbench/assets/icon-512.png`), DDT's icon generator (`tools/launcher/make_launcher_assets.py`) is written for Taylor's emblem and refuses ours ("banner face ... not where expected"), so the icon tests keep failing until we replace or drop that generator (open item). The third, `debug_overlay_tests` (check "away sleeper draws a status pill under the tag", 1 of 180 checks), is UNKNOWN: cause not found yet. Full run (fast and slow, 287 tests): 274 passed, 13 failed. Reasons found in the log: seven `lab_scripts_tests` shards could not read the six partner-lab fixture logs because our `.gitignore` (`*.log`) kept them out of the import (fixed by an exception and adding the files; they hold no IPs or Steam IDs); `launcher_icon_tests` and `launcher_assets_current` expect DDT's own icon format (ten sizes, 32-bit) and our icon has other sizes (open item); `friend_package_tests_1` needs `rg` (ripgrep), missing on the runner; `ddt_core_tests_1` and `ddt_local_watch_process` fail on process and journal checks that look runner-specific (UNKNOWN, not investigated); `debug_overlay_tests` is UNKNOWN.
 
+## CI follow-up (2026-12-16)
+
+The test outcomes above are the original import-time record, not the current state of the fixes. Follow-up work on PR #351 addresses the three known issues without weakening the checks:
+
+- The launcher generator now scales the Joint Operations mark as-is; DDT-specific banner detection and banner-letter removal were removed. The Windows launcher CMake configure step regenerates the .ico and in-window PNG from the current source mark before the resource compiler runs. The icon-size, pixel-format and built-executable embedding tests remain enabled.
+- The rescue-overlay fixture calls coop_hud::ResetForTest() before setting up its own scenario. Configure() intentionally changes mode without clearing published state; the fixture had depended on state left by earlier tests.
+- The weapon-writer contract test now handles an unexpected null refusal reason as a test failure instead of passing it to strcmp. This is a crash guard; the Windows rerun must confirm whether it exposes a more specific assertion or whether another crash path remains.
+
+The fixes are being validated in PR #351's automatic Windows run. Do not treat them as accepted until that run passes.
 ## Current build and activation boundary
 The DDT build workflow now builds the imported Windows launcher/loader source and retains CI artifacts; the release workflow publishes the Silver player packages and source. This import record's first successful build is a CI build record, not proof that every current repository source file is the exact source of a published player binary.
 
