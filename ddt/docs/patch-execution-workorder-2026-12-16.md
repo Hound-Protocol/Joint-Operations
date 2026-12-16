@@ -539,3 +539,10 @@ The existing `fulton_one_save` wrapper skips the entire receiver-side `TppTermin
 - or apply a state-only mirror without invoking terminal accounting.
 
 Do not globally set `trm_isSkipAddResourceToTempBuffer` without testing every target type and restoring the original value even on errors. The receiver must still reach the correct local world state, and the Fultoner must receive exactly one intended reward. This is a release-blocking semantic decision, not a cosmetic setting.
+
+
+### 16.1 `TppEnemy.SetRecovered` is not a generic receiver-side Fulton command
+
+The deminified `TppEnemy.lua` shows that `SetRecovered(gameId)` only sets `svars.ene_isRecovered[index]` when `mvars.ene_recoverdStateIndexByGameObjectId[gameId]` contains that ID. `ExecuteOnRecoveredCallback` uses the same mapping and only calls the mission's `OnRecovered` callback when the mission state permits it.
+
+Therefore these functions are bookkeeping/callback dispatch for registered recoverable targets. They are **not** a generic command that starts a container, permanent-gimmick, animal or emplacement Fulton lift. Do not use them as a substitute for the missing receiver-side native operation.
