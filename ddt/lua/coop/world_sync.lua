@@ -420,7 +420,7 @@ do
         if kind == "Fulton" then
           W.log(fmt("event=fulton_probe;msg=Fulton;id=%s;type=%s;identity1=%s;identity2=%s;resource=%s",
             raw(a0), typeIndex, raw(a1), raw(a2), raw(a3)))
-          local tpp = W.get(_G, "Tpp")
+          local tpp = Tpp
           local function flag(name)
             local f = W.get(tpp, name)
             if type(f) ~= "function" then return "n" end
