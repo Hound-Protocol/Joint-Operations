@@ -1,4 +1,5 @@
 # Player Guide: Installing and Playing
+Code: HP-GDE-001 · Version 1.2 · Effective 2026-12-16 · Owner: Administration · For: players
 
 Code: HP-GDE-001 · Version 1.2 · Effective 2026-12-16 · Owner: Administration · For: players
 
