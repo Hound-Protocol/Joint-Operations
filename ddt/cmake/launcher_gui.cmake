@@ -2,6 +2,23 @@
 # DiamondDogsTogether.exe (Win32 + DX11 + Dear ImGui, WIN32 subsystem) on the
 # LauncherModel interface with the mock model, plus its headless tests.
 if(WIN32 AND MSVC AND TARGET mgs_imgui)
+  # Generate the Windows resource artwork from our own Joint Operations mark.
+  # This replaces DDT's former Diamond Dogs banner-specific generator assumptions.
+  find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
+  set(_ddt_launcher_asset_script "${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/make_launcher_assets.py")
+  set(_ddt_launcher_source_logo "${CMAKE_CURRENT_SOURCE_DIR}/docs/readme/logo.png")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${_ddt_launcher_asset_script}" "${_ddt_launcher_source_logo}")
+  execute_process(
+    COMMAND "${Python3_EXECUTABLE}" "${_ddt_launcher_asset_script}"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    RESULT_VARIABLE _ddt_launcher_asset_result
+    OUTPUT_VARIABLE _ddt_launcher_asset_output
+    ERROR_VARIABLE _ddt_launcher_asset_error)
+  if(NOT _ddt_launcher_asset_result EQUAL 0)
+    message(FATAL_ERROR
+      "Joint Operations launcher asset generation failed: ${_ddt_launcher_asset_error}")
+  endif()
   set(_ddt_generated "${CMAKE_CURRENT_BINARY_DIR}/generated/launcher")
   configure_file(native/launcher/ddt_launcher_version.h.in "${_ddt_generated}/ddt_launcher_version.h" @ONLY)
   # The pure part (no ImGui, no window): UI logic, join-code check, mock model, self-test.
@@ -48,14 +65,9 @@ if(WIN32 AND MSVC AND TARGET mgs_imgui)
            "${CMAKE_CURRENT_SOURCE_DIR}/native/launcher/resources/ddt_launcher.ico"
            "${CMAKE_CURRENT_SOURCE_DIR}/native/launcher/resources/ddt_logo.png"
            "${CMAKE_CURRENT_SOURCE_DIR}/docs/readme/logo.png" $<TARGET_FILE:ddt_launcher>)
-  # The committed icon and emblem are exactly what the generator makes from the logo
-  # (pixels, not bytes: PNG bytes can differ between zlib builds). Needs Python 3.8
-  # or later (the generator uses itertools.accumulate(initial=)).
-  find_package(Python3 3.8 COMPONENTS Interpreter QUIET)
-  if(Python3_Interpreter_FOUND)
-    add_test(NAME launcher_assets_current
-             COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/make_launcher_assets.py" --check)
-  endif()
+  # Reconfirm that generated source assets match the JO mark used at configure time.
+  add_test(NAME launcher_assets_current
+           COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/make_launcher_assets.py" --check)
   # The exe itself: the built-in self-test, and every page rendered once
   # (hidden window, WARP fallback without a GPU) into the build folder.
   add_test(NAME ddt_launcher_selftest COMMAND ddt_launcher --selftest)

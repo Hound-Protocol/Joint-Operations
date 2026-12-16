@@ -2,9 +2,24 @@
 # Copyright (C) 2026 Hound Protocol and contributors
 name: DDT tests
 
-# Builds everything in ddt/ and runs DDT's own CTest suite on a Windows runner (ADR 0041). Manual only
-# (Actions > DDT tests > Run workflow). No game files are used; tests that need them skip or fail, and the log says which.
+# Keep one authoritative Windows run per PR (or target branch). New commits supersede
+# older builds so rapid corrective pushes do not queue stale full-suite runs.
+concurrency:
+  group: ddt-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Builds everything in ddt/ and runs CTest on Windows (ADR 0041). PRs and main pushes run the fast suite;
+# the full suite remains manually selectable. No game files are used.
 on:
+  pull_request:
+    paths:
+      - 'ddt/**'
+      - '.github/workflows/ddt-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ddt/**'
+      - '.github/workflows/ddt-tests.yml'
   workflow_dispatch:
     inputs:
       scope:
@@ -19,6 +34,8 @@ permissions:
 jobs:
   build:
     runs-on: windows-2022
+    env:
+      TEST_SCOPE: ${{ inputs.scope || 'fast' }}
     steps:
       - uses: actions/checkout@v7
       - name: MinHook at the revision DDT pins
@@ -46,7 +63,7 @@ jobs:
           cmake --build build/native --parallel
           if ($LASTEXITCODE -ne 0) { throw 'build failed' }
           $a = @('--test-dir', 'build/native', '--output-on-failure', '-j', '2', '--timeout', '600')
-          if ('${{ inputs.scope }}' -eq 'fast') { $a += @('-L', 'fast') }
+          if ($env:TEST_SCOPE -eq 'fast') { $a += @('-L', 'fast') }
           ctest @a 2>&1 | Tee-Object -FilePath ctest-log.txt | Select-Object -Last 80
           "ctest exit: $LASTEXITCODE" | Tee-Object -Append ctest-log.txt
       - uses: actions/upload-artifact@v7

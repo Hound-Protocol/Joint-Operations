@@ -116,6 +116,10 @@ foreach(_mgs_stock_test equipment_stock_probe_tests equipment_stock_contract_tes
   endif()
   add_test(NAME ${_mgs_stock_test} COMMAND ${_mgs_stock_test})
 endforeach()
+if(MSVC)
+  # The writer test is one long main(); give it a larger stack than the 1 MB default.
+  target_link_options(equipment_stock_writer_tests PRIVATE /STACK:8388608)
+endif()
 
 add_executable(client_session_request_tests tests/client_session_request_tests.cpp)
 target_include_directories(client_session_request_tests PRIVATE native/include)

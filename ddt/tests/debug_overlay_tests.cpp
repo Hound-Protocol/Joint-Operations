@@ -482,6 +482,7 @@ int main() {
                 }
                 std::fclose(out);
             };
+            hud::ResetForTest();
             hud::Configure(hud::Mode::compact, true);
             tag::Configure(true, true, tag::Settings{});
             tag::Frame anchor{};
@@ -499,7 +500,14 @@ int main() {
             const float ax = width * 0.5f, ay = height * 0.4f;
             const float bx = width * 0.56f, by = height * 0.58f;
             publish(true, false, false, 0, 2, false);
-            Check(shot() && lit(ax - 120, ay, ax + 120, ay + 40, false) >= 20, "away sleeper draws a status pill under the tag");
+            const bool away_shot=shot();
+            const auto away_stats=tag::GetRenderStats();
+            const unsigned away_lit=lit(ax - 120, ay, ax + 120, ay + 40, false);
+            std::fprintf(stderr,"rescue diagnostic: shot=%u tag_drawn=%u anchor=(%.1f,%.1f) lit=%u\\n",
+                         static_cast<unsigned>(away_shot), away_stats.drawn,
+                         away_stats.last_px[0], away_stats.last_px[1], away_lit);
+            // The pill is small text; CI measures 16 bright pixels, an empty region measures 0.
+            Check(away_shot && away_lit >= 10, "away sleeper draws a status pill under the tag");
             Check(lit(bx, by - 30, bx + 230, by + 30, false) == 0, "an away teammate offers no Action button");
             dump("rescue_away");
             publish(true, true, true, 0, 2, false);

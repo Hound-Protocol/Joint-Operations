@@ -5,19 +5,34 @@
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#define NOMINMAX
+#include <windows.h>
 namespace {
 namespace c=mgscoop::equipment_stock_writer_contract;
 namespace p=mgscoop::equipment_stock_writer;
 unsigned checks=0;
+volatile LONG g_test_stage=0;
+LONG WINAPI TestCrashDiagnostics(EXCEPTION_POINTERS* info) {
+    const DWORD code=info && info->ExceptionRecord ? info->ExceptionRecord->ExceptionCode : 0;
+    std::fprintf(stderr,"equipment_stock_writer_tests: unhandled exception 0x%08lx at stage %ld\\n",code,g_test_stage);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
 void Check(bool v) {++checks;if(!v){std::fprintf(stderr,"stock writer check %u failed\n",checks);std::exit(1);}}
+// The helpers stay out of line: inlined into the long main(), the cold fprintf paths
+// grew its frame past the default 1 MB stack (0xc00000fd in Release).
+#if defined(_MSC_VER)
+#define STOCK_NOINLINE __declspec(noinline)
+#else
+#define STOCK_NOINLINE __attribute__((noinline))
+#endif
 // A refusal test must report an unexpected success, not dereference nullptr.
-bool IsReason(const char* actual,const char* expected) {
-    if(actual && std::strcmp(actual,expected)==0) return true;
+STOCK_NOINLINE bool IsReason(const char* actual,const char* expected) {
+    if(actual && std::strcmp(actual, expected)==0) return true;
     std::fprintf(stderr,"stock writer expected refusal %s, got %s\n",expected,actual?actual:"success");
     return false;
 }
 // A success test names the unexpected refusal.
-bool Passes(const char* actual) {
+STOCK_NOINLINE bool Passes(const char* actual) {
     if(!actual) return true;
     std::fprintf(stderr,"stock writer expected success, got %s\n",actual);
     return false;
@@ -220,10 +235,12 @@ void Plain300(Memory& m,std::uint8_t flags=3,std::uint32_t refs_value=0) {
     m.Set(info+5*0x90,ib);std::array<std::uint8_t,0x38> cb{};cb[0x34]=flags;m.Set(cache+5*0x38,cb);m.Set(refs+5*4,refs_value);
 }
 template<class Edit> void Refuse(Edit edit,const char* reason) {
-    auto m=Ready();edit(m);c::Snapshot s;auto why=c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,s);Check(why && std::strcmp(why,reason)==0);
+    auto m=Ready();edit(m);c::Snapshot s;auto why=c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,s);Check(why && IsReason(why, reason));
 }
 }
 int main() {
+    SetUnhandledExceptionFilter(TestCrashDiagnostics);
+    g_test_stage=1; std::fprintf(stderr,"equipment stock writer stage 1\\n");
     namespace preload=mgscoop::equipment_preload_contract;
     Check(preload::KnownLiveFallback(0)==0 && preload::KnownLiveFallback(1)==46 &&
           preload::KnownLiveFallback(2)==9 && preload::KnownLiveFallback(3)==0);
@@ -241,6 +258,7 @@ int main() {
           !p::A1ReadinessFallbackReason("stock_optional_measure_render") &&
           !p::A1ReadinessFallbackReason("stock_optional_measure_mismatch") &&
           !p::A1ReadinessFallbackReason(nullptr));
+    g_test_stage=2; std::fprintf(stderr,"equipment stock writer stage 2\\n");
     // Weapons4 scheduling uses a real clock, bounded retry/dispatch budgets,
     // and a latch for an uncertain native call across body generations.
     {
@@ -353,7 +371,7 @@ int main() {
             p::SlotSchedule schedule{};schedule.retries=p::kRetryBudget;
             p::SlotStatus slot{};slot.state=p::SlotState::refused;std::memcpy(slot.reason,latched,std::strlen(latched)+1);
             Check(!p::RenewCacheReadiness(slot,schedule,0,0) && slot.state==p::SlotState::refused &&
-                  schedule.retries==p::kRetryBudget && std::strcmp(slot.reason,latched)==0);
+                  schedule.retries==p::kRetryBudget && IsReason(slot.reason, latched));
         }
         p::SlotStatus slot{};slot.state=p::SlotState::refused;std::memcpy(slot.reason,"no_resident",12);
         p::SlotSchedule schedule{};schedule.uncertain=true;
@@ -433,14 +451,14 @@ int main() {
     Check(p::RequestAmountsFor(false).ammo==0 && p::RequestAmountsFor(true).ammo==30 && !p::kAmmoTest);
     p::Authorization a;p::Context x{};x.enabled=x.owner=x.offline_gates=x.preload_queued=x.body_ready=true;
     x.mission=30010;x.base=base;x.player=P;x.remote_block=fixture_buffer+0x6A8;x.image_span=0xA01D000;
-    a.Begin(30010);auto disabled=x;disabled.enabled=false;Check(std::strcmp(a.Try(disabled),"disabled")==0 && !a.Attempted());
-    auto wrong=x;wrong.owner=false;Check(std::strcmp(a.Try(wrong),"not_runtime_owner")==0 && !a.Attempted());
-    wrong=x;wrong.body_ready=false;Check(std::strcmp(a.Try(wrong),"not_ready")==0 && !a.Attempted());
-    wrong=x;wrong.preload_queued=false;Check(std::strcmp(a.Try(wrong),"not_ready")==0 && !a.Attempted());
-    wrong=x;wrong.mission=30050;Check(std::strcmp(a.Try(wrong),"allocation_mission")==0);
-    wrong=x;wrong.offline_gates=false;Check(std::strcmp(a.Try(wrong),"offline_owner_gates")==0 && a.Attempted());
-    Check(std::strcmp(a.Try(x),"already_attempted")==0);a.Begin(30010);Check(a.Try(x)==nullptr && a.Attempted());
-    ++x.body_epoch;Check(std::strcmp(a.Try(x),"already_attempted")==0);a.End();Check(std::strcmp(a.Try(x),"not_runtime_owner")==0);
+    a.Begin(30010);auto disabled=x;disabled.enabled=false;Check(IsReason(a.Try(disabled), "disabled") && !a.Attempted());
+    auto wrong=x;wrong.owner=false;Check(IsReason(a.Try(wrong), "not_runtime_owner") && !a.Attempted());
+    wrong=x;wrong.body_ready=false;Check(IsReason(a.Try(wrong), "not_ready") && !a.Attempted());
+    wrong=x;wrong.preload_queued=false;Check(IsReason(a.Try(wrong), "not_ready") && !a.Attempted());
+    wrong=x;wrong.mission=30050;Check(IsReason(a.Try(wrong), "allocation_mission"));
+    wrong=x;wrong.offline_gates=false;Check(IsReason(a.Try(wrong), "offline_owner_gates") && a.Attempted());
+    Check(IsReason(a.Try(x), "already_attempted"));a.Begin(30010);Check(a.Try(x)==nullptr && a.Attempted());
+    ++x.body_epoch;Check(IsReason(a.Try(x), "already_attempted"));a.End();Check(IsReason(a.Try(x), "not_runtime_owner"));
     auto m=Ready();c::Snapshot before,after;Check(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before)==nullptr);
     Check(before.new_index==6 && before.local_handles[1]==0x16D24 && before.cache_refs==0);
     Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after)==nullptr && c::LocalUnchanged(before,after)==nullptr);
@@ -627,7 +645,7 @@ int main() {
           before.aux_observed.count[1]==12 && before.aux_observed.flag[1]==1 && before.aux_observed.flag[2]==0);
     c::View<Memory> cache_view{m,base,0xA01D000};Check(c::MainCachePreserved(cache_view,before)==nullptr);
     m.Set(0x12060718,std::uintptr_t(0x16000000));Check(c::MainCachePreserved(cache_view,before)==nullptr);
-    m.Set(0x12060880,std::uint16_t(1));Check(std::strcmp(c::MainCachePreserved(cache_view,before),"other_main_cache_changed")==0);
+    m.Set(0x12060880,std::uint16_t(1));Check(IsReason(c::MainCachePreserved(cache_view,before), "other_main_cache_changed"));
     m=Ready();Check(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before)==nullptr);
     Refuse([](Memory& q){q.Set(base+0x2A6D058,std::uint64_t(0x80));},"selected_package_bounds");
     Refuse([](Memory& q){q.Set(base+0x2A6D070,std::uintptr_t(0x15000040));},"selected_package_bounds");
@@ -635,24 +653,24 @@ int main() {
     Refuse([](Memory& q){q.Set(base+0x22A2660+0x28,base+0xA05B41);},"selected_package_bounds");
     Refuse([](Memory& q){q.Set(base+0x2A6B400+8+46*8,std::uint64_t(0));},"selected_package_bounds");
     m.Set(vars+0xB30,std::uint8_t(70));Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after)==nullptr);
-    Check(std::strcmp(c::LocalUnchanged(before,after),"local_equipment_changed")==0);
+    Check(IsReason(c::LocalUnchanged(before,after), "local_equipment_changed"));
     m=Ready();m.Set(handles,std::uint32_t(0x6CE2));Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after)==nullptr);
-    Check(std::strcmp(c::LocalUnchanged(before,after),"local_equipment_changed")==0);
+    Check(IsReason(c::LocalUnchanged(before,after), "local_equipment_changed"));
     m=Ready();m.Set(rows+0xB,std::uint8_t(1));Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after)==nullptr);
-    Check(std::strcmp(c::LocalUnchanged(before,after),"local_equipment_changed")==0);
+    Check(IsReason(c::LocalUnchanged(before,after), "local_equipment_changed"));
     // Readiness is actual strict preflight success, never an elapsed delay.
     p::Readiness wait;p::Authorization early;early.Begin(30010);
     Check(early.CanObserveReadiness(x) && !early.Attempted());
-    for(unsigned i=0;i<49;++i) Check(std::strcmp(wait.Observe(false),"readiness_wait")==0 && !early.Attempted());
+    for(unsigned i=0;i<49;++i) Check(IsReason(wait.Observe(false), "readiness_wait") && !early.Attempted());
     Check(wait.Observe(true)==nullptr && wait.Count()==49 && early.Try(x)==nullptr && early.Attempted());
     Check(!early.CanObserveReadiness(x));wait.Reset();early.Begin(30010);
     for(unsigned i=0;i<50;++i) wait.Observe(false);
-    Check(std::strcmp(wait.Observe(true),"readiness_limit")==0 && !early.Attempted());
+    Check(IsReason(wait.Observe(true), "readiness_limit") && !early.Attempted());
     Check(early.Try(x)==nullptr && early.Attempted());
     m=Ready();c::View<Memory> delayed_view{m,base,0xA01D000};
     auto package=c::ObservePackage(delayed_view);Check(package.reads==0x7FF && package.checks==0x3FF);
     m.Set(base+0x2A6D058,std::uint64_t(0x80));
-    Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before),"selected_package_bounds")==0);
+    Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before), "selected_package_bounds"));
     Check(before.package_observation.capacity==0x80 && !(before.package_observation.checks&2));
     m.Set(base+0x2A6D058,std::uint64_t(0x90));
     Check(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before)==nullptr);
@@ -687,22 +705,22 @@ int main() {
     Check(c::DelayedCachesPreserved(delayed_view,before)==nullptr);
     Check(c::QualifiedBoundResource(delayed_view,before,14)==nullptr);
     m.Set(0x12070920,std::uintptr_t(0x12070A08));
-    Check(std::strcmp(c::QualifiedBoundResource(delayed_view,before,14),"bound_render_unqualified")==0);
+    Check(IsReason(c::QualifiedBoundResource(delayed_view,before,14), "bound_render_unqualified"));
     m.Set(0x12070920,std::uintptr_t(0x12070A00));m.Set(0x12070A00,std::uint32_t(2049));
-    Check(std::strcmp(c::QualifiedBoundResource(delayed_view,before,14),"bound_render_unqualified")==0);
+    Check(IsReason(c::QualifiedBoundResource(delayed_view,before,14), "bound_render_unqualified"));
     m.Set(0x12070A00,std::uint32_t(1184));m.Set(0x12070A0C,std::uint32_t(0));
-    Check(std::strcmp(c::QualifiedBoundResource(delayed_view,before,14),"bound_render_unqualified")==0);
+    Check(IsReason(c::QualifiedBoundResource(delayed_view,before,14), "bound_render_unqualified"));
     m.Set(0x12070A0C,std::uint32_t(0x20));
-    Check(std::strcmp(c::QualifiedBoundResource(delayed_view,before,0),"bound_resource_unqualified")==0);
+    Check(IsReason(c::QualifiedBoundResource(delayed_view,before,0), "bound_resource_unqualified"));
     m.Set(0x12070900,std::uint8_t(0));
-    Check(std::strcmp(c::QualifiedBoundResource(delayed_view,before,14),"bound_cache_unqualified")==0);
+    Check(IsReason(c::QualifiedBoundResource(delayed_view,before,14), "bound_cache_unqualified"));
     m.Set(0x12070900,std::uint8_t(2));m.Set(0x12070830,std::uint64_t(0));
-    Check(std::strcmp(c::QualifiedBoundResource(delayed_view,before,14),"bound_stock_cache_identity")==0);
+    Check(IsReason(c::QualifiedBoundResource(delayed_view,before,14), "bound_stock_cache_identity"));
     m.Set(0x12070820,std::uint64_t(0));
-    Check(std::strcmp(c::DelayedCachesPreserved(delayed_view,before),"delayed_occupied_cache_changed")==0);
+    Check(IsReason(c::DelayedCachesPreserved(delayed_view,before), "delayed_occupied_cache_changed"));
     m=Ready();Check(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before)==nullptr);
     m.Set(0x12070188,std::uintptr_t(0x18999999));
-    Check(std::strcmp(c::DelayedCachesPreserved(delayed_view,before),"delayed_bank_owner_changed")==0);
+    Check(IsReason(c::DelayedCachesPreserved(delayed_view,before), "delayed_bank_owner_changed"));
     // Same visible local rows cannot lend a replacement mapping service the
     // old reverse-owner lease. Capture can be valid; LocalUnchanged refuses.
     m=Ready();Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,before)==nullptr);
@@ -714,24 +732,24 @@ int main() {
     m.Set(new_map+0x30,std::uint32_t(60));m.Set(new_map+0x34,std::uint32_t(6));
     m.Set(new_map+0x70,engine+0x40);m.Set(engine+0x128,new_map);
     Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after)==nullptr);
-    Check(std::strcmp(c::LocalUnchanged(before,after),"owner_changed")==0);
+    Check(IsReason(c::LocalUnchanged(before,after), "owner_changed"));
     m.Set(engine+0x128,map);std::array<std::uint32_t,60> fresh_maps{};Check(m(map_rows,fresh_maps.data(),sizeof(fresh_maps)));
     m.Set(new_maps,fresh_maps);m.Set(map+0x18,new_maps);
     Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after)==nullptr);
-    Check(std::strcmp(c::LocalUnchanged(before,after),"owner_changed")==0);
+    Check(IsReason(c::LocalUnchanged(before,after), "owner_changed"));
     m.Set(map+0x18,map_rows);m.Method(new_meta,0x234A178,0,0xDB72A0);
     m.Set(new_meta+0x58,std::uint32_t(60));m.Set(new_meta+0x28,rows);
     m.Set(engine+0x120,new_meta);m.Set(map+0x68,new_meta);
     Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after)==nullptr);
-    Check(std::strcmp(c::LocalUnchanged(before,after),"owner_changed")==0);
+    Check(IsReason(c::LocalUnchanged(before,after), "owner_changed"));
     m.Set(engine+0x120,meta);m.Set(map+0x68,meta);std::array<c::Bytes14,60> fresh_metadata{};
     Check(m(rows,fresh_metadata.data(),sizeof(fresh_metadata)));m.Set(new_rows,fresh_metadata);m.Set(meta+0x28,new_rows);
     Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after)==nullptr);
-    Check(std::strcmp(c::LocalUnchanged(before,after),"owner_changed")==0);
+    Check(IsReason(c::LocalUnchanged(before,after), "owner_changed"));
     m.Set(meta+0x28,rows);std::array<std::uint32_t,60> fresh_owners{};
     Check(m(fixture_resource_rows,fresh_owners.data(),sizeof(fresh_owners)));m.Set(new_owners,fresh_owners);m.Set(map+0x10,new_owners);
     Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after)==nullptr);
-    Check(std::strcmp(c::LocalUnchanged(before,after),"owner_changed")==0);
+    Check(IsReason(c::LocalUnchanged(before,after), "owner_changed"));
     // Native bank lookup has an object-vtable prefix: poison both neighbors.
     // The previous logical45 hash cannot authorize native46, even if present.
     m=Ready();m.Set(base+0x2A6B400+46*8,std::uint64_t(0x67011DD7778F7009ull));
@@ -774,7 +792,7 @@ int main() {
     {
         // n8 (832 bytes) at g 113: 512 + 832 + 992 > 2048.
         auto q=Ready();q.Set(0x16200008,std::uint16_t(8));q.Set(0x1620000A,std::uint16_t(10));q.Set(base+0x2C71680,std::uint32_t(113));
-        Check(std::strcmp(c::Preflight(base,0xA01D000,q,P,fixture_buffer+0x6A8,before),"stock_optional_render_size")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,q,P,fixture_buffer+0x6A8,before), "stock_optional_render_size"));
     }
     Refuse([](Memory& q){q.Set(base+0x2C71680,std::uint32_t(154));},"stock_optional_global");
     Refuse([](Memory& q){q.Set(base+0x2C71680,std::uint32_t(114));},"stock_optional_render_size");
@@ -799,20 +817,20 @@ int main() {
     m=Ready();Check(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before)==nullptr);
     m.Set(base+0x2C71680,std::uint32_t(6));
     Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after)==nullptr);
-    Check(std::strcmp(c::LocalUnchanged(before,after),"stock_optional_changed")==0);
+    Check(IsReason(c::LocalUnchanged(before,after), "stock_optional_changed"));
     m.Set(base+0x2C71680,std::uint32_t(5));m.Set(0x16200014,std::uint32_t(1));
     Check(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after)==nullptr);
-    Check(std::strcmp(c::LocalUnchanged(before,after),"stock_optional_changed")==0);
+    Check(IsReason(c::LocalUnchanged(before,after), "stock_optional_changed"));
     m=Ready();Check(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before)==nullptr);
     m.Set(0x12071A54,std::uint32_t(0));m.Set(0x12071A88,std::uint32_t(1));
     Check(c::DelayedCachesPreserved(delayed_view,before)==nullptr); // legitimate typed extra content can change
     m.Set(0x12071A80,std::uintptr_t(1));
-    Check(std::strcmp(c::DelayedCachesPreserved(delayed_view,before),"delayed_render_owner_changed")==0);
+    Check(IsReason(c::DelayedCachesPreserved(delayed_view,before), "delayed_render_owner_changed"));
     // Early async optional readiness is a pure wait; no mutation attempt is
     // spent until the exact loaded/header/all-bank preflight passes.
     m=Ready();early.Begin(30010);wait.Reset();m.Set(0x16100040,std::uint8_t(1));
     Check(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before)!=nullptr);
-    Check(std::strcmp(wait.Observe(false),"readiness_wait")==0 && !early.Attempted());
+    Check(IsReason(wait.Observe(false), "readiness_wait") && !early.Attempted());
     m.Set(0x16100040,std::uint8_t(2));
     Check(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before)==nullptr);
     Check(wait.Observe(true)==nullptr && early.Try(x)==nullptr && early.Attempted());
@@ -836,11 +854,11 @@ int main() {
         // Another slot's weapon does not block slot 1; the target slot never gets replaced.
         m.Set(handles+7*4,std::uint32_t(0x7002E1));
         Check(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t)==nullptr);
-        Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before),"remote_not_empty")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before), "remote_not_empty"));
         m.Set(handles+8*4,std::uint32_t(0x8005C4));
-        Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t),"remote_slot_handle")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t), "remote_slot_handle"));
         m=Ready();General(m);m.Set(metadata+8*6+2,std::uint8_t(1));
-        Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t),"remote_slot_metadata")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t), "remote_slot_metadata"));
         // africa-guns F3: the native cleared effect record (body vt+0x130 9CC6F0 / vt+0x138 9CC600: zeros, id
         // +0x48 = 0x7FF, which 9C5980 treats as none) is as empty as a never-used one (all zero); after a full
         // unrealize (the field's horse ride) all of body 1's records are in that state.
@@ -866,12 +884,12 @@ int main() {
         Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before),"remote_not_empty"));
         m=Ready();General(m);
         m=Ready();General(m);m.Set(0x11001000+0x404+12,std::uint32_t(7));
-        Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t),"remote_binder_not_empty")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t), "remote_binder_not_empty"));
         m=Ready();General(m);m.Set(0x11001000+0x400,std::uint32_t(7)); // slot 0's binder record: not slot 1's business
         Check(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t)==nullptr);
         // A malformed target refuses before any read.
-        auto bad=t;bad.slot=0;Check(std::strcmp(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after,bad),"target_shape")==0);
-        bad=t;bad.cache_index=48;Check(std::strcmp(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after,bad),"target_shape")==0);
+        auto bad=t;bad.slot=0;Check(IsReason(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after,bad), "target_shape"));
+        bad=t;bad.cache_index=48;Check(IsReason(c::Capture(base,0xA01D000,m,P,fixture_buffer+0x6A8,after,bad), "target_shape"));
     }
     {
         // A plain hip gun (family N): no optional descriptor (id above 0x7C), NULL-optional render size.
@@ -886,9 +904,9 @@ int main() {
         Check(c::ObservePackage(gv,t).reads==0x3FF && c::PackageReads(t)==0x3FF && c::PackageChecks(t)==0x1FF);
         // Slot 0's attachments 0..12 and effect record must be empty.
         m.Set(0x13012000+2*0x20,std::uintptr_t(0x55));
-        Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t),"remote_attachment_not_empty")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t), "remote_attachment_not_empty"));
         m=Ready();Plain300(m);m.Set(0x11001000+0xA08,std::uint8_t(1));
-        Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t),"remote_slot_effect")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t), "remote_slot_effect"));
         // A bound plain target's render object is 512 + align16(8g+88) = 640 at g 5.
         m=Ready();Plain300(m);Check(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t)==nullptr);
         c::View<Memory> bv{m,base,0xA01D000};
@@ -899,48 +917,49 @@ int main() {
         m.Set(fixture_resource_rows+14*4,std::uint32_t(before.new_index));
         Check(c::QualifiedBoundResource(bv,before,14)==nullptr);
         m.Set(0x12070A00,std::uint32_t(1184));
-        Check(std::strcmp(c::QualifiedBoundResource(bv,before,14),"bound_render_unqualified")==0);
+        Check(IsReason(c::QualifiedBoundResource(bv,before,14), "bound_render_unqualified"));
         // A wrong cache identity, a shared or unprotected entry.
         m=Ready();Plain300(m);m.Set(info+5*0x90+0x78,std::uint8_t(4));
-        Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t),"stock_cache_identity")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t), "stock_cache_identity"));
         m=Ready();Plain300(m,3,1);
-        Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t),"stock_cache_in_use")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t), "stock_cache_in_use"));
         m=Ready();Plain300(m,1,0);
-        Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t),"stock_cache_identity")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t), "stock_cache_identity"));
         Check(c::Census(gv,engine,census) && !c::ResidentProtected(census[5]));
         // The package row and the type table are re-read against the target.
         m=Ready();Plain300(m);m.Set(base+c::PackageRowRva(300)+16,std::uint64_t(3));
-        Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t),"stock_parameter_bank")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t), "stock_parameter_bank"));
         m=Ready();Plain300(m);m.Set(base+0x2A70920+8+300*2,std::uint16_t((393<<6)|5));
-        Check(std::strcmp(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t),"stock_parameter_bank")==0);
+        Check(IsReason(c::Preflight(base,0xA01D000,m,P,fixture_buffer+0x6A8,before,t), "stock_parameter_bank"));
     }
     {
         // Derive refusals.
         m=Ready();Plain300(m);c::View<Memory> gv{m,base,0xA01D000};
         std::array<c::CacheEntry,48> census{};Check(c::Census(gv,engine,census));
         c::Target t{};
-        Check(std::strcmp(c::Derive(gv,engine,0,census,t),"equip_range")==0);
-        Check(std::strcmp(c::Derive(gv,engine,0x230,census,t),"equip_range")==0);
+        Check(IsReason(c::Derive(gv,engine,0,census,t), "equip_range"));
+        Check(IsReason(c::Derive(gv,engine,0x230,census,t), "equip_range"));
         m.Set(base+0x2A70920+8+301*2,std::uint16_t((393<<6)|9));
-        Check(std::strcmp(c::Derive(gv,engine,301,census,t),"type")==0);
+        Check(IsReason(c::Derive(gv,engine,301,census,t), "type"));
         m.Set(base+0x2A70920+8+301*2,std::uint16_t(1));
-        Check(std::strcmp(c::Derive(gv,engine,301,census,t),"row")==0);
+        Check(IsReason(c::Derive(gv,engine,301,census,t), "row"));
         m.Set(base+0x2A70920+8+301*2,std::uint16_t((515<<6)|1));
-        Check(std::strcmp(c::Derive(gv,engine,301,census,t),"row")==0);
+        Check(IsReason(c::Derive(gv,engine,301,census,t), "row"));
         m.Set(base+0x2A70920+8+301*2,std::uint16_t((393<<6)|1));
-        Check(std::strcmp(c::Derive(gv,engine,301,census,t),"package_row")==0);
+        Check(IsReason(c::Derive(gv,engine,301,census,t), "package_row"));
         m.Set(base+c::PackageRowRva(301),std::array<std::uint64_t,3>{mgscoop::equipment_stock_contract::parts,
             mgscoop::equipment_stock_contract::package,2});
-        Check(std::strcmp(c::Derive(gv,engine,301,census,t),"no_cache_entry")==0);
+        Check(IsReason(c::Derive(gv,engine,301,census,t), "no_cache_entry"));
         m.Set(base+c::PackageRowRva(301),std::array<std::uint64_t,3>{0x1094ull<<0x33,mgscoop::equipment_stock_contract::package,2});
-        Check(std::strcmp(c::Derive(gv,engine,301,census,t),"parts_class")==0);
+        Check(IsReason(c::Derive(gv,engine,301,census,t), "parts_class"));
         m.Set(base+0x2349348+55*16,std::uint64_t(0));
-        Check(std::strcmp(c::Derive(gv,engine,300,census,t),"dependency_hash")==0);
+        Check(IsReason(c::Derive(gv,engine,300,census,t), "dependency_hash"));
         m=Ready();Plain300(m);m.Set(engine+8,std::uintptr_t(0x1234));
-        Check(std::strcmp(c::Derive(gv,engine,300,census,t),"type_table")==0);
+        Check(IsReason(c::Derive(gv,engine,300,census,t), "type_table"));
     }
     {
-        // Tier C (the substitute search): run 53e36944's census shape. 6 t2 r18; 36 t1 r70; 39 t1 r69 with three
+        g_test_stage=5; std::fprintf(stderr,"equipment stock writer stage 5\\n");
+    // Tier C (the substitute search): run 53e36944's census shape. 6 t2 r18; 36 t1 r70; 39 t1 r69 with three
         // references (the soldiers' rifle: never shared); the viewer's alias 871 (f1/n1); 46 t4; 27 t1 r69; a later
         // second entry of 36 (not the id's first); 16 t2 r40; 40 t5 (the hip class).
         std::array<c::CacheEntry,48> census{};
@@ -970,15 +989,15 @@ int main() {
         Check(c::NextCandidate(census,back,c::SubstitutePass::slot_class,none)==4);
         // Explicit exclusions: the want, the viewer's own weapon, an equip already dispatched this allocation.
         c::SubstituteQuery ex=q;ex.want=27;
-        Check(std::strcmp(c::CandidateExcluded(census[5],ex),"want")==0);
+        Check(IsReason(c::CandidateExcluded(census[5],ex), "want"));
         ex=q;ex.viewer[1]=27;
-        Check(std::strcmp(c::CandidateExcluded(census[5],ex),"viewer_weapon")==0);
+        Check(IsReason(c::CandidateExcluded(census[5],ex), "viewer_weapon"));
         ex=q;ex.dispatched[2]=27;
-        Check(std::strcmp(c::CandidateExcluded(census[5],ex),"dispatched")==0 && c::CandidateExcluded(census[1],ex)==nullptr);
+        Check(IsReason(c::CandidateExcluded(census[5],ex), "dispatched") && c::CandidateExcluded(census[1],ex)==nullptr);
         // The substitute's type: the manifest's (of this slot), else the want's table type (of this slot), else the class.
         Check(c::SubstituteType(1,0,0)==1 && c::SubstituteType(0,1,0)==1 && c::SubstituteType(4,1,0)==1 && c::SubstituteType(4,0,1)==4 &&
               c::SubstituteType(0,11,0)==0 && c::SubstituteType(2,0,2)==2 && c::SubstituteType(9,0,1)==0);
-        Check(std::strcmp(c::SubstitutePassName(c::SubstitutePass::slot_class),"slot_class")==0);
+        Check(IsReason(c::SubstitutePassName(c::SubstitutePass::slot_class), "slot_class"));
         // The slot plan's class (partner_slots, the fire gate's substitute) is the writer's ChangeEquip class.
         for(unsigned type=0;type<256;++type)
             Check(mgscoop::partner_slots::TypeSlot(static_cast<std::uint8_t>(type))==c::TypeSlot(static_cast<std::uint8_t>(type)));
@@ -989,6 +1008,7 @@ int main() {
         std::array<bool,48> fresh{};
         Check(c::NextCandidate(shared,q,c::SubstitutePass::type_receiver,fresh)==48 && c::NextCandidate(shared,q,c::SubstitutePass::type,fresh)==48);
     }
+    g_test_stage=3; std::fprintf(stderr,"equipment stock writer stage 3\\n");
     // Weapons4: referenced stock cache entries are admitted only when they
     // are protected, first-used, bounded, and never referenced by the viewer.
     {
@@ -1017,6 +1037,7 @@ int main() {
         for(unsigned slot=0;slot<3;++slot) memory.Set(0x11001400+slot*12,std::array<std::uint32_t,3>{0xFFFFFFE0u,0xFFFFFFE0u,0});
         Check(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,snap,target)==nullptr);
     }
+    g_test_stage=6; std::fprintf(stderr,"equipment stock writer stage 6\\n");
     // A shared bank may change only the target entry's reference count.
     // Bound acceptance identifies the actual resource/group and owned render.
     {
@@ -1041,6 +1062,7 @@ int main() {
         memory.Set(0x120708A8,bank_entry.component);memory.Set(0x12070830,std::uint64_t(bank_entry.key+1));
         Check(IsReason(c::DelayedCachesPreserved(view,snap,true),"delayed_shared_cache_changed"));
     }
+    g_test_stage=7; std::fprintf(stderr,"equipment stock writer stage 7\\n");
     // Lab-measured acceptance is read-only, bounded, requires the same asset,
     // and refuses conflicting native render sizes or a missing measurement.
     {
