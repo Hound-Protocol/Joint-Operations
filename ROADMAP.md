@@ -124,6 +124,7 @@ Updates (set by the lead, 2026-12-15)
 - **Major update:** a step forward with many changes. Released on Sundays between 20:00 and 23:00 (Lisbon time); a delay is announced.
 - **Utility update:** non-critical fixes after a Major update. Can be released any day.
 - **Hotfix:** fixes a critical error, above all when the mod does not work. Released as soon as possible.
+
 ## Phase 3: Scale to 16
 - [ ] 4, 8, then 16 players with stable sync
 - [ ] Priority and interest management
