@@ -22,7 +22,7 @@ This kit has ready-to-post texts, one pitch per role, answers to the usual quest
 ## Long post (Reddit, forums, Nexus)
 **MGSV: Joint Operations: a multiplayer mod in development for Metal Gear Solid V (PC, looking for contributors)**
 
-Hound Protocol is developing **MGSV: Joint Operations**, an open-source multiplayer mod for The Phantom Pain. The current Silver 1 beta provides two-player online co-op in Mother Base, Afghanistan free roam and Africa free roam. The latest beta is Silver 1-F. The long-term target is up to 16 players, but only two-player sessions are currently demonstrated. Seamless arrivals and departures and full campaign coverage remain future work.
+Hound Protocol is developing **MGSV: Joint Operations**, an open-source multiplayer mod for The Phantom Pain. The current Silver 1 beta provides a fully playable two-player online co-op experience in Mother Base, Afghanistan free roam and Africa free roam. The latest beta is Silver 1-F. The long-term target is up to 16 players, but only two-player sessions are currently demonstrated. Seamless arrivals and departures and full campaign coverage remain future work.
 
 **What it is**
 - Unofficial, fan-made, non-commercial and open source.
