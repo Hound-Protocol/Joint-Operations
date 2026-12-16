@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#define NOMINMAX
 #include <windows.h>
 namespace {
 namespace c=mgscoop::equipment_stock_writer_contract;
