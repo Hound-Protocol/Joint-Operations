@@ -12,7 +12,7 @@ Priority 3 is not a greenfield test programme. The repository already contains e
 The main weakness is the boundary between those existing tests:
 
 1. The standalone partner simulator is the older Bronze Packline UDP harness. It is not evidence for the current Silver DDT link/Steam runtime.
-2. The current Silver tests exercise reliable transfer and packet impairment, but those are not yet combined as a loss/recovery test through the fake Steam transport path.
+2. The pure Silver link-protocol tests already stress reliable delivery over a seeded lossy, duplicating and reordering pipe; the remaining gap is carrying that stress through the fake Steam transport boundary.
 3. The fake Steam end-to-end test already has a packet-loss facility, but the current scenario configures latency, reordering and duplication only.
 4. The DDT CTest workflow is manual-only. The ordinary `Checks` workflow on PRs and main pushes validates repository metadata/docs and does not compile or run the DDT native suite.
 
@@ -23,10 +23,10 @@ This branch adds a focused loss-recovery assertion to the existing fake-Steam en
 | Area | Existing tests / evidence | What they establish offline | Remaining boundary |
 |---|---|---|---|
 | Join and session lifecycle | `link_session_tests.cpp`, `steam_transport_tests.cpp` | Handshake, authentication, replay rejection, busy/refusal, peer close, timeout, reconnect, restart and takeover handling | Fake Steam interfaces are not Valve's live service or a real relay session |
-| Reliable events | `peer_router_tests.cpp`, `world_wire_tests.cpp` | Per-peer ordered queues, out-of-order buffering, duplicate/conflicting replay rejection, wrap handling, bounded queues and disconnect cleanup; world operation codecs and ACK/control flows | Does not prove every live gameplay event is emitted/consumed correctly by MGSV |
+| Reliable events | `link_protocol_tests.cpp`, `peer_router_tests.cpp`, `world_wire_tests.cpp` | 10,000 reliable messages through a seeded lossy/duplicating/reordering pipe, exactly-once ordered drain and retransmit-budget bounds; per-peer event buffering, replay rejection, wrap, bounded queues and disconnect cleanup; world operation codecs and ACK/control flows | Pure protocol stress does not exercise the fake Steam transport or prove every live gameplay event is emitted/consumed correctly by MGSV |
 | Typed protocol | `typed_payload_tests.cpp`, `input_receiver_tests.cpp`, `link_protocol_tests.cpp` | Golden wire formats, malformed/truncated data, invalid fields, stale identities/generations, replay and admission/rollback rules | The typed input/pose codec does not implement `event` or `loaded` payloads; documented boundary |
 | Steam transport | `steam_transport_tests.cpp` | ABI/gates/callbacks, fake Messages/Sockets interfaces, ownership/release, fault handling, two link sessions end-to-end | No Steam call is made; real Steam Networking Messages/SDR remains a two-PC acceptance test |
-| Transport impairment | `link_udp_tests.cpp`, fake `FakeNet` in `steam_transport_tests.cpp` | UDP delay/jitter/duplication/loss primitives; Silver link over UDP; fake Steam latency/reorder/duplication and broken-session restart | Previously, fake Steam loss was available but not enabled in its end-to-end reliable transfer |
+| Transport impairment | `link_protocol_tests.cpp`, `link_udp_tests.cpp`, fake `FakeNet` in `steam_transport_tests.cpp` | Seeded 20% loss/5% duplication/10% reorder for reliable protocol stress; UDP impairment primitives; Silver link over UDP; fake Steam latency/reorder/duplication and broken-session restart | Protocol loss stress is pure/simulated; fake Steam loss was available but not enabled in its end-to-end reliable transfer |
 | Package and archive | `friend_package_tests.ps1`, `ddt_archive_tests.cpp`, `ddt_core_tests.cpp` | Package layout/manifest, install fixtures, archive parsing, CRC/size/path validation, failure/rollback paths and launcher core fixtures | Does not prove a release artifact is installable on every supported Windows setup |
 | Update and launcher | `launcher_ui_tests.cpp`, `ddt_core_tests.cpp` | Update-state gating, command-line validation, launcher model and fake-environment behaviours | A real network update and real player installation remain outside offline fixtures |
 | Legacy partner simulator | `tools/harness/partner-simulator` | Older Packline UDP handshake, slots, ping/pong, movement, join/leave and timeout under simulated impairment | Bronze path only; do not cite it as current Silver coverage |
@@ -51,13 +51,15 @@ This branch adds a focused loss-recovery assertion to the existing fake-Steam en
 
 Do not rewrite these suites. Extend them only when a specific uncovered invariant is identified.
 
-### P3-03 — Reliable delivery needed loss enabled on the fake Steam path
+### P3-03 — Reliable loss recovery needed coverage across the fake Steam boundary
 
-**Severity: High · Confirmed test-configuration gap**
+**Severity: Medium · Confirmed integration-test configuration gap; protocol unit stress already exists**
 
-The fake Steam `FakeNet` already implements `loss_permille`, `dup_permille`, `reorder_permille` and latency. However, `TestEndToEnd` configured only latency, reordering and duplication. Its 64-message reliable transfer therefore did not exercise packet loss through the fake Steam interfaces.
+`link_protocol_tests.cpp` already runs 10,000 reliable messages through a seeded pipe with 20% loss, 5% duplication and 10% reordering. It requires exactly-once in-order delivery and checks the retransmission budget. This is strong coverage of the reliable sender/receiver logic in isolation.
 
-The UDP `Impairments` case separately checks the impairment queue's loss distribution, while `PartnerNetV2` exercises reliable channel transfer over a clean local UDP pair. Those are useful, but they do not combine loss with Silver reliable delivery through the fake Steam leg.
+The remaining gap is the transport integration boundary: fake Steam `FakeNet` also implements `loss_permille`, but `TestEndToEnd` configured only latency, reordering and duplication. Its 64-message reliable transfer therefore did not exercise packet loss while using the fake Steam interfaces.
+
+The UDP `Impairments` case separately checks the impairment queue's loss distribution, while `PartnerNetV2` exercises reliable channel transfer over a clean local UDP pair. Those are useful, but they do not combine loss with the fake Steam transport path.
 
 **Change on this branch:** enable 10% deterministic-seed loss for the 64-message reliable transfer in `TestEndToEnd`, count packets dropped by the fake, require the full reliable sequence to arrive without a bad-message count, and then disable loss before the remaining assertions. The loss setting is changed under the fake network's lock.
 
