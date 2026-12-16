@@ -5,10 +5,17 @@
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <windows.h>
 namespace {
 namespace c=mgscoop::equipment_stock_writer_contract;
 namespace p=mgscoop::equipment_stock_writer;
 unsigned checks=0;
+volatile LONG g_test_stage=0;
+LONG WINAPI TestCrashDiagnostics(EXCEPTION_POINTERS* info) {
+    const DWORD code=info && info->ExceptionRecord ? info->ExceptionRecord->ExceptionCode : 0;
+    std::fprintf(stderr,"equipment_stock_writer_tests: unhandled exception 0x%08lx at stage %ld\\n",code,g_test_stage);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
 void Check(bool v) {++checks;if(!v){std::fprintf(stderr,"stock writer check %u failed\n",checks);std::exit(1);}}
 // A refusal test must report an unexpected success, not dereference nullptr.
 bool IsReason(const char* actual,const char* expected) {
@@ -224,6 +231,8 @@ template<class Edit> void Refuse(Edit edit,const char* reason) {
 }
 }
 int main() {
+    SetUnhandledExceptionFilter(TestCrashDiagnostics);
+    g_test_stage=1; std::fprintf(stderr,"equipment stock writer stage 1\\n");
     namespace preload=mgscoop::equipment_preload_contract;
     Check(preload::KnownLiveFallback(0)==0 && preload::KnownLiveFallback(1)==46 &&
           preload::KnownLiveFallback(2)==9 && preload::KnownLiveFallback(3)==0);
@@ -241,6 +250,7 @@ int main() {
           !p::A1ReadinessFallbackReason("stock_optional_measure_render") &&
           !p::A1ReadinessFallbackReason("stock_optional_measure_mismatch") &&
           !p::A1ReadinessFallbackReason(nullptr));
+    g_test_stage=2; std::fprintf(stderr,"equipment stock writer stage 2\\n");
     // Weapons4 scheduling uses a real clock, bounded retry/dispatch budgets,
     // and a latch for an uncertain native call across body generations.
     {
@@ -940,7 +950,8 @@ int main() {
         Check(IsReason(c::Derive(gv,engine,300,census,t), "type_table"));
     }
     {
-        // Tier C (the substitute search): run 53e36944's census shape. 6 t2 r18; 36 t1 r70; 39 t1 r69 with three
+        g_test_stage=5; std::fprintf(stderr,"equipment stock writer stage 5\\n");
+    // Tier C (the substitute search): run 53e36944's census shape. 6 t2 r18; 36 t1 r70; 39 t1 r69 with three
         // references (the soldiers' rifle: never shared); the viewer's alias 871 (f1/n1); 46 t4; 27 t1 r69; a later
         // second entry of 36 (not the id's first); 16 t2 r40; 40 t5 (the hip class).
         std::array<c::CacheEntry,48> census{};
@@ -989,6 +1000,7 @@ int main() {
         std::array<bool,48> fresh{};
         Check(c::NextCandidate(shared,q,c::SubstitutePass::type_receiver,fresh)==48 && c::NextCandidate(shared,q,c::SubstitutePass::type,fresh)==48);
     }
+    g_test_stage=3; std::fprintf(stderr,"equipment stock writer stage 3\\n");
     // Weapons4: referenced stock cache entries are admitted only when they
     // are protected, first-used, bounded, and never referenced by the viewer.
     {
@@ -1017,6 +1029,7 @@ int main() {
         for(unsigned slot=0;slot<3;++slot) memory.Set(0x11001400+slot*12,std::array<std::uint32_t,3>{0xFFFFFFE0u,0xFFFFFFE0u,0});
         Check(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,snap,target)==nullptr);
     }
+    g_test_stage=6; std::fprintf(stderr,"equipment stock writer stage 6\\n");
     // A shared bank may change only the target entry's reference count.
     // Bound acceptance identifies the actual resource/group and owned render.
     {
@@ -1041,6 +1054,7 @@ int main() {
         memory.Set(0x120708A8,bank_entry.component);memory.Set(0x12070830,std::uint64_t(bank_entry.key+1));
         Check(IsReason(c::DelayedCachesPreserved(view,snap,true),"delayed_shared_cache_changed"));
     }
+    g_test_stage=7; std::fprintf(stderr,"equipment stock writer stage 7\\n");
     // Lab-measured acceptance is read-only, bounded, requires the same asset,
     // and refuses conflicting native render sizes or a missing measurement.
     {
