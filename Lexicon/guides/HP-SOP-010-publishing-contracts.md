@@ -1,10 +1,10 @@
 # Publishing Contracts as GitHub Issues
-Code: HP-SOP-010 · Version 1.0 · Effective 2026-10-22 · Owner: Development · Used by: Development and Administration, after the first playable Bronze release
+Code: HP-SOP-010 · Version 1.1 · Effective 2026-12-16 · Owner: Development · Used by: Development and Administration, when the project lead authorizes contract-board activation
 
-Before the first playable Bronze release, contracts are a plan on the website's board, read from `data/contracts.json`. When the project opens to contractors ([ADR 0014](../decisions/0014-quiet-until-0-1.md)), they become GitHub issues that people can claim. The board switches to the live issues by itself.
+The Silver beta is playable, but that does not automatically publish the contract catalogue. Planned contracts remain in `data/contracts.json` until the project lead authorizes activation. Only published, open GitHub issues are claimable; the website switches to the live issue list when the activation is complete.
 
 ## When
-Only on the project lead's go-ahead, normally together with the first playable Bronze release.
+Only on the project lead's explicit go-ahead, after the issue templates, labels, dependencies, acceptance criteria and review capacity have been checked.
 
 ## Steps
 1. Check the planned contracts are current: goals, acceptance criteria, difficulty, and `core` for Bronze 1 critical-path work ([HP-SOP-001](HP-SOP-001-contract-lifecycle.md)).
