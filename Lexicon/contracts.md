@@ -4,7 +4,7 @@ Generated from `data/contracts.json` by `tools/contracts_md.py`. Edit the JSON, 
 
 Every contract has a goal, a deliverable and acceptance criteria. The Quality Department checks each criterion before merging. Difficulty (Easy, Medium, Hard) tells you how demanding a contract is. It is information only: anyone can take any contract. Core contracts are on the Bronze 1 critical path and reserved for the Development Department. Each completed contract earns points toward the contractor's grade in its field (E to S++). See [Contributing](../CONTRIBUTING.md) and [departments](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md).
 
-Bronze 1 (ALPHA), the first playable milestone, is being built by the project lead. These contracts open to contractors after the first playable Bronze release. Foundation work (IDs starting with F) is everyone's current work on the project, the owner's and AI-assisted work included: it goes on the board when it starts and is checked off when it is done (`tools/work.py`, [HP-SOP-003](guides/HP-SOP-003-release.md)).
+This file is the planned contract catalogue, not a live issue board. Joint Operations has a playable Silver 1 beta; work is currently prioritized in [Current status & Priority 1](current-status.md). A contract is claimable only after the project lead publishes it as an open GitHub issue and activates the live board ([HP-SOP-010](guides/HP-SOP-010-publishing-contracts.md)). Foundation entries (IDs starting with F) record earlier project setup work and should not be treated as open tasks unless they have a current published issue.
 
 | ID | Contract | Module | Difficulty | Depends on | Status | People |
 |---|---|---|---|---|---|---|
