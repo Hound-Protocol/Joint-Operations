@@ -660,9 +660,10 @@ run has used it yet.
 
 ### Seat 1 and seat races (M6)
 
-M6 (`wp/seats`, docs/vehicles-companions-design.md 6.6, 8.20 and the review fixes 8.21), each behind its own key;
-since the seats-on round (8.25) they follow the native gun profile (on), the front seat and the race in lab and play,
-the cab in lab only (8.26; a named 1 runs it in play), and a named 0 turns one off:
+M6 (`wp/seats`, docs/vehicles-companions-design.md 6.6, 8.20 and the review fixes 8.21), each behind its own key.
+The front seat, truck cab and seat race follow the native gun profile in lab and play; a named 0 opts each out.
+The truck cab's live v4 free-seat handshake remains mandatory. The truck right-seat path has lab two-role evidence;
+the new Play default still needs a real two-PC Play acceptance run before it is treated as fully qualified:
 
 - `partner_ride_front=1` / `partner_ride_cab=1` (with `partner_ride_board=passenger`): the passenger search also
   offers seat 1, the light vehicle's front seat (seats 1..3) or the truck cab's (seat 1 only, never 2 / 3 of a truck),
@@ -3149,7 +3150,7 @@ lab.ini (`native/lab_config.cpp`, LabCommon key table):
 | `partner_native_traverse` | 0, 1 (the ladder / pipe / wall-climb / step-on replay through body 1's action icon, see "Traversal" and "Traversal icon"; default 1 with the native gun profile in lab and play (user decision 2026-10-22; step-on proven in hidden runs 104e9a47 lab / 04d3511f play, the Mother Base ladder in 8f27806d lab / 2596f6ae play, pipe / wall climb unproven), otherwise 0; a named 0 opts out; a named value records `partner_native_traverse_given`) |
 | `partner_ride_board` | off, block, passenger (the board hook at a vehicle the partner drives, see "Vehicle boarding"; default passenger with the native gun profile in lab and play (hidden runs 495e7c3a lab, de949f80 play; block: 0348c4d8, fad26e25), otherwise off; passenger includes the passenger camera, see "Passenger camera", and blocks at trucks and the rest; a named value runs as named and records `partner_ride_board_given`) |
 | `partner_ride_front` | 0, 1 (M6: with `partner_ride_board=passenger`, a passenger may also take a light vehicle's front seat 1 where the driver's copy says that seat is free (the v4 seat addendum, review R3), see "Seat 1 and seat races (M6)"; on with the native gun profile in lab and play since 8.25, a named 0 turns it off; FRAME lab `f49c167d`, `3c748d46`, the handshake `f115a2b3`, play `92f2d2f9`) |
-| `partner_ride_cab` | 0, 1 (M6: the truck cab seat 1 for a passenger, the same mechanism and handshake; on with the native gun profile in lab, off in play unless named (8.26: its play rehearsal named `world_relief=1` and the host-in-cab role is lab-only); a named 0 turns it off; FRAME lab `0f145a4e` both roles) |
+| `partner_ride_cab` | 0, 1 (M6: the truck cab seat 1 for a passenger, the same mechanism and handshake; now defaults on with the native gun profile in lab and play; named 0 opts out; FRAME lab `0f145a4e` both roles; Play two-PC acceptance still pending) |
 | `partner_ride_race` | 0, 1 (M6: the host decides an empty vehicle's driver seat, SEAT op 54; site C, the guest's hold until the host's grant (review R1/R2); on with the native gun profile in lab and play since 8.25, a named 0 turns it off; lab `43473119`, `f115a2b3`, play `56322b36`, `92f2d2f9`) |
 | `debug_vehicle_door` | 0, 1 (the G4 truck test levers' native door-spot receipt behind `debug goto_vehicle truck`, `goto_partner_vehicle` and `vehicle_door`, see "Truck test levers"; default 0 in lab and play, lab only: play forces it off and the receipt refuses outside mode=lab with offline and redirected saves; a named value records `debug_vehicle_door_given`) |
 | `partner_native_gesture` | 0, 1 (the remote's pickup / hand signs / knock on body 1's graph 2 and this copy's upper-act sender, see "Gestures"; default 1 with the native gun profile in lab and play since runs 0e343f72 lab / 75a7e7dc play, else 0; a named 0 opts out) |
