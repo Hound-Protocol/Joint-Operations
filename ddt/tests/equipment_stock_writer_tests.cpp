@@ -509,6 +509,73 @@ int main() {
     Refuse([](Memory& q){q.Set(map+0x34,std::uint32_t(60));},"new_resource_not_free");
     Refuse([](Memory& q){q.Set(fixture_resource_rows+12*4,std::uint32_t(2));},"new_resource_not_free");
     Refuse([](Memory& q){q.Set(0x12000000+0x250,std::uint32_t(2));},"resource_bank_capacity");
+    {
+        auto memory=Ready();memory.Set(0x12010000+0x30,std::uint32_t(3));c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_group_capacity"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.group_index==1 && p.group_size_read && p.group_size==3 &&
+              p.bank_index==UINT32_MAX && !p.bank_read && !p.bank_vtable_read &&
+              !p.bank_count_read && !p.bank_allocation_read);
+    }
+    {
+        auto memory=Ready();memory.Set(0x12000200,base+0x22E2971);c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_bank_capacity"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.group_index==0 && p.bank_index==1 && p.optional_index==1 &&
+              p.bank==0x12000200 && p.bank_vtable_read && p.bank_vtable==base+0x22E2971 &&
+              !p.bank_method_ok[0] && !p.bank_method_ok[1] && !p.bank_method_ok[2] &&
+              !p.bank_count_read && !p.bank_allocation_read);
+    }
+    {
+        auto memory=Ready();memory.Set(0x12000030,std::uint32_t(3));c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_group_capacity"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.group_index==0 && p.group_size_read && p.group_size==3 && p.expected_group_size==2 &&
+              !p.declared_size_read && p.expected_total_size==60);
+    }
+    {
+        auto memory=Ready();memory.unreadable=0x12000030;c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_group_capacity"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.group_index==0 && !p.group_size_read && !p.declared_size_read && p.expected_total_size==60);
+    }
+    {
+        auto memory=Ready();memory.Set(0x1001F000,std::uint32_t(3));c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_group_capacity"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.group_index==0 && p.group_size_read && p.group_size==2 && p.declared_size_read && p.declared_size==3);
+    }
+    {
+        auto memory=Ready();memory.Set(0x12000000+0x250,std::uint32_t(2));c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_bank_capacity"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.group_index==0 && p.bank_index==1 && p.optional_index==1 && p.bank_read &&
+              p.bank==0x12000200 && p.bank_vtable_read && p.bank_vtable==base+0x22E2970 &&
+              p.bank_method_ok[0] && p.bank_method_ok[1] && p.bank_method_ok[2] &&
+              p.bank_count_read && p.bank_count==2 && p.expected_bank_count==4);
+    }
+    {
+        auto memory=Ready();memory.Set(0x12000100+0x28,std::uintptr_t(0));c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_bank_allocation"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.bank_index==0 && p.bank==0x12000100 && p.bank_allocation_read &&
+              p.bank_allocation==0 && !p.bank_allocation_bytes_read);
+    }
+    {
+        auto memory=Ready();memory.Set(0x12000100+0x38,std::uint64_t(1024*1024+1));c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_bank_allocation"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.bank_index==0 && p.bank_allocation_read && p.bank_allocation==0x12000500 &&
+              p.bank_allocation_bytes_read && p.bank_allocation_bytes==1024*1024+1);
+    }
+    {
+        auto memory=Ready();memory.Set(base+0x22E2970+0x240,base+0xADBE01);c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_bank_capacity"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.bank_vtable_read && p.bank_vtable==base+0x22E2970 &&
+              !p.bank_method_ok[0] && !p.bank_method_ok[1] && !p.bank_method_ok[2] &&
+              !p.bank_count_read);
+    }
     Refuse([](Memory& q){q.unreadable=vars+0xB30;},"local_vars");
     Refuse([](Memory& q){q.Set(0x13010010,std::uint32_t(39));},"attachment_manager_bounds");
     Refuse([](Memory& q){q.Set(0x13011000,std::uintptr_t(0));},"attachment_item_missing");

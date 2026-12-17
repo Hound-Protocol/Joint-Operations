@@ -608,13 +608,18 @@ void ResourceGroupReceipt(void (*log)(const char*) noexcept,unsigned slot,
        std::strncmp(reason,"resource_bank_",14)!=0 && std::strcmp(reason,"resource_total_capacity")!=0) return;
     g.resource_group_logged[slot]=true;
     const auto& p=s.resource_group_probe;
-    char line[640]{};
+    char line[1024]{};
     StringCchPrintfA(line,sizeof(line),
         "equip_writer=resource_groups; mission=%u; slot=%u; gen=%u; reason=%s; "
         "count_read=%u; count=%u; groups_read=%u; groups=%llx; sizes_read=%u; sizes=%llx; "
         "service_read=%u; service=%llx; service_vtable_read=%u; service_vtable=%llx; "
         "service_method_read=%u; service_method=%llx; group_index=%u; group_read=%u; "
-        "group=%llx; group_vtable_read=%u; group_vtable=%llx; native_calls=0\r\n",
+        "group=%llx; group_vtable_read=%u; group_vtable=%llx; group_size_read=%u; "
+        "group_size=%u; group_expected=%u; declared_size_read=%u; declared_size=%u; "
+        "bank_index=%u; optional=%u; bank_read=%u; bank=%llx; bank_vtable_read=%u; "
+        "bank_vtable=%llx; methods=%u,%u,%u; bank_count_read=%u; bank_count=%u; "
+        "bank_expected=%u; allocation_read=%u; allocation=%llx; allocation_bytes_read=%u; "
+        "allocation_bytes=%llu; total=%u; total_expected=%u; native_calls=0\r\n",
         g.mission,slot,g.lease.gen,reason,unsigned(p.count_read),p.count,
         unsigned(p.groups_read),static_cast<unsigned long long>(p.groups),
         unsigned(p.sizes_read),static_cast<unsigned long long>(p.sizes),
@@ -622,7 +627,15 @@ void ResourceGroupReceipt(void (*log)(const char*) noexcept,unsigned slot,
         unsigned(p.service_vtable_read),static_cast<unsigned long long>(p.service_vtable),
         unsigned(p.service_method_read),static_cast<unsigned long long>(p.service_method),
         p.group_index,unsigned(p.group_read),static_cast<unsigned long long>(p.group),
-        unsigned(p.group_vtable_read),static_cast<unsigned long long>(p.group_vtable));
+        unsigned(p.group_vtable_read),static_cast<unsigned long long>(p.group_vtable),
+        unsigned(p.group_size_read),p.group_size,p.expected_group_size,
+        unsigned(p.declared_size_read),p.declared_size,p.bank_index,p.optional_index,unsigned(p.bank_read),
+        static_cast<unsigned long long>(p.bank),unsigned(p.bank_vtable_read),
+        static_cast<unsigned long long>(p.bank_vtable),unsigned(p.bank_method_ok[0]),
+        unsigned(p.bank_method_ok[1]),unsigned(p.bank_method_ok[2]),
+        unsigned(p.bank_count_read),p.bank_count,p.expected_bank_count,unsigned(p.bank_allocation_read),
+        static_cast<unsigned long long>(p.bank_allocation),unsigned(p.bank_allocation_bytes_read),
+        static_cast<unsigned long long>(p.bank_allocation_bytes),p.total_size,p.expected_total_size);
     log(line);
 }
 // africa-guns: the target slot's six metadata bytes and its 0x50-byte effect
