@@ -962,8 +962,8 @@ bool PartnerDmPatch(void*, bool on, const char* reason) noexcept {
 }
 // The seated vehicle rider's four dwords (partner_ride_seat; docs/anim-round1-seat.md).
 // Seat 1 on the driver's seat matrix (lab.ini partner_ride_seat1_anchor; design 8.33, 8.34): set from the lab config
-// before every Arm (independent of the board install), logged once; a light vehicle only, so seat 1 reads this
-// copy's category of the vehicle (unknown without the code gate or a live read: seat 1's own matrix).
+// before every Arm (independent of the board install), logged once. The automatic by-id path passes the
+// category already validated by SeatByIdGate; named-locator/manual paths fall back to a live read.
 volatile LONG partner_seat1_anchor_logged = 0;
 bool PartnerRideSeatArm(void*, std::uint8_t seat, std::uint16_t vehicle, std::uint8_t validated_category) noexcept {
     if (!game_base) return false;
