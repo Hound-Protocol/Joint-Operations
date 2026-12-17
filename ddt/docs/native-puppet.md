@@ -2960,7 +2960,10 @@ expected_handle=..; result=..; mismatch_rva=..; dispatches=..; replace_filled=0;
 `equip_writer_package=read_only; ...` and `equip_writer_optional=read_only; present=..; ...`
 (once per slot's readiness), `equip_writer=resource_groups; ...; count=..;
 groups=..; sizes=..; service_vtable=..; service_method=..; group_index=..;
-group=..; group_vtable=..` (one raw, read-only snapshot on the first
+group=..; group_vtable=..; group_size=..; group_expected=..; declared_size=..;
+bank_index=..; optional=..; bank=..; bank_vtable=..; methods=..;
+bank_count=..; bank_expected=..; allocation=..; allocation_bytes=..;
+total=..; total_expected=..` (one raw, read-only snapshot on the first
 resource-group/service refusal per slot/allocation). The former
 `resource_group_bounds` now separates count read/mismatch, group-array and
 sizes-array read/missing, service read/missing/owner mismatch, service image
