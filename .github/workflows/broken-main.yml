@@ -45,13 +45,14 @@ jobs:
             gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100"
           }
           find_run() {
-            local name="$1"
+            local runs_json="$1"
+            local name="$2"
             jq -c --arg name "$name" --arg sha "$SHA" '
               [.workflow_runs[]
                 | select(.head_sha == $sha and .head_branch == "main"
                          and .event == "push" and .name == $name)]
               | sort_by(.created_at) | last // empty
-            ' <<< "$1"
+            ' <<< "$runs_json"
           }
 
           runs=$(get_runs)
