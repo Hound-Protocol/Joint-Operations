@@ -6098,6 +6098,7 @@ bool HookRideSeatArm(void* context, std::uint8_t seat, std::uint16_t vehicle, st
     if (!f.seat_arm_ok) return false;
     f.seat_armed = seat;
     f.seat_arm_vehicle = vehicle;
+    f.seat_arm_category = validated_category;
     f.native_order.push_back("seat_arm");
     return true;
 }
