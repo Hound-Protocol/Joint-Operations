@@ -514,7 +514,13 @@ int main() {
         Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_group_capacity"));
         const auto& p=probe.resource_group_probe;
         Check(p.group_index==0 && p.group_size_read && p.group_size==3 && p.expected_group_size==2 &&
-              !p.declared_size_read);
+              !p.declared_size_read && p.expected_total_size==60);
+    }
+    {
+        auto memory=Ready();memory.unreadable=0x12000030;c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_group_capacity"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.group_index==0 && !p.group_size_read && !p.declared_size_read && p.expected_total_size==60);
     }
     {
         auto memory=Ready();memory.Set(0x1001F000,std::uint32_t(3));c::Snapshot probe{};

@@ -875,6 +875,7 @@ template<class Reader> const char* Preflight(std::uintptr_t base,std::size_t spa
     std::array<std::uintptr_t,64> seen_banks{};
     std::array<std::uintptr_t,64> bank_allocations{};
     std::array<std::uint64_t,64> bank_allocation_bytes{};
+    probe.expected_total_size=regular;
     for(unsigned i=0;i<32;++i) {
         std::uintptr_t group=0,bank=0,group_vt=0;std::uint32_t size=0,bank_count=0,native_size=0;
         probe.group_index=i;
