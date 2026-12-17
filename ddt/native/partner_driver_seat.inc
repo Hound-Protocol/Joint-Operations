@@ -681,7 +681,10 @@ SeatTickOut TickSeat(Driver& d, const Hooks& h, const pp::State& st, const SeatT
             }
         }
         if (!s.armed) {
-            if (!h.ride_seat_arm(h.context, s.seat, s.vehicle)) {
+            // SeatByIdGate has already read and category-matched this exact vehicle when by-id is offered.
+            // Reuse that validated category for the anchor instead of racing a second live vehicle read.
+            const std::uint8_t anchor_category = s.byid ? s.local_category : rw::kCategoryUnknown;
+            if (!h.ride_seat_arm(h.context, s.seat, s.vehicle, anchor_category)) {
                 SeatRefuse(m, h, "seat_patch", now);
                 break;
             }
