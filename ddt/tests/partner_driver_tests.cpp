@@ -6092,7 +6092,7 @@ std::vector<std::uint8_t> ExtBytes(std::uint16_t revision, std::uint16_t vehicle
 }
 
 // --- The seated vehicle rider (partner_native_ride=seat, docs/anim-round1-seat.md).
-bool HookRideSeatArm(void* context, std::uint8_t seat, std::uint16_t vehicle, std::uint8_t) noexcept {
+bool HookRideSeatArm(void* context, std::uint8_t seat, std::uint16_t vehicle, std::uint8_t validated_category) noexcept {
     Fake& f = F(context);
     ++f.seat_arms;
     if (!f.seat_arm_ok) return false;
