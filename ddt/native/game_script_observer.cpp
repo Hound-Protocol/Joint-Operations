@@ -962,17 +962,19 @@ bool PartnerDmPatch(void*, bool on, const char* reason) noexcept {
 }
 // The seated vehicle rider's four dwords (partner_ride_seat; docs/anim-round1-seat.md).
 // Seat 1 on the driver's seat matrix (lab.ini partner_ride_seat1_anchor; design 8.33, 8.34): set from the lab config
-// before every Arm (independent of the board install), logged once; a light vehicle only, so seat 1 reads this
-// copy's category of the vehicle (unknown without the code gate or a live read: seat 1's own matrix).
+// before every Arm (independent of the board install), logged once. The automatic by-id path passes the
+// category already validated by SeatByIdGate; named-locator/manual paths fall back to a live read.
 volatile LONG partner_seat1_anchor_logged = 0;
-bool PartnerRideSeatArm(void*, std::uint8_t seat, std::uint16_t vehicle) noexcept {
+bool PartnerRideSeatArm(void*, std::uint8_t seat, std::uint16_t vehicle, std::uint8_t validated_category) noexcept {
     if (!game_base) return false;
     const bool anchor = mgscoop::GetLabConfig().partner_ride_seat1_anchor;
     mgscoop::partner_ride_seat::SetSeatOneAnchor(anchor);
     if (InterlockedCompareExchange(&partner_seat1_anchor_logged, 1, 0) == 0)
         LogFormat("partner_ride_seat1_anchor=configured; on=%u\r\n", anchor ? 1u : 0u);
-    std::uint8_t category = mgscoop::partner_ride_seat::kCategoryUnknown;
-    if (anchor && seat == 1 && partner_gate_ok) {
+    // The automatic seat flow can pass the category already validated by SeatByIdGate.
+    // Only fall back to a live read for named-locator/manual paths without that evidence.
+    std::uint8_t category = validated_category;
+    if (anchor && seat == 1 && category == mgscoop::partner_ride_seat::kCategoryUnknown && partner_gate_ok) {
         mgscoop::partner_vehicle::Read r{};
         mgscoop::partner_vehicle::ReadLive(game_base, vehicle, r);
         if (!r.refusal && r.unit.id == vehicle) category = mgscoop::partner_vehicle::Category(r.unit.type);

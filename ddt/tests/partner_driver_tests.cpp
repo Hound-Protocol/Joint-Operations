@@ -190,7 +190,8 @@ struct Fake {
     int seat_getoff_seat = -1;  // the seat the confirmed GetOff re-anchored (ride_seat_getoff)
     bool seat_arm_ok = true;
     int seat_armed = -1;
-    int seat_arm_vehicle = -1;  // the vehicle id the seat arm named (the light-vehicle check of the seat-1 anchor)
+    int seat_arm_vehicle = -1;  // the vehicle id the seat arm named
+    int seat_arm_category = -1;  // the category supplied to the seat-anchor hook
     std::string seat_revert_reason;
     // WS3 vehicles: the vehicle reads (id -> read; any other id refuses "live"),
     // the seat-by-id writes (requests, forced result, whether it wrote).
@@ -6091,12 +6092,13 @@ std::vector<std::uint8_t> ExtBytes(std::uint16_t revision, std::uint16_t vehicle
 }
 
 // --- The seated vehicle rider (partner_native_ride=seat, docs/anim-round1-seat.md).
-bool HookRideSeatArm(void* context, std::uint8_t seat, std::uint16_t vehicle) noexcept {
+bool HookRideSeatArm(void* context, std::uint8_t seat, std::uint16_t vehicle, std::uint8_t validated_category) noexcept {
     Fake& f = F(context);
     ++f.seat_arms;
     if (!f.seat_arm_ok) return false;
     f.seat_armed = seat;
     f.seat_arm_vehicle = vehicle;
+    f.seat_arm_category = validated_category;
     f.native_order.push_back("seat_arm");
     return true;
 }
@@ -9075,7 +9077,8 @@ void TestRideSeat() {
         Check(!pd::SeatManual(s.driver, s.hooks, true, 2, 25608, s.now, false) && s.fake.Containing("reason=busy") == 1, "a running DM refuses");
         s.fake.dm.q18[0] = 1;
         Check(!pd::SeatManual(s.driver, s.hooks, false, 0, 0, s.now, false) && s.fake.Containing("reason=not_manual") == 1, "stop without arm");
-        Check(pd::SeatManual(s.driver, s.hooks, true, 2, 25608, s.now, false) && s.fake.seat_armed == 2 && s.driver.mission.seat.manual &&
+        Check(pd::SeatManual(s.driver, s.hooks, true, 2, 25608, s.now, false) && s.fake.seat_armed == 2 &&
+                  s.fake.seat_arm_category == rw::kCategoryUnknown && s.driver.mission.seat.manual &&
                   s.fake.Containing("partner_ride_seat=armed; vehicle=25608; seat=2; name=lua; state=lua; reason=manual;") == 1,
               "manual arm");
         s.Playing(kBackLeftLoop);
