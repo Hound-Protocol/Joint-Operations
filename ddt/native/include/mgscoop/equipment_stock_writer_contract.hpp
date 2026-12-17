@@ -888,12 +888,14 @@ template<class Reader> const char* Preflight(std::uintptr_t base,std::size_t spa
         for(unsigned prior=0;prior<i;++prior) if(seen_groups[prior]==group) return "resource_group_alias";
         seen_groups[i]=group;
         probe.group_size_read=v.At(group,0x30,size);
+        if(!probe.group_size_read) return "resource_group_capacity";
         probe.group_size=size;
         probe.expected_group_size=i<28 ? 2u : 1u;
+        if(size!=probe.expected_group_size) return "resource_group_capacity";
         probe.declared_size_read=v.At(sizes,i*4,native_size);
+        if(!probe.declared_size_read) return "resource_group_capacity";
         probe.declared_size=native_size;
-        if(!probe.group_size_read || size!=probe.expected_group_size ||
-           !probe.declared_size_read || native_size!=size) return "resource_group_capacity";
+        if(native_size!=size) return "resource_group_capacity";
         for(unsigned optional=0;optional<2;++optional) {
             const unsigned n=i*2+optional;
             probe.bank_index=n;probe.optional_index=optional;
@@ -901,23 +903,25 @@ template<class Reader> const char* Preflight(std::uintptr_t base,std::size_t spa
             probe.bank=bank;
             if(!probe.bank_read || !bank) return "resource_bank_capacity";
             probe.bank_vtable_read=v.At(bank,0,probe.bank_vtable);
+            if(!probe.bank_vtable_read) return "resource_bank_capacity";
             probe.bank_method_ok[0]=v.Method(bank,0x22E2970,0x240,0xADBE00);
+            if(!probe.bank_method_ok[0]) return "resource_bank_capacity";
             probe.bank_method_ok[1]=v.Method(bank,0x22E2970,0x10,0xADDE80);
+            if(!probe.bank_method_ok[1]) return "resource_bank_capacity";
             probe.bank_method_ok[2]=v.Method(bank,0x22E2970,0x1A0,0xADDDB0);
+            if(!probe.bank_method_ok[2]) return "resource_bank_capacity";
+            probe.expected_bank_count=size*(optional+1);
             probe.bank_count_read=v.At(bank,0x50,bank_count);
             probe.bank_count=bank_count;
-            probe.expected_bank_count=size*(optional+1);
-            if(!probe.bank_vtable_read || !probe.bank_method_ok[0] || !probe.bank_method_ok[1] ||
-               !probe.bank_method_ok[2] || !probe.bank_count_read || bank_count!=probe.expected_bank_count)
-                return "resource_bank_capacity";
+            if(!probe.bank_count_read || bank_count!=probe.expected_bank_count) return "resource_bank_capacity";
             for(unsigned prior=0;prior<n;++prior) if(seen_banks[prior]==bank) return "resource_bank_alias";
             seen_banks[n]=bank;
             probe.bank_allocation_read=v.At(bank,0x28,bank_allocations[n]);
             probe.bank_allocation=bank_allocations[n];
+            if(!probe.bank_allocation_read || !bank_allocations[n]) return "resource_bank_allocation";
             probe.bank_allocation_bytes_read=v.At(bank,0x38,bank_allocation_bytes[n]);
             probe.bank_allocation_bytes=bank_allocation_bytes[n];
-            if(!probe.bank_allocation_read || !bank_allocations[n] ||
-               !probe.bank_allocation_bytes_read || !bank_allocation_bytes[n] ||
+            if(!probe.bank_allocation_bytes_read || !bank_allocation_bytes[n] ||
                bank_allocation_bytes[n]>1024*1024 || bank_allocations[n]>UINTPTR_MAX-bank_allocation_bytes[n])
                 return "resource_bank_allocation";
         }
