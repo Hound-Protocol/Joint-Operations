@@ -208,6 +208,7 @@ do
     W.ownerOn, W.snapOn, W.routeOn, W.bodyOn, W.puppetOn, W.brainOn = false, false, false, false, false, false
     W.perceiveOn, W.liftOn, W.actOn, W.deadOn, W.reachOn = false, false, false, false, false
     W.attribOverride, W.pr, W.gt = {}, nil, nil
+    W.playerObsCount, W.playerKind, W.fultonObsCount = 0, {}, 0
     W.stats = {commits = 0, reqs = 0, applies = 0, noops = 0, ledger = 0, div = 0, obs = 0, resend = 0, unmapped = 0, bad_value = 0}
   end
   W.reset()
@@ -278,10 +279,14 @@ do
     W.t0, W.statsAt = W.now(), W.now()
     if missing ~= "" then W.log("event=missing;names=" .. sub(missing, 1, 140)) end
     -- Raw Fox.StrCode32 values (never W.h) for the message comparison.
-    local M = {GameObject = W.api.str32("GameObject"), Weather = W.api.str32("Weather"), ChangeWeather = W.api.str32("ChangeWeather")}
-    W.M, W.kind = M, {}
+    local M = {GameObject = W.api.str32("GameObject"), Player = W.api.str32("Player"), Weather = W.api.str32("Weather"), ChangeWeather = W.api.str32("ChangeWeather")}
+    W.M, W.kind, W.playerKind = M, {}, {}
     for _, k in ipairs({"Dead", "Neutralize", "Unconscious", "Dying", "Conscious", "Fulton", "FultonInfo", "FultonFailed",
       "Holdup", "ChangePhase", "Damage"}) do M[k] = W.api.str32(k); W.kind[M[k]] = k end
+    -- Read-only stock Player messages: emplacement operation and carry lifecycle probes.
+    for _, k in ipairs({"OnPlayerMachineGun", "OnPlayerMortar", "OnPlayerGatling", "StartCarryIdle", "EndCarryAction"}) do
+      W.playerKind[W.api.str32(k)] = k
+    end
     W.buildMaps()
     W.w1 = W.level >= 2 and W.feature.enemies == true and W.w1ok and W.rosterOk
     for _, f in ipairs(W.startHooks) do f() end
@@ -383,12 +388,68 @@ do
   -- Observer (after the original; records only, never sends).
   function W.observe(class, msg, a0, a1, a2, a3)
     local M = W.M
+    if class == M.Player then
+      local name = W.playerKind[msg]
+      if not name then return end
+      W.playerObsCount = W.playerObsCount + 1
+      local function raw(v) return type(v) == "number" and fmt("%.0f", v) or type(v) end
+      local localIndex = "na"
+      local getLocalIndex = W.get(PlayerInfo, "GetLocalPlayerIndex")
+      if type(getLocalIndex) == "function" then
+        local ok, value = pcall(getLocalIndex)
+        if ok and type(value) == "number" then localIndex = fmt("%.0f", value)
+        elseif not ok then localIndex = "err" end
+      end
+      if W.playerObsCount <= 128 then
+        W.log(fmt("event=player_probe;name=%s;role=%d;mission=%d;local_index=%s;a0=%s;a1=%s;a2=%s;a3=%s",
+          name, W.role or 0, W.mission or 0, localIndex, raw(a0), raw(a1), raw(a2), raw(a3)))
+      elseif W.playerObsCount == 129 then
+        W.log("event=player_probe_cap")
+      end
+      return
+    end
     if class == M.Weather then
       if msg == M.ChangeWeather then W.weatherDirty = true end
       return
     end
     local kind = class == M.GameObject and W.kind[msg]
     if not kind then return end
+    if kind == "Fulton" or kind == "FultonInfo" or kind == "FultonFailed" then
+      W.fultonObsCount = W.fultonObsCount + 1
+      local function raw(v) return type(v) == "number" and fmt("%.0f", v) or type(v) end
+      local typeIndex = "na"
+      local getType = W.get(GameObject, "GetTypeIndex")
+      if type(a0) == "number" and type(getType) == "function" then
+        local ok, value = pcall(getType, a0)
+        if ok and type(value) == "number" then typeIndex = fmt("%.0f", value) end
+      end
+      if W.fultonObsCount <= 128 then
+        if kind == "Fulton" then
+          W.log(fmt("event=fulton_probe;msg=Fulton;id=%s;type=%s;identity1=%s;identity2=%s;resource=%s",
+            raw(a0), typeIndex, raw(a1), raw(a2), raw(a3)))
+          local tpp = Tpp
+          local function flag(name)
+            local f = W.get(tpp, name)
+            if type(f) ~= "function" then return "n" end
+            local ok, value = pcall(f, a0)
+            if not ok then return "e" end
+            return value and "1" or "0"
+          end
+          W.log(fmt("event=fulton_class;id=%s;type=%s;S=%s;H=%s;V=%s;C=%s;G=%s;B=%s;W=%s;A=%s;X=%s;Q=%s;P=%s",
+            raw(a0), typeIndex, flag("IsSoldier"), flag("IsHostage"), flag("IsVehicle"), flag("IsFultonContainer"),
+            flag("IsFultonableGimmick"), flag("IsBuddy"), flag("IsEnemyWalkerGear"), flag("IsAnimal"), flag("IsVolgin"),
+            flag("IsBossQuiet"), flag("IsParasiteSquad")))
+        elseif kind == "FultonInfo" then
+          W.log(fmt("event=fulton_probe;msg=FultonInfo;id=%s;type=%s;player=%s;reduce=%s;extra=%s",
+            raw(a0), typeIndex, raw(a1), raw(a2), raw(a3)))
+        else
+          W.log(fmt("event=fulton_probe;msg=FultonFailed;id=%s;type=%s;a1=%s;a2=%s;a3=%s",
+            raw(a0), typeIndex, raw(a1), raw(a2), raw(a3)))
+        end
+      elseif W.fultonObsCount == 129 then
+        W.log("event=fulton_probe_cap")
+      end
+    end
     local h, att = W.byId[a0], nil
     if kind == "ChangePhase" then h = W.cpById[a0] end
     if kind == "Dead" or kind == "Neutralize" or kind == "FultonInfo" then att = a1 elseif kind == "Damage" then att = a2 end

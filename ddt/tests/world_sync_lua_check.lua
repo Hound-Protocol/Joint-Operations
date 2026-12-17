@@ -473,6 +473,86 @@ do
 end
 
 
+-- Player interaction census: read-only emplacement and carry lifecycle messages.
+do
+    local env, c = fixture({role = 2})
+    F.start(env, c)
+    F.clear(c)
+    local txBefore = #c.tx
+    F.msg(env, 'Player', 'OnPlayerMachineGun', 123, 456, 789, 1011)
+    env.PlayerInfo.GetLocalPlayerIndex = function() return 1 end
+    F.msg(env, 'Player', 'OnPlayerMortar')
+    F.msg(env, 'Player', 'OnPlayerGatling', 7)
+    F.msg(env, 'Player', 'StartCarryIdle', 8, 9)
+    F.msg(env, 'Player', 'EndCarryAction')
+    check(count(c.logs, 'event=player_probe;') == 5, 'the five known Player interaction messages are observed')
+    check(has(c.logs, 'event=player_probe;name=OnPlayerMachineGun;role=2;mission=30010;local_index=0;a0=123;a1=456;a2=789;a3=1011'),
+        'emplacement Player message preserves all raw numeric arguments')
+    check(has(c.logs, 'event=player_probe;name=OnPlayerMortar;role=2;mission=30010;local_index=1;a0=nil;a1=nil;a2=nil;a3=nil'),
+        'argument-free Player message is represented explicitly')
+    check(has(c.logs, 'event=player_probe;name=StartCarryIdle;role=2;mission=30010;a0=8;a1=9;a2=nil;a3=nil') and
+        has(c.logs, 'event=player_probe;name=EndCarryAction;role=2;mission=30010'),
+        'carry start and end are independently observed')
+    check(#c.tx == txBefore and c.W.stats.obs == 0, 'Player census never transmits or mutates world outcomes')
+    F.msg(env, 'Player', 'UnknownPlayerMessage', 1)
+    F.msg(env, 'GameObject', 'OnPlayerMachineGun', 1)
+    check(count(c.logs, 'event=player_probe;') == 5, 'unknown messages and wrong message classes are ignored')
+end
+
+-- Player interaction census is bounded even if an event repeats unexpectedly.
+do
+    local env, c = fixture({role = 1})
+    F.start(env, c)
+    F.clear(c)
+    for i = 1, 130 do F.msg(env, 'Player', 'OnPlayerMachineGun', i) end
+    check(count(c.logs, 'event=player_probe;') == 128 and count(c.logs, 'event=player_probe_cap') == 1,
+        'Player interaction census has a per-mission cap')
+end
+
+-- Fulton lifecycle census: retain the start identity tuple and later result arguments for every target class.
+do
+    local env, c = fixture({role = 1})
+    F.start(env, c)
+    F.clear(c)
+    env.Tpp.IsSoldier = function() return false end
+    env.Tpp.IsHostage = function() return false end
+    env.Tpp.IsVehicle = function() return false end
+    env.Tpp.IsFultonContainer = function(id) return id == 9002 end
+    env.Tpp.IsFultonableGimmick = function(id) return id == 9001 end
+    env.Tpp.IsBuddy = function() return false end
+    env.Tpp.IsEnemyWalkerGear = function() return false end
+    env.Tpp.IsAnimal = function() return false end
+    env.Tpp.IsVolgin = function() return false end
+    env.Tpp.IsBossQuiet = function() return false end
+    env.Tpp.IsParasiteSquad = function() return false end
+    local txBefore = #c.tx
+    F.msg(env, 'GameObject', 'Fulton', 9001, 111, 222, 333)
+    F.msg(env, 'GameObject', 'Fulton', 9002, 211, 222, 333)
+    F.msg(env, 'GameObject', 'FultonInfo', 9001, 0, 1)
+    F.msg(env, 'GameObject', 'FultonFailed', 9002, 4, 5, 6)
+    check(count(c.logs, 'event=fulton_probe;') == 4, 'Fulton, FultonInfo and FultonFailed are all observed')
+    check(has(c.logs, 'event=fulton_probe;msg=Fulton;id=9001;type=1;identity1=111;identity2=222;resource=333'),
+        'Fulton start preserves locator/animal, dataset and resource arguments')
+    check(has(c.logs, 'event=fulton_class;id=9001;type=1;S=0;H=0;V=0;C=0;G=1;B=0;W=0;A=0;X=0;Q=0;P=0') and
+        has(c.logs, 'event=fulton_class;id=9002;type=1;S=0;H=0;V=0;C=1;G=0;B=0;W=0;A=0;X=0;Q=0;P=0'),
+        'Fulton start records the stock target-class predicates')
+    check(has(c.logs, 'event=fulton_probe;msg=FultonInfo;id=9001;type=1;player=0;reduce=1;extra=nil'),
+        'FultonInfo preserves player and container-reduction arguments')
+    check(has(c.logs, 'event=fulton_probe;msg=FultonFailed;id=9002;type=1;a1=4;a2=5;a3=6'),
+        'Fulton failure arguments are retained')
+    check(#c.tx == txBefore, 'Fulton census is read-only and sends no world event')
+end
+
+-- Fulton lifecycle census is bounded.
+do
+    local env, c = fixture({role = 2})
+    F.start(env, c)
+    F.clear(c)
+    for i = 1, 130 do F.msg(env, 'GameObject', 'Fulton', 9000 + i, i, 2, 3) end
+    check(count(c.logs, 'event=fulton_probe;') == 128 and count(c.logs, 'event=fulton_probe_cap') == 1,
+        'Fulton lifecycle census has a per-mission cap')
+end
+
 local function hs(name) return string.format('%.0f', u32(name)) end
 
 -- 5. Host: commits from its own world, the echo, backward only after reached, UNKNOWN never.
