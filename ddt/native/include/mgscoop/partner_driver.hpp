@@ -646,7 +646,8 @@ struct Settings {
     // the board block / passenger hook and the local passenger report. Off by default; play forces off.
     PartnerRideBoard ride_board;
     // M6 seat 1 (lab.ini partner_ride_front / partner_ride_cab; docs/vehicles-companions-design.md 6.6):
-    // with passenger, the light vehicle's front seat / the truck cab seat. The lab config follows the gun profile (design 8.25; the cab lab-only by default).
+    // with passenger, the light vehicle's front seat / the truck cab seat. Both follow the
+    // native gun profile in lab and play; each still requires its own live seat capability handshake.
     bool ride_front = false, ride_cab = false;
     // lab.ini partner_ride_seat1_anchor (design 8.33-8.35): the local player in a light vehicle's seat 1 keeps the
     // stock seat-1 remap while seated (partner_board::OwnSeatOneStock). Follows the gun profile, lab and play (8.43); a named 0 opts out.
