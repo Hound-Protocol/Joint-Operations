@@ -1,6 +1,6 @@
 # Current project status and Priority 1 delivery plan
 
-**Status date:** 16 December 2026  
+**Status date:** 17 December 2026  
 **Current release line:** Silver 1 (BETA)  
 **Latest published beta:** Silver 1-F, 15 December 2026  
 **Game target:** Metal Gear Solid V: The Phantom Pain, PC build 1.0.15.4  
@@ -52,9 +52,8 @@ The Windows launcher is the current tested packaging path. The Linux launcher ha
 - The roadmap records a real two-PC Steam test on 15 December confirming partner movement, event delivery and selected shared-world synchronization.
 - The DDT import/build record documents a successful Windows build and records known test-suite failures from the initial import run.
 - The 0.15.5 weapon-readiness candidate has a dedicated tester-prerelease workflow. Its own instructions state that fresh two-PC acceptance remains required; the 30050 fallback case and 30010 resource-group diagnostic are separate gates.
-- The 0.15.5 weapon-readiness candidate has a dedicated tester-prerelease workflow. Its own instructions state that fresh two-PC acceptance remains required; the 30050 fallback case and 30010 resource-group diagnostic are separate gates.
 - The release-gate correction in the current changelog moves tests that require locally extracted retail game scripts to local-only checks. Those checks still need to be run by an equipped developer; a clean CI runner cannot supply the private game inputs.
-- The main repository's latest recorded push/check run on 16 December is green. This is repository CI evidence, not a substitute for in-game acceptance.
+- PR #356 corrected the stale truck-cab Play-default CTest assertion; its Windows DDT fast-suite run passed on 17 December. The post-merge main DDT run for commit `9cb195c7` was still in progress when this status update was prepared; do not describe main DDT as green until that run completes.
 
 References: [Silver 1-F release](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f), [release notes](../.github/release-notes/silver-1f.md), [DDT import/build record](../ddt/IMPORT.md), [release/test changelog](../CHANGELOG.md), [test runs](../research/test-runs/).
 
@@ -76,8 +75,6 @@ Priority 1 is the work required to make the existing two-player experience a dep
 | P1-10 | **Network resilience and sustained-session quality** | Partial / not fully accepted | Run controlled delay, jitter and packet-loss profiles, short disconnect/reconnect cases and a sustained two-PC session. Measure latency, drift, recovery time, CPU, memory and log loss. Establish release thresholds rather than relying on a successful connection alone. |
 | P1-11 | **Weapon readiness and equipment-writer acceptance** | Silver 1-F does not contain the newer 0.15.5 candidate runtime changes; tester prerelease gate remains open | On the same candidate build on two PCs, verify partner weapon visibility, aim, fire, reload and damage in both directions. Check the 30050 A1-to-tier-C readiness fallback and visible weapon match; separately repeat mission 30010 with the late/normal manifest and review the resource-group count, arrays, service identity and first failing group. A passing 30050 fallback does not close a 30010 resource-group refusal. Keep the candidate out of the stable player package until Windows worker checks and relevant two-PC results are reviewed. |
 | P1-12 | **W5 mission-flow and W6 transform synchronization** | Design only; not a current player feature | Turn W5 into a mission allow-list and a staged implementation plan for sequence, objectives, mission progress and completion. Turn W6 into a separate design for soldier-transform telemetry and bounded correction, including rates, distance tiers, streaming and refusal safety. Only move either into a player feature after implementation, host/guest evidence and mission-specific two-PC acceptance. |
-| P1-11 | **Weapon readiness and equipment-writer acceptance** | Silver 1-F does not contain the newer 0.15.5 candidate runtime changes; tester prerelease gate remains open | On the same candidate build on two PCs, verify partner weapon visibility, aim, fire, reload and damage in both directions. Check the 30050 A1-to-tier-C readiness fallback and visible weapon match; separately repeat mission 30010 with the late/normal manifest and review the resource-group count, arrays, service identity and first failing group. A passing 30050 fallback does not close a 30010 resource-group refusal. Keep the candidate out of the stable player package until Windows worker checks and relevant two-PC results are reviewed. |
-| P1-12 | **W5 mission-flow and W6 transform synchronization** | Design only; not a current player feature | Turn W5 into a mission allow-list and a staged implementation plan for sequence, objectives, mission progress and completion. Turn W6 into a separate design for soldier-transform telemetry and bounded correction, including rates, distance tiers, streaming and refusal safety. Only move either into a player feature after implementation, host/guest evidence and mission-specific two-PC acceptance. |
 
 ### Recommended execution order
 
@@ -87,8 +84,6 @@ Priority 1 is the work required to make the existing two-player experience a dep
 4. **P1-06 and P1-07:** close the highest-impact enemy, vehicle and companion divergence issues.
 5. **P1-08:** advance helicopter passengers through evidence gates; do not jump directly from static research to network integration.
 6. **P1-09:** complete platform acceptance and publish an honest compatibility statement.
-7. **P1-11:** keep the new weapon-readiness candidate gated until the 30050 and 30010 acceptance cases pass.
-8. **P1-12:** plan W5/W6 only after W3/W4 behaviour and recovery are measured on two PCs.
 7. **P1-11:** keep the new weapon-readiness candidate gated until the 30050 and 30010 acceptance cases pass.
 8. **P1-12:** plan W5/W6 only after W3/W4 behaviour and recovery are measured on two PCs.
 
@@ -124,8 +119,6 @@ After the two-player experience is reliable:
 - [Mount and passenger research](../ddt/docs/mounts.md)
 - [DDT source import and build record](../ddt/IMPORT.md)
 - [Release and test history](../CHANGELOG.md)
-- [Weapon-readiness tester gate](../.github/workflows/ddt-tester-prerelease.yml)
-- [Equipment-writer and weapon-readiness evidence](../ddt/docs/native-puppet.md)
 - [Weapon-readiness tester gate](../.github/workflows/ddt-tester-prerelease.yml)
 - [Equipment-writer and weapon-readiness evidence](../ddt/docs/native-puppet.md)
 
