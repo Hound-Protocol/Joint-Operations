@@ -629,9 +629,9 @@ struct LabConfig {
     // vehicle's front seat 1 and partner_ride_cab=1 the truck cab seat 1 of a vehicle
     // the partner drives (the two phase-1 immediates per steered call, the seat-1
     // remap skipped by the driver tick while seat 1 is in use), only where the driver's
-    // copy says that seat is free (the v4 seat addendum, design 8.21). Off unless named,
-    // in lab and play, until a FRAME proof on both copies and a play rehearsal; an
-    // invalid value refuses (named, off).
+    // copy says that seat is free (the v4 seat addendum, design 8.21). Defaults follow
+    // the native gun profile in lab and play; the v4 handshake remains mandatory, and a
+    // named 0 opts out. Invalid named values resolve to off.
     bool partner_ride_front = false;
     bool partner_ride_front_given = false;
     bool partner_ride_cab = false;

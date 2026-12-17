@@ -2199,9 +2199,11 @@ void ResolveWeaponDefaults(LabConfig& c) noexcept {
         c.debug_vehicle_door = false;
         // G5 stays lab-only (the unrealize of the other ride hides is unproven in a FRAME).
         c.partner_native_unrealize_all = false;
-        // M6 truck cab seat 1: lab-only by default (review of 8.25: its play rehearsal named world_relief=1 for the
-        // truck and the host-in-cab role ran only in the lab); a named 1 runs in play.
-        if (!c.partner_ride_cab_given) c.partner_ride_cab = false;
+        // M6 truck cab seat 1 follows the native gun-profile default in Play as it does in lab.
+        // The v4 seat addendum still requires the driver's copy to advertise the exact free seat;
+        // a named 0 remains the explicit opt-out. The truck's front-right loop uses the existing
+        // vehicle front-right graph state because the MOG has no stateTruckFrontRightLoop.
+        // Keep the remaining play gates (door probes, relief tools and debug levers) unchanged.
         // The passenger camera's trace is a lab measurement (read-only); its mode runs in play, except drop (a lab option:
         // it blocks the seat-2 gun, runs 17fce0b7 and 43e5b981), which runs as aim (design 8.28). View runs in play (8.42).
         c.partner_pass_camera_trace = false;
