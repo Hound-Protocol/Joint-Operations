@@ -190,7 +190,8 @@ struct Fake {
     int seat_getoff_seat = -1;  // the seat the confirmed GetOff re-anchored (ride_seat_getoff)
     bool seat_arm_ok = true;
     int seat_armed = -1;
-    int seat_arm_vehicle = -1;  // the vehicle id the seat arm named (the light-vehicle check of the seat-1 anchor)
+    int seat_arm_vehicle = -1;  // the vehicle id the seat arm named
+    int seat_arm_category = -1;  // the category supplied to the seat-anchor hook
     std::string seat_revert_reason;
     // WS3 vehicles: the vehicle reads (id -> read; any other id refuses "live"),
     // the seat-by-id writes (requests, forced result, whether it wrote).
