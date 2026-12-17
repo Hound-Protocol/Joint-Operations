@@ -2,24 +2,24 @@
 # Copyright (C) 2026 Hound Protocol and contributors
 name: Broken main
 
-# When the checks fail on main after a merge, open one incident issue so Development can look at it.
-# When they pass on main again, close the open incidents with a note. Not an infraction by itself: a person decides that, following HP-SOP-011.
+# Evaluate the required workflows for the same main commit. Checks alone is not
+# sufficient: DDT tests is path-filtered and may fail independently.
 on:
   workflow_run:
-    workflows: [Checks]
+    workflows: [Checks, DDT tests]
     types: [completed]
     branches: [main]
 
 permissions:
+  actions: read
   issues: write
   contents: read
 
 jobs:
   incident:
-    if: github.event.workflow_run.conclusion == 'failure'
     runs-on: ubuntu-latest
     steps:
-      - name: Open an incident issue
+      - name: Evaluate main health for this commit
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -27,32 +27,94 @@ jobs:
           RUN: ${{ github.event.workflow_run.html_url }}
         run: |
           set -euo pipefail
+
           short=${SHA:0:7}
-          title="Main is failing its checks at $short"
-          if gh issue list --repo "$REPO" --state open --label "incident: broken main" --search "$short in:title" --json number --jq '.[0].number' | grep -q .; then
-            echo "Incident already open."; exit 0
+          commit=$(gh api "repos/$REPO/commits/$SHA")
+          paths=$(jq -r '.files[]?.filename' <<< "$commit")
+          needs_ddt=false
+          while IFS= read -r path; do
+            if [[ "$path" == ddt/* || "$path" == .github/workflows/ddt-tests.yml ]]; then
+              needs_ddt=true
+              break
+            fi
+          done <<< "$paths"
+
+          # Checks is required for every main push. DDT tests is required when
+          # this commit changes DDT or its own workflow.
+          get_runs() {
+            gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100"
+          }
+          find_run() {
+            local name="$1"
+            jq -c --arg name "$name" --arg sha "$SHA" '
+              [.workflow_runs[]
+                | select(.head_sha == $sha and .head_branch == "main"
+                         and .event == "push" and .name == $name)]
+              | sort_by(.created_at) | last // empty
+            ' <<< "$1"
+          }
+
+          runs=$(get_runs)
+          checks=$(find_run "$runs" "Checks")
+          if [[ -z "$checks" || "$(jq -r '.status' <<< "$checks")" != completed ]]; then
+            echo "Checks has not completed for $short; the other workflow completion will re-evaluate."
+            exit 0
           fi
-          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0] | "#\(.number) by @\(.user.login)"' 2>/dev/null || true)
-          gh label create "incident: broken main" --repo "$REPO" --color d0303a --description "Checks failing on main (HP-SOP-011)" 2>/dev/null || true
-          body="The checks failed on \`main\` at $short${pr:+, after $pr}.
 
-          - Failed run: $RUN
-          - First step: fix or revert, so main is green again.
-          - Then Development looks at what happened. **This is not an infraction by itself.** An infraction is only given when the checks were skipped, bypassed or ignored ([HP-SOP-011](https://github.com/$REPO/blob/main/Lexicon/guides/HP-SOP-011-infractions-and-appeals.md))."
-          gh issue create --repo "$REPO" --title "$title" --label "incident: broken main" --body "$body"
+          ddt=""
+          if [[ "$needs_ddt" == true ]]; then
+            # The Checks and DDT workflows start together. Allow the DDT run to
+            # appear in Actions before treating an absent run as a CI incident.
+            for attempt in {1..9}; do
+              runs=$(get_runs)
+              ddt=$(find_run "$runs" "DDT tests")
+              [[ -n "$ddt" ]] && break
+              sleep 10
+            done
+            if [[ -z "$ddt" ]]; then
+              failures="Required DDT tests run was not created for $short."
+            elif [[ "$(jq -r '.status' <<< "$ddt")" != completed ]]; then
+              echo "DDT tests is still running for $short; its completion event will re-evaluate."
+              exit 0
+            fi
+          fi
 
-  resolved:
-    if: github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Close incidents now that main is green
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
-          RUN: ${{ github.event.workflow_run.html_url }}
-        run: |
-          set -euo pipefail
+          checks_result=$(jq -r '.conclusion' <<< "$checks")
+          ddt_result=not-required
+          if [[ -n "$ddt" ]]; then ddt_result=$(jq -r '.conclusion' <<< "$ddt"); fi
+
+          if [[ -z "${failures:-}" ]]; then
+            failures=""
+            [[ "$checks_result" == success ]] || failures="Checks: $checks_result"
+            if [[ "$needs_ddt" == true && "$ddt_result" != success ]]; then
+              failures="${failures:+$failures; }DDT tests: $ddt_result"
+            fi
+          fi
+
+          if [[ -n "$failures" ]]; then
+            title="Main health failure at $short"
+            if gh issue list --repo "$REPO" --state open --label "incident: broken main" --search "$short in:title" --json number --jq '.[0].number' | grep -q .; then
+              echo "Incident already open for $short."
+              exit 0
+            fi
+            gh label create "incident: broken main" --repo "$REPO" --color d0303a --description "Required main-branch CI failed or was not started" 2>/dev/null || true
+            checks_url=$(jq -r '.html_url' <<< "$checks")
+            ddt_url=""
+            if [[ -n "$ddt" ]]; then ddt_url=$(jq -r '.html_url' <<< "$ddt"); fi
+            body="Required main-branch CI did not pass for commit $short.
+
+          - Result: $failures
+          - Checks: $checks_url
+          - DDT tests: ${ddt_url:-not created}
+          - Triggering run: $RUN
+
+          First restore a green main branch. This is not an infraction by itself; review under HP-SOP-011 only if checks were skipped, bypassed or ignored."
+            gh issue create --repo "$REPO" --title "$title" --label "incident: broken main" --body "$body"
+            exit 0
+          fi
+
+          # Only close incidents after every workflow required for this commit
+          # has completed successfully.
           for n in $(gh issue list --repo "$REPO" --state open --label "incident: broken main" --json number --jq '.[].number'); do
-            gh issue close "$n" --repo "$REPO" --reason completed --comment "Main is green again at ${SHA:0:7}: $RUN"
+            gh issue close "$n" --repo "$REPO" --reason completed --comment "Required main checks are green at $short. Checks: $(jq -r '.html_url' <<< "$checks") ; DDT: ${ddt_url:-not required}."
           done
