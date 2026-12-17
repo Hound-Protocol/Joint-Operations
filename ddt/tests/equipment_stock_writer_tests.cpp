@@ -510,6 +510,23 @@ int main() {
     Refuse([](Memory& q){q.Set(fixture_resource_rows+12*4,std::uint32_t(2));},"new_resource_not_free");
     Refuse([](Memory& q){q.Set(0x12000000+0x250,std::uint32_t(2));},"resource_bank_capacity");
     {
+        auto memory=Ready();memory.Set(0x12010000+0x30,std::uint32_t(3));c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_group_capacity"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.group_index==1 && p.group_size_read && p.group_size==3 &&
+              p.bank_index==UINT32_MAX && !p.bank_read && !p.bank_vtable_read &&
+              !p.bank_count_read && !p.bank_allocation_read);
+    }
+    {
+        auto memory=Ready();memory.Set(0x12000200,base+0x22E2971);c::Snapshot probe{};
+        Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_bank_capacity"));
+        const auto& p=probe.resource_group_probe;
+        Check(p.group_index==0 && p.bank_index==1 && p.optional_index==1 &&
+              p.bank==0x12000200 && p.bank_vtable_read && p.bank_vtable==base+0x22E2971 &&
+              !p.bank_method_ok[0] && !p.bank_method_ok[1] && !p.bank_method_ok[2] &&
+              !p.bank_count_read && !p.bank_allocation_read);
+    }
+    {
         auto memory=Ready();memory.Set(0x12000030,std::uint32_t(3));c::Snapshot probe{};
         Check(IsReason(c::Preflight(base,0xA01D000,memory,P,fixture_buffer+0x6A8,probe),"resource_group_capacity"));
         const auto& p=probe.resource_group_probe;

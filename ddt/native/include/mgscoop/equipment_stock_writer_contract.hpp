@@ -878,7 +878,17 @@ template<class Reader> const char* Preflight(std::uintptr_t base,std::size_t spa
     probe.expected_total_size=regular;
     for(unsigned i=0;i<32;++i) {
         std::uintptr_t group=0,bank=0,group_vt=0;std::uint32_t size=0,bank_count=0,native_size=0;
+        // A later group's early refusal must not report the preceding group's bank.
         probe.group_index=i;
+        probe.group_read=false;probe.group=0;probe.group_vtable_read=false;probe.group_vtable=0;
+        probe.group_size_read=false;probe.group_size=0;probe.expected_group_size=0;
+        probe.declared_size_read=false;probe.declared_size=0;
+        probe.bank_index=UINT32_MAX;probe.optional_index=UINT32_MAX;
+        probe.bank_read=false;probe.bank=0;probe.bank_vtable_read=false;probe.bank_vtable=0;
+        for(unsigned method=0;method<3;++method) probe.bank_method_ok[method]=false;
+        probe.bank_count_read=false;probe.bank_count=0;probe.expected_bank_count=0;
+        probe.bank_allocation_read=false;probe.bank_allocation=0;
+        probe.bank_allocation_bytes_read=false;probe.bank_allocation_bytes=0;
         probe.group_read=v.At(groups,i*8,group);
         probe.group=group;
         if(!probe.group_read || !group) return "resource_group_entry_unreadable";
@@ -899,7 +909,13 @@ template<class Reader> const char* Preflight(std::uintptr_t base,std::size_t spa
         if(native_size!=size) return "resource_group_capacity";
         for(unsigned optional=0;optional<2;++optional) {
             const unsigned n=i*2+optional;
+            // Each lane reports only its own reads, never values from the previous bank.
             probe.bank_index=n;probe.optional_index=optional;
+            probe.bank_read=false;probe.bank=0;probe.bank_vtable_read=false;probe.bank_vtable=0;
+            for(unsigned method=0;method<3;++method) probe.bank_method_ok[method]=false;
+            probe.bank_count_read=false;probe.bank_count=0;probe.expected_bank_count=0;
+            probe.bank_allocation_read=false;probe.bank_allocation=0;
+            probe.bank_allocation_bytes_read=false;probe.bank_allocation_bytes=0;
             probe.bank_read=v.At(group,0x10+optional*8,bank);
             probe.bank=bank;
             if(!probe.bank_read || !bank) return "resource_bank_capacity";
