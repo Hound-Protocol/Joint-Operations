@@ -1,6 +1,6 @@
 # Priority 3 — offline test coverage audit
 
-**Status:** Initial coverage audit complete · targeted reliability coverage and automatic fast CI added on the audit branch  
+**Status:** Initial coverage audit complete · targeted reliability coverage and automatic fast CI merged to main (PR #351)  
 **Audit baseline:** `main` at `2a718a1cbccb8953ca9859e250ce9a78379082d3` (16 December 2026)  
 **Scope:** DDT/Silver native and launcher tests under `ddt/`, test harnesses, CMake registration and GitHub Actions.  
 **Method:** Static source, test, build and workflow review. This is not a claim that the native suite was executed during the audit. The PR's automatic Windows workflow is intended to provide that execution evidence.
@@ -14,9 +14,9 @@ The main weakness is the boundary between those existing tests:
 1. The standalone partner simulator is the older Bronze Packline UDP harness. It is not evidence for the current Silver DDT link/Steam runtime.
 2. The pure Silver link-protocol tests already stress reliable delivery over a seeded lossy, duplicating and reordering pipe; the remaining gap is carrying that stress through the fake Steam transport boundary.
 3. The fake Steam end-to-end test already has a packet-loss facility, but the current scenario configures latency, reordering and duplication only.
-4. The DDT CTest workflow is manual-only. The ordinary `Checks` workflow on PRs and main pushes validates repository metadata/docs and does not compile or run the DDT native suite.
+4. DDT fast CTest now runs automatically for relevant pull requests and main pushes. The ordinary `Checks` workflow remains a separate repository metadata/docs validation lane.
 
-This branch adds a focused loss-recovery assertion to the existing fake-Steam end-to-end test, makes the fast DDT CTest suite run automatically for relevant PRs and main pushes, and makes the Windows launcher regenerate its icon resources from the current JO mark at configure time. It does not change runtime behaviour or the public release.
+The audit branch added a focused loss-recovery assertion to the existing fake-Steam end-to-end test, automatic fast DDT CTest for relevant PRs and main pushes, and configure-time regeneration of Windows launcher icon resources from the current JO mark. These changes do not alter gameplay/runtime behaviour or the public release.
 
 ## Existing coverage map
 
@@ -83,11 +83,11 @@ The archive suite checks ZIP/QAR/FPK parsing, CRCs, size limits, corruption and 
 
 ### P3-06 — DDT tests were not part of automatic PR CI
 
-**Severity: High · Confirmed by workflow configuration**
+**Severity: Resolved · Automatic workflow verified in repository configuration**
 
-`.github/workflows/ddt-tests.yml` was triggered only by `workflow_dispatch`. It builds the DDT tree and runs CTest on Windows, but ordinary PR checks did not invoke it. `.github/workflows/checks.yml` runs on PRs and main pushes, but its steps validate repository data, docs, records and links; it does not configure or compile DDT.
+The original finding is closed by the merged `.github/workflows/ddt-tests.yml`. It now builds DDT and runs the fast CTest label on pull requests touching `ddt/**` or the workflow itself, and on main pushes with those paths. The full suite remains manually selectable through `workflow_dispatch`; slow/integration tests are not silently promoted into the fast lane.
 
-**Change on this branch:** run the existing DDT build and fast CTest label on PRs touching `ddt/**` or the workflow, and on main pushes with those paths. Keep the manually selectable full suite. This intentionally does not promote slow/integration tests into the fast lane.
+**Follow-up:** keep the automatic fast-suite result visible alongside the ordinary Checks result. The main-branch incident monitor must evaluate both workflows for the same commit, rather than treating a green Checks run as proof that DDT passed.
 
 ## Verification contract
 
@@ -102,7 +102,7 @@ A passing offline test cannot establish the last two categories. The current bra
 
 ## Recommended next work
 
-1. Obtain a green automatic Windows fast-suite run for this branch.
+1. Keep the automatic Windows fast-suite green on main and relevant pull requests; verify both PR and post-merge runs when changing DDT.
 2. If the loss test is green, add targeted deterministic cases for acknowledgement loss/retry exhaustion and recovery after bounded queue pressure, using the existing fake transport rather than another simulator.
 3. Audit update/install fixtures for exact manifest/hash and interrupted-apply rollback cases before adding tests.
 4. Keep slow local-socket/package suites manually runnable; consider a scheduled full-suite run only after the automatic fast lane is stable.
