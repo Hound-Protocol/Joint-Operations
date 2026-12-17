@@ -303,6 +303,14 @@ value records `partner_ride_board_given`:
 
 **Why.** The partner is drawn in the viewer's copy of its vehicle by the DM
 seat chain (`partner_ride_seat`), never registered in the copy's `rider[]`.
+
+**Separate truck-seat feature (do not conflate the two paths).** The default
+truck front-right cab passenger-seat change is tracked independently from this
+remote-player boarding path. PR #355 enabled that seat by default and PR #356
+updated its Play-default CTest expectation; the Windows DDT fast suite passed.
+That is automated evidence, not live two-PC acceptance. The native free-seat
+handshake remains a runtime prerequisite. The truck bed and armoured/tank
+interiors remain unavailable. See the [gameplay feature-status register](feature-status-register.md).
 So the copy's `rider[0]` is empty: RideVehicle `CanExec` (`0x1246650`) passes
 its driver-seat test, the pre-query finds door 0/1 and phase 1 registers the
 viewer as a **second driver** of the copy (seat 0, the player-driver flag

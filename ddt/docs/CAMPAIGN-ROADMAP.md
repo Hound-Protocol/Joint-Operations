@@ -4,7 +4,7 @@ Goal: two players finish the entire Phantom Pain together. That means the prolog
 
 `[x]` done (free roam / Mother Base) · `[~]` partly done · `[ ]` not started
 
-As of 0.14.3 (2026-10-28: version bump `a0653b5`, package built at `a4c18fa`). Today co-op runs in Mother Base (30050), Afghanistan free roam (30010) and Africa free roam (30020). The 0.14.x fixes are proven in the hidden worker only; the last real two-PC session was 0.13.6. The rest of this list is what remains.
+**Historical snapshot — 0.14.3 (2026-10-28; version bump `a0653b5`, package built at `a4c18fa`).** The evidence statements and open items below describe that point in the project's history; they are not the current release status. Since then, the supported two-player baseline and its evidence have advanced. For current capability, release, and validation status, use [Lexicon/current-status.md](../../Lexicon/current-status.md) and the [gameplay feature-status register](feature-status-register.md). Retain this roadmap as the campaign-scope backlog, not as the authoritative current test report.
 
 ## 1. Shared world
 - [~] **Sync enemies.** Kills, sleep, wake-ups, Fultons and vanishing are shared. Patrol and combat position correction exists but works in lab only (play refuses the soldier warp), so each PC still moves its own guards; AI state and animations are not shared.

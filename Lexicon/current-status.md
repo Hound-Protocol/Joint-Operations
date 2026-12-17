@@ -53,7 +53,7 @@ The Windows launcher is the current tested packaging path. The Linux launcher ha
 - The DDT import/build record documents a successful Windows build and records known test-suite failures from the initial import run.
 - The 0.15.5 weapon-readiness candidate has a dedicated tester-prerelease workflow. Its own instructions state that fresh two-PC acceptance remains required; the 30050 fallback case and 30010 resource-group diagnostic are separate gates.
 - The release-gate correction in the current changelog moves tests that require locally extracted retail game scripts to local-only checks. Those checks still need to be run by an equipped developer; a clean CI runner cannot supply the private game inputs.
-- PR #356 corrected the stale truck-cab Play-default CTest assertion; its Windows DDT fast-suite run passed on 17 December. The post-merge main DDT run for commit `9cb195c7` was still in progress when this status update was prepared; do not describe main DDT as green until that run completes.
+- PR #355 enabled the truck front-right cab passenger seat by default; PR #356 corrected the stale Play-default CTest assertion. PR #356's Windows DDT fast-suite run passed on 17 December. The post-merge main DDT run for `9cb195c7` was still in progress when this status snapshot was prepared. PR #358 subsequently merged the main-health monitor and maintenance-record updates (`a7360ec6`); the merge commit's `Checks` workflow completed successfully. The retrieved push-run record did not show a DDT test run for that docs/workflow-only merge, so this status does **not** claim a new main DDT pass.
 
 References: [Silver 1-F release](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f), [release notes](../.github/release-notes/silver-1f.md), [DDT import/build record](../ddt/IMPORT.md), [release/test changelog](../CHANGELOG.md), [test runs](../research/test-runs/).
 
@@ -121,6 +121,8 @@ After the two-player experience is reliable:
 - [Release and test history](../CHANGELOG.md)
 - [Weapon-readiness tester gate](../.github/workflows/ddt-tester-prerelease.yml)
 - [Equipment-writer and weapon-readiness evidence](../ddt/docs/native-puppet.md)
+- [Gameplay feature-status register](../ddt/docs/feature-status-register.md)
+- [Gameplay log interpretation guide](../ddt/docs/log-interpretation.md)
 
 ## 7.1 Upstream maintenance and provenance check (16 December 2026)
 
@@ -130,11 +132,15 @@ This confirms the maintenance handover context without implying that upstream's 
 
 ## 8. Status discipline
 
-Use these labels consistently:
-- **Playable / accepted:** available in the current player build and covered by the stated live acceptance.
-- **Implemented:** code exists, but live player acceptance may be incomplete.
-- **Lab / hidden-worker tested:** tested in controlled tooling or two game copies on one machine; not proof of a real two-PC session.
-- **Designed / researched:** documented, not implemented as a player feature.
-- **Not started:** no implementation or qualifying evidence.
+Use the evidence ladder below consistently. A status must name the strongest evidence actually available for that feature; evidence for one sub-path does not automatically validate adjacent paths.
 
-Never promote an item to Playable / accepted solely because a branch exists, a test fixture passes, a simulator looks correct, or a feature worked in a hidden worker.
+1. **Designed / researched** — specification, reverse-engineering notes or implementation plan only.
+2. **Implemented** — code exists; no qualifying test result is asserted by this label alone.
+3. **Automated-tested** — unit, fixture, CTest or CI coverage passed. Name the exact suite and commit/run where practical.
+4. **Lab-tested** — controlled local test, hidden worker or two game copies on one machine. State the setup; this is not real two-PC acceptance.
+5. **Two-PC tested** — both players used separate PCs in the same live session; state the date, build, roles, area and observed scenario.
+6. **Release-accepted** — the exact released package passed the required player-facing acceptance. A source branch or later development build does not inherit this label.
+
+Use **Partial** or **Not implemented** as feature-completeness qualifiers alongside the evidence level. For example, `Implemented · lab-tested · partial` is more informative than a single green status. `Two-PC tested` must not be used as a synonym for complete: it applies only to the scenario actually exercised.
+
+Never promote an item to a higher evidence level solely because a branch exists, a test fixture passes, a simulator looks correct, or a feature worked in a hidden worker. The [feature-status register](../ddt/docs/feature-status-register.md) applies this ladder to the major gameplay systems.
