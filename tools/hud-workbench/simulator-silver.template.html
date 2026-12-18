@@ -20,12 +20,8 @@ h2{font-size:13px;margin:14px 0 6px;color:var(--amb);letter-spacing:.14em;font-w
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;
  background:repeating-linear-gradient(105deg,#2b3733 0 14px,#34453c 14px 24px)}
 .p{position:absolute;background:var(--back);color:var(--ink);font-family:Saira;transition:opacity .25s}
-.p::before{content:"";position:absolute;inset:-1px;pointer-events:none;
- background:linear-gradient(var(--ink),var(--ink)) 0 0/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 0/2px 16px no-repeat,
- linear-gradient(var(--ink),var(--ink)) 100% 0/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 100% 0/2px 16px no-repeat,
- linear-gradient(var(--ink),var(--ink)) 0 100%/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 100%/2px 16px no-repeat,
- linear-gradient(var(--ink),var(--ink)) 100% 100%/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 100% 100%/2px 16px no-repeat}
-.hide{opacity:0;pointer-events:none}
+.p{border-radius:7px;border:1px solid rgba(233,236,230,.45)}
+.p::before,.p::after{display:none}
 .amb{color:var(--amb)}.red{color:var(--red)}.grn{color:var(--grn)}.dim{color:var(--dim)}
 .mono{font-family:JBM,monospace}
 .chip{font:13px JBM,monospace;border:1px solid rgba(233,236,230,.45);padding:0 6px;height:21px;line-height:19px;letter-spacing:.06em;display:inline-block;white-space:nowrap}
@@ -42,11 +38,36 @@ h2{font-size:13px;margin:14px 0 6px;color:var(--amb);letter-spacing:.14em;font-w
 #status .pb b{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(90deg,var(--grn) 0 2px,transparent 2px 6px)}
 /* toasts under it */
 #toasts{right:48px;top:0;width:640px;background:none;transform:scale(var(--u));transform-origin:100% 0}
-#toasts::before{display:none}
-.ts{position:absolute;right:0;width:640px;background:var(--back);border-left:3px solid var(--ink);padding:8px 14px 9px 12px;font-size:17px;line-height:21px;transition:opacity .3s,top .25s}
+#toasts::before,#toasts::after{display:none}
+.ts{position:absolute;right:0;width:640px;background:var(--back);border-radius:6px;border:1px solid rgba(233,236,230,.24);border-left:4px solid var(--ink);padding:8px 14px 9px 12px;font-size:17px;line-height:21px;transition:opacity .3s,top .25s}
 .ts.good{border-color:var(--grn)}.ts.warn{border-color:var(--amb)}.ts.bad{border-color:var(--red)}
 .ts .k{font:12px JBM,monospace;letter-spacing:.14em;color:var(--dim);display:block;margin-bottom:1px}
 .ts.good .k{color:var(--grn)}.ts.warn .k{color:var(--amb)}.ts.bad .k{color:var(--red)}
+/* chat (the Bronze chat, on the Silver look): bottom left, T opens, Enter sends, Esc closes */
+#chat{left:48px;bottom:368px;width:460px;transform:scale(var(--u));transform-origin:0 100%;background:none}
+#chat::before,#chat::after{display:none}
+#chat{border:0;box-shadow:none;border-radius:0}
+#chat.open{background:var(--back);border:1px solid rgba(233,236,230,.30);border-radius:7px}
+#chat .rows{padding:0}
+#chat.open .rows{padding:0 12px}
+#chat .m{display:flex;align-items:flex-start;min-height:28px;padding:3px 0 3px 10px;position:relative;font-size:19px;line-height:22px;transition:opacity .4s}
+#chat .m::before{content:"";position:absolute;left:0;top:6px;width:3px;height:18px;background:var(--c);opacity:.9}
+#chat .m .w{flex:0 0 92px;font:13px JBM,monospace;letter-spacing:.08em;color:var(--c);padding-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chat .m .x{flex:1;min-width:0;word-break:break-word}
+#chat .m.me{--c:var(--amb)}#chat .m.me .x{opacity:.8}#chat .m.pt{--c:var(--grn)}
+#chat .m.sys{--c:var(--dim);color:var(--dim)}#chat .m.sys::before{display:none}#chat .m.sys .w{display:none}
+#chat .m small{font:12px JBM,monospace;margin-left:8px;letter-spacing:.06em}
+#chat .m small.bad{color:var(--red)}#chat .m small.pend{color:var(--dim)}
+#chat .tg{display:inline-block;margin:0 0 0 2px;font:13px JBM,monospace;letter-spacing:.12em;color:var(--amb);border:1px solid rgba(242,193,78,.7);padding:3px 10px;background:var(--back)}
+#chat .hd{display:flex;justify-content:space-between;align-items:center;padding:9px 12px 8px}
+#chat .hd .tab{color:var(--amb);font-size:17px;letter-spacing:.14em}#chat .hd .tab span{border-bottom:2px solid var(--amb);padding:0 2px 1px}
+#chat .hd .st{font:14px JBM,monospace;letter-spacing:.06em}
+#chat .ty{height:22px;margin:6px 12px 0;font:13px JBM,monospace;letter-spacing:.06em;color:var(--dim);line-height:22px}#chat .ty.amb{color:var(--amb)}
+#chat .in{display:flex;align-items:center;gap:8px;margin:0 12px 12px;height:34px;padding:0 10px;background:rgba(0,0,0,.35);border-bottom:2px solid rgba(233,236,230,.6)}
+#chat .in b{font:16px JBM,monospace;color:var(--amb);font-weight:400}
+#chat .in input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font:19px Saira,sans-serif;padding:0}
+#chat .in span{font:13px JBM,monospace;color:var(--dim);letter-spacing:.06em;white-space:nowrap}
+#chat .nw{text-align:right;font:12px JBM,monospace;color:var(--dim);margin:2px 12px 0;letter-spacing:.06em}
 /* sync panel: left column (optional) */
 #hint{position:absolute;left:48px;top:30px;font:13px JBM,monospace;letter-spacing:.12em;color:var(--ink);opacity:.85;white-space:nowrap}#hint b{color:var(--amb);font-weight:500;border:1px solid rgba(242,193,78,.7);padding:0 5px;margin:0 3px}
 #sync{left:48px;top:56px;width:262px;padding:9px 0 8px;transform:scale(var(--u));transform-origin:0 0}
@@ -81,14 +102,23 @@ input[type=range]{width:120px;accent-color:#F2C14E}
 table{border-collapse:collapse;width:100%;font-size:13px}
 td,th{border-bottom:1px solid #26343a;padding:3px 8px;text-align:left}th{color:var(--amb);font-weight:500;letter-spacing:.1em;font-size:12px}
 td.sn{font-family:JBM,monospace;color:var(--grn)}
+/* partner marker removed from the preview; its code stays so it can come back */
+#mk,#fig,#mkWhy{display:none!important}
+/* lean toward the screen centre, like the game's own cards: left panels turn right, right panels turn left */
+:root{--lean:9deg}
+#sync{transform:scale(var(--u)) translateY(50%) perspective(1000px) rotateY(var(--leanL,9deg)) translateY(-50%)}
+/* chat leans like SYNC: top edge level, bottom edge rising toward the centre (pivot at the top) */
+#chat{top:440px;bottom:auto;transform-origin:0 0;transform:scale(var(--u)) perspective(1000px) rotateY(var(--leanL,9deg))}
+#status,#toasts{transform:scale(var(--u)) translateY(50%) perspective(1000px) rotateY(var(--leanR,-9deg)) translateY(-50%)}
 </style></head><body><div id="wrap">
 <h1>MULTIHUD · SILVER HUD SIMULATOR</h1>
-<p class="sub">A simulation only: nothing here talks to the game or the network. Sentences are the real ones of the DDT loader (status line, toasts). The look, the SYNC panel and the sound map are proposals. Keys: H hide, M compact/full, S sound.</p>
+<p class="sub">A simulation only: nothing here talks to the game or the network. Sentences are the real ones of the DDT loader (status line, toasts). The look, the SYNC panel and the sound map are proposals. Keys: H hide, M compact/full, S sound, T chat (Enter sends, Esc closes).</p>
 <div id="stageBox"><div id="stage">
  <div class="p" id="status"></div>
  <div class="p" id="toasts"></div>
  <div id="hint">PRESS<b>H</b>TO TOGGLE MULTIHUD</div>
  <div class="p" id="sync"></div>
+ <div class="p" id="chat"></div>
  <div id="fig"><i></i><b></b></div><div id="mk"><div class="pl"><span class="nm"></span><span class="ds"></span></div><div class="tr"></div></div><div id="mkWhy"></div>
  <div id="foot"></div>
 </div></div>
@@ -98,9 +128,10 @@ td.sn{font-family:JBM,monospace;color:var(--grn)}
   <button data-link="waiting">Waiting for invite</button><button data-link="listening">Host waiting</button><button data-link="connecting">Joining</button><button data-link="connected">Connected</button><button data-link="lost">Lost</button><button data-link="reconnecting">Reconnecting</button><button data-link="left">Partner left</button><button data-link="rejected">Refused</button><button data-link="disabled">Steam unavailable</button></div>
  <div class="grp"><span class="lb">SAVE</span><button data-ho="receiving">Getting host save</button><button data-ho="sending">Sending save</button><button data-ho="staged">Save ready</button><button data-ho="partner_restarting">Partner restarting</button><button data-ho="off">None</button></div>
  <div class="grp"><span class="lb">EVENTS</span><span id="evs"></span></div>
- <div class="grp"><span class="lb">PARTNER MARKER</span><input id="mkName" type="text" maxlength="24" value="SHAKNOVA"><span class="sl">Distance<input id="rDist" type="range" min="2" max="320" value="18"><b id="vDist"></b></span>
+ <div class="grp" style="display:none"><span class="lb">PARTNER MARKER</span><input id="mkName" type="text" maxlength="24" value="SHAKNOVA"><span class="sl">Distance<input id="rDist" type="range" min="2" max="320" value="18"><b id="vDist"></b></span>
   <button data-st="0">Standing</button><button data-st="1">Crouching</button><button data-st="2">Prone</button><button id="bHov">Aiming at him: no</button>
   <select id="mkOff"><option value="">Hide reason: none</option><option>off</option><option>hud</option><option>no_partner</option><option>lost</option><option>no_body</option><option>behind</option><option>offscreen</option></select><span class="dim" style="font-size:12px">drag on the stage to move him</span></div>
+ <div class="grp"><span class="lb">CHAT</span><button id="bChat">Open chat (T)</button><button id="bPmsg">Partner sends a message</button><button id="bPlong">Partner sends a long one</button><button id="bPtype">Partner is typing</button><button id="bFail">Delivery: ok</button><button id="bClr">Clear chat</button></div>
  <div class="grp"><span class="lb">VIEW</span><button id="bMode">Mode: compact</button><button id="bPanel">SYNC panel: on</button><button id="bHud">HUD: shown</button><button id="bSnd">Sound: on</button></div>
  <div class="grp"><span class="sl">Ping<input id="rRtt" type="range" min="10" max="400" value="42"><b id="vRtt"></b></span><span class="sl">Jitter<input id="rJit" type="range" min="0" max="80" value="6"><b id="vJit"></b></span><span class="sl">Loss<input id="rLoss" type="range" min="0" max="150" value="2"><b id="vLoss"></b></span></div>
 </div>
@@ -118,6 +149,7 @@ const S={role:"host",link:"connected",mode:"compact",panel:true,hud:true,sound:t
 let toasts=[];let lastSnd=0;
 /* the sound map: event or HUD moment -> sound file (all of them are in native/loader/assets) */
 const SMAP=[
+ ["Partner chat message arrives","chat","same cue as the Bronze chat"],
  ["HUD shown (H, first draw)","boot","the loader's start-up cue"],
  ["HUD hidden (H)","shutdown","same as the Bronze F7"],
  ["connected","connected","good news"],["reconnected","done","back after a gap"],
@@ -191,15 +223,15 @@ function draw(){const now=performance.now();
  <div class="ln"><span class="chip ${L.tone=="good"?"grn":L.tone=="warn"?"amb":L.tone=="bad"?"red":""}">${L.chip}</span><span class="t">${esc(L.t)}</span></div>`+
  (S.mode=="full"&&S.link=="connected"?`<div class="dt">rtt ${S.rtt} ms | jitter ${S.jit} ms | loss ${Math.floor(S.loss/10)}.${S.loss%10}% | ${S.own} | ${S.peer}</div>`:"")+
  ((S.ho=="receiving"||S.ho=="sending")&&S.link=="connected"?`<div class="pb"><b style="width:${S.pct}%"></b></div>`:"");
- st.classList.toggle("hide",!S.hud);
+ st.classList.toggle("hide",!S.hud);st.classList.remove("t-good","t-warn","t-bad","t-info");st.classList.add("t-"+(L.tone=="good"?"good":L.tone=="warn"?"warn":L.tone=="bad"?"bad":"info"));
  toasts=toasts.filter(t=>t.until>now-300);
  const tb=$("#toasts");tb.classList.toggle("hide",!S.hud);
  const top=56+st.offsetHeight*.8+8;tb.style.top=top+"px";tb.innerHTML="";
  let y=0;for(const t of toasts){const d=document.createElement("div");d.className="ts "+t.tone;d.style.top=y+"px";const live=t.until>now;d.style.opacity=live?(now-t.born<150?(now-t.born)/150:1):0;
   d.innerHTML=`<span class="k">${t.kind||""}</span>${esc(t.text)}`;tb.appendChild(d);y+=d.offsetHeight||64;y+=6}
- const sy=$("#sync");sy.classList.toggle("hide",!S.hud||!S.panel);
+ const sy=$("#sync");sy.classList.toggle("hide",!S.hud||!S.panel);{const lk=rows()[0][2];sy.classList.remove("t-good","t-warn","t-bad","t-info");sy.classList.add(lk=="grn"?"t-good":lk=="amb"?"t-warn":lk=="red"?"t-bad":"t-info")}
  sy.innerHTML=`<div class="tab"><span>SYNC</span></div>`+rows().map(r=>`<div class="row ${r[2]=="off"?"off":""}"><span>${r[0]}</span><span class="v ${r[2]&&r[2]!="off"?r[2]:""}">${esc(r[1])}</span></div>`).join("");
- markerDraw();
+ markerDraw();cDraw();
  $("#foot").textContent=`MultiHUD © 2026 Hound Protocol · GPL-3.0-only · JO silver-1f · loader 0.20.0 · build 1.0.15.4 · TRUEMAN · link ${S.link}`;
  $("#vRtt").textContent=S.rtt+" ms";$("#vJit").textContent=S.jit+" ms";$("#vLoss").textContent=(S.loss/10).toFixed(1)+" %";
  document.querySelectorAll("[data-role]").forEach(b=>b.classList.toggle("on",b.dataset.role==S.role));
@@ -246,9 +278,47 @@ const setMode=()=>{S.mode=S.mode=="compact"?"full":"compact";draw()},setPanel=()
 function setHud(){S.hud=!S.hud;play(S.hud?"boot":"shutdown");draw()}
 $("#bMode").onclick=setMode;$("#bPanel").onclick=setPanel;$("#bHud").onclick=setHud;$("#bSnd").onclick=setSound;
 $("#rRtt").oninput=e=>{S.rtt=+e.target.value;draw()};$("#rJit").oninput=e=>{S.jit=+e.target.value;draw()};$("#rLoss").oninput=e=>{S.loss=+e.target.value;draw()};
-addEventListener("keydown",e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.toLowerCase();if(k=="h")setHud();else if(k=="m")setMode();else if(k=="s")setSound()});
+addEventListener("keydown",e=>{if(e.ctrlKey||e.altKey||e.metaKey||C.open)return;const k=e.key.toLowerCase();if(k=="h")setHud();else if(k=="m")setMode();else if(k=="s")setSound()});
 $("#smap").innerHTML="<tr><th>WHEN</th><th>SOUND</th><th>WHY</th></tr>"+SMAP.map(r=>`<tr><td>${esc(r[0])}</td><td class="sn"><a href="#" data-snd="${r[1]}" style="color:inherit">${r[1]}.wav ▶</a></td><td>${esc(r[2])}</td></tr>`).join("");
 document.querySelectorAll("[data-snd]").forEach(a=>a.onclick=e=>{e.preventDefault();play(a.dataset.snd,true)});
+
+/* chat: at most 120 characters, one message every 2 s, "..." until the partner confirms, NOT DELIVERED after 5 s; closed it shows messages younger than 11 s (5 rows), then "CHAT - N NEW - T" */
+const C={draft:"",open:false,msgs:[],unread:0,lastSend:-1e9,typingUntil:0,fail:false,scroll:0,built:false,hint:"",hintUntil:0};
+const PM=["Where are you?","Heading to the road, follow me.","Can you see me?","Wait, I'm reloading.","Enemy patrol at the gate, stay low.","Ready when you are."];
+const PLONG="Found the supply crate behind the second tower, but there are two guards near it. I will draw them away to the east while you grab it, then we meet at the helipad.";
+function cAdd(o){const m=Object.assign({born:performance.now(),st:0},o);C.msgs.push(m);if(C.msgs.length>50)C.msgs.shift();if(!C.open&&o.k!="me")C.unread++;return m}
+function cPartner(t){cAdd({k:"pt",w:(S.name||"Partner").toUpperCase().slice(0,10),t});C.typingUntil=0;play("chat");draw()}
+function cOpen(){if(C.open)return;C.open=true;C.unread=0;draw();const i=$("#chat input");i&&i.focus();$("#bChat").classList.add("on")}
+function cClose(){C.open=false;$("#bChat").classList.remove("on");draw()}
+function cSend(){const i=$("#chat input");const v=(i.value||"").replace(/\s+/g," ").trim().slice(0,120);if(!v){return}
+ const now=performance.now();if(now-C.lastSend<2000){C.hint="WAIT "+Math.ceil((2000-(now-C.lastSend))/1000)+" S";C.hintUntil=now+1200;draw();return}
+ C.lastSend=now;const m=cAdd({k:"me",w:"YOU",t:v,st:1});i.value="";C.draft="";
+ const ok=S.link=="connected"&&!C.fail;if(ok)setTimeout(()=>{m.st=0;draw()},350+S.rtt);else setTimeout(()=>{m.st=2;draw()},5000);
+ cClose()}
+function cDraw(){const el=$("#chat"),now=performance.now();const hudOn=S.hud;el.classList.toggle("hide",!hudOn);el.classList.toggle("open",C.open);el.classList.remove("t-good","t-warn");el.classList.add(S.link=="connected"?"t-good":"t-warn");
+ if(C.open){
+  if(!C.built||el.dataset.m!="open"){const keep=C.draft||"";
+   el.innerHTML=`<div class="hd"><div class="tab"><span>CHAT</span></div><div class="st"></div></div><div class="rows"></div><div class="nw"></div><div class="ty"></div><div class="in"><b>&gt;</b><input type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder=""><span class="h">ENTER SEND · ESC CLOSE</span></div>`;
+   el.dataset.m="open";C.built=true;const i=el.querySelector("input");i.value=keep;i.focus();
+   i.addEventListener("keydown",e=>{e.stopPropagation();if(e.key=="Enter"){e.preventDefault();cSend()}else if(e.key=="Escape"){e.preventDefault();const n=performance.now();if(n-(C.escAt||0)<500)C.draft="";C.escAt=n;cClose()}});
+   i.addEventListener("input",()=>{C.draft=i.value;el.querySelector(".h").style.display=i.value?"none":""});el.querySelector(".h").style.display=i.value?"none":""}
+  const linked=S.link=="connected";const st=el.querySelector(".st");st.textContent=linked?"LINKED · "+(S.name||"PARTNER").toUpperCase():"NOT LINKED";st.style.color=linked?"var(--grn)":"var(--amb)";
+  const view=C.msgs.slice(-8);el.querySelector(".rows").innerHTML=Array(Math.max(0,8-view.length)).fill('<div class="m" style="visibility:hidden"><span class="x">.</span></div>').join("")+view.map(m=>rowHtml(m)).join("");
+  el.querySelector(".nw").textContent=C.msgs.length>8?"↑ "+(C.msgs.length-8)+" OLDER":"";
+  const ty=el.querySelector(".ty");const warn=now<C.hintUntil?C.hint:(!linked?"Not linked: messages are not delivered":"");
+  ty.className="ty"+(warn?" amb":"");ty.textContent=warn||(now<C.typingUntil?(S.name||"Partner").toUpperCase().slice(0,16)+" is typing…":"");
+ }else{
+  if(el.dataset.m!="closed"){el.innerHTML="";el.dataset.m="closed";C.built=false}
+  const live=C.msgs.filter(m=>now-m.born<11000).slice(-5);
+  if(live.length){el.innerHTML='<div class="rows">'+live.map(m=>rowHtml(m,Math.max(0,1-(now-m.born-10000)/1000))).join("")+"</div>"}
+  else if(C.unread>0)el.innerHTML=`<span class="tg">CHAT · ${C.unread} NEW · T</span>`;else el.innerHTML=""}
+}
+function rowHtml(m,a){const stx=m.k=="me"&&m.st==1?'<small class="pend">…</small>':m.k=="me"&&m.st==2?'<small class="bad">NOT DELIVERED</small>':"";
+ return `<div class="m ${m.k}" ${a!==undefined&&a<1?`style="opacity:${a}"`:""}><span class="w">${esc(m.w||"")}</span><span class="x">${esc(m.t)}${stx}</span></div>`}
+$("#bChat").onclick=()=>C.open?cClose():cOpen();$("#bPmsg").onclick=()=>cPartner(PM[Math.floor(Math.random()*PM.length)]);$("#bPlong").onclick=()=>cPartner(PLONG);
+$("#bPtype").onclick=()=>{C.typingUntil=performance.now()+3000;draw()};$("#bFail").onclick=()=>{C.fail=!C.fail;$("#bFail").textContent="Delivery: "+(C.fail?"fails":"ok");draw()};
+$("#bClr").onclick=()=>{C.msgs=[];C.unread=0;draw()};
+addEventListener("keydown",e=>{if(e.ctrlKey||e.altKey||e.metaKey||C.open)return;if(e.key.toLowerCase()=="t"&&S.hud){e.preventDefault();cOpen()}});
 /* a save transfer fills by itself; the stage scales to the page */
 setInterval(()=>{if(S.link=="connected"&&(S.ho=="receiving"||S.ho=="sending")){S.pct=Math.min(100,S.pct+4);if(S.pct>=100){S.pct=100;setHo("staged")}else if(S.pct%20==0)add(`${S.ho=="receiving"?"Getting the host's save":"Sending your save"}: ${S.pct} %.`,"info","tick","save handoff")}},500);
 function fit(){const b=$("#stageBox");$("#stage").style.transform="scale("+b.clientWidth/1920+")"}addEventListener("resize",fit);fit();

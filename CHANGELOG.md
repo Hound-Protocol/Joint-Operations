@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The active release line i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Silver HUD simulator, chat (F197):** the MultiHUD preview now has the partner chat on the Silver look: bottom left, closed it shows the last 5 messages for 11 s and then a "CHAT · N NEW · T" tag; T opens it, Enter sends, Esc closes. It shows 120-character messages, a 2 s send wait, "…" until the partner confirms, NOT DELIVERED after 5 s, "is typing" and the chat sound. Preview only: the loader has no MultiHUD chat yet.
 - Docs: added a tester checklist of synchronized, partial and missing features to the status page, from the upstream sync list (INFERRED, not re-verified)
 - **Launcher 0.9.0:** the launcher UI version is now 0.9.0 (was 0.1.0), and the launcher simulator shows the same version line and the current tier (Silver 1-F). Version string only; no behaviour change.
 - **Current status and Priority 1 plan:** player-facing documentation now records the playable two-player baseline, the supported free-roam / Mother Base areas, evidence boundaries and the ordered Silver delivery priorities. Outdated statements that no playable build exists are being retired; campaign, scale and platform limitations remain explicit.
