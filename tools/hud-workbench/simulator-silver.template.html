@@ -44,10 +44,10 @@ h2{font-size:13px;margin:14px 0 6px;color:var(--amb);letter-spacing:.14em;font-w
 .ts .k{font:12px JBM,monospace;letter-spacing:.14em;color:var(--dim);display:block;margin-bottom:1px}
 .ts.good .k{color:var(--grn)}.ts.warn .k{color:var(--amb)}.ts.bad .k{color:var(--red)}
 /* chat (the Bronze chat, on the Silver look): bottom left, T opens, Enter sends, Esc closes */
-#chat{left:48px;bottom:44px;width:460px;transform:scale(var(--u));transform-origin:0 100%;background:none}
+#chat{left:48px;bottom:368px;width:460px;transform:scale(var(--u));transform-origin:0 100%;background:none}
 #chat::before,#chat::after{display:none}
 #chat{border:0;box-shadow:none;border-radius:0}
-#chat.open{background:var(--back);border:1px solid rgba(233,236,230,.30);border-radius:7px}#chat.open::before,#chat.open::after{display:block}
+#chat.open{background:var(--back);border:1px solid rgba(233,236,230,.30);border-radius:7px}
 #chat .rows{padding:0}
 #chat.open .rows{padding:0 12px}
 #chat .m{display:flex;align-items:flex-start;min-height:28px;padding:3px 0 3px 10px;position:relative;font-size:19px;line-height:22px;transition:opacity .4s}
@@ -102,6 +102,8 @@ input[type=range]{width:120px;accent-color:#F2C14E}
 table{border-collapse:collapse;width:100%;font-size:13px}
 td,th{border-bottom:1px solid #26343a;padding:3px 8px;text-align:left}th{color:var(--amb);font-weight:500;letter-spacing:.1em;font-size:12px}
 td.sn{font-family:JBM,monospace;color:var(--grn)}
+/* partner marker removed from the preview; its code stays so it can come back */
+#mk,#fig,#mkWhy{display:none!important}
 </style></head><body><div id="wrap">
 <h1>MULTIHUD · SILVER HUD SIMULATOR</h1>
 <p class="sub">A simulation only: nothing here talks to the game or the network. Sentences are the real ones of the DDT loader (status line, toasts). The look, the SYNC panel and the sound map are proposals. Keys: H hide, M compact/full, S sound, T chat (Enter sends, Esc closes).</p>
@@ -120,7 +122,7 @@ td.sn{font-family:JBM,monospace;color:var(--grn)}
   <button data-link="waiting">Waiting for invite</button><button data-link="listening">Host waiting</button><button data-link="connecting">Joining</button><button data-link="connected">Connected</button><button data-link="lost">Lost</button><button data-link="reconnecting">Reconnecting</button><button data-link="left">Partner left</button><button data-link="rejected">Refused</button><button data-link="disabled">Steam unavailable</button></div>
  <div class="grp"><span class="lb">SAVE</span><button data-ho="receiving">Getting host save</button><button data-ho="sending">Sending save</button><button data-ho="staged">Save ready</button><button data-ho="partner_restarting">Partner restarting</button><button data-ho="off">None</button></div>
  <div class="grp"><span class="lb">EVENTS</span><span id="evs"></span></div>
- <div class="grp"><span class="lb">PARTNER MARKER</span><input id="mkName" type="text" maxlength="24" value="SHAKNOVA"><span class="sl">Distance<input id="rDist" type="range" min="2" max="320" value="18"><b id="vDist"></b></span>
+ <div class="grp" style="display:none"><span class="lb">PARTNER MARKER</span><input id="mkName" type="text" maxlength="24" value="SHAKNOVA"><span class="sl">Distance<input id="rDist" type="range" min="2" max="320" value="18"><b id="vDist"></b></span>
   <button data-st="0">Standing</button><button data-st="1">Crouching</button><button data-st="2">Prone</button><button id="bHov">Aiming at him: no</button>
   <select id="mkOff"><option value="">Hide reason: none</option><option>off</option><option>hud</option><option>no_partner</option><option>lost</option><option>no_body</option><option>behind</option><option>offscreen</option></select><span class="dim" style="font-size:12px">drag on the stage to move him</span></div>
  <div class="grp"><span class="lb">CHAT</span><button id="bChat">Open chat (T)</button><button id="bPmsg">Partner sends a message</button><button id="bPlong">Partner sends a long one</button><button id="bPtype">Partner is typing</button><button id="bFail">Delivery: ok</button><button id="bClr">Clear chat</button></div>
