@@ -227,6 +227,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F194 | Team page: Community Manager role for Aaron Zhivkov | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F195 | Download page: Launcher name without DDT | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F196 | Launcher version 0.9.0 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F197 | Silver HUD simulator: chat | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F198 | MultiHUD in the DDT overlay (status, toasts, SYNC) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F199 | MultiHUD lean in the DDT overlay | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
@@ -2766,6 +2767,17 @@ Module: launcher · Difficulty: 🟢 Easy · Skills: CMake, HTML
 
 **Acceptance criteria**
 - Built launcher shows Launcher 0.9.0 (not built live here); simulator shows the same line; checks pass.
+
+## F197
+**Silver HUD simulator: chat**  
+Module: web · Difficulty: 🟢 Easy · Skills: html,css
+
+**Goal.** The Silver HUD simulator shows the partner chat on the MultiHUD look, so it can be judged before any loader code is written.
+
+**Deliverable.** Chat panel in tools/hud-workbench/simulator-silver.template.html: closed rows, unread tag, open panel with input, delivery states, partner typing line, chat sound.
+
+**Acceptance criteria**
+- Page builds; chat opens with T, sends with Enter, closes with Esc; states checked in Chromium. Not in the game loader.
 
 ## F198
 **MultiHUD in the DDT overlay (status, toasts, SYNC)**  
