@@ -5014,6 +5014,29 @@
    "completed": "2026-12-18"
   },
   {
+   "id": "F201",
+   "title": "Silver 1-G release notes",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "writing",
+   "depends": [],
+   "goal": "Players and testers know what the 1-G nightly changes and what has not run in a game.",
+   "deliverable": ".github/release-notes/silver-1g.md",
+   "acceptance": [
+    "Notes say what is new, what is untested, how to test; no claim beyond the status matrix. Release not started."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-18"
+  },
+  {
    "id": "F200",
    "title": "Partner chat in the MultiHUD (channel 2, off by default)",
    "module": "hooks",

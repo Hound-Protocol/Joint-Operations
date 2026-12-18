@@ -230,6 +230,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F197 | Silver HUD simulator: chat | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F198 | MultiHUD in the DDT overlay (status, toasts, SYNC) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F199 | MultiHUD lean in the DDT overlay | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F201 | Silver 1-G release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F200 | Partner chat in the MultiHUD (channel 2, off by default) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
 
 ## C01
@@ -2801,6 +2802,17 @@ Module: hooks · Difficulty: 🟡 Medium · Skills: c++,imgui
 
 **Acceptance criteria**
 - Warp tested on the host (92 checks), config key tested, mingw syntax check, offscreen render. Not run in a game.
+
+## F201
+**Silver 1-G release notes**  
+Module: docs · Difficulty: 🟢 Easy · Skills: writing
+
+**Goal.** Players and testers know what the 1-G nightly changes and what has not run in a game.
+
+**Deliverable.** `.github/release-notes/silver-1g.md`
+
+**Acceptance criteria**
+- Notes say what is new, what is untested, how to test; no claim beyond the status matrix. Release not started.
 
 ## F200
 **Partner chat in the MultiHUD (channel 2, off by default)**  
