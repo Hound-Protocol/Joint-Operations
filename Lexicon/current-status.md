@@ -30,6 +30,21 @@ The current release is **Silver 1-F (BETA)**. It ships Windows and native Linux 
 | Story campaign | **Not co-op complete** | Hospital prologue, story missions, side ops and cutscenes are not generally playable as co-op. |
 | Larger sessions | **Not demonstrated** | Four, eight and sixteen players remain future scale work. |
 
+### What testers can check
+
+This list is taken from the sync list in the upstream DDT README (v0.15.4) and has **not** been re-verified against the Joint Operations 0.15.5 source. Evidence level for every line: **INFERRED**. Many items were tested only with two game copies on one PC, not by two people. Re-check each line before you rely on it, and record the build and the result.
+
+| Area | Listed as working | Listed as partial or missing |
+|---|---|---|
+| Player | body, gear, weapons; walk, run, crouch, crawl, aim, reload, throw; ladders, ledges, cardboard box, item pickups; revive, wake, carry; one-press CQC knockdown; binoculars pose | aim starts late on the partner's screen; punch not drawn on the victim's screen; a custom character may look like Snake |
+| World | time, weather, alerts; enemy kills, sleeps, Fultons; Mother Base staff; guard positions (the nearer player decides); supply drops (AMMO, FULTON); Afghanistan patrol trucks | guards run their own AI; drift when far from the partner; WEAPONS and ITEMS drops shown only to the orderer; animals and prisoners not synced |
+| Vehicles | parked vehicles (position and body damage from the host); jeep seats and steering pose; D-Horse rider in the saddle | destruction beyond about 300 m; wheel damage and fire; Africa and Mother Base patrol trucks; truck bed, armoured vehicles, tanks; sortie vehicles; D-Horse steering and damage |
+| Buddies | none | D-Dog, Quiet, D-Walker and its rider |
+| Progress | host travel, checkpoints, game over with continue; arrival by helicopter route; host save copied to the joiner | late join: no gun or muzzle flash until the next loading screen |
+| Not supported | | story missions, prologue, side ops, cutscenes; more than two players |
+
+Open jobs for these gaps are tracked as issues; see the Silver 1-G tracking issue.
+
 ### What the synchronization model currently means
 
 The two game copies still run their own local game simulation. The network layer shares selected facts and events, with host commitment for key shared outcomes, rather than replacing MGSV with one centralized simulation. Each local game continues to run its own enemy perception and AI. Selected enemy life outcomes, alert escalations, clock, weather and other supported world facts are synchronized; positions and behaviour may still diverge.
