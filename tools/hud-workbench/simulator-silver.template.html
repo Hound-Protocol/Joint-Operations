@@ -106,8 +106,8 @@ td.sn{font-family:JBM,monospace;color:var(--grn)}
 #mk,#fig,#mkWhy{display:none!important}
 /* lean toward the screen centre, like the game's own cards: left panels turn right, right panels turn left */
 :root{--lean:9deg}
-#sync,#chat{transform:perspective(1000px) scale(var(--u)) rotateY(var(--leanL,9deg))}
-#status,#toasts{transform:perspective(1000px) scale(var(--u)) rotateY(var(--leanR,-9deg))}
+#sync,#chat{transform:scale(var(--u)) translateY(50%) perspective(1000px) rotateY(var(--leanL,9deg)) translateY(-50%)}
+#status,#toasts{transform:scale(var(--u)) translateY(50%) perspective(1000px) rotateY(var(--leanR,-9deg)) translateY(-50%)}
 </style></head><body><div id="wrap">
 <h1>MULTIHUD · SILVER HUD SIMULATOR</h1>
 <p class="sub">A simulation only: nothing here talks to the game or the network. Sentences are the real ones of the DDT loader (status line, toasts). The look, the SYNC panel and the sound map are proposals. Keys: H hide, M compact/full, S sound, T chat (Enter sends, Esc closes).</p>
