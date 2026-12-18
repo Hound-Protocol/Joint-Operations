@@ -13,7 +13,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 t = open(os.path.join(here, "simulator-silver.template.html" if silver else "simulator.template.html"), encoding="utf-8").read()
 t = t.replace("{{SAIRA}}", b64("native/loader/assets/SairaSemiCondensed-Medium.ttf")).replace("{{JBM}}", b64("native/loader/assets/JetBrainsMono-Regular.ttf"))
 if silver:
-    names = "boot shutdown search connected failed warning done step copy notify tick complete".split()
+    names = "boot shutdown search connected failed warning done step copy notify tick complete chat".split()
     t = t.replace("{{SOUNDS}}", ",".join("%s:'%s'" % (n, b64("native/loader/assets/%s.wav" % n)) for n in names))
 else:
     for n in "boot shutdown search connected failed marker chat click warning".split():
