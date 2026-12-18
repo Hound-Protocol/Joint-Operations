@@ -60,5 +60,3 @@ no generative-AI art; screenshots of the game stay on your PC.
 1. Lead reviews the five Bronze scenes.
 2. Wire the Bronze panels in `loader.cpp` behind `[hud] style=bronze`, then make it the default.
 3. Remove the probe panels (S6), keep the preview scenes for reference until then.
-
-Fonts in `fonts/` (Share Tech Mono, Barlow Semi Condensed) are OFL; licence texts are next to them.

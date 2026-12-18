@@ -12,7 +12,6 @@ args = [a for a in sys.argv[1:] if a != "--silver"]
 here = os.path.dirname(os.path.abspath(__file__))
 t = open(os.path.join(here, "simulator-silver.template.html" if silver else "simulator.template.html"), encoding="utf-8").read()
 t = t.replace("{{SAIRA}}", b64("native/loader/assets/SairaSemiCondensed-Medium.ttf")).replace("{{JBM}}", b64("native/loader/assets/JetBrainsMono-Regular.ttf"))
-t = t.replace("{{STM}}", b64("tools/hud-workbench/fonts/share-tech-mono-regular.woff")).replace("{{BAR}}", b64("tools/hud-workbench/fonts/barlow-semi-condensed-regular.woff")).replace("{{BARM}}", b64("tools/hud-workbench/fonts/barlow-semi-condensed-medium.woff"))
 if silver:
     names = "boot shutdown search connected failed warning done step copy notify tick complete chat".split()
     t = t.replace("{{SOUNDS}}", ",".join("%s:'%s'" % (n, b64("native/loader/assets/%s.wav" % n)) for n in names))
