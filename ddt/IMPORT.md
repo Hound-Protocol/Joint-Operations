@@ -47,6 +47,7 @@ Changed after the first launcher start on Windows (lead's request, 2026-12-15). 
 | Change | Why |
 |---|---|
 | The launcher's update check and its release-page link now use `Hound-Protocol/Joint-Operations` instead of Taylor's repository (`core_update.cpp`, `launcher_ui_logic.cpp`, the matching test expectations, `package-readme-player.txt`, `check-release.ps1`). | A build of ours must never fetch an update from another project's release page. That import-time limitation was superseded by the tier-aware updater work recorded as F190 in CHANGELOG.md. The launcher now identifies the Silver tier/tag, compares version and hotfix order, and looks for the Joint Operations Windows/Linux assets. The local update-cycle test is recorded in the changelog; keep checking the published asset names and hashes on each release. |
+| MultiHUD look for the in-game status line, toasts and a new SYNC panel (`debug_overlay.cpp` `DrawMultiHud`, `coop_hud.cpp` `FormatSyncRows`, `SetMultiHud`, the `multihud=` key in `coop.ini`, `lab_config.*`, `game_script_observer.cpp`; H shows or hides the panels). | Same sentences and data as DDT's overlay, drawn in the Joint Operations HUD style; `multihud=0` returns to the plain overlay. Not run in a game yet. |
 
 ## Files added by Joint Operations (package)
 | File | What it is |

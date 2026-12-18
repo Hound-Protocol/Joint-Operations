@@ -168,6 +168,12 @@ void Configure(Mode mode, bool enabled) noexcept {
     g_telemetry.mode = mode;
 }
 
+std::atomic<bool> g_multihud{true}, g_multihud_visible{true};
+void ToggleMultiHudVisible() noexcept { g_multihud_visible.store(!g_multihud_visible.load()); }
+bool MultiHudVisible() noexcept { return g_multihud_visible.load(); }
+void SetMultiHud(bool on) noexcept { g_multihud.store(on); }
+bool MultiHud() noexcept { return g_multihud.load(); }
+
 bool Enabled() noexcept { return g_enabled.load() && static_cast<Mode>(g_mode.load()) != Mode::off; }
 bool RescueEnabled() noexcept { return g_enabled.load(); }
 Mode GetMode() noexcept { return static_cast<Mode>(g_mode.load()); }
@@ -492,6 +498,82 @@ unsigned Take(Event* out, unsigned max, std::uint32_t& cursor) noexcept {
     if (n) cursor = out[n - 1].sequence;
     else if (newest < cursor) cursor = newest;  // ResetForTest
     return n;
+}
+
+unsigned FormatSyncRows(const LinkView& v, std::uint64_t now_ms, SyncRow (&out)[kSyncRows]) noexcept {
+    (void)now_ms;
+    for (auto& r : out) r = SyncRow{};
+    if (!v.valid) return 0;
+    const auto state = static_cast<LinkState>(v.state);
+    const bool on = state == LinkState::connected;
+    const auto Row = [&](unsigned i, const char* label, const char* value, Tone tone, bool dim) noexcept {
+        Copy(out[i].label, label);
+        Copy(out[i].value, value);
+        out[i].tone = tone;
+        out[i].dim = dim;
+    };
+    const char* link = "OFF";
+    Tone link_tone = Tone::info;
+    switch (state) {
+    case LinkState::connected: link = "CONNECTED"; link_tone = Tone::good; break;
+    case LinkState::listening:
+    case LinkState::waiting: link = "WAITING"; break;
+    case LinkState::connecting:
+    case LinkState::handshake: link = "JOINING"; break;
+    case LinkState::reconnecting: link = "RETRY"; link_tone = Tone::warn; break;
+    case LinkState::lost: link = v.left ? "LEFT" : "LOST"; link_tone = Tone::warn; break;
+    case LinkState::rejected: link = "REFUSED"; link_tone = Tone::bad; break;
+    case LinkState::disabled: link = "DISABLED"; link_tone = Tone::bad; break;
+    default: break;
+    }
+    Row(0, "LINK", link, link_tone, false);
+    const auto level = [](std::uint32_t value, std::uint32_t warn, std::uint32_t bad) noexcept {
+        return value >= bad ? Tone::bad : value >= warn ? Tone::warn : Tone::good;
+    };
+    char text[40]{};
+    if (on) {
+        const char* route = RouteText(v);
+        if (std::strncmp(route, "Steam ", 6) == 0) route += 6;
+        char upper[40]{};
+        Copy(upper, route);
+        for (char* c = upper; *c; ++c) if (*c >= 'a' && *c <= 'z') *c = static_cast<char>(*c - 'a' + 'A');
+        Row(1, "ROUTE", upper, Tone::info, false);
+        Print(text, sizeof(text), "%u ms", v.rtt_ms);
+        Row(2, "PING", text, level(v.rtt_ms, 100, 200), false);
+        Print(text, sizeof(text), "%u ms", v.jitter_ms);
+        Row(3, "JITTER", text, level(v.jitter_ms, 20, 40), false);
+        Print(text, sizeof(text), "%u.%u %%", v.loss_permille / 10, v.loss_permille % 10);
+        Row(4, "LOSS", text, level(v.loss_permille, 10, 40), false);
+    } else {
+        Row(1, "ROUTE", "--", Tone::info, true);
+        Row(2, "PING", "--", Tone::info, true);
+        Row(3, "JITTER", "--", Tone::info, true);
+        Row(4, "LOSS", "--", Tone::info, true);
+    }
+    const bool same = v.remote_build[0] == 0 || std::strcmp(v.own_build, v.remote_build) == 0;
+    if (on && !same) {
+        Print(text, sizeof(text), "%.18s / %.18s", v.own_build, v.remote_build);
+        Row(5, "BUILD", text, Tone::bad, false);
+    } else {
+        Row(5, "BUILD", v.own_build[0] ? v.own_build : "--", Tone::info, !v.own_build[0]);
+    }
+    Row(6, "PEER", on && v.peer[0] ? v.peer : "--", Tone::info, !on || !v.peer[0]);
+    if (!on) Row(7, "WORLD", "--", Tone::info, true);
+    else if (v.world_paired) Row(7, "WORLD", "PAIRED", Tone::good, false);
+    else if (v.pair_wait == 9) Row(7, "WORLD", "DIFFERENT MISSION", Tone::warn, false);
+    else Row(7, "WORLD", "WAITING", Tone::warn, false);
+    using HandoffToken = save_handoff_state::Token;
+    const auto handoff = static_cast<HandoffToken>(v.handoff);
+    const unsigned pct = v.handoff_pct > 100 ? 100u : v.handoff_pct;
+    if (on && (handoff == HandoffToken::receiving || handoff == HandoffToken::sending)) {
+        Print(text, sizeof(text), "%u %%", pct);
+        Row(8, "SAVE", text, Tone::good, false);
+    } else if (on && (handoff == HandoffToken::staged || handoff == HandoffToken::countdown || handoff == HandoffToken::exiting)) {
+        Row(8, "SAVE", "READY", Tone::good, false);
+    } else {
+        Row(8, "SAVE", "--", Tone::info, true);
+    }
+    return kSyncRows;
 }
 
 bool FormatLine(const LinkView& v, const char* name, Mode mode, std::uint64_t now_ms, Line& out,
