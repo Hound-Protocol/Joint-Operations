@@ -20,11 +20,11 @@ h2{font-size:13px;margin:14px 0 6px;color:var(--amb);letter-spacing:.14em;font-w
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;
  background:repeating-linear-gradient(105deg,#2b3733 0 14px,#34453c 14px 24px)}
 .p{position:absolute;background:var(--back);color:var(--ink);font-family:Saira;transition:opacity .25s}
-.p::before{content:"";position:absolute;inset:-1px;pointer-events:none;
- background:linear-gradient(var(--ink),var(--ink)) 0 0/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 0/2px 16px no-repeat,
- linear-gradient(var(--ink),var(--ink)) 100% 0/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 100% 0/2px 16px no-repeat,
- linear-gradient(var(--ink),var(--ink)) 0 100%/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 100%/2px 16px no-repeat,
- linear-gradient(var(--ink),var(--ink)) 100% 100%/16px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 100% 100%/2px 16px no-repeat}
+.p{border-radius:7px;border:1px solid rgba(233,236,230,.30);box-shadow:inset 0 1px 0 rgba(233,236,230,.07),0 0 0 1px rgba(0,0,0,.25)}
+/* detail, kept light: an accent tab in the tone colour on the top edge, a short rule on the bottom edge, a faint grid under the header */
+.p::before{content:"";position:absolute;left:14px;top:-1px;width:38px;height:3px;border-radius:2px;background:var(--acc,var(--amb));box-shadow:0 0 6px var(--acc,var(--amb));pointer-events:none}
+.p::after{content:"";position:absolute;right:14px;bottom:-1px;width:22px;height:2px;border-radius:2px;background:rgba(233,236,230,.5);pointer-events:none}
+.p.t-good{--acc:var(--grn);border-color:rgba(160,220,160,.38)}.p.t-warn{--acc:var(--amb);border-color:rgba(242,193,78,.42)}.p.t-bad{--acc:var(--red);border-color:rgba(240,120,110,.5)}.p.t-info{--acc:var(--ink)}
 .hide{opacity:0;pointer-events:none}
 .amb{color:var(--amb)}.red{color:var(--red)}.grn{color:var(--grn)}.dim{color:var(--dim)}
 .mono{font-family:JBM,monospace}
@@ -42,15 +42,16 @@ h2{font-size:13px;margin:14px 0 6px;color:var(--amb);letter-spacing:.14em;font-w
 #status .pb b{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(90deg,var(--grn) 0 2px,transparent 2px 6px)}
 /* toasts under it */
 #toasts{right:48px;top:0;width:640px;background:none;transform:scale(var(--u));transform-origin:100% 0}
-#toasts::before{display:none}
-.ts{position:absolute;right:0;width:640px;background:var(--back);border-left:3px solid var(--ink);padding:8px 14px 9px 12px;font-size:17px;line-height:21px;transition:opacity .3s,top .25s}
+#toasts::before,#toasts::after{display:none}
+.ts{position:absolute;right:0;width:640px;background:var(--back);border-radius:6px;border:1px solid rgba(233,236,230,.24);border-left:4px solid var(--ink);padding:8px 14px 9px 12px;font-size:17px;line-height:21px;transition:opacity .3s,top .25s}
 .ts.good{border-color:var(--grn)}.ts.warn{border-color:var(--amb)}.ts.bad{border-color:var(--red)}
 .ts .k{font:12px JBM,monospace;letter-spacing:.14em;color:var(--dim);display:block;margin-bottom:1px}
 .ts.good .k{color:var(--grn)}.ts.warn .k{color:var(--amb)}.ts.bad .k{color:var(--red)}
 /* chat (the Bronze chat, on the Silver look): bottom left, T opens, Enter sends, Esc closes */
 #chat{left:48px;bottom:44px;width:460px;transform:scale(var(--u));transform-origin:0 100%;background:none}
-#chat::before{display:none}
-#chat.open{background:var(--back)}#chat.open::before{display:block}
+#chat::before,#chat::after{display:none}
+#chat{border:0;box-shadow:none;border-radius:0}
+#chat.open{background:var(--back);border:1px solid rgba(233,236,230,.30);border-radius:7px}#chat.open::before,#chat.open::after{display:block}
 #chat .rows{padding:0}
 #chat.open .rows{padding:0 12px}
 #chat .m{display:flex;align-items:flex-start;min-height:28px;padding:3px 0 3px 10px;position:relative;font-size:19px;line-height:22px;transition:opacity .4s}
@@ -218,13 +219,13 @@ function draw(){const now=performance.now();
  <div class="ln"><span class="chip ${L.tone=="good"?"grn":L.tone=="warn"?"amb":L.tone=="bad"?"red":""}">${L.chip}</span><span class="t">${esc(L.t)}</span></div>`+
  (S.mode=="full"&&S.link=="connected"?`<div class="dt">rtt ${S.rtt} ms | jitter ${S.jit} ms | loss ${Math.floor(S.loss/10)}.${S.loss%10}% | ${S.own} | ${S.peer}</div>`:"")+
  ((S.ho=="receiving"||S.ho=="sending")&&S.link=="connected"?`<div class="pb"><b style="width:${S.pct}%"></b></div>`:"");
- st.classList.toggle("hide",!S.hud);
+ st.classList.toggle("hide",!S.hud);st.classList.remove("t-good","t-warn","t-bad","t-info");st.classList.add("t-"+(L.tone=="good"?"good":L.tone=="warn"?"warn":L.tone=="bad"?"bad":"info"));
  toasts=toasts.filter(t=>t.until>now-300);
  const tb=$("#toasts");tb.classList.toggle("hide",!S.hud);
  const top=56+st.offsetHeight*.8+8;tb.style.top=top+"px";tb.innerHTML="";
  let y=0;for(const t of toasts){const d=document.createElement("div");d.className="ts "+t.tone;d.style.top=y+"px";const live=t.until>now;d.style.opacity=live?(now-t.born<150?(now-t.born)/150:1):0;
   d.innerHTML=`<span class="k">${t.kind||""}</span>${esc(t.text)}`;tb.appendChild(d);y+=d.offsetHeight||64;y+=6}
- const sy=$("#sync");sy.classList.toggle("hide",!S.hud||!S.panel);
+ const sy=$("#sync");sy.classList.toggle("hide",!S.hud||!S.panel);{const lk=rows()[0][2];sy.classList.remove("t-good","t-warn","t-bad","t-info");sy.classList.add(lk=="grn"?"t-good":lk=="amb"?"t-warn":lk=="red"?"t-bad":"t-info")}
  sy.innerHTML=`<div class="tab"><span>SYNC</span></div>`+rows().map(r=>`<div class="row ${r[2]=="off"?"off":""}"><span>${r[0]}</span><span class="v ${r[2]&&r[2]!="off"?r[2]:""}">${esc(r[1])}</span></div>`).join("");
  markerDraw();cDraw();
  $("#foot").textContent=`MultiHUD © 2026 Hound Protocol · GPL-3.0-only · JO silver-1f · loader 0.20.0 · build 1.0.15.4 · TRUEMAN · link ${S.link}`;
@@ -290,7 +291,7 @@ function cSend(){const i=$("#chat input");const v=(i.value||"").replace(/\s+/g,"
  C.lastSend=now;const m=cAdd({k:"me",w:"YOU",t:v,st:1});i.value="";C.draft="";
  const ok=S.link=="connected"&&!C.fail;if(ok)setTimeout(()=>{m.st=0;draw()},350+S.rtt);else setTimeout(()=>{m.st=2;draw()},5000);
  cClose()}
-function cDraw(){const el=$("#chat"),now=performance.now();const hudOn=S.hud;el.classList.toggle("hide",!hudOn);el.classList.toggle("open",C.open);
+function cDraw(){const el=$("#chat"),now=performance.now();const hudOn=S.hud;el.classList.toggle("hide",!hudOn);el.classList.toggle("open",C.open);el.classList.remove("t-good","t-warn");el.classList.add(S.link=="connected"?"t-good":"t-warn");
  if(C.open){
   if(!C.built||el.dataset.m!="open"){const keep=C.draft||"";
    el.innerHTML=`<div class="hd"><div class="tab"><span>CHAT</span></div><div class="st"></div></div><div class="rows"></div><div class="nw"></div><div class="ty"></div><div class="in"><b>&gt;</b><input type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder=""><span class="h">ENTER SEND · ESC CLOSE</span></div>`;
