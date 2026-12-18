@@ -1566,12 +1566,10 @@ ImU32 MhColor(coop_hud::Tone tone, int alpha, bool dim = false) noexcept {
     }
 }
 void MhPanel(ImDrawList* list, ImVec2 a, ImVec2 b, float u) noexcept {
-    list->AddRectFilled(a, b, IM_COL32(10, 18, 20, 184));
-    const ImU32 ink = IM_COL32(233, 236, 230, 235);
-    const float arm = 16.0f * u, th = std::fmax(1.0f, 2.0f * u);
-    const ImVec2 c[4][3] = {{{a.x, a.y + arm}, {a.x, a.y}, {a.x + arm, a.y}}, {{b.x - arm, a.y}, {b.x, a.y}, {b.x, a.y + arm}},
-                            {{a.x, b.y - arm}, {a.x, b.y}, {a.x + arm, b.y}}, {{b.x - arm, b.y}, {b.x, b.y}, {b.x, b.y - arm}}};
-    for (const auto& k : c) { list->AddLine(k[0], k[1], ink, th); list->AddLine(k[1], k[2], ink, th); }
+    // Small rounded corners (about 7 px at 1080p) and a thin light outline.
+    const float r = 7.0f * u;
+    list->AddRectFilled(a, b, IM_COL32(10, 18, 20, 184), r);
+    list->AddRect(a, b, IM_COL32(233, 236, 230, 115), r, 0, std::fmax(1.0f, u));
 }
 void MhText(ImDrawList* list, ImFont* font, float size, ImVec2 at, ImU32 color, const char* text, float wrap = 0.0f) noexcept {
     list->AddText(font, size, ImVec2(at.x + 1, at.y + 1), IM_COL32(0, 0, 0, 150), text, nullptr, wrap);
@@ -1647,8 +1645,9 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
         const float ts = 17.0f * u, padx = 14.0f * u, wrap = pw - padx - 12.0f * u;
         const ImVec2 sz = font->CalcTextSizeA(ts, FLT_MAX, wrap, f.toasts[i]->text);
         const float h = 8.0f * u + sz.y + 9.0f * u;
-        list->AddRectFilled(ImVec2(px0, y), ImVec2(px1, y + h), IM_COL32(10, 18, 20, 184));
-        list->AddRectFilled(ImVec2(px0, y), ImVec2(px0 + 3.0f * u, y + h), MhColor(f.toasts[i]->tone, 245));
+        list->AddRectFilled(ImVec2(px0, y), ImVec2(px1, y + h), IM_COL32(10, 18, 20, 184), 6.0f * u);
+        list->AddRect(ImVec2(px0, y), ImVec2(px1, y + h), IM_COL32(233, 236, 230, 90), 6.0f * u, 0, std::fmax(1.0f, u));
+        list->AddRectFilled(ImVec2(px0, y), ImVec2(px0 + 4.0f * u, y + h), MhColor(f.toasts[i]->tone, 245), 6.0f * u, ImDrawFlags_RoundCornersLeft);
         MhText(list, font, ts, ImVec2(px0 + 12.0f * u, y + 8.0f * u), IM_COL32(233, 236, 230, 245), f.toasts[i]->text, wrap);
         y += h + 6.0f * u;
     }
