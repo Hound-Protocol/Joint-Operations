@@ -133,7 +133,7 @@ if(MSVC)
   target_compile_options(heap_trial_tests PRIVATE /W4 /WX)
 endif()
 add_test(NAME heap_trial_tests COMMAND heap_trial_tests)
-add_library(mgs_coop_core native/session.cpp native/protocol.cpp native/import_table.cpp native/steam_runtime.cpp native/steam_lifecycle.cpp native/typed_payload.cpp native/input_receiver.cpp native/steam_packets.cpp native/player_sync.cpp native/lab_config.cpp native/lab_status.cpp native/partner_receipt.cpp native/partner_input.cpp native/partner_native.cpp native/downed_damage_policy.cpp native/downed_player_policy.cpp native/buddy_pose.cpp native/dog_guard_policy.cpp native/partner_reload.cpp native/partner_slots.cpp native/partner_rates.cpp native/partner_equip_wire.cpp native/partner_ride_wire.cpp native/partner_caps_wire.cpp native/partner_native_net.cpp native/partner_recon.cpp native/partner_dmmap.cpp native/pose_interp.cpp native/link_crypto.cpp native/link_protocol.cpp native/link_session.cpp native/world_wire.cpp native/world_receipt.cpp native/steam_join_code.cpp native/steam_net_gates.cpp native/coop_reason_text.cpp native/coop_hud.cpp native/partner_aim.cpp native/save_handoff_wire.cpp native/save_handoff_core.cpp native/save_handoff_state.cpp native/lab_boot.cpp native/window_close.cpp native/supply_sync.cpp native/soldier_authority.cpp)
+add_library(mgs_coop_core native/coop_chat.cpp native/session.cpp native/protocol.cpp native/import_table.cpp native/steam_runtime.cpp native/steam_lifecycle.cpp native/typed_payload.cpp native/input_receiver.cpp native/steam_packets.cpp native/player_sync.cpp native/lab_config.cpp native/lab_status.cpp native/partner_receipt.cpp native/partner_input.cpp native/partner_native.cpp native/downed_damage_policy.cpp native/downed_player_policy.cpp native/buddy_pose.cpp native/dog_guard_policy.cpp native/partner_reload.cpp native/partner_slots.cpp native/partner_rates.cpp native/partner_equip_wire.cpp native/partner_ride_wire.cpp native/partner_caps_wire.cpp native/partner_native_net.cpp native/partner_recon.cpp native/partner_dmmap.cpp native/pose_interp.cpp native/link_crypto.cpp native/link_protocol.cpp native/link_session.cpp native/world_wire.cpp native/world_receipt.cpp native/steam_join_code.cpp native/steam_net_gates.cpp native/coop_reason_text.cpp native/coop_hud.cpp native/partner_aim.cpp native/save_handoff_wire.cpp native/save_handoff_core.cpp native/save_handoff_state.cpp native/lab_boot.cpp native/window_close.cpp native/supply_sync.cpp native/soldier_authority.cpp)
 target_include_directories(mgs_coop_core PUBLIC native/include)
 # The hidden worker's one-PC play rehearsal (lab_config LabParseOptions):
 # only background-worker builds let GetLabConfig accept play_rehearsal=1.
@@ -162,6 +162,13 @@ else()
 endif()
 target_include_directories(hud_lean_tests PRIVATE native/include)
 add_test(NAME hud_lean_tests COMMAND hud_lean_tests)
+# MultiHUD partner chat: wire, rules, delivery (pure; no game).
+add_executable(coop_chat_tests tests/coop_chat_tests.cpp)
+target_link_libraries(coop_chat_tests PRIVATE mgs_coop_core)
+if(MSVC)
+  target_compile_options(coop_chat_tests PRIVATE /W4 /WX)
+endif()
+add_test(NAME coop_chat_tests COMMAND coop_chat_tests)
 # The developer test boot (docs/test-boot.md): lab_boot parser and Lua receipts.
 add_executable(lab_boot_tests tests/lab_boot_tests.cpp)
 target_link_libraries(lab_boot_tests PRIVATE mgs_coop_core)

@@ -17,6 +17,7 @@
 #include "mgscoop/partner_rates.hpp"
 #include "mgscoop/partner_upper_probe.hpp"
 #include "mgscoop/coop_carry.hpp"
+#include "mgscoop/coop_chat.hpp"
 #include "mgscoop/partner_ride_seat.hpp"
 #include "mgscoop/coop_hud.hpp"
 #include "mgscoop/horse_drive.hpp"
@@ -2620,6 +2621,11 @@ void DrainEquip(Driver& d, const Hooks& h, std::uint64_t now) noexcept {
         if(!drained)break;
         if(size==vehicle_mirror_state::wireSize&&message[0]=='V'){
             if(authenticated&&h.receive_vehicle)h.receive_vehicle(h.context,origin,message,size);
+            continue;
+        }
+        // Partner chat (coop_chat, first byte 'T') shares channel 2: text, delivery acks and "is typing".
+        if (coop_chat::IsChatMessage(message, size)) {
+            coop_chat::Global().OnReceive(message, size, coop_chat::NowMs());
             continue;
         }
         // Teammate carry events (coop_carry, first byte 0x4B) share channel 2.
@@ -7220,9 +7226,24 @@ void StampCbox(Mission& m, partner::Reply& reply) noexcept {
     (void)reply;
 }
 
+// Partner chat: this tick proves the link is up (the overlay sees it go stale when ticks stop), then the packets the
+// overlay queued (text, acks, typing) go out on channel 2 in order. A full window keeps the packet for the next tick.
+void PumpChat(const Hooks& h) noexcept {
+    coop_chat::Chat& chat = coop_chat::Global();
+    chat.SetLinked(true, coop_chat::NowMs());
+    if (!h.send_reliable_append) return;
+    for (unsigned i = 0; i < coop_chat::kOutbox; ++i) {
+        coop_chat::Packet packet;
+        if (!chat.PeekOutgoing(packet)) break;
+        if (!h.send_reliable_append(h.context, coop_chat::kChannel, packet.bytes, packet.size)) break;
+        chat.PopOutgoing();
+    }
+}
+
 void TickEquipLink(Driver& d, const Hooks& h, std::uint64_t now_ms) noexcept {
     DrainEquip(d, h, now_ms);
     SendEquip(d, h, now_ms);
+    PumpChat(h);
 }
 
 void DrainEquipLink(Driver& d, const Hooks& h) noexcept { DrainEquip(d, h, 0); }

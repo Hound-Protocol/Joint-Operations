@@ -1302,6 +1302,7 @@ bool ParseCoopConfig(const char* text, std::size_t length, CoopConfig& out) noex
         else if (Equals(key, "hud")) ok = ParseCoopHud(value.data, value.size, result.hud);
         else if (Equals(key, "multihud")) ok = ParseBool(value, result.multihud);
         else if (Equals(key, "multihud_lean")) ok = ParseBool(value, result.multihud_lean);
+        else if (Equals(key, "multihud_chat")) ok = ParseBool(value, result.multihud_chat);
         else { ++result.unknown_keys; return; }
         if (!ok) ++result.invalid_values;
     });
