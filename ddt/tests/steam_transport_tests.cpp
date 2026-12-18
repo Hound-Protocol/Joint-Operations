@@ -2142,11 +2142,12 @@ void TestHud() {
           "connected line");
     {   // MultiHUD SYNC panel rows: the link's own facts, grey dashes while not connected.
         hud::SyncRow rows[hud::kSyncRows]{};
-        v.jitter_ms = 25; v.loss_permille = 5;
-        std::snprintf(v.remote_build, sizeof(v.remote_build), "0.12.0+f64a8e9");
-        std::snprintf(v.peer, sizeof(v.peer), "steam:...1234");
-        v.world_paired = true;
-        Check(hud::FormatSyncRows(v, 0, rows) == hud::kSyncRows && std::strcmp(rows[0].label, "LINK") == 0 &&
+        hud::LinkView sv = v;  // a copy: the checks below keep using v
+        sv.jitter_ms = 25; sv.loss_permille = 5;
+        std::snprintf(sv.remote_build, sizeof(sv.remote_build), "0.12.0+f64a8e9");
+        std::snprintf(sv.peer, sizeof(sv.peer), "steam:...1234");
+        sv.world_paired = true;
+        Check(hud::FormatSyncRows(sv, 0, rows) == hud::kSyncRows && std::strcmp(rows[0].label, "LINK") == 0 &&
                   std::strcmp(rows[0].value, "CONNECTED") == 0 && rows[0].tone == hud::Tone::good &&
                   std::strcmp(rows[1].value, "RELAY") == 0 && std::strcmp(rows[2].value, "61 ms") == 0 && rows[2].tone == hud::Tone::good &&
                   std::strcmp(rows[3].value, "25 ms") == 0 && rows[3].tone == hud::Tone::warn &&
@@ -2155,15 +2156,14 @@ void TestHud() {
                   std::strcmp(rows[6].value, "steam:...1234") == 0 && std::strcmp(rows[7].value, "PAIRED") == 0 &&
                   rows[7].tone == hud::Tone::good && rows[8].dim,
               "sync rows: connected");
-        std::snprintf(v.remote_build, sizeof(v.remote_build), "0.12.1+aaaaaaa");
-        hud::FormatSyncRows(v, 0, rows);
+        std::snprintf(sv.remote_build, sizeof(sv.remote_build), "0.12.1+aaaaaaa");
+        hud::FormatSyncRows(sv, 0, rows);
         Check(rows[5].tone == hud::Tone::bad && std::strstr(rows[5].value, " / ") != nullptr, "sync rows: other build is red");
-        v.state = static_cast<std::uint8_t>(link::LinkState::lost);
-        hud::FormatSyncRows(v, 0, rows);
+        sv.state = static_cast<std::uint8_t>(link::LinkState::lost);
+        hud::FormatSyncRows(sv, 0, rows);
         Check(std::strcmp(rows[0].value, "LOST") == 0 && rows[0].tone == hud::Tone::warn && rows[2].dim && std::strcmp(rows[2].value, "--") == 0 &&
                   rows[6].dim && rows[7].dim,
               "sync rows: lost shows dashes");
-        v.state = static_cast<std::uint8_t>(link::LinkState::connected);
         hud::LinkView none{};
         Check(hud::FormatSyncRows(none, 0, rows) == 0, "sync rows: no link, no rows");
     }
