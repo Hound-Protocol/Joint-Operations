@@ -35,19 +35,21 @@ Dependencies are written in the issue body as `Depends on #12`.
 
 Status on the board:
 - **Open:** no assignee.
-- **Claimed:** someone is assigned.
+- **Claimed:** someone has claimed it, in Discord (shown on the issue) or by `/claim` on GitHub (assigned).
 - **In review:** has the `status:review` label.
 - **Done:** the issue is closed.
 
 ## How to take a contract
-1. Confirm that the Contribute page is in live-issue mode and pick an open contract issue whose dependencies are done. A planned catalogue entry without a published issue cannot be claimed.
-2. Comment `/claim` on the issue. Your name shows in the card's Contributors list. Several people can claim the same contract. `/unclaim` leaves it.
-3. Do the work on a branch in your fork.
+1. In the **#jobs** channel on Discord press **List jobs**, or look at the Contribute page, and pick an open contract whose dependencies are done. A planned catalogue entry without a published issue cannot be claimed.
+2. Press **Claim** on the contract's card in **#jobs**. You sign in as your Discord account and nothing else is needed. The bot writes your Discord name on the GitHub issue, and it shows in the card's Contributors list on the website. Use **Update** to share progress. Several people can claim the same contract. Prefer GitHub? Comment `/claim` on the issue instead (`/unclaim` leaves it).
+3. Do the work on a branch in your fork. You need a GitHub account from here on.
 4. Open a pull request that says `Closes #<issue>`.
 5. The Quality Department reviews it against the acceptance criteria and merges. The contract closes, you get a signed [contributor record](Lexicon/contributor-records.md), and it counts toward your grade.
 
 ## Leaving a contract
-Leaving is fine. Before you go, post a short handoff note on the issue: what is done, what is not, and where the work is. A maintainer then unassigns the contract.
+Leaving is fine. Press **Leave** on your contract's card in **#jobs** and pick a reason (a note is optional); the bot posts the handoff on the issue and frees the contract. If you claimed on GitHub, post a short handoff note on the issue (what is done, what is not, and where the work is) and a maintainer unassigns the contract.
+
+A claim with no sign of life for 14 days gets a "Still on it?" ping in the contract's thread, and is released 7 days later if there is still none. A contract with an open pull request is never released this way.
 
 ## Grades
 Contractors are graded like Mother Base staff, from E to S++, in each field. Each completed contract also earns a signed [contributor record](Lexicon/contributor-records.md), and grades are counted from those records.
