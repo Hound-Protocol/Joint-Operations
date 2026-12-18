@@ -9,7 +9,7 @@ How a piece of work goes from an idea to a signed contributor record.
 |---|---|---|---|
 | 1 | **Draft** | Development | Entry in `data/contracts.json` with goal, deliverable, acceptance criteria, and difficulty |
 | 2 | **Publish** | Development | Issue created with `tools/publish_contracts.py`, labels `contract`, `module:*`, `difficulty:easy|medium|hard`, and `core` where it applies |
-| 3 | **Claim** | Contractor | Comment `/claim` on the contract's GitHub issue (the website's **Claim on GitHub** button copies it and opens the issue). The Contract claims workflow assigns them at once, and the website shows their token on the card. Several people can claim one contract (up to 10) |
+| 3 | **Claim** | Contractor | Press **Claim** on the contract's card in Discord `#jobs` (the website's **Claim in Discord** button opens the server). The bot records the claim on the issue and the website shows it on the card. Commenting `/claim` on the GitHub issue still works: the Contract claims workflow assigns them at once. Several people can claim one contract (up to 10) |
 | 4 | **Deliver** | Contractor | Pull request with `Closes #<issue>`, template filled in |
 | 5 | **Review** | Quality | Every acceptance criterion checked, CI green ([HP-SOP-002](HP-SOP-002-pull-request-review.md)) |
 | 6 | **Merge** | Quality | Pull request merged, issue closes |
@@ -22,9 +22,9 @@ How a piece of work goes from an idea to a signed contributor record.
 - List dependencies, and background links to research and decisions.
 
 ## Claiming
-- `/claim` to join a contract, `/unclaim` to leave it. Several people can work on one contract together. Agree who does what on the issue.
+- **Claim** to join a contract and **Leave** to leave it, both buttons on the card in `#jobs` (or `/claim` and `/unclaim` on the GitHub issue). Several people can work on one contract together. Agree who does what on the issue.
 - One open contract per person, two from grade B upward ([departments.md](https://github.com/Hound-Protocol/hound-protocol-web/blob/main/Lexicon/departments.md)). Difficulty never limits who can take a contract.
-- If there is no progress update for 14 days, a maintainer asks. After 7 more days without an answer, the contract is unassigned.
+- Claims made in Discord: if there is no sign of life (an **Update**, a post in the contract's thread, or an open pull request) for 14 days, the bot asks "Still on it?" in the thread. After 7 more days without an answer it releases the claim. Claims made on GitHub: a maintainer asks after 14 days and unassigns after 7 more.
 
 ## Handoff when leaving
 Post on the issue:
