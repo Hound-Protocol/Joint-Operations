@@ -1528,6 +1528,9 @@ int main() {
         Check(Coop("").multihud && Coop("multihud=0\n").multihud == false && Coop("multihud=off\n").multihud == false && Coop("multihud=1\n").multihud &&
                   Coop("multihud=maybe\n").invalid_values == 1 && Coop("multihud=0\n").unknown_keys == 0,
               "coop.ini multihud (default on)");
+        Check(Coop("").multihud_lean && Coop("multihud_lean=0\n").multihud_lean == false && Coop("multihud_lean=1\n").multihud_lean &&
+                  Coop("multihud_lean=maybe\n").invalid_values == 1 && Coop("multihud_lean=0\n").unknown_keys == 0,
+              "coop.ini multihud_lean (default on)");
         Check(std::strcmp(CoopHudName(CoopHud::full), "full") == 0 && CoopHudName(CoopHud::unset)[0] == 0, "hud names");
     }
     // The new keys and their ranges (lab).

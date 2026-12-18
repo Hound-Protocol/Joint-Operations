@@ -228,6 +228,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F195 | Download page: Launcher name without DDT | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F196 | Launcher version 0.9.0 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F198 | MultiHUD in the DDT overlay (status, toasts, SYNC) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F199 | MultiHUD lean in the DDT overlay | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2776,3 +2777,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills: c++,imgui
 
 **Acceptance criteria**
 - Compiles (host and mingw syntax check); SYNC row logic tested; layout checked in an offscreen ImGui render. Not run in a game.
+
+## F199
+**MultiHUD lean in the DDT overlay**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: c++,imgui
+
+**Goal.** The in-game MultiHUD panels tilt gently toward the screen centre like the simulator, with an ini switch.
+
+**Deliverable.** hud_lean.hpp (pure warp), lean applied to SYNC, status and toasts in debug_overlay.cpp, coop.ini multihud_lean key, host tests.
+
+**Acceptance criteria**
+- Warp tested on the host (92 checks), config key tested, mingw syntax check, offscreen render. Not run in a game.
