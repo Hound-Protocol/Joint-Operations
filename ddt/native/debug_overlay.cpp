@@ -29,6 +29,7 @@
 #include "mgscoop/worker_scenario.hpp"
 #include "mgscoop/worker_frames.hpp"
 #include "mgscoop/nametag.hpp"
+#include "mgscoop/hud_lean.hpp"
 #include "mgscoop/coop_hud.hpp"
 #include "mgscoop/steam_online_state.hpp"
 #include "mgscoop/window_close.hpp"
@@ -1580,6 +1581,14 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
     ImFont* font = hud_font ? hud_font : ImGui::GetFont();
     const auto text_w = [&](float size, const char* t) noexcept { return font->CalcTextSizeA(size, FLT_MAX, 0.0f, t).x; };
     const float left = 48.0f * kk, top = 56.0f * kk;
+    // Lean (coop.ini multihud_lean): each panel is drawn flat, then its vertices are warped toward the screen centre.
+    const bool lean = coop_hud::MultiHudLean();
+    const auto lean_from = [&]() noexcept { return list->VtxBuffer.Size; };
+    const auto lean_apply = [&](int from, float edge_x, bool from_right, float pivot_y) noexcept {
+        if (!lean) return;
+        const hud_lean::Warp warp{edge_x, from_right, pivot_y, u, hud_lean::kDefaultAngleDeg};
+        for (int i = from; i < list->VtxBuffer.Size; ++i) hud_lean::Apply(warp, list->VtxBuffer[i].pos.x, list->VtxBuffer[i].pos.y);
+    };
     // "PRESS [H] TO TOGGLE MULTIHUD" above the SYNC panel; stays while the panels are hidden.
     {
         const float s = 13.0f * u;
@@ -1601,6 +1610,7 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
     if (f.sync_count) {
         const float w = 262.0f * u, rowh = 25.0f * u, head = 9.0f * u + 23.0f * u;
         const ImVec2 a(left, top), b(left + w, top + head + rowh * f.sync_count + 8.0f * u);
+        const int sync_from = lean_from();
         MhPanel(list, a, b, u);
         const float ts = 18.0f * u;
         const float tw = text_w(ts, "SYNC");
@@ -1616,6 +1626,7 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
             const float vw = text_w(vs, r.value);
             MhText(list, font, vs, ImVec2(b.x - 12.0f * u - vw, y + (rowh - vs) * 0.5f), MhColor(r.tone, 240, r.dim), r.value);
         }
+        lean_apply(sync_from, left, false, (a.y + b.y) * 0.5f);
     }
     // Status panel, top right (where DDT draws its line)
     const float pw = 640.0f * u, px1 = display.x - 48.0f * kk, px0 = px1 - pw;
@@ -1626,6 +1637,7 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
         const float lines = std::fmax(25.0f * u, font->CalcTextSizeA(ls, FLT_MAX, wrap_w, f.line.text).y + 6.0f * u);
         const float detail = f.line.detail[0] ? ds + 3.0f * u : 0.0f;
         const float h = 8.0f * u + tabh + 7.0f * u + lines + detail + 9.0f * u;
+        const int status_from = lean_from();
         MhPanel(list, ImVec2(px0, y), ImVec2(px1, y + h), u);
         const float s = 15.0f * u;
         MhText(list, font, s, ImVec2(px0 + pad, y + 8.0f * u + (tabh - s) * 0.5f), IM_COL32(242, 193, 78, 240), "CO-OP");
@@ -1638,9 +1650,12 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
         list->AddRectFilled(ImVec2(px0 + pad, ly + 5.0f * u), ImVec2(px0 + pad + 4.0f * u, ly + lines - 5.0f * u), MhColor(f.line.tone, 240));
         MhText(list, font, ls, ImVec2(px0 + pad + 14.0f * u, ly + (lines - font->CalcTextSizeA(ls, FLT_MAX, wrap_w, f.line.text).y) * 0.5f), IM_COL32(233, 236, 230, 245), f.line.text, wrap_w);
         if (f.line.detail[0]) MhText(list, font, ds, ImVec2(px0 + pad, ly + lines + 3.0f * u), MhColor(coop_hud::Tone::info, 235, true), f.line.detail);
+        lean_apply(status_from, px1, true, y + h * 0.5f);
         y += h + 8.0f * u;
     }
     // Toasts under it: a card with a bar in the tone colour
+    const int toasts_from = lean_from();
+    const float toasts_top = y;
     for (unsigned i = 0; i < f.toast_count; ++i) {
         const float ts = 17.0f * u, padx = 14.0f * u, wrap = pw - padx - 12.0f * u;
         const ImVec2 sz = font->CalcTextSizeA(ts, FLT_MAX, wrap, f.toasts[i]->text);
@@ -1651,6 +1666,7 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
         MhText(list, font, ts, ImVec2(px0 + 12.0f * u, y + 8.0f * u), IM_COL32(233, 236, 230, 245), f.toasts[i]->text, wrap);
         y += h + 6.0f * u;
     }
+    if (f.toast_count) lean_apply(toasts_from, px1, true, (toasts_top + y - 6.0f * u) * 0.5f);
 }
 void DrawHudLayer(const HudFrame& f, const ImVec2& display) noexcept {
     ImDrawList* list = ImGui::GetBackgroundDrawList();
