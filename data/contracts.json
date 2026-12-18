@@ -4945,6 +4945,29 @@
    "completed": "2026-12-16"
   },
   {
+   "id": "F197",
+   "title": "Silver HUD simulator: chat",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "html,css",
+   "depends": [],
+   "goal": "The Silver HUD simulator shows the partner chat on the MultiHUD look, so it can be judged before any loader code is written.",
+   "deliverable": "Chat panel in tools/hud-workbench/simulator-silver.template.html: closed rows, unread tag, open panel with input, delivery states, partner typing line, chat sound.",
+   "acceptance": [
+    "Page builds; chat opens with T, sends with Enter, closes with Esc; states checked in Chromium. Not in the game loader."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-18"
+  },
+  {
    "id": "F198",
    "title": "MultiHUD in the DDT overlay (status, toasts, SYNC)",
    "module": "hooks",
