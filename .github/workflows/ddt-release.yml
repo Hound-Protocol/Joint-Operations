@@ -132,7 +132,7 @@ jobs:
           set -e
           [[ "$TAG" =~ ^(bronze|silver|platinum|release)-[0-9]+[a-z]?$ ]] || { echo "bad tag"; exit 1; }
           mkdir -p rel
-          cp ddt/out/player/JointOperations-ddt-0.15.4-ci.zip "rel/JointOperations-$TAG-windows.zip"
+          cp ddt/out/player/JointOperations-ddt-*-ci.zip "rel/JointOperations-$TAG-windows.zip"
           python ddt/tools/make_linux_package.py --windows-zip "rel/JointOperations-$TAG-windows.zip" --launcher linux-launcher/jo-launcher --out "rel/JointOperations-$TAG-linux.zip"
           git archive --format=zip --prefix="Joint-Operations-$TAG/" HEAD -o "rel/JointOperations-source-$TAG.zip"
           (cd rel && sha256sum *.zip ../ddt/out/dinput8.dll ../ddt/out/DiamondDogsTogether.exe | sed 's#\.\./ddt/out/##' > SHA256SUMS.txt)
