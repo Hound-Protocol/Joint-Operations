@@ -9,7 +9,7 @@
 <style>
 @font-face{font-family:Saira;src:url(data:font/ttf;base64,{{SAIRA}}) format("truetype");}
 @font-face{font-family:JBM;src:url(data:font/ttf;base64,{{JBM}}) format("truetype");}
-:root{--ink:#EAF6FA;--amb:#F5CB4A;--red:#F2704A;--grn:#8FE3C2;--dim:#8FB6C6;--back:rgba(26,84,112,.76);--cy:#BDE8F5;--cyd:#0D3346;--line:rgba(189,232,245,.34);--u:.8}
+:root{--ink:#F1F2EE;--amb:#F2C14E;--red:#EE5A3C;--grn:#7FDCE6;--dim:#A3A9A6;--back:rgba(34,37,37,.64);--cy:#7FDCE6;--cyd:#0E2226;--line:rgba(236,238,234,.62);--u:.8}
 *{box-sizing:border-box}
 body{margin:0;background:#11181a;color:#cfd6d0;font:15px/1.4 Saira,system-ui,sans-serif}
 #wrap{max-width:1500px;margin:0 auto;padding:14px}
@@ -103,6 +103,36 @@ input[type=range]{width:120px;accent-color:#F2C14E}
 table{border-collapse:collapse;width:100%;font-size:13px}
 td,th{border-bottom:1px solid #26343a;padding:3px 8px;text-align:left}th{color:var(--amb);font-weight:500;letter-spacing:.1em;font-size:12px}
 td.sn{font-family:JBM,monospace;color:var(--grn)}
+
+/* MGS V field HUD look: neutral grey glass, thin light outline, white squarish caps, cyan tags */
+@font-face{font-family:STM;src:url(data:font/woff;base64,{{STM}})}
+@font-face{font-family:BAR;src:url(data:font/woff;base64,{{BAR}})}
+@font-face{font-family:BAR;font-weight:500;src:url(data:font/woff;base64,{{BARM}})}
+.p,.ts,#mk .pl{font-family:BAR,Saira,sans-serif;background:var(--back)!important;background-image:none!important;backdrop-filter:blur(2px)}
+.p{border-radius:3px;border:1px solid var(--line);box-shadow:none}
+.p.t-good,.p.t-warn,.p.t-bad{border-color:var(--line)}
+.p.t-warn{box-shadow:inset 3px 0 0 var(--amb)}.p.t-bad{box-shadow:inset 3px 0 0 var(--red)}
+#sync .tab,#status .tab,#chat .hd .tab{background:none;color:var(--ink);font-family:STM,monospace;font-weight:400;text-align:left;letter-spacing:.06em;margin:0;padding:0 12px}
+#sync .tab{font-size:18px;height:24px;line-height:24px;position:relative}
+#status .tab{font-size:17px;padding:0;border-bottom:1px solid rgba(236,238,234,.25)}
+#status .tab span:last-child,.rk{font:12px STM,monospace;color:#1b1d1d;background:rgba(222,224,220,.82);padding:0 7px 0 10px;line-height:16px;letter-spacing:.04em;clip-path:polygon(6px 0,100% 0,100% 100%,0 100%,0 6px);opacity:1}
+#sync .tab::after{content:"2P";position:absolute;right:10px;top:4px;font:12px STM,monospace;color:#1b1d1d;background:rgba(222,224,220,.82);padding:0 6px 0 9px;line-height:16px;clip-path:polygon(6px 0,100% 0,100% 100%,0 100%,0 6px)}
+.row{font-family:STM,monospace;font-size:16px;letter-spacing:.04em;border-bottom:1px solid rgba(236,238,234,.12)}
+.row .v{font-family:STM,monospace}
+.chip{font:13px STM,monospace;border:0;background:var(--ink);color:#1b1d1d;height:19px;line-height:19px;padding:0 6px}
+.chip.grn{background:var(--cy);color:var(--cyd)}.chip.amb{background:var(--amb);color:#231a04}.chip.red{background:var(--red);color:#fff}
+.ts{border-radius:3px;border:1px solid var(--line);border-left-width:3px}
+.ts.good{border-left-color:var(--cy)}.ts.warn{border-left-color:var(--amb)}.ts.bad{border-left-color:var(--red)}
+.ts .k{font-family:STM,monospace;font-size:13px;color:var(--ink)}
+.ts.good .k{color:var(--cy)}
+#chat.open{border:1px solid var(--line);border-radius:3px}
+#chat .hd .tab{font-size:17px;padding:0}
+#chat .m .w{font-family:STM,monospace}#chat .m .x,#chat .in{font-family:BAR,Saira,sans-serif}
+#mk .pl{border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:2px}
+#mk .pl::before,#mk .pl::after{display:none}
+#mk .nm{font-family:STM,monospace;letter-spacing:.05em}#mk .ds{font-family:STM,monospace}
+#mk .tr{border-top-color:var(--ink);opacity:.85}
+#mk.hov .pl{border-color:var(--cy)}#mk.hov .nm{color:var(--cy)}#mk.hov .tr{border-top-color:var(--cy)}
 </style></head><body><div id="wrap">
 <h1>MULTIHUD · SILVER HUD SIMULATOR</h1>
 <p class="sub">A simulation only: nothing here talks to the game or the network. Sentences are the real ones of the DDT loader (status line, toasts). The look, the SYNC panel and the sound map are proposals. Keys: H hide, M compact/full, S sound, T chat (Enter sends, Esc closes).</p>
