@@ -2140,6 +2140,37 @@ void TestHud() {
     Check(hud::FormatLine(v, "Snake_Fan", hud::Mode::compact, 0, line) && std::strcmp(line.text, "CO-OP [connected] Snake_Fan - Steam relay 61 ms") == 0 &&
               line.tone == hud::Tone::good && line.detail[0] == 0,
           "connected line");
+    {   // MultiHUD SYNC panel rows: the link's own facts, grey dashes while not connected.
+        hud::SyncRow rows[hud::kSyncRows]{};
+        v.jitter_ms = 25; v.loss_permille = 5;
+        std::snprintf(v.remote_build, sizeof(v.remote_build), "0.12.0+f64a8e9");
+        std::snprintf(v.peer, sizeof(v.peer), "steam:...1234");
+        v.world_paired = true;
+        Check(hud::FormatSyncRows(v, 0, rows) == hud::kSyncRows && std::strcmp(rows[0].label, "LINK") == 0 &&
+                  std::strcmp(rows[0].value, "CONNECTED") == 0 && rows[0].tone == hud::Tone::good &&
+                  std::strcmp(rows[1].value, "RELAY") == 0 && std::strcmp(rows[2].value, "61 ms") == 0 && rows[2].tone == hud::Tone::good &&
+                  std::strcmp(rows[3].value, "25 ms") == 0 && rows[3].tone == hud::Tone::warn &&
+                  std::strcmp(rows[4].value, "0.5 %") == 0 && rows[4].tone == hud::Tone::good &&
+                  std::strcmp(rows[5].value, "0.12.0+f64a8e9") == 0 && rows[5].tone == hud::Tone::info &&
+                  std::strcmp(rows[6].value, "steam:...1234") == 0 && std::strcmp(rows[7].value, "PAIRED") == 0 &&
+                  rows[7].tone == hud::Tone::good && rows[8].dim,
+              "sync rows: connected");
+        std::snprintf(v.remote_build, sizeof(v.remote_build), "0.12.1+aaaaaaa");
+        hud::FormatSyncRows(v, 0, rows);
+        Check(rows[5].tone == hud::Tone::bad && std::strstr(rows[5].value, " / ") != nullptr, "sync rows: other build is red");
+        v.state = static_cast<std::uint8_t>(link::LinkState::lost);
+        hud::FormatSyncRows(v, 0, rows);
+        Check(std::strcmp(rows[0].value, "LOST") == 0 && rows[0].tone == hud::Tone::warn && rows[2].dim && std::strcmp(rows[2].value, "--") == 0 &&
+                  rows[6].dim && rows[7].dim,
+              "sync rows: lost shows dashes");
+        v.state = static_cast<std::uint8_t>(link::LinkState::connected);
+        hud::LinkView none{};
+        Check(hud::FormatSyncRows(none, 0, rows) == 0, "sync rows: no link, no rows");
+    }
+    Check(hud::MultiHud(), "MultiHUD is on by default");
+    hud::SetMultiHud(false);
+    Check(!hud::MultiHud(), "MultiHUD can be switched off");
+    hud::SetMultiHud(true);
     {
         hud::PartnerFacts f{};
         f.session = 7; f.mission = 30050; f.publish_ms = 1000;

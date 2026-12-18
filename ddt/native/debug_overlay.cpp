@@ -428,6 +428,10 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT id, WPARAM wp, LPARAM lp) noexcept {
         F9(id == WM_KEYDOWN || id == WM_SYSKEYDOWN);
         toggle_event = debug_menu::Enabled() && Foreground();
     }
+    // H shows or hides the MultiHUD panels (the first press of the key only, not a repeat; not with Ctrl/Alt, not in the F9 menu).
+    if (id == WM_KEYDOWN && wp == 'H' && (lp & (1 << 30)) == 0 && coop_hud::MultiHud() && coop_hud::Enabled() && Foreground() &&
+        !CapturingInput() && (GetKeyState(VK_CONTROL) & 0x8000) == 0 && (GetKeyState(VK_MENU) & 0x8000) == 0)
+        coop_hud::ToggleMultiHudVisible();
     if (id == WM_KEYDOWN || id == WM_SYSKEYDOWN || id == WM_LBUTTONDOWN || id == WM_RBUTTONDOWN)
         last_keyboard_ms.store(GetTickCount64(), std::memory_order_relaxed);
     if (id == WM_INPUT) {
@@ -1260,6 +1264,10 @@ struct HudFrame {
     bool pad_glyphs;     // the controller was used after the keyboard/mouse
     const coop_hud::Toast* toasts[coop_hud::kMaxToasts];
     unsigned toast_count;
+    coop_hud::SyncRow sync[coop_hud::kSyncRows];  // MultiHUD SYNC panel (empty without a link view)
+    unsigned sync_count;
+    bool host;
+    coop_hud::Mode mode;
 };
 bool HudPrepare(HudFrame& f, bool menu_open) noexcept {
     f = HudFrame{};
@@ -1295,6 +1303,9 @@ bool HudPrepare(HudFrame& f, bool menu_open) noexcept {
     coop_hud::PartnerView partner{};
     coop_hud::GetPartner(partner); // copied owner publication only
     f.show_line = statusLine && coop_hud::FormatLine(view, name, coop_hud::GetMode(), now, f.line, &partner);
+    f.host = view.host;
+    f.mode = coop_hud::GetMode();
+    f.sync_count = statusLine && coop_hud::MultiHud() ? coop_hud::FormatSyncRows(view, now, f.sync) : 0;
     coop_hud::DownedView downed{};
     coop_hud::GetDowned(downed); // copied receipt facts; never local game reads
     // A fresh downed receipt can arrive before the link line has a mission.
@@ -1312,7 +1323,7 @@ bool HudPrepare(HudFrame& f, bool menu_open) noexcept {
     f.toast_count = statusLine ? hud_model.Active(now, f.toasts, coop_hud::kMaxToasts) : 0;
     if (statusLine)
         coop_hud::NoteFrame(f.show_line ? &f.line : nullptr, f.toast_count ? f.toasts[0]->text : nullptr, false, taken, new_toasts, now);
-    return f.show_line || f.show_rescue || f.toast_count;
+    return f.show_line || f.show_rescue || f.toast_count || f.sync_count;
 }
 ImU32 HudColor(coop_hud::Tone tone, int alpha) noexcept {
     switch (tone) {
@@ -1543,6 +1554,105 @@ void DrawRescuePrompt(const HudFrame& f, ImDrawList* list, const ImVec2& display
     if (hint[0]) HudText(list, font, subSize, ImVec2(tx, ty), IM_COL32(210, 210, 210, 235), hint);
     HudText(list, font, mainSize, ImVec2(tx, ty + (hint[0] ? hs.y : 0.0f)), IM_COL32(255, 255, 255, 250), label);
 }
+// MultiHUD (the look of tools/hud-workbench/simulator-silver.template.html): corner-bracket panels, 80% of the DDT size.
+// Same sentences as the plain overlay; only the drawing changes. coop.ini multihud=0 returns to the plain one.
+ImU32 MhColor(coop_hud::Tone tone, int alpha, bool dim = false) noexcept {
+    if (dim) return IM_COL32(141, 152, 144, alpha);
+    switch (tone) {
+    case coop_hud::Tone::good: return IM_COL32(160, 220, 160, alpha);
+    case coop_hud::Tone::warn: return IM_COL32(242, 193, 78, alpha);
+    case coop_hud::Tone::bad: return IM_COL32(240, 120, 110, alpha);
+    default: return IM_COL32(233, 236, 230, alpha);
+    }
+}
+void MhPanel(ImDrawList* list, ImVec2 a, ImVec2 b, float u) noexcept {
+    list->AddRectFilled(a, b, IM_COL32(10, 18, 20, 184));
+    const ImU32 ink = IM_COL32(233, 236, 230, 235);
+    const float arm = 16.0f * u, th = std::fmax(1.0f, 2.0f * u);
+    const ImVec2 c[4][3] = {{{a.x, a.y + arm}, {a.x, a.y}, {a.x + arm, a.y}}, {{b.x - arm, a.y}, {b.x, a.y}, {b.x, a.y + arm}},
+                            {{a.x, b.y - arm}, {a.x, b.y}, {a.x + arm, b.y}}, {{b.x - arm, b.y}, {b.x, b.y}, {b.x, b.y - arm}}};
+    for (const auto& k : c) { list->AddLine(k[0], k[1], ink, th); list->AddLine(k[1], k[2], ink, th); }
+}
+void MhText(ImDrawList* list, ImFont* font, float size, ImVec2 at, ImU32 color, const char* text, float wrap = 0.0f) noexcept {
+    list->AddText(font, size, ImVec2(at.x + 1, at.y + 1), IM_COL32(0, 0, 0, 150), text, nullptr, wrap);
+    list->AddText(font, size, at, color, text, nullptr, wrap);
+}
+void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) noexcept {
+    const float kk = display.y / 1080.0f, u = 0.8f * kk;
+    ImFont* font = hud_font ? hud_font : ImGui::GetFont();
+    const auto text_w = [&](float size, const char* t) noexcept { return font->CalcTextSizeA(size, FLT_MAX, 0.0f, t).x; };
+    const float left = 48.0f * kk, top = 56.0f * kk;
+    // "PRESS [H] TO TOGGLE MULTIHUD" above the SYNC panel; stays while the panels are hidden.
+    {
+        const float s = 13.0f * u;
+        const char* a = "PRESS ";
+        const char* b = "H";
+        const char* c = " TO TOGGLE MULTIHUD";
+        float x = left;
+        const float y = 30.0f * kk;
+        MhText(list, font, s, ImVec2(x, y), IM_COL32(233, 236, 230, 215), a);
+        x += text_w(s, a);
+        const float bw = text_w(s, b) + 8.0f * u;
+        list->AddRect(ImVec2(x, y - 1.0f * u), ImVec2(x + bw, y + s + 2.0f * u), IM_COL32(242, 193, 78, 150), 0.0f, 0, std::fmax(1.0f, u));
+        MhText(list, font, s, ImVec2(x + 4.0f * u, y), IM_COL32(242, 193, 78, 235), b);
+        x += bw;
+        MhText(list, font, s, ImVec2(x, y), IM_COL32(233, 236, 230, 215), c);
+    }
+    if (!coop_hud::MultiHudVisible()) return;
+    // SYNC panel, top left
+    if (f.sync_count) {
+        const float w = 262.0f * u, rowh = 25.0f * u, head = 9.0f * u + 23.0f * u;
+        const ImVec2 a(left, top), b(left + w, top + head + rowh * f.sync_count + 8.0f * u);
+        MhPanel(list, a, b, u);
+        const float ts = 18.0f * u;
+        const float tw = text_w(ts, "SYNC");
+        const float tx = left + (w - tw) * 0.5f, ty = top + 9.0f * u + (23.0f * u - ts) * 0.5f;
+        MhText(list, font, ts, ImVec2(tx, ty), IM_COL32(242, 193, 78, 240), "SYNC");
+        list->AddLine(ImVec2(tx - 2.0f * u, top + head - 1.0f * u), ImVec2(tx + tw + 2.0f * u, top + head - 1.0f * u), IM_COL32(242, 193, 78, 240), std::fmax(1.0f, 2.0f * u));
+        for (unsigned i = 0; i < f.sync_count; ++i) {
+            const float y = top + head + rowh * i;
+            const coop_hud::SyncRow& r = f.sync[i];
+            list->AddLine(ImVec2(left + 12.0f * u, y + rowh), ImVec2(b.x - 12.0f * u, y + rowh), IM_COL32(233, 236, 230, 23), 1.0f);
+            const float ls = 17.0f * u, vs = 15.0f * u;
+            MhText(list, font, ls, ImVec2(left + 12.0f * u, y + (rowh - ls) * 0.5f), r.dim ? MhColor(coop_hud::Tone::info, 235, true) : IM_COL32(233, 236, 230, 235), r.label);
+            const float vw = text_w(vs, r.value);
+            MhText(list, font, vs, ImVec2(b.x - 12.0f * u - vw, y + (rowh - vs) * 0.5f), MhColor(r.tone, 240, r.dim), r.value);
+        }
+    }
+    // Status panel, top right (where DDT draws its line)
+    const float pw = 640.0f * u, px1 = display.x - 48.0f * kk, px0 = px1 - pw;
+    float y = top;
+    if (f.show_line) {
+        const float pad = 14.0f * u, tabh = 21.0f * u, ls = 19.0f * u, ds = 14.0f * u;
+        const float wrap_w = pw - 2.0f * pad - 14.0f * u;
+        const float lines = std::fmax(25.0f * u, font->CalcTextSizeA(ls, FLT_MAX, wrap_w, f.line.text).y + 6.0f * u);
+        const float detail = f.line.detail[0] ? ds + 3.0f * u : 0.0f;
+        const float h = 8.0f * u + tabh + 7.0f * u + lines + detail + 9.0f * u;
+        MhPanel(list, ImVec2(px0, y), ImVec2(px1, y + h), u);
+        const float s = 15.0f * u;
+        MhText(list, font, s, ImVec2(px0 + pad, y + 8.0f * u + (tabh - s) * 0.5f), IM_COL32(242, 193, 78, 240), "CO-OP");
+        char role[24]{};
+        StringCchPrintfA(role, ARRAYSIZE(role), "%s \xC2\xB7 %s", f.host ? "HOST" : "GUEST", f.mode == coop_hud::Mode::full ? "FULL" : "COMPACT");
+        const float rs = 12.0f * u;
+        MhText(list, font, rs, ImVec2(px1 - pad - text_w(rs, role), y + 8.0f * u + (tabh - rs) * 0.5f), MhColor(coop_hud::Tone::info, 235, true), role);
+        list->AddLine(ImVec2(px0 + pad, y + 8.0f * u + tabh), ImVec2(px1 - pad, y + 8.0f * u + tabh), IM_COL32(242, 193, 78, 77), 1.0f);
+        const float ly = y + 8.0f * u + tabh + 7.0f * u;
+        list->AddRectFilled(ImVec2(px0 + pad, ly + 5.0f * u), ImVec2(px0 + pad + 4.0f * u, ly + lines - 5.0f * u), MhColor(f.line.tone, 240));
+        MhText(list, font, ls, ImVec2(px0 + pad + 14.0f * u, ly + (lines - font->CalcTextSizeA(ls, FLT_MAX, wrap_w, f.line.text).y) * 0.5f), IM_COL32(233, 236, 230, 245), f.line.text, wrap_w);
+        if (f.line.detail[0]) MhText(list, font, ds, ImVec2(px0 + pad, ly + lines + 3.0f * u), MhColor(coop_hud::Tone::info, 235, true), f.line.detail);
+        y += h + 8.0f * u;
+    }
+    // Toasts under it: a card with a bar in the tone colour
+    for (unsigned i = 0; i < f.toast_count; ++i) {
+        const float ts = 17.0f * u, padx = 14.0f * u, wrap = pw - padx - 12.0f * u;
+        const ImVec2 sz = font->CalcTextSizeA(ts, FLT_MAX, wrap, f.toasts[i]->text);
+        const float h = 8.0f * u + sz.y + 9.0f * u;
+        list->AddRectFilled(ImVec2(px0, y), ImVec2(px1, y + h), IM_COL32(10, 18, 20, 184));
+        list->AddRectFilled(ImVec2(px0, y), ImVec2(px0 + 3.0f * u, y + h), MhColor(f.toasts[i]->tone, 245));
+        MhText(list, font, ts, ImVec2(px0 + 12.0f * u, y + 8.0f * u), IM_COL32(233, 236, 230, 245), f.toasts[i]->text, wrap);
+        y += h + 6.0f * u;
+    }
+}
 void DrawHudLayer(const HudFrame& f, const ImVec2& display) noexcept {
     ImDrawList* list = ImGui::GetBackgroundDrawList();
     if (!list || !(display.x > 0.0f) || !(display.y > 0.0f)) return;
@@ -1559,13 +1669,15 @@ void DrawHudLayer(const HudFrame& f, const ImVec2& display) noexcept {
         list->AddText(font, size, ImVec2(x, y), color, text, nullptr, wrap);
         y += ts.y + pad * 2.0f;
     };
-    if (f.show_line) {
+    const bool multi = coop_hud::MultiHud() && (f.show_line || f.toast_count || f.sync_count);
+    if (multi) DrawMultiHud(f, list, display);
+    if (f.show_line && !multi) {
         right_text(f.line.text, HudColor(f.line.tone, 235), 0.0f);
         if (f.line.detail[0]) right_text(f.line.detail, IM_COL32(200, 200, 200, 220), 0.0f);
     }
     if (f.show_rescue) DrawRescuePrompt(f, list, display, scale);
     const float wrap = std::fmin(display.x * 0.4f, 620.0f * scale);
-    for (unsigned i = 0; i < f.toast_count; ++i) right_text(f.toasts[i]->text, HudColor(f.toasts[i]->tone, 245), wrap);
+    if (!multi) for (unsigned i = 0; i < f.toast_count; ++i) right_text(f.toasts[i]->text, HudColor(f.toasts[i]->tone, 245), wrap);
 }
 #ifdef MGS_DEBUG_OVERLAY_TESTING
 // Fixture readback of the backbuffer right after our draw (before Present).

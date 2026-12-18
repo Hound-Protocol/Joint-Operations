@@ -227,6 +227,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F194 | Team page: Community Manager role for Aaron Zhivkov | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F195 | Download page: Launcher name without DDT | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F196 | Launcher version 0.9.0 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F198 | MultiHUD in the DDT overlay (status, toasts, SYNC) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2764,3 +2765,14 @@ Module: launcher · Difficulty: 🟢 Easy · Skills: CMake, HTML
 
 **Acceptance criteria**
 - Built launcher shows Launcher 0.9.0 (not built live here); simulator shows the same line; checks pass.
+
+## F198
+**MultiHUD in the DDT overlay (status, toasts, SYNC)**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: c++,imgui
+
+**Goal.** The in-game status line, toasts and a SYNC panel use the MultiHUD look from the simulator, with an ini switch.
+
+**Deliverable.** DrawMultiHud in ddt/native/debug_overlay.cpp, FormatSyncRows and SetMultiHud in coop_hud, coop.ini multihud key, H toggle, host tests, IMPORT.md row.
+
+**Acceptance criteria**
+- Compiles (host and mingw syntax check); SYNC row logic tested; layout checked in an offscreen ImGui render. Not run in a game.

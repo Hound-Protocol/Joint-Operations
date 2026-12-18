@@ -1300,6 +1300,7 @@ bool ParseCoopConfig(const char* text, std::size_t length, CoopConfig& out) noex
         else if (Equals(key, "nametag")) ok = ParseNametagSetting(value, result.nametag);
         else if (Equals(key, "friendly_crosshair")) ok = ParseNametagCrosshair(value.data, value.size, result.friendly_crosshair);
         else if (Equals(key, "hud")) ok = ParseCoopHud(value.data, value.size, result.hud);
+        else if (Equals(key, "multihud")) ok = ParseBool(value, result.multihud);
         else { ++result.unknown_keys; return; }
         if (!ok) ++result.invalid_values;
     });
