@@ -4966,6 +4966,29 @@
     "Forge77"
    ],
    "completed": "2026-12-18"
+  },
+  {
+   "id": "F198",
+   "title": "MultiHUD in the DDT overlay (status, toasts, SYNC)",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "c++,imgui",
+   "depends": [],
+   "goal": "The in-game status line, toasts and a SYNC panel use the MultiHUD look from the simulator, with an ini switch.",
+   "deliverable": "DrawMultiHud in ddt/native/debug_overlay.cpp, FormatSyncRows and SetMultiHud in coop_hud, coop.ini multihud key, H toggle, host tests, IMPORT.md row.",
+   "acceptance": [
+    "Compiles (host and mingw syntax check); SYNC row logic tested; layout checked in an offscreen ImGui render. Not run in a game."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-18"
   }
  ],
  "updated": "2026-12-18"

@@ -7595,6 +7595,7 @@ void InstallGameScriptObserver(void* base, std::size_t span, const wchar_t* dire
                         net.directory = directory;
                         net.build = lab::ProbeVersion();
                         net.hud = mgscoop::coop_hud::ModeFor(labc.coop_hud, mgscoop::GetCoopConfig().hud, net.play);
+                        mgscoop::coop_hud::SetMultiHud(mgscoop::GetCoopConfig().multihud);
                         if (play_steam) {
                             net.transport = mgscoop::partner_net::Transport::steam;
                             net.steam_self = labc.net_steam_self;

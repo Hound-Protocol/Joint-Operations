@@ -1525,6 +1525,9 @@ int main() {
               "coop_hud default unset; off");
         Check(Lab("enabled=1\nrole=host\ncoop_hud=big\n").invalid_values == 1, "coop_hud invalid");
         Check(Coop("hud=compact\n").hud == CoopHud::compact && Coop("").hud == CoopHud::unset && Coop("hud=x\n").invalid_values == 1, "coop.ini hud");
+        Check(Coop("").multihud && Coop("multihud=0\n").multihud == false && Coop("multihud=off\n").multihud == false && Coop("multihud=1\n").multihud &&
+                  Coop("multihud=maybe\n").invalid_values == 1 && Coop("multihud=0\n").unknown_keys == 0,
+              "coop.ini multihud (default on)");
         Check(std::strcmp(CoopHudName(CoopHud::full), "full") == 0 && CoopHudName(CoopHud::unset)[0] == 0, "hud names");
     }
     // The new keys and their ranges (lab).

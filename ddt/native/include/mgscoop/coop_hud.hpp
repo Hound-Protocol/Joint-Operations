@@ -194,6 +194,22 @@ struct Toast {
     std::uint64_t until_ms;
     Tone tone;
 };
+// MultiHUD: the look of the status line, toasts and SYNC panel (coop.ini multihud=, default on).
+void SetMultiHud(bool on) noexcept;
+bool MultiHud() noexcept;
+// H shows or hides the MultiHUD panels (the rescue prompt is gameplay and stays).
+void ToggleMultiHudVisible() noexcept;
+bool MultiHudVisible() noexcept;
+// The SYNC panel rows (what the link publishes, nothing read from the game): LINK ROUTE PING JITTER LOSS BUILD PEER WORLD SAVE.
+// `dim` rows have no value yet (not connected) and draw grey.
+inline constexpr unsigned kSyncRows = 9;
+struct SyncRow {
+    char label[10];
+    char value[40];
+    Tone tone;
+    bool dim;
+};
+unsigned FormatSyncRows(const LinkView& v, std::uint64_t now_ms, SyncRow (&out)[kSyncRows]) noexcept;
 struct Line {
     char text[kLineChars];
     char detail[kLineChars];  // full mode only ("" otherwise)

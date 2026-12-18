@@ -1323,6 +1323,8 @@ struct CoopConfig {
     NametagCrosshair friendly_crosshair = NametagCrosshair::unset;
     // hud=compact|full|off: the in-game connection line and toasts.
     CoopHud hud = CoopHud::unset;
+    // multihud=1|0: the MultiHUD look of the status line, toasts and SYNC panel (default on); 0 draws the plain DDT overlay.
+    bool multihud = true;
     unsigned unknown_keys = 0;
     unsigned invalid_values = 0;
 };
