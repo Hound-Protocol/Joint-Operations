@@ -106,7 +106,9 @@ td.sn{font-family:JBM,monospace;color:var(--grn)}
 #mk,#fig,#mkWhy{display:none!important}
 /* lean toward the screen centre, like the game's own cards: left panels turn right, right panels turn left */
 :root{--lean:9deg}
-#sync,#chat{transform:scale(var(--u)) translateY(50%) perspective(1000px) rotateY(var(--leanL,9deg)) translateY(-50%)}
+#sync{transform:scale(var(--u)) translateY(50%) perspective(1000px) rotateY(var(--leanL,9deg)) translateY(-50%)}
+/* chat is wider (460 against 262), so a smaller angle gives the same visible taper as SYNC */
+#chat{transform:scale(var(--u)) translateY(50%) perspective(1000px) rotateY(var(--leanC,5.1deg)) translateY(-50%)}
 #status,#toasts{transform:scale(var(--u)) translateY(50%) perspective(1000px) rotateY(var(--leanR,-9deg)) translateY(-50%)}
 </style></head><body><div id="wrap">
 <h1>MULTIHUD · SILVER HUD SIMULATOR</h1>
