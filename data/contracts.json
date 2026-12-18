@@ -4989,6 +4989,29 @@
     "Forge77"
    ],
    "completed": "2026-12-18"
+  },
+  {
+   "id": "F199",
+   "title": "MultiHUD lean in the DDT overlay",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "c++,imgui",
+   "depends": [],
+   "goal": "The in-game MultiHUD panels tilt gently toward the screen centre like the simulator, with an ini switch.",
+   "deliverable": "hud_lean.hpp (pure warp), lean applied to SYNC, status and toasts in debug_overlay.cpp, coop.ini multihud_lean key, host tests.",
+   "acceptance": [
+    "Warp tested on the host (92 checks), config key tested, mingw syntax check, offscreen render. Not run in a game."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-18"
   }
  ],
  "updated": "2026-12-18"

@@ -1325,6 +1325,8 @@ struct CoopConfig {
     CoopHud hud = CoopHud::unset;
     // multihud=1|0: the MultiHUD look of the status line, toasts and SYNC panel (default on); 0 draws the plain DDT overlay.
     bool multihud = true;
+    // multihud_lean=1|0: the panels lean toward the screen centre (default on); 0 draws them flat.
+    bool multihud_lean = true;
     unsigned unknown_keys = 0;
     unsigned invalid_values = 0;
 };
