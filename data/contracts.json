@@ -4989,6 +4989,29 @@
     "Forge77"
    ],
    "completed": "2026-12-18"
+  },
+  {
+   "id": "F200",
+   "title": "Partner chat in the MultiHUD (channel 2, off by default)",
+   "module": "hooks",
+   "difficulty": "hard",
+   "skills": "c++,imgui,net",
+   "depends": [],
+   "goal": "The two players can send short text messages in the game: T opens a chat, Enter sends, Esc closes; messages show in a MultiHUD panel with delivery state.",
+   "deliverable": "coop_chat core (wire 'T' on reliable channel 2, rules, delivery ack, typing), driver send/receive, overlay panel and key capture (presses held back, releases pass), coop.ini multihud_chat key (default off), host tests.",
+   "acceptance": [
+    "Wire and rules tested on the host (79 checks), config key tested, mingw syntax check of the overlay, offscreen render of the panel. Not run in a game; key capture, text input and Proton are not tested live."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-18"
   }
  ],
  "updated": "2026-12-18"

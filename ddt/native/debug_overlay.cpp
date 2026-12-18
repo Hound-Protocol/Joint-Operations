@@ -30,6 +30,7 @@
 #include "mgscoop/worker_frames.hpp"
 #include "mgscoop/nametag.hpp"
 #include "mgscoop/hud_lean.hpp"
+#include "mgscoop/coop_chat.hpp"
 #include "mgscoop/coop_hud.hpp"
 #include "mgscoop/steam_online_state.hpp"
 #include "mgscoop/window_close.hpp"
@@ -70,6 +71,9 @@ Hook cursor_hook{}, clip_hook{}, keyboard_hook{}, pad_hook{};
 // The last local keyboard/mouse press and controller activity this game saw;
 // the rescue prompt's button glyph follows whichever came last.
 std::atomic<ULONGLONG> last_keyboard_ms{0}, last_pad_ms{0};
+// Partner chat input (coop.ini multihud_chat): the chat is open; T is held down / its repeats are not text; last Esc time.
+std::atomic<bool> chat_active{false}, t_down{false}, t_suppress{false};
+std::atomic<ULONGLONG> chat_esc_ms{0};
 #if MGS_BACKGROUND_WORKER
 enum class WorkerCounter : unsigned {
     raw_keyboard_posted,
@@ -382,12 +386,64 @@ void RawText(const RAWKEYBOARD& key) noexcept {
     BYTE keys[256]{};
     reinterpret_cast<KeyboardFn>(keyboard_hook.original)(keys);
     keys[key.VKey] |= 0x80;
+    // Raw-only keyboards do not update the thread key state: ask for Shift and Caps Lock directly.
+    if (GetAsyncKeyState(VK_SHIFT) & 0x8000) keys[VK_SHIFT] |= 0x80;
+    if (GetKeyState(VK_CAPITAL) & 1) keys[VK_CAPITAL] |= 1;
     wchar_t text[4]{};
     // Bit2 prevents changing Windows dead-key/keyboard state (Windows10+).
     const int length = ToUnicodeEx(key.VKey, key.MakeCode, keys, text, ARRAYSIZE(text), 4, GetKeyboardLayout(0));
     for (int i = 0; i < length && i < static_cast<int>(ARRAYSIZE(text)); ++i) {
         if (text[i] >= 32) { Push(WM_CHAR, text[i], 0); characters.fetch_add(1, std::memory_order_relaxed); }
     }
+}
+// Partner chat input. T opens the chat (the press never reaches the game); while it is open the key presses and text are
+// held back from the game and go to coop_chat from the frame, in order, through the same message queue as the menu.
+// Key releases still reach the game, so a key held when the chat opened can be let go.
+constexpr UINT kChatKey = WM_APP + 0x43;
+bool ChatAvailable() noexcept {
+    return !worker_scenario::Requested() && coop_hud::MultiHud() && coop_hud::MultiHudChat() && coop_hud::Enabled() &&
+           coop_hud::MultiHudVisible() && Foreground() && !CapturingInput();
+}
+bool ChatOpenKey(USHORT vkey, bool make) noexcept {
+    if (vkey != 'T') return false;
+    if (!make) { t_down.store(false, std::memory_order_release); t_suppress.store(false, std::memory_order_release); return false; }
+    const bool first = !t_down.exchange(true, std::memory_order_acq_rel);
+    if (!first || chat_active.load(std::memory_order_acquire) || !ChatAvailable()) return false;
+    if ((GetAsyncKeyState(VK_CONTROL) & 0x8000) || (GetAsyncKeyState(VK_MENU) & 0x8000)) return false;
+    if (!coop_chat::Global().Open(coop_chat::NowMs())) return false;  // not linked: the key goes to the game
+    t_suppress.store(true, std::memory_order_release);
+    chat_active.store(true, std::memory_order_release);
+    Log("overlay=chat_opened\r\n");
+    return true;
+}
+// Called from the frame for every queued message, in order.
+void ChatFeed(const Message& m) noexcept {
+    coop_chat::Chat& chat = coop_chat::Global();
+    if (!chat.IsOpen()) { chat_active.store(false, std::memory_order_release); return; }
+    const std::uint64_t now = coop_chat::NowMs();
+    if (m.id == WM_CHAR) {
+        const unsigned c = static_cast<unsigned>(m.wparam);
+        if (c >= 32 && c <= 126 && !((c == 't' || c == 'T') && t_suppress.load(std::memory_order_acquire))) chat.AddChar(static_cast<char>(c), now);
+    } else if (m.id == kChatKey) {
+        if (m.wparam == VK_BACK) chat.Backspace(now);
+        else if (m.wparam == VK_RETURN) chat.SubmitDraft(now);
+        else if (m.wparam == VK_ESCAPE) {
+            const ULONGLONG tick = GetTickCount64();
+            const ULONGLONG before = chat_esc_ms.exchange(tick, std::memory_order_acq_rel);
+            if (before && tick - before < 500) chat.CloseAndClear(); else chat.Close();
+        }
+    }
+    chat_active.store(chat.IsOpen(), std::memory_order_release);
+}
+// Once per frame, before the queue: the link may have gone stale, the window lost focus, the HUD been hidden.
+void ChatHousekeeping() noexcept {
+    coop_chat::Chat& chat = coop_chat::Global();
+    const std::uint64_t now = coop_chat::NowMs();
+    chat.Tick(now);
+    if (!chat_active.load(std::memory_order_acquire)) return;
+    coop_chat::View v;
+    chat.Snapshot(now, v);
+    if (!v.open || !v.linked || !ChatAvailable()) { chat.Close(); chat_active.store(false, std::memory_order_release); }
 }
 std::atomic<ShutdownFn> shutdown_handler{nullptr};
 std::atomic<bool> shutdown_fired{false};
@@ -433,6 +489,9 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT id, WPARAM wp, LPARAM lp) noexcept {
     if (id == WM_KEYDOWN && wp == 'H' && (lp & (1 << 30)) == 0 && coop_hud::MultiHud() && coop_hud::Enabled() && Foreground() &&
         !CapturingInput() && (GetKeyState(VK_CONTROL) & 0x8000) == 0 && (GetKeyState(VK_MENU) & 0x8000) == 0)
         coop_hud::ToggleMultiHudVisible();
+    bool chat_swallow = false;
+    if (id == WM_KEYDOWN && ChatOpenKey(static_cast<USHORT>(wp), true)) chat_swallow = true;
+    else if (id == WM_KEYUP) ChatOpenKey(static_cast<USHORT>(wp), false);
     if (id == WM_KEYDOWN || id == WM_SYSKEYDOWN || id == WM_LBUTTONDOWN || id == WM_RBUTTONDOWN)
         last_keyboard_ms.store(GetTickCount64(), std::memory_order_relaxed);
     if (id == WM_INPUT) {
@@ -458,16 +517,29 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT id, WPARAM wp, LPARAM lp) noexcept {
                     Push(up ? WM_KEYUP : WM_KEYDOWN, key.VKey, flags);
                     RawText(key);
                 }
+            } else if (raw.header.dwType == RIM_TYPEKEYBOARD) {
+                // Partner chat: T opens it; then presses go to the chat, releases still reach the game.
+                const RAWKEYBOARD& key = raw.data.keyboard;
+                const bool make = (key.Flags & RI_KEY_BREAK) == 0;
+                if (key.VKey < 256 && ChatOpenKey(key.VKey, make)) chat_swallow = true;
+                else if (make && chat_active.load(std::memory_order_acquire)) {
+                    if (key.VKey == VK_BACK || key.VKey == VK_RETURN || key.VKey == VK_ESCAPE) Push(kChatKey, key.VKey, 0);
+                    else if (!(key.VKey == 'T' && t_suppress.load(std::memory_order_acquire))) RawText(key);
+                    chat_swallow = true;
+                }
             }
         }
     }
     if (id == WM_KILLFOCUS || id == WM_DESTROY) {
+        if (chat_active.exchange(false, std::memory_order_acq_rel)) coop_chat::Global().Close();
         // A worker-opened menu stays open through private-desktop focus churn.
         if (!(worker_scenario::Requested() && id == WM_KILLFOCUS)) ChangeOpen(false);
         f9_down.store(false, std::memory_order_release);
     }
     if (id != WM_INPUT) Push(id, wp, lp);
-    if (toggle_event || (CapturingInput() && InputMessage(id))) {
+    // Legacy keyboards (no raw-only registration): the presses and the text are held back from the game while the chat is open.
+    if (chat_active.load(std::memory_order_acquire) && (id == WM_KEYDOWN || id == WM_CHAR || id == WM_DEADCHAR)) chat_swallow = true;
+    if (toggle_event || chat_swallow || (CapturingInput() && InputMessage(id))) {
         // Foreground raw input needs DefWindowProc cleanup even when consumed.
         return id == WM_INPUT ? DefWindowProcW(hwnd, id, wp, lp) : 0;
     }
@@ -1269,6 +1341,9 @@ struct HudFrame {
     unsigned sync_count;
     bool host;
     coop_hud::Mode mode;
+    bool chat_on;                // multihud_chat is on
+    coop_chat::View chat;        // the chat as it is now (a copy)
+    char partner_name[17];       // upper case, for the chat rows
 };
 bool HudPrepare(HudFrame& f, bool menu_open) noexcept {
     f = HudFrame{};
@@ -1324,7 +1399,16 @@ bool HudPrepare(HudFrame& f, bool menu_open) noexcept {
     f.toast_count = statusLine ? hud_model.Active(now, f.toasts, coop_hud::kMaxToasts) : 0;
     if (statusLine)
         coop_hud::NoteFrame(f.show_line ? &f.line : nullptr, f.toast_count ? f.toasts[0]->text : nullptr, false, taken, new_toasts, now);
-    return f.show_line || f.show_rescue || f.toast_count || f.sync_count;
+    f.chat_on = coop_hud::MultiHud() && coop_hud::MultiHudChat();
+    if (f.chat_on) {
+        coop_chat::Global().Snapshot(coop_chat::NowMs(), f.chat);
+        unsigned n = 0;
+        for (; name[n] && n < 16; ++n) { const char c = name[n]; f.partner_name[n] = (c >= 'a' && c <= 'z') ? static_cast<char>(c - 32) : (c >= 32 && c <= 126 ? c : '?'); }
+        if (!n) { StringCchCopyA(f.partner_name, ARRAYSIZE(f.partner_name), "PARTNER"); n = 7; }
+        f.partner_name[n] = 0;
+    }
+    const bool chat_visible = f.chat_on && (f.chat.open || f.chat.live_closed || f.chat.unread);
+    return f.show_line || f.show_rescue || f.toast_count || f.sync_count || chat_visible;
 }
 ImU32 HudColor(coop_hud::Tone tone, int alpha) noexcept {
     switch (tone) {
@@ -1667,6 +1751,112 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
         y += h + 6.0f * u;
     }
     if (f.toast_count) lean_apply(toasts_from, px1, true, (toasts_top + y - 6.0f * u) * 0.5f);
+    // Partner chat (coop.ini multihud_chat): bottom left of the SYNC panel, 440/1080 down. Open: a panel with the last 8
+    // messages, a hint line and the input. Closed: the messages younger than 11 s, or "CHAT - N NEW - T". It leans like
+    // SYNC, pivoting at its top edge so the top stays level.
+    if (f.chat_on && (f.chat.open || f.chat.live_closed || f.chat.unread)) {
+        const coop_chat::View& c = f.chat;
+        const float cx = left, cy = 440.0f * kk, cw = 460.0f * u;
+        const float name_w = 92.0f * u, text_x_off = 12.0f * u + 10.0f * u + name_w, wrap_w = cw - text_x_off - 12.0f * u;
+        const float ts = 19.0f * u, ns = 13.0f * u, ss = 12.0f * u, row_min = 28.0f * u;
+        const std::uint64_t now_ms = coop_chat::NowMs();
+        const int chat_from = lean_from();
+        const auto row_h = [&](const coop_chat::Message& m) noexcept {
+            const float h = font->CalcTextSizeA(ts, FLT_MAX, wrap_w, m.text).y + 6.0f * u;
+            // NOT DELIVERED gets a small line of its own under the text.
+            return std::fmax(row_min, h) + (m.who == coop_chat::Who::me && m.state == coop_chat::State::failed ? 15.0f * u : 0.0f);
+        };
+        const auto draw_row = [&](const coop_chat::Message& m, float x, float rw, float y0, int alpha) noexcept {
+            const bool sys = m.who == coop_chat::Who::system, me = m.who == coop_chat::Who::me;
+            const ImU32 col = sys ? MhColor(coop_hud::Tone::info, alpha, true)
+                                  : me ? IM_COL32(242, 193, 78, alpha) : IM_COL32(160, 220, 160, alpha);
+            if (!sys) list->AddRectFilled(ImVec2(x + 12.0f * u, y0 + 6.0f * u), ImVec2(x + 12.0f * u + 3.0f * u, y0 + 24.0f * u), col);
+            if (!sys) {
+                const char* who = me ? "YOU" : f.partner_name;
+                MhText(list, font, ns, ImVec2(x + 12.0f * u + 10.0f * u, y0 + 6.0f * u), col, who);
+            }
+            const int ta = me ? alpha * 8 / 10 : alpha;
+            const ImU32 tcol = sys ? MhColor(coop_hud::Tone::info, alpha, true) : IM_COL32(233, 236, 230, ta);
+            MhText(list, font, ts, ImVec2(x + text_x_off, y0 + 3.0f * u), tcol, m.text, wrap_w);
+            if (me && m.state == coop_chat::State::pending) {
+                // "..." after the text, on its last line, until the partner confirms.
+                const ImVec2 sz = font->CalcTextSizeA(ts, FLT_MAX, wrap_w, m.text);
+                const float last_y = y0 + 3.0f * u + std::fmax(0.0f, sz.y - 22.0f * u);
+                const float last_w = sz.y > 28.0f * u ? wrap_w - 24.0f * u : sz.x;  // a wrapped message: keep clear of the edge
+                MhText(list, font, ss, ImVec2(x + text_x_off + std::fmin(sz.x, last_w) + 8.0f * u, last_y + 5.0f * u), MhColor(coop_hud::Tone::info, alpha, true), "...");
+            } else if (me && m.state == coop_chat::State::failed) {
+                const float text_h = font->CalcTextSizeA(ts, FLT_MAX, wrap_w, m.text).y;
+                MhText(list, font, ss, ImVec2(x + text_x_off, y0 + 3.0f * u + text_h + 1.0f * u), MhColor(coop_hud::Tone::bad, alpha), "NOT DELIVERED");
+            }
+            (void)rw;
+        };
+        if (c.open) {
+            const float head = 39.0f * u, nw_h = 16.0f * u, ty_h = 28.0f * u, in_h = 46.0f * u;
+            const unsigned filler = coop_chat::kOpenRows - c.shown;
+            float rows_h = filler * row_min;
+            for (unsigned i = 0; i < c.shown; ++i) rows_h += row_h(c.rows[i]);
+            const float total = head + rows_h + nw_h + ty_h + in_h;
+            MhPanel(list, ImVec2(cx, cy), ImVec2(cx + cw, cy + total), u);
+            // header: CHAT tab and the link state
+            const float tabs = 17.0f * u, tabw = text_w(tabs, "CHAT");
+            MhText(list, font, tabs, ImVec2(cx + 12.0f * u, cy + 9.0f * u), IM_COL32(242, 193, 78, 240), "CHAT");
+            list->AddLine(ImVec2(cx + 12.0f * u - 2.0f * u, cy + 9.0f * u + tabs + 3.0f * u), ImVec2(cx + 12.0f * u + tabw + 2.0f * u, cy + 9.0f * u + tabs + 3.0f * u), IM_COL32(242, 193, 78, 240), std::fmax(1.0f, 2.0f * u));
+            char st[40]{};
+            if (c.linked) StringCchPrintfA(st, ARRAYSIZE(st), "LINKED \xC2\xB7 %s", f.partner_name); else StringCchCopyA(st, ARRAYSIZE(st), "NOT LINKED");
+            const float sts = 14.0f * u;
+            MhText(list, font, sts, ImVec2(cx + cw - 12.0f * u - text_w(sts, st), cy + 11.0f * u), c.linked ? IM_COL32(160, 220, 160, 240) : IM_COL32(242, 193, 78, 240), st);
+            float y0 = cy + head + filler * row_min;
+            for (unsigned i = 0; i < c.shown; ++i) { draw_row(c.rows[i], cx, cw, y0, 245); y0 += row_h(c.rows[i]); }
+            if (c.total > coop_chat::kOpenRows) {
+                char older[24]{};
+                StringCchPrintfA(older, ARRAYSIZE(older), "(%u OLDER)", c.total - coop_chat::kOpenRows);
+                MhText(list, font, ss, ImVec2(cx + cw - 12.0f * u - text_w(ss, older), y0 + 2.0f * u), MhColor(coop_hud::Tone::info, 235, true), older);
+            }
+            y0 += nw_h;
+            // hint / typing line
+            char line[48]{};
+            bool warn = false;
+            if (c.hint[0]) { StringCchCopyA(line, ARRAYSIZE(line), c.hint); warn = true; }
+            else if (!c.linked) { StringCchCopyA(line, ARRAYSIZE(line), "Not linked: messages are not delivered"); warn = true; }
+            else if (c.partner_typing) StringCchPrintfA(line, ARRAYSIZE(line), "%s is typing...", f.partner_name);
+            if (line[0]) MhText(list, font, 13.0f * u, ImVec2(cx + 12.0f * u, y0 + 6.0f * u + 4.0f * u), warn ? IM_COL32(242, 193, 78, 240) : MhColor(coop_hud::Tone::info, 235, true), line);
+            y0 += ty_h;
+            // input line: the end of the draft stays visible
+            const ImVec2 ia(cx + 12.0f * u, y0), ib(cx + cw - 12.0f * u, y0 + 34.0f * u);
+            list->AddRectFilled(ia, ib, IM_COL32(0, 0, 0, 90));
+            list->AddLine(ImVec2(ia.x, ib.y), ImVec2(ib.x, ib.y), IM_COL32(233, 236, 230, 153), std::fmax(1.0f, 2.0f * u));
+            MhText(list, font, 16.0f * u, ImVec2(ia.x + 10.0f * u, ia.y + 8.0f * u), IM_COL32(242, 193, 78, 240), ">");
+            const float tx = ia.x + 10.0f * u + 8.0f * u + text_w(16.0f * u, ">") + 2.0f * u;
+            const char* hint = "ENTER SEND \xC2\xB7 ESC CLOSE";
+            const float hint_w = c.draft_length ? 0.0f : text_w(ss + u, hint);
+            const float room = ib.x - 10.0f * u - tx - hint_w - 6.0f * u;
+            const char* shown_draft = c.draft;
+            while (*shown_draft && text_w(ts, shown_draft) > room) ++shown_draft;
+            MhText(list, font, ts, ImVec2(tx, ia.y + 6.0f * u), IM_COL32(233, 236, 230, 245), shown_draft);
+            if (((now_ms / 500) & 1) == 0) {
+                const float cxp = tx + text_w(ts, shown_draft) + 1.0f * u;
+                list->AddRectFilled(ImVec2(cxp, ia.y + 7.0f * u), ImVec2(cxp + std::fmax(1.0f, 1.5f * u), ia.y + 27.0f * u), IM_COL32(233, 236, 230, 230));
+            }
+            if (!c.draft_length) MhText(list, font, ss + u, ImVec2(ib.x - 10.0f * u - hint_w, ia.y + 10.0f * u), MhColor(coop_hud::Tone::info, 235, true), hint);
+        } else if (c.live_closed) {
+            float y0 = cy;
+            for (unsigned i = c.shown - c.live_closed; i < c.shown; ++i) {
+                const std::uint64_t age = now_ms - c.rows[i].born_ms;
+                const float fade = age > 10000 ? std::fmax(0.0f, 1.0f - static_cast<float>(age - 10000) / 1000.0f) : 1.0f;
+                draw_row(c.rows[i], cx, cw, y0, static_cast<int>(245.0f * fade));
+                y0 += row_h(c.rows[i]);
+            }
+        } else {
+            char tag[32]{};
+            StringCchPrintfA(tag, ARRAYSIZE(tag), "CHAT \xC2\xB7 %u NEW \xC2\xB7 T", c.unread);
+            const float tgs = 13.0f * u, tw = text_w(tgs, tag);
+            const ImVec2 ta(cx + 2.0f * u, cy), tb(cx + 2.0f * u + tw + 20.0f * u, cy + tgs + 14.0f * u);
+            list->AddRectFilled(ta, tb, IM_COL32(10, 18, 20, 184));
+            list->AddRect(ta, tb, IM_COL32(242, 193, 78, 180), 0.0f, 0, std::fmax(1.0f, u));
+            MhText(list, font, tgs, ImVec2(ta.x + 10.0f * u, ta.y + 7.0f * u), IM_COL32(242, 193, 78, 240), tag);
+        }
+        lean_apply(chat_from, left, false, cy);
+    }
 }
 void DrawHudLayer(const HudFrame& f, const ImVec2& display) noexcept {
     ImDrawList* list = ImGui::GetBackgroundDrawList();
@@ -1684,7 +1874,8 @@ void DrawHudLayer(const HudFrame& f, const ImVec2& display) noexcept {
         list->AddText(font, size, ImVec2(x, y), color, text, nullptr, wrap);
         y += ts.y + pad * 2.0f;
     };
-    const bool multi = coop_hud::MultiHud() && (f.show_line || f.toast_count || f.sync_count);
+    const bool chat_visible = f.chat_on && (f.chat.open || f.chat.live_closed || f.chat.unread);
+    const bool multi = coop_hud::MultiHud() && (f.show_line || f.toast_count || f.sync_count || chat_visible);
     if (multi) DrawMultiHud(f, list, display);
     if (f.show_line && !multi) {
         right_text(f.line.text, HudColor(f.line.tone, 235), 0.0f);
@@ -1737,12 +1928,15 @@ void Draw(UINT bb_w, UINT bb_h) noexcept {
         ImGui::GetIO().ClearInputKeys();
         was_open = now_open;
     }
+    ChatHousekeeping();
     Message copy[256]{}; unsigned count = 0;
     AcquireSRWLockExclusive(&message_lock);
     count = message_count; std::memcpy(copy, messages, count * sizeof(Message)); message_count = 0;
     ReleaseSRWLockExclusive(&message_lock);
-    for (unsigned i = 0; i < count; ++i)
+    for (unsigned i = 0; i < count; ++i) {
         ImGui_ImplWin32_WndProcHandler(window.load(), copy[i].id, copy[i].wparam, copy[i].lparam);
+        if (chat_active.load(std::memory_order_acquire)) ChatFeed(copy[i]);
+    }
     ImGuiIO& io = ImGui::GetIO(); io.MouseDrawCursor = now_open;
     nametag::Frame tag_frame{};
     nametag::RenderNote tag_note{};

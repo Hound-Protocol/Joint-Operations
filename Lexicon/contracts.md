@@ -229,6 +229,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F196 | Launcher version 0.9.0 | launcher | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F198 | MultiHUD in the DDT overlay (status, toasts, SYNC) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F199 | MultiHUD lean in the DDT overlay | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F200 | Partner chat in the MultiHUD (channel 2, off by default) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2788,3 +2789,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills: c++,imgui
 
 **Acceptance criteria**
 - Warp tested on the host (92 checks), config key tested, mingw syntax check, offscreen render. Not run in a game.
+
+## F200
+**Partner chat in the MultiHUD (channel 2, off by default)**  
+Module: hooks · Difficulty: 🔴 Hard · Skills: c++,imgui,net
+
+**Goal.** The two players can send short text messages in the game: T opens a chat, Enter sends, Esc closes; messages show in a MultiHUD panel with delivery state.
+
+**Deliverable.** coop_chat core (wire 'T' on reliable channel 2, rules, delivery ack, typing), driver send/receive, overlay panel and key capture (presses held back, releases pass), coop.ini multihud_chat key (default off), host tests.
+
+**Acceptance criteria**
+- Wire and rules tested on the host (79 checks), config key tested, mingw syntax check of the overlay, offscreen render of the panel. Not run in a game; key capture, text input and Proton are not tested live.
