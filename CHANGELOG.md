@@ -6,6 +6,7 @@ The website has its own changelog in [joint-operations-web](https://github.com/H
 
 ## Unreleased
 
+- Lab: read-only `door_watch` truck boarding observer (debug menu, `debug_arms.lua`): logs what the verified door receipt shows while a rider boards. No door behaviour, no writes; not run in game yet.
 - **CQC strike clip candidates (F211, lab):** two resident `snapcqc` clips are added to the partner animation catalogue, and remote act 113 plays the first one when `partner_native_overlay=map` is set. Off by default. The clip choice is UNKNOWN until a two-PC test; hit delivery is unchanged. Adds `tools/cqc_punch_report.py` (reads the receiving PC's log; never reports a clip as confirmed).
 
 - **Lost link hides the partner (F209):** when the other player leaves or the link drops, the puppet is now hidden after 3 s (`partner_lost=hide` is the default; `freeze` keeps the old behaviour). A frozen, still realized puppet could keep copying the host after a disconnect (seen in the 2026-12-19 host log). Cause of the copying is INFERRED; not run in a game.
