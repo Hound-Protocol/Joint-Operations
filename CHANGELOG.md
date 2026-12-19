@@ -6,6 +6,8 @@ The website has its own changelog in [joint-operations-web](https://github.com/H
 
 ## Unreleased
 
+- Silver 1-H (BETA) release notes added (`.github/release-notes/silver-1h.md`); the 1-G notes are back to their published text. Not tested in game.
+
 - Silver 1-G Hotfix v1: release notes updated for the rebuilt 1-G (nametag, lost-link hide, CQC punch candidates, diagnostics). Not tested in game.
 - **Proton diagnostics, first step for loader 0.9.1 (F204, issue #366):** the SYNC panel now says which Steam gate failed (`steam_api64 differs`, `Steam not started`, `no Steam attach`, `Steam network fault`, `Steam too slow`) instead of one "Steam unavailable" line; `early.log` gets one `steam_api64=mismatch` line (build stamp, image size, which getter checks failed; numbers only) when the DLL is not the pinned build; Bazzite log collection block added to `Lexicon/linux-launcher.md`. The cause of "Steam unavailable" is still UNKNOWN and nothing ran on live Proton. No version number changed.
 - **Vehicle sound diagnostics (F206):** the client hears no vehicle sounds when the partner drives. The cause is still UNKNOWN. Both PCs now log read-only `event=ride_sound` lines (speed, filled seats, role) while a vehicle is streamed (new Lua part `world_ride_sound.lua`), and `ddt/docs/vehicle-sound-diagnostics.md` lists the likely causes and a log collection block. No sound is started or changed; nothing ran in a game.
