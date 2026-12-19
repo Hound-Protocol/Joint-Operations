@@ -1308,7 +1308,7 @@ void DrawNametagLayer(const nametag::Frame& frame, nametag::RenderNote& note, co
         ImFont* font = hud_font ? hud_font : ImGui::GetFont();
         // The bitmap menu font stays crisp only at whole multiples of 18 px; the HUD face scales freely.
         const float size = hud_font ? std::floor(19.0f * scale + 0.5f) : font->LegacySize * std::fmax(1.0f, std::floor(scale + 0.25f));
-        const float small = hud_font ? std::floor(13.0f * scale + 0.5f) : size;
+        const float fine_size = hud_font ? std::floor(13.0f * scale + 0.5f) : size;
         const float tri = 6.0f * scale, cap = std::fmax(160.0f * scale, display.x * 0.3f);
         const float padx = 14.0f * scale, pady = 3.0f * scale, gap = 14.0f * scale, arm = 8.0f * scale, line = std::fmax(1.0f, 2.0f * scale);
         // The name is sanitized UTF-8 (at most 24 Latin-1 code points); cut whole code points with "...".
@@ -1324,7 +1324,7 @@ void DrawNametagLayer(const nametag::Frame& frame, nametag::RenderNote& note, co
         char dist[16]{};
         if (frame.dist_m > 0.0f) StringCchPrintfA(dist, ARRAYSIZE(dist), "%.0f m", frame.dist_m);
         const char* status = frame.state == nametag::kStateOperating ? "OPERATING" : "";
-        const ImVec2 ds = font->CalcTextSizeA(small, FLT_MAX, 0.0f, dist), ss = font->CalcTextSizeA(small, FLT_MAX, 0.0f, status);
+        const ImVec2 ds = font->CalcTextSizeA(fine_size, FLT_MAX, 0.0f, dist), ss = font->CalcTextSizeA(fine_size, FLT_MAX, 0.0f, status);
         const float row1_w = ts.x + (dist[0] ? gap + ds.x : 0.0f);
         const float w = std::fmax(std::fmax(row1_w, ss.x), 96.0f * scale) + 2.0f * padx;
         const float h = ts.y + (status[0] ? ss.y + 1.0f * scale : 0.0f) + 2.0f * pady;
@@ -1335,8 +1335,8 @@ void DrawNametagLayer(const nametag::Frame& frame, nametag::RenderNote& note, co
             list->AddText(font, fs, ImVec2(tx, ty), col, t);
         };
         text_at(size, bx + padx, by + pady, ink, label);
-        if (dist[0]) text_at(small, bx + w - padx - ds.x, by + pady + (ts.y - ds.y) * 0.65f, dim, dist);
-        if (status[0]) text_at(small, bx + padx, by + pady + ts.y + 1.0f * scale, accent, status);
+        if (dist[0]) text_at(fine_size, bx + w - padx - ds.x, by + pady + (ts.y - ds.y) * 0.65f, dim, dist);
+        if (status[0]) text_at(fine_size, bx + padx, by + pady + ts.y + 1.0f * scale, accent, status);
         const ImVec2 tl[] = {ImVec2(bx - 1.0f, by - 1.0f + arm), ImVec2(bx - 1.0f, by - 1.0f), ImVec2(bx - 1.0f + arm, by - 1.0f)};
         const ImVec2 br[] = {ImVec2(bx + w + 1.0f - arm, by + h + 1.0f), ImVec2(bx + w + 1.0f, by + h + 1.0f), ImVec2(bx + w + 1.0f, by + h + 1.0f - arm)};
         list->AddPolyline(tl, 3, accent, 0, line);
