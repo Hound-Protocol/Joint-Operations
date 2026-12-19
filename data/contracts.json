@@ -5266,6 +5266,29 @@
     "Forge77"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F205",
+   "title": "Animals and prisoners sync: design and stage 1 (#409)",
+   "module": "net",
+   "difficulty": "medium",
+   "skills": "c++,protocol,docs",
+   "depends": [],
+   "goal": "Prisoners and animals can be shared one day: the wire op, the state rules and the staged plan are fixed and tested before any game hook is written.",
+   "deliverable": "CAPTIVE_STATE op 0x5F, captive_rules.hpp ledger with host tests, ddt/docs/captive-sync-design.md, protocol section 50.",
+   "acceptance": [
+    "Host tests pass (rules, world wire). Nothing sends the op yet; nothing ran in a game; stages 2-6 need a live game."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"

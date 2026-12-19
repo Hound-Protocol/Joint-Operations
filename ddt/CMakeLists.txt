@@ -211,8 +211,9 @@ if(MSVC)
 endif()
 add_test(NAME link_crypto_tests COMMAND link_crypto_tests)
 # World sync W0-W2 (docs/world-sync-protocol.md): op table, codec, queues,
-# pairing and the receipt grammar.
-foreach(_mgs_world_test world_wire_tests world_receipt_tests)
+# pairing and the receipt grammar; captive_rules_tests: the animals and prisoners
+# ledger (docs/captive-sync-design.md).
+foreach(_mgs_world_test world_wire_tests world_receipt_tests captive_rules_tests)
   add_executable(${_mgs_world_test} tests/${_mgs_world_test}.cpp)
   target_link_libraries(${_mgs_world_test} PRIVATE mgs_coop_core)
   if(MSVC)
