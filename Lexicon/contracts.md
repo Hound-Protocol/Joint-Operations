@@ -234,6 +234,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F200 | Partner chat in the MultiHUD (channel 2, off by default) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F202 | P1-11 acceptance record and 0.15.4 baseline | testing | 🟢 Easy | — | done | Forge77, OutlawMugen (with Claude) |
 | F203 | Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F205 | Animals and prisoners sync: design and stage 1 (#409) | net | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2848,3 +2849,14 @@ Module: web · Difficulty: 🟢 Easy · Skills: javascript
 
 **Acceptance criteria**
 - Chromium browser smoke test passes on desktop and phone after the change. Firefox and WebKit not run. Live page checked after deploy.
+
+## F205
+**Animals and prisoners sync: design and stage 1 (#409)**  
+Module: net · Difficulty: 🟡 Medium · Skills: c++,protocol,docs
+
+**Goal.** Prisoners and animals can be shared one day: the wire op, the state rules and the staged plan are fixed and tested before any game hook is written.
+
+**Deliverable.** CAPTIVE_STATE op 0x5F, captive_rules.hpp ledger with host tests, ddt/docs/captive-sync-design.md, protocol section 50.
+
+**Acceptance criteria**
+- Host tests pass (rules, world wire). Nothing sends the op yet; nothing ran in a game; stages 2-6 need a live game.

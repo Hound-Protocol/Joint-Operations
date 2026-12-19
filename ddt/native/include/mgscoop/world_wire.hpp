@@ -162,6 +162,11 @@ inline constexpr std::uint8_t lrrp_fast = 0x5D;
 // Sent only with lrrp_follow, on a change and every 5 s; a partner without 0x5E skips it by its length (unknown_op) and its
 // crews keep their own clock.
 inline constexpr std::uint8_t lrrp_step = 0x5E;
+// Animals and prisoners (issue #409, docs/captive-sync-design.md, protocol section 50): CAPTIVE_STATE (95), host to guest,
+// world queue, reliable, level 3: kind (1 prisoner, 2 animal), the captive's ent hash, state (0 present, 1 fultoned, 2 dead,
+// 3 gone), version 1.., cause 0..15, flags (1 resync). Nothing sends it in this build (stage 1: the op and its rules); a
+// partner without 0x5F skips it by its length (unknown_op).
+inline constexpr std::uint8_t captive_state = 0x5F;
 // Local (never on the wire).
 inline constexpr std::uint8_t link = 0x70, paired = 0x71, unpaired = 0x72, go_to = 0x73, probe = 0x74, probe_fire = 0x75,
                               resync_needed = 0x76, level = 0x77, goto_ack = 0x78;
