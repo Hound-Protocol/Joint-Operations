@@ -232,7 +232,8 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F199 | MultiHUD lean in the DDT overlay | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F201 | Silver 1-G release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F200 | Partner chat in the MultiHUD (channel 2, off by default) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
-| F202 | P1-11 acceptance record and 0.15.4 baseline | testing | 🟢 Easy | — | done | OutlawMugen (with Claude) |
+| F202 | P1-11 acceptance record and 0.15.4 baseline | testing | 🟢 Easy | — | done | Forge77, OutlawMugen (with Claude) |
+| F203 | Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2836,3 +2837,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills: writing,testing
 
 **Acceptance criteria**
 - Docs only. Template covers build identity, 30050 and 30010 as separate cases, both directions. Baseline is from 0.15.4 logs and cannot accept or reject the 0.15.5 candidate. Nothing run in a game; the gate itself stays open.
+
+## F203
+**Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix**  
+Module: web · Difficulty: 🟢 Easy · Skills: javascript
+
+**Goal.** The download page shows the latest release with Launcher 0.9.0, the roadmap shows Phase 2 (Silver 1) as current, and the requirements say two players today.
+
+**Deliverable.** joint-operations-web Site 2.6.9: config.json launcher and stage, download page title, roadmap status parser, players text, changelog.
+
+**Acceptance criteria**
+- Chromium browser smoke test passes on desktop and phone after the change. Firefox and WebKit not run. Live page checked after deploy.
