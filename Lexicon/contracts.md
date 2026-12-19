@@ -232,6 +232,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F199 | MultiHUD lean in the DDT overlay | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F201 | Silver 1-G release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F200 | Partner chat in the MultiHUD (channel 2, off by default) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
+| F202 | Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2824,3 +2825,14 @@ Module: hooks · Difficulty: 🔴 Hard · Skills: c++,imgui,net
 
 **Acceptance criteria**
 - Wire and rules tested on the host (79 checks), config key tested, mingw syntax check of the overlay, offscreen render of the panel. Not run in a game; key capture, text input and Proton are not tested live.
+
+## F202
+**Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix**  
+Module: web · Difficulty: 🟢 Easy · Skills: javascript
+
+**Goal.** The download page shows the latest release with Launcher 0.9.0, the roadmap shows Phase 2 (Silver 1) as current, and the requirements say two players today.
+
+**Deliverable.** joint-operations-web Site 2.6.9: config.json launcher and stage, download page title, roadmap status parser, players text, changelog.
+
+**Acceptance criteria**
+- Chromium browser smoke test passes on desktop and phone after the change. Firefox and WebKit not run. Live page checked after deploy.
