@@ -1299,7 +1299,7 @@ void DrawNametagLayer(const nametag::Frame& frame, nametag::RenderNote& note, co
         const float alpha = std::fmin(1.0f, std::fmax(0.0f, frame.alpha));
         const auto a = static_cast<int>(alpha * 255.0f + 0.5f);
         // Silver look (the lead picked option C, minimal, more transparent): a see-through dark plate with two amber corner
-        // brackets, the name left and the distance right (mono, dim), an OPERATING line while the partner drives, and a
+        // brackets, the name left and the distance right (mono, dim), a DRIVING line while the partner drives, and a
         // pointer. Aimed at (hover) turns the accents and the name green. Colours are sRGB-authored (srgb_color.hpp).
         const ImU32 accent = frame.hover ? IM_COL32(160, 220, 160, a) : IM_COL32(242, 193, 78, a);
         const ImU32 ink = frame.hover ? IM_COL32(160, 220, 160, a) : IM_COL32(233, 236, 230, a);
@@ -1323,7 +1323,7 @@ void DrawNametagLayer(const nametag::Frame& frame, nametag::RenderNote& note, co
         }
         char dist[16]{};
         if (frame.dist_m > 0.0f) StringCchPrintfA(dist, ARRAYSIZE(dist), "%.0f m", frame.dist_m);
-        const char* status = frame.state == nametag::kStateOperating ? "OPERATING" : "";
+        const char* status = frame.state == nametag::kStateOperating ? "DRIVING" : "";
         const ImVec2 ds = font->CalcTextSizeA(fine_size, FLT_MAX, 0.0f, dist), ss = font->CalcTextSizeA(fine_size, FLT_MAX, 0.0f, status);
         const float row1_w = ts.x + (dist[0] ? gap + ds.x : 0.0f);
         const float w = std::fmax(std::fmax(row1_w, ss.x), 96.0f * scale) + 2.0f * padx;
@@ -1341,7 +1341,7 @@ void DrawNametagLayer(const nametag::Frame& frame, nametag::RenderNote& note, co
         const ImVec2 br[] = {ImVec2(bx + w + 1.0f - arm, by + h + 1.0f), ImVec2(bx + w + 1.0f, by + h + 1.0f), ImVec2(bx + w + 1.0f, by + h + 1.0f - arm)};
         list->AddPolyline(tl, 3, accent, 0, line);
         list->AddPolyline(br, 3, accent, 0, line);
-        list->AddTriangleFilled(ImVec2(x - tri, y - tri * 1.4f), ImVec2(x + tri, y - tri * 1.4f), ImVec2(x, y), accent);
+        list->AddTriangleFilled(ImVec2(x - tri, y - tri * 1.4f), ImVec2(x + tri, y - tri * 1.4f), ImVec2(x, y), ink);  // the simulator draws the pointer in ink
         note.kind = nametag::Drawn::drawn;
         note.px[0] = x; note.px[1] = y;
         note.label_box[0] = bx; note.label_box[1] = by; note.label_box[2] = bx + w; note.label_box[3] = by + h;
