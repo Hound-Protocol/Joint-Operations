@@ -630,6 +630,8 @@ bool EnsurePartnerSleepConfigured() noexcept {
 }
 void PartnerLog(void*, const char* line) noexcept { Log(line); }
 pp::Refusal PartnerReadState(void*, pp::State& out) noexcept { return pp::ReadState(partner_addresses, out); }
+// Four-slot census (lab.ini debug_player_census=1): the same addresses, read only, no count guard.
+pp::Refusal PartnerReadCensus4(void*, pp::Census4& out) noexcept { return pp::ReadCensus4(partner_addresses, out); }
 const char* PartnerOrBits(void*, bool terminating, std::uint32_t& q194, std::uint32_t& q198) noexcept {
     return pp::OrRealizeBits(partner_addresses, partner::partner_index, terminating, q194, q198);
 }
@@ -1339,7 +1341,7 @@ constexpr pd::Hooks partner_hooks{nullptr, PartnerLog, PartnerReadState, Partner
     PartnerSeatShotOverride, PartnerRideSeatGetOff,
     PartnerPassCameraTurn, PartnerSeatFpvRead, PartnerSeatFpvWrite, PartnerSeatFpvPollers, PartnerSeatFpvOverride, PartnerMeleeHit,
     PartnerRideFollowRead, PartnerRideFollowWrite, PartnerRideGetInActive, PartnerRideGetInCut,
-    PartnerRideSteerRead, PartnerRideSteerWrite, PartnerReliableQueued};
+    PartnerRideSteerRead, PartnerRideSteerWrite, PartnerReliableQueued, PartnerReadCensus4};
 // The mission of the current partner epoch (link-status.json "mission").
 std::uint32_t partner_mission = 0;
 // World sync (docs/world-sync-protocol.md): configured at install only with

@@ -239,6 +239,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F209 | Hide the partner puppet when the link is lost | session | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F211 | CQC strike clip candidates for the partner puppet | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F212 | Read-only truck boarding watch (door_watch) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F213 | Four-slot census (lab, read-only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2908,3 +2909,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills: lua,lab
 
 **Acceptance criteria**
 - Read-only: only the MGS_COOP_VEHICLE_DOOR_V1 receipt; strict arguments; capped log; tests pass; not merged until a hidden or two-PC run reports.
+
+## F213
+**Four-slot census (lab, read-only)**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: C++, game internals
+
+**Goal.** Log what the player manager holds for four slots, to learn if slots 2 and 3 exist.
+
+**Deliverable.** debug_player_census lab key, partner_census4 log lines, tests, docs
+
+**Acceptance criteria**
+- Read-only; lab only; CI green; run by the lead in lab mode

@@ -92,6 +92,8 @@ void LogTransition(Mission& m, const Hooks& h, const char* line) noexcept {
         Emit(h, "partner_realized=capped; limit=64\r\n");
     }
 }
+// Four-slot census: change-only lines per mission (lab.ini debug_player_census=1).
+constexpr std::uint32_t kCensus4LogCap = 48;
 // partner_cfg=refused / partner_cfg=ready flips inside the tick.
 void LogCfgFlip(Mission& m, const Hooks& h, const char* line) noexcept {
     if (m.cfg_logs < kTransitionLogCap) {
@@ -7873,6 +7875,29 @@ bool Tick(Driver& d, const Hooks& h, const LabConfig& lab, const char* source, s
             EmitCapped(m.status_cap, h, "partner_status", "partner_status=local; st=0x%x; names=%s; ride=%u; vehicle=%u; seat=%u\r\n",
                        unsigned(bits), names[0] ? names : "?", unsigned(tick.ride_kind), tick.has_vehicle ? unsigned(tick.vehicle) : 65535u,
                        tick.has_vehicle ? unsigned(tick.seat) : 255u);
+        }
+    }
+    // Four-slot census (lab.ini debug_player_census=1): read only, runs whatever the manager count is, one line per
+    // change, at most kCensus4LogCap lines per mission.
+    if (lab.debug_player_census && h.read_census4) {
+        if (m.census4_lines < kCensus4LogCap) {
+            pp::Census4 census4{};
+            const pp::Refusal census_refusal = h.read_census4(h.context, census4);
+            char cline[320]{};
+            bool formatted = false;
+            if (census_refusal == pp::Refusal::none) formatted = pp::FormatCensus4(census4, cline, sizeof(cline)) != 0;
+            else formatted = SUCCEEDED(StringCchPrintfA(cline, ARRAYSIZE(cline), "partner_census4=refused; reason=%s\r\n",
+                                                        pp::RefusalName(census_refusal)));
+            if (formatted) {
+                std::uint32_t hash = 2166136261u;
+                for (const char* ch = cline; *ch; ++ch) { hash ^= static_cast<unsigned char>(*ch); hash *= 16777619u; }
+                if (hash != m.census4_hash) {
+                    m.census4_hash = hash;
+                    ++m.census4_lines;
+                    Emit(h, cline);
+                    if (m.census4_lines == kCensus4LogCap) Emit(h, "partner_census4=capped; limit=48\r\n");
+                }
+            }
         }
     }
     pp::State st{};

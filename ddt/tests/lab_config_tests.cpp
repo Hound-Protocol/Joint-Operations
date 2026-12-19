@@ -224,6 +224,24 @@ int main() {
                   std::strcmp(mgscoop::PartnerRideBoardName(PartnerRideBoard::passenger), "passenger") == 0,
               "board names");
     }
+    // Four-slot census (debug_player_census, docs/four-slot-census.md): off by default; a named 1 runs in the lab only.
+    {
+        Check(!LabConfig{}.debug_player_census && !Lab("").debug_player_census, "the census key defaults off");
+        const std::string gun = "enabled=1\nrole=host\nsave_dir=C:\\coop\\saves\nnet=1\nnet_bind=any\npartner=1\npartner_source=net\n"
+                                "partner_apply=xform\npartner_anim=off\npartner_dm=map\npartner_native_profile=gun\n";
+        for (const char* mode : {"mode=lab\n", "mode=play\n"}) {
+            const bool lab = std::strcmp(mode, "mode=lab\n") == 0;
+            const auto profile = Lab(gun + mode);
+            Check(!profile.debug_player_census, "the gun profile leaves the census key off in lab and play");
+            const auto on = Lab(gun + mode + "debug_player_census=1\n");
+            Check(on.debug_player_census == lab && on.invalid_values == 0 && on.unknown_keys == 0 && on.play_refused == 0,
+                  "a named census key runs in the lab; play forces it off");
+            const auto off = Lab(gun + mode + "debug_player_census=0\n");
+            Check(!off.debug_player_census && off.invalid_values == 0, "a named 0 stays off");
+        }
+        const auto bad = Lab("enabled=1\nrole=host\nmode=lab\ndebug_player_census=maybe\n");
+        Check(!bad.debug_player_census && bad.invalid_values == 1, "a bad census value is invalid and stays off");
+    }
     // G4 truck test levers (debug_vehicle_door, docs/native-puppet.md "Truck test levers"): off in lab and play unless
     // named (with or without the gun profile); a named 1 runs in the lab only (play forces it off without a refusal
     // bit); a named value records _given.

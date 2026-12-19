@@ -681,6 +681,9 @@ struct LabConfig {
     // forces it off; the receipt also refuses outside mode=lab with offline and redirected saves.
     bool debug_vehicle_door = false;
     bool debug_vehicle_door_given = false;
+    // Four-slot census (partner_player.hpp ReadCensus; docs/four-slot-census.md): one partner_census4= line per change of
+    // what the player manager reports for instance indices 0..3, read only. Default 0 in lab and play; play forces it off.
+    bool debug_player_census = false;
     // G2 back-seat aim (docs/native-puppet.md "Seat aim"): the read-only census
     // (partner_seat_aim lines: the local player in a vehicle ride act and body 1
     // in the seat flow: act, upper act, gun mode, posture, the weapon flags).

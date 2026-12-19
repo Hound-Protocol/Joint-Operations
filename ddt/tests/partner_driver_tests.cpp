@@ -75,6 +75,9 @@ struct Fake {
     pp::Census census{};
     const char* census_refusal = nullptr;
     unsigned census_runs = 0;
+    pp::Census4 census4{};
+    pp::Refusal census4_refusal = pp::Refusal::none;
+    unsigned census4_runs = 0;
     unsigned ps_probes = 0;
     // Round 3 input lever.
     const char* input_targets_refusal = nullptr;
@@ -464,6 +467,13 @@ bool HookReadBody(void* context, const pp::State&, float (&pos)[4], float (&quat
     std::memcpy(quat, f.body_quat, sizeof(quat));
     return f.body_ok;
 }
+pp::Refusal HookCensus4(void* context, pp::Census4& out) noexcept {
+    Fake& f = F(context);
+    ++f.census4_runs;
+    out = f.census4;
+    return f.census4_refusal;
+}
+
 const char* HookCensus(void* context, const pp::State&, pp::Census& out) noexcept {
     Fake& f = F(context);
     ++f.census_runs;
@@ -10827,6 +10837,48 @@ void TestRidePeerVehicle() {
     Check(s.Tick(0) && !pd::RidePeerVehicle(s.driver, 7, s.driver.ride_rx.received_ms, vehicle, seat), "on foot: no vehicle");
 }
 
+// Four-slot census (lab.ini debug_player_census=1, docs/four-slot-census.md): read-only, lab-only, logs on change,
+// capped, and it never touches the driver's own state (the driver stays inert at count 4).
+void TestFourSlotCensus() {
+    {
+        Session s(3);
+        s.hooks.read_census4 = HookCensus4;
+        s.fake.census4.count = 4; s.fake.census4.realized_count = 4; s.fake.census4.flags = 0x00018487u; s.fake.census4.arrays_ok = true;
+        for (unsigned i = 0; i < 4; ++i) { s.fake.census4.ids[i] = static_cast<std::uint16_t>(i); s.fake.census4.pool[i] = static_cast<std::uint8_t>(i); s.fake.census4.parts[i] = 3; }
+        s.Tick(1);
+        Check(s.fake.census4_runs == 0 && s.fake.Count("partner_census4=") == 0, "census: off by default (nothing read, nothing logged)");
+        s.lab.debug_player_census = true;
+        s.Tick(1);
+        Check(s.fake.census4_runs == 1 && s.fake.Count("partner_census4=ok; count=4; realized=4;") == 1, "census: on logs one line");
+        s.Tick(1);
+        s.Tick(1);
+        Check(s.fake.Count("partner_census4=") == 1, "census: an unchanged census logs nothing more");
+        s.fake.census4.realized_count = 2;
+        s.Tick(1);
+        Check(s.fake.Count("partner_census4=ok; count=4; realized=2;") == 1 && s.fake.Count("partner_census4=") == 2, "census: a change logs again");
+        s.fake.census4_refusal = pp::Refusal::vtable;
+        s.Tick(1);
+        Check(s.fake.Count("partner_census4=refused; reason=") == 1, "census: a refusal logs its reason");
+    }
+    {
+        Session s(3);
+        s.hooks.read_census4 = nullptr;
+        s.lab.debug_player_census = true;
+        s.Tick(1);
+        Check(s.fake.Count("partner_census4=") == 0, "census: no hook, no line");
+    }
+    {
+        Session s(3);
+        s.hooks.read_census4 = HookCensus4;
+        s.lab.debug_player_census = true;
+        for (unsigned i = 0; i < 100; ++i) {
+            s.fake.census4.realized_count = i;
+            s.Tick(1);
+        }
+        Check(s.fake.Count("partner_census4=ok;") == 48 && s.fake.Count("partner_census4=capped; limit=48") == 1, "census: capped at 48 lines");
+    }
+}
+
 int main() {
     TestRound1Actions();
     TestCfgAndMissionBoundaries();
@@ -10905,6 +10957,7 @@ int main() {
     TestNativeRefusalsAndCensus();
     TestNativeChannel2AndSender();
     TestEquipEarlyManifest();
+    TestFourSlotCensus();
     TestEquipCrossProcessSession();
     TestEquipLateManifest();
     TestNativeRates();

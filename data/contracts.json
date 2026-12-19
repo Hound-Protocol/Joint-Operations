@@ -5220,6 +5220,29 @@
     "Forge77"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F213",
+   "title": "Four-slot census (lab, read-only)",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "C++, game internals",
+   "depends": [],
+   "goal": "Log what the player manager holds for four slots, to learn if slots 2 and 3 exist.",
+   "deliverable": "debug_player_census lab key, partner_census4 log lines, tests, docs",
+   "acceptance": [
+    "Read-only; lab only; CI green; run by the lead in lab mode"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"
