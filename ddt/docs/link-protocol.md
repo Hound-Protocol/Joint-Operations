@@ -50,7 +50,7 @@ before (tested). "(play)" marks the defaults that differ in play.
 | `partner_interp` | `fixed` \| `auto` | `fixed` | Play-Coop writes `auto`. |
 | `partner_interp_min_ms` | 20..500 | 60 | |
 | `partner_interp_max_ms` | min..1000 | 350 | below min: invalid, keeps 350 |
-| `partner_lost` | `freeze` \| `hide` | `freeze` | `hide` is lab-tested only |
+| `partner_lost` | `freeze` \| `hide` | `hide` | `freeze` keeps the held pose realized |
 | `net_transport` | `udp` \| `steam` | `udp` | `steam` is play only: the lab forces `udp` (+1 invalid, `net_transport=udp; reason=steam_play_only`). With `steam` no UDP default is applied and the UDP endpoint keys are ignored. |
 | `net_steam_self` | SteamID64 | - | Written by Play-Coop (Steam ActiveUser); individual; gate 5 compares it with `GetSteamID`. |
 | `net_peer_steam` | SteamID64 | - | Guest: the host's account; individual and not `net_steam_self` (else +1 invalid, cleared). |
@@ -399,10 +399,11 @@ filter (`net_bind=loopback`); `net_link=legacy` keeps the raw frames.
   goal; the applied delay moves 1 ms per 20 ms tick. The driver reads it
   through the `interp_ms` hook (`partner_net::EffectiveInterpMs`; a null hook
   keeps `partner_interp_ms`). `AlignedDelayMs` is unchanged.
-- `partner_lost=freeze` (default): while the link is not connected
-  `SampleRemote` reports the held pose as `lost` (dm speed 0, stays
-  realized). `hide` clears the realize bits after 10 s lost (`partner_lost=hide;
-  after_ms=`), the next live sample re-realizes (`partner_lost=show`).
+- `partner_lost=hide` (default since Silver 1-G): while the link is not
+  connected `SampleRemote` reports the held pose as `lost`; after 3 s lost the
+  realize bits are cleared (`partner_lost=hide; after_ms=`) and the next live
+  sample re-realizes (`partner_lost=show`). `freeze` keeps the held pose
+  realized (dm speed 0).
 
 Threads and locks: Submit*/Sample* on the Lua thread inside the receipt lock;
 the session and all send state under `g_tx_lock`; the receive state and the

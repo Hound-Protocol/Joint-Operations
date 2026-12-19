@@ -681,6 +681,9 @@ struct LabConfig {
     // forces it off; the receipt also refuses outside mode=lab with offline and redirected saves.
     bool debug_vehicle_door = false;
     bool debug_vehicle_door_given = false;
+    // Four-slot census (partner_player.hpp ReadCensus; docs/four-slot-census.md): one partner_census4= line per change of
+    // what the player manager reports for instance indices 0..3, read only. Default 0 in lab and play; play forces it off.
+    bool debug_player_census = false;
     // G2 back-seat aim (docs/native-puppet.md "Seat aim"): the read-only census
     // (partner_seat_aim lines: the local player in a vehicle ride act and body 1
     // in the seat flow: act, upper act, gun mode, posture, the weapon flags).
@@ -935,7 +938,7 @@ struct LabConfig {
     std::uint32_t net_burst = 2, net_seed = 1;
     PartnerInterp partner_interp = PartnerInterp::fixed;
     std::uint32_t partner_interp_min_ms = 60, partner_interp_max_ms = 350;
-    PartnerLost partner_lost = PartnerLost::freeze;
+    PartnerLost partner_lost = PartnerLost::hide;  // 2026-12-19: was freeze; a frozen, still realized partner copied the local pad after the link dropped
     // World sync (docs/world-sync-protocol.md): 0 = inert (today's behaviour),
     // 1 plumbing, 2 enemies and alert, 3 clock and weather. world_probe is lab
     // only (play forces none and sets kPlayRefusedWorldProbe).

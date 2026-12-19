@@ -236,6 +236,10 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F203 | Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F207 | HUD colour fix and chat on by default | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F208 | Nametag redesign (Silver look) and vehicle height | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F209 | Hide the partner puppet when the link is lost | session | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F211 | CQC strike clip candidates for the partner puppet | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F212 | Read-only truck boarding watch (door_watch) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F213 | Four-slot census (lab, read-only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F210 | Friendly hit drop reasons in the log | session | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
@@ -2873,6 +2877,50 @@ Module: hooks · Difficulty: 🟢 Easy · Skills: C++, ImGui
 
 **Acceptance criteria**
 - CI checks and build green; a tester confirms the look, DRIVING in the driver seat and the tag above the player in a truck and a jeep.
+
+## F209
+**Hide the partner puppet when the link is lost**  
+Module: session · Difficulty: 🟢 Easy · Skills: C++
+
+**Goal.** After the other player leaves, the puppet no longer keeps copying the host's CQC and movement.
+
+**Deliverable.** partner_lost defaults to hide (3 s); tests and docs updated.
+
+**Acceptance criteria**
+- lab_config and partner_driver tests pass; CI green.
+
+## F211
+**CQC strike clip candidates for the partner puppet**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: C++, Lua
+
+**Goal.** The partner puppet plays a CQC punch when the other player jabs, so the strike is visible.
+
+**Deliverable.** Two resident snapcqc clip candidates in the DM overlay catalogue; remote act 113 maps to the first one under partner_native_overlay=map.
+
+**Acceptance criteria**
+- Overlay tests pass; a two-PC test shows the punch (or logs why the clip is refused).
+
+## F212
+**Read-only truck boarding watch (door_watch)**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: lua,lab
+
+**Goal.** Give the lead evidence of what the stock truck does during GetOn before any door behaviour is reproduced.
+
+**Deliverable.** Lab command door_watch over the verified door receipt, tests, docs.
+
+**Acceptance criteria**
+- Read-only: only the MGS_COOP_VEHICLE_DOOR_V1 receipt; strict arguments; capped log; tests pass; not merged until a hidden or two-PC run reports.
+
+## F213
+**Four-slot census (lab, read-only)**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: C++, game internals
+
+**Goal.** Log what the player manager holds for four slots, to learn if slots 2 and 3 exist.
+
+**Deliverable.** debug_player_census lab key, partner_census4 log lines, tests, docs
+
+**Acceptance criteria**
+- Read-only; lab only; CI green; run by the lead in lab mode
 
 ## F210
 **Friendly hit drop reasons in the log**  
