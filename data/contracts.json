@@ -5128,6 +5128,29 @@
     "Forge77"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F208",
+   "title": "Nametag redesign (Silver look) and vehicle height",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "C++, ImGui",
+   "depends": [],
+   "goal": "Draw the partner nametag in the Silver HUD look and keep it above the player inside a vehicle.",
+   "deliverable": "New nametag drawing with an OPERATING line, state field, higher seated height, tests and changelog.",
+   "acceptance": [
+    "CI checks and build green; a tester confirms the look, OPERATING in the driver seat and the tag above the player in a truck and a jeep."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"

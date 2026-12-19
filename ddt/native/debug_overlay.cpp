@@ -1298,12 +1298,19 @@ void DrawNametagLayer(const nametag::Frame& frame, nametag::RenderNote& note, co
         nametag::NdcToDisplay(frame.rect, frame.ndc, display.x, display.y, x, y);
         const float alpha = std::fmin(1.0f, std::fmax(0.0f, frame.alpha));
         const auto a = static_cast<int>(alpha * 255.0f + 0.5f);
-        const ImU32 text = frame.hover ? IM_COL32(170, 255, 185, a) : IM_COL32(255, 255, 255, a);
-        const ImU32 shadow = IM_COL32(0, 0, 0, a * 7 / 8), plate = IM_COL32(0, 0, 0, a * 3 / 8);
+        // Silver look (the lead picked option C, minimal, more transparent): a see-through dark plate with two amber corner
+        // brackets, the name left and the distance right (mono, dim), an OPERATING line while the partner drives, and a
+        // pointer. Aimed at (hover) turns the accents and the name green. Colours are sRGB-authored (srgb_color.hpp).
+        const ImU32 accent = frame.hover ? IM_COL32(160, 220, 160, a) : IM_COL32(242, 193, 78, a);
+        const ImU32 ink = frame.hover ? IM_COL32(160, 220, 160, a) : IM_COL32(233, 236, 230, a);
+        const ImU32 dim = IM_COL32(180, 190, 183, a);
+        const ImU32 shadow = IM_COL32(0, 0, 0, a * 3 / 4), plate = IM_COL32(10, 18, 20, a * 97 / 255);
         ImFont* font = hud_font ? hud_font : ImGui::GetFont();
         // The bitmap menu font stays crisp only at whole multiples of 18 px; the HUD face scales freely.
         const float size = hud_font ? std::floor(19.0f * scale + 0.5f) : font->LegacySize * std::fmax(1.0f, std::floor(scale + 0.25f));
+        const float small = hud_font ? std::floor(13.0f * scale + 0.5f) : size;
         const float tri = 6.0f * scale, cap = std::fmax(160.0f * scale, display.x * 0.3f);
+        const float padx = 14.0f * scale, pady = 3.0f * scale, gap = 14.0f * scale, arm = 8.0f * scale, line = std::fmax(1.0f, 2.0f * scale);
         // The name is sanitized UTF-8 (at most 24 Latin-1 code points); cut whole code points with "...".
         char label[nametag::kNameBytes + 4]{};
         std::memcpy(label, frame.name, nametag::kNameBytes);
@@ -1314,15 +1321,30 @@ void DrawNametagLayer(const nametag::Frame& frame, nametag::RenderNote& note, co
             std::memcpy(label + length, "...", 4);
             ts = font->CalcTextSizeA(size, FLT_MAX, 0.0f, label);
         }
-        const float bx = std::floor(x - ts.x * 0.5f), by = std::floor(y - tri * 1.4f - 3.0f * scale - ts.y);
-        list->AddRectFilled(ImVec2(bx - 4.0f * scale, by - 2.0f * scale), ImVec2(bx + ts.x + 4.0f * scale, by + ts.y + 2.0f * scale), plate, 3.0f * scale);
-        const ImVec2 offsets[] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-        for (const auto& o : offsets) list->AddText(font, size, ImVec2(bx + o.x, by + o.y), shadow, label);
-        list->AddText(font, size, ImVec2(bx, by), text, label);
-        list->AddTriangleFilled(ImVec2(x - tri, y - tri * 1.4f), ImVec2(x + tri, y - tri * 1.4f), ImVec2(x, y), text);
+        char dist[16]{};
+        if (frame.dist_m > 0.0f) StringCchPrintfA(dist, ARRAYSIZE(dist), "%.0f m", frame.dist_m);
+        const char* status = frame.state == nametag::kStateOperating ? "OPERATING" : "";
+        const ImVec2 ds = font->CalcTextSizeA(small, FLT_MAX, 0.0f, dist), ss = font->CalcTextSizeA(small, FLT_MAX, 0.0f, status);
+        const float row1_w = ts.x + (dist[0] ? gap + ds.x : 0.0f);
+        const float w = std::fmax(std::fmax(row1_w, ss.x), 96.0f * scale) + 2.0f * padx;
+        const float h = ts.y + (status[0] ? ss.y + 1.0f * scale : 0.0f) + 2.0f * pady;
+        const float bx = std::floor(x - w * 0.5f), by = std::floor(y - tri * 1.4f - 4.0f * scale - h);
+        list->AddRectFilled(ImVec2(bx, by), ImVec2(bx + w, by + h), plate);
+        const auto text_at = [&](float fs, float tx, float ty, ImU32 col, const char* t) noexcept {
+            list->AddText(font, fs, ImVec2(tx + 1.0f, ty + 1.0f), shadow, t);
+            list->AddText(font, fs, ImVec2(tx, ty), col, t);
+        };
+        text_at(size, bx + padx, by + pady, ink, label);
+        if (dist[0]) text_at(small, bx + w - padx - ds.x, by + pady + (ts.y - ds.y) * 0.65f, dim, dist);
+        if (status[0]) text_at(small, bx + padx, by + pady + ts.y + 1.0f * scale, accent, status);
+        const ImVec2 tl[] = {ImVec2(bx - 1.0f, by - 1.0f + arm), ImVec2(bx - 1.0f, by - 1.0f), ImVec2(bx - 1.0f + arm, by - 1.0f)};
+        const ImVec2 br[] = {ImVec2(bx + w + 1.0f - arm, by + h + 1.0f), ImVec2(bx + w + 1.0f, by + h + 1.0f), ImVec2(bx + w + 1.0f, by + h + 1.0f - arm)};
+        list->AddPolyline(tl, 3, accent, 0, line);
+        list->AddPolyline(br, 3, accent, 0, line);
+        list->AddTriangleFilled(ImVec2(x - tri, y - tri * 1.4f), ImVec2(x + tri, y - tri * 1.4f), ImVec2(x, y), accent);
         note.kind = nametag::Drawn::drawn;
         note.px[0] = x; note.px[1] = y;
-        note.label_box[0] = bx; note.label_box[1] = by; note.label_box[2] = bx + ts.x; note.label_box[3] = by + ts.y;
+        note.label_box[0] = bx; note.label_box[1] = by; note.label_box[2] = bx + w; note.label_box[3] = by + h;
         note.alpha = alpha;
     }
     // Preserve the game reticle. Capsule hover is not an occlusion-tested native
