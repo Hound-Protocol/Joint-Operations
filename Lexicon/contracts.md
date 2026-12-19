@@ -234,6 +234,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F200 | Partner chat in the MultiHUD (channel 2, off by default) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F202 | P1-11 acceptance record and 0.15.4 baseline | testing | 🟢 Easy | — | done | Forge77, OutlawMugen (with Claude) |
 | F203 | Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F204 | Proton: say which Steam gate failed (loader 0.9.1, first step) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2848,3 +2849,14 @@ Module: web · Difficulty: 🟢 Easy · Skills: javascript
 
 **Acceptance criteria**
 - Chromium browser smoke test passes on desktop and phone after the change. Firefox and WebKit not run. Live page checked after deploy.
+
+## F204
+**Proton: say which Steam gate failed (loader 0.9.1, first step)**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: c++,linux
+
+**Goal.** A tester on Proton can tell which Steam check fails, and the lead can collect the log in one command, so the Steam unavailable cause in #366 can be found.
+
+**Deliverable.** ShortReason names the failed Steam gate; early.log gets a steam_api64 identity line on a mismatch; Bazzite log collection block in Lexicon/linux-launcher.md; host test.
+
+**Acceptance criteria**
+- ShortReason host test passes (9 cases). The identity log compiles only in the MSVC build (CI). The collection block was tested on a fake folder. Not run on live Proton; the cause of Steam unavailable is still UNKNOWN.

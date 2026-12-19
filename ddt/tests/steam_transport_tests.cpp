@@ -2112,6 +2112,12 @@ void TestReasonVectors(const char* path) {
     Check(std::strcmp(ct::ShortReason("bad_code"), "wrong code?") == 0 && std::strcmp(ct::ShortReason("steam_iface_shape"), "Steam unavailable") == 0 &&
               std::strcmp(ct::ShortSteamEnd(5003), "host not answering") == 0,
           "short reasons");
+    // #366: the Steam family used to collapse to one line, so a Proton tester could not say which gate failed.
+    Check(std::strcmp(ct::ShortReason("steam_api"), "steam_api64 differs") == 0 && std::strcmp(ct::ShortReason("steam_not_initialized"), "Steam not started") == 0 &&
+              std::strcmp(ct::ShortReason("steam_owner_unavailable"), "no Steam attach") == 0 && std::strcmp(ct::ShortReason("steam_fault"), "Steam network fault") == 0 &&
+              std::strcmp(ct::ShortReason("steam_acquire_timeout"), "Steam too slow") == 0 && std::strcmp(ct::ShortReason("steam_something_new"), "Steam unavailable") == 0 &&
+              std::strcmp(ct::ShortReason("steam_offline"), "Steam offline") == 0,
+          "short reasons name the failed Steam gate (unknown steam_ codes stay Steam unavailable)");
 }
 
 // ------------------------------------------- 14. the in-game status line

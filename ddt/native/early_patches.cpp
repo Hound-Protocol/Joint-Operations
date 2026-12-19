@@ -312,6 +312,39 @@ bool init_pins_ok(const std::uint8_t* base, std::size_t span) noexcept {
         if (gate->rva > span || gate->size > span - gate->rva || !gate_matches(base, *gate)) return false;
     return true;
 }
+// #366: when steam_api64.dll does not match the pinned build, say what was seen (numbers only: no paths, no
+// Steam IDs) so a Proton or Wine log shows which of the identity checks failed. Read only; runs only on a mismatch.
+void log_steam_identity_mismatch(HMODULE steam) noexcept {
+    if (!steam) return;
+    const auto* base = reinterpret_cast<const std::uint8_t*>(steam);
+    std::uint32_t stamp = 0, size = 0, gates = 0, exports = 0;
+    bool pe_ok = false;
+    __try {
+        const auto pe = *reinterpret_cast<const std::uint32_t*>(base + 0x3C);
+        pe_ok = *reinterpret_cast<const std::uint32_t*>(base + pe) == 0x00004550;
+        if (pe_ok) {
+            stamp = *reinterpret_cast<const std::uint32_t*>(base + pe + 8);
+            size = *reinterpret_cast<const std::uint32_t*>(base + pe + 24 + 56);
+            const steam_shim_contract::ByteGate* g[] = {&steam_shim_contract::steam_user_getter, &steam_shim_contract::steam_friends_getter,
+                                                        &steam_shim_contract::steam_storage_getter, &steam_shim_contract::steam_networking_getter};
+            const char* names[] = {"SteamUser", "SteamFriends", "SteamRemoteStorage", "SteamNetworking"};
+            for (std::uint32_t i = 0; i < 4; ++i) {
+                if (gate_matches(base, *g[i])) gates |= 1u << i;
+                if (GetProcAddress(steam, names[i]) == reinterpret_cast<FARPROC>(const_cast<std::uint8_t*>(base) + g[i]->rva)) exports |= 1u << i;
+            }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        log_line("steam_api64=identity_fault\r\n");
+        return;
+    }
+    char line[300]{};
+    if (SUCCEEDED(StringCchPrintfA(line, ARRAYSIZE(line),
+                                   "steam_api64=mismatch; pe=%d; stamp=0x%08x; want_stamp=0x%08x; size=0x%x; want_size=0x%x; getter_bytes=0x%x; getter_exports=0x%x (bit order: user, friends, storage, networking)\r\n",
+                                   pe_ok ? 1 : 0, static_cast<unsigned>(stamp), static_cast<unsigned>(steam_shim_contract::kSteamTimeDateStamp),
+                                   static_cast<unsigned>(size), static_cast<unsigned>(steam_shim_contract::kSteamSizeOfImage), static_cast<unsigned>(gates),
+                                   static_cast<unsigned>(exports))))
+        log_line(line);
+}
 bool steam_fingerprint_ok(HMODULE steam) noexcept {
     if (!steam) return false;
     const auto* base = reinterpret_cast<const std::uint8_t*>(steam);
@@ -495,6 +528,8 @@ void InstallEarlyLabPatches() noexcept {
     const bool steam_ok = want_steam && steam_fingerprint_ok(steam);
     if (want_steam && !steam_ok) {
         const char* why = steam ? "steam_api64_mismatch" : "steam_api64_not_mapped";
+        if (steam) log_steam_identity_mismatch(steam);
+        else log_line("steam_api64=not_mapped\r\n");
         if (!identity_reason) identity_reason = why;
         if (!saves_reason) saves_reason = why;
     }

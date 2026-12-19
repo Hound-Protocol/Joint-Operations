@@ -137,6 +137,12 @@ const char* ShortReason(const char* reason) noexcept {
     if (Is(r, "steam_offline")) return "Steam offline";
     if (Is(r, "steam_peer_is_self")) return "that is your own code";
     if (Is(r, "no_peer_steam") || Is(r, "no_peer_addr")) return "no host given";
+    // The Steam family used to share one line, so a Proton tester could not say which gate failed (#366).
+    if (Is(r, "steam_api")) return "steam_api64 differs";
+    if (Is(r, "steam_not_initialized")) return "Steam not started";
+    if (Is(r, "steam_owner_unavailable")) return "no Steam attach";
+    if (Is(r, "steam_fault")) return "Steam network fault";
+    if (Is(r, "steam_acquire_timeout")) return "Steam too slow";
     if (Starts(r, "steam_")) return "Steam unavailable";
     if (Starts(r, "transport_")) return "network unavailable";
     return "refused";

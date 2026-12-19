@@ -5105,6 +5105,29 @@
     "Forge77"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F204",
+   "title": "Proton: say which Steam gate failed (loader 0.9.1, first step)",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "c++,linux",
+   "depends": [],
+   "goal": "A tester on Proton can tell which Steam check fails, and the lead can collect the log in one command, so the Steam unavailable cause in #366 can be found.",
+   "deliverable": "ShortReason names the failed Steam gate; early.log gets a steam_api64 identity line on a mismatch; Bazzite log collection block in Lexicon/linux-launcher.md; host test.",
+   "acceptance": [
+    "ShortReason host test passes (9 cases). The identity log compiles only in the MSVC build (CI). The collection block was tested on a fake folder. Not run on live Proton; the cause of Steam unavailable is still UNKNOWN."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"
