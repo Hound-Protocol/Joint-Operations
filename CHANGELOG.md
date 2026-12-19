@@ -6,6 +6,8 @@ The website has its own changelog in [joint-operations-web](https://github.com/H
 
 ## Unreleased
 
+- Lab-only four-slot census: `debug_player_census=1` logs the player manager count, realized count and four-entry id/pool/parts arrays as `partner_census4=` lines (read-only, changes only, capped at 48; no offsets printed). First step of the four-player test; built and unit-tested only, not run in game. See `ddt/docs/four-slot-census.md`.
+
 - **Lost link hides the partner (F209):** when the other player leaves or the link drops, the puppet is now hidden after 3 s (`partner_lost=hide` is the default; `freeze` keeps the old behaviour). A frozen, still realized puppet could keep copying the host after a disconnect (seen in the 2026-12-19 host log). Cause of the copying is INFERRED; not run in a game.
 - **Nametag redesign (F208):** the partner nametag now follows the Silver HUD look (option C, minimal, more transparent): a dark see-through plate with two amber corner brackets, the name left and the distance right, a DRIVING line while the partner sits in seat 0 of a vehicle (INFERRED to be the driver seat), and a pointer (ink, as in the simulator); aimed-at turns the accents green. Inside a vehicle the tag now rides 1.45 m above the seat point instead of 0.95 m, because the tag sat under the driver in the truck video (the value is a calibrated guess, UNKNOWN until tested). Incapacitated and the vehicle type are not shown yet. Not run in a game; the overlay pixel tests run in CI.
 

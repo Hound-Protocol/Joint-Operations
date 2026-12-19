@@ -237,6 +237,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F207 | HUD colour fix and chat on by default | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F208 | Nametag redesign (Silver look) and vehicle height | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F209 | Hide the partner puppet when the link is lost | session | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F213 | Four-slot census (lab, read-only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2884,3 +2885,14 @@ Module: session · Difficulty: 🟢 Easy · Skills: C++
 
 **Acceptance criteria**
 - lab_config and partner_driver tests pass; CI green.
+
+## F213
+**Four-slot census (lab, read-only)**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: C++, game internals
+
+**Goal.** Log what the player manager holds for four slots, to learn if slots 2 and 3 exist.
+
+**Deliverable.** debug_player_census lab key, partner_census4 log lines, tests, docs
+
+**Acceptance criteria**
+- Read-only; lab only; CI green; run by the lead in lab mode
