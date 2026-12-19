@@ -91,7 +91,10 @@ float StanceHeight(std::uint32_t stance) noexcept;
 // stays 0 (stand), so the standing 1.80 m put the tag about a metre above the
 // seated head (run 59cfc415: ndc_y ~1.13 at 4.7 m). Seated: the head is ~0.95 m
 // above the seat point; the crosshair capsule uses the squat height.
-inline constexpr float kSeatedHeight = 0.95f;
+// 2026-12-19 (host video, truck cab): the tag sat under the driver. 0.95 m was measured on a jeep; a cab seat is higher and a
+// vehicle body hides the head, so the seated tag now rides 1.45 m above the seat point (a calibrated GUESS: UNKNOWN until a
+// tester reports a truck and a jeep with the new value).
+inline constexpr float kSeatedHeight = 1.45f;
 inline float HeadHeight(std::uint32_t stance, bool seated) noexcept { return seated ? kSeatedHeight : StanceHeight(stance); }
 inline std::uint32_t CapsuleStance(std::uint32_t stance, bool seated) noexcept { return seated ? 1u : stance; }
 struct Capsule { Vec3 a, b; float radius; };
@@ -178,8 +181,10 @@ struct Frame {
     float rect[4];
     float alpha;
     float dist_m;
+    std::uint8_t state;           // 0 nothing to say, 1 operating a vehicle (the partner sits in the driver seat)
     char name[kNameBytes + 1];
 };
+inline constexpr std::uint8_t kStateNone = 0, kStateOperating = 1;
 inline constexpr std::uint64_t kStaleMs = 250;  // pause, loading and title stop the Lua tick
 
 // Render-side counters (Present thread).

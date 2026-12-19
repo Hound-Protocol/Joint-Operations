@@ -3,7 +3,7 @@
 **What is new**
 - **MultiHUD in the game.** The status line, toasts and a new SYNC panel (link, route, ping, jitter, loss, build, peer, world, save) use the Joint Operations HUD look. **H** shows or hides it. Turn it off with `multihud=0` in `coop.ini`.
 - **Lean.** The panels tilt a little toward the screen centre, like the HUD simulator. Turn it off with `multihud_lean=0`.
-- **Partner chat (off by default).** Put `multihud_chat=1` in `coop.ini` on **both** PCs. **T** opens the chat, **Enter** sends, **Esc** closes. Up to 120 plain characters, one message every 2 seconds. Sent messages show "..." and then "delivered", or "NOT DELIVERED" after 5 seconds. While the chat is open the game ignores key presses.
+- **Partner chat (on by default).** **T** opens the chat, **Enter** sends, **Esc** closes. The chat is drawn only while it is open. Put `multihud_chat=0` in `coop.ini` to turn it off. Up to 120 plain characters, one message every 2 seconds. Sent messages show "..." and then "delivered", or "NOT DELIVERED" after 5 seconds. While the chat is open the game ignores key presses.
 - **Launcher 0.9.0.** The launcher shows version 0.9.0 and the current tier. Linux and Wine/Proton fixes from 1-F and later are included.
 
 **Test status (please read)**

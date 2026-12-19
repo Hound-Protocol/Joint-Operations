@@ -531,6 +531,7 @@ void Tick(const TickInput& in) noexcept {
     frame.ndc[0] = projected.ndc[0]; frame.ndc[1] = projected.ndc[1];
     std::memcpy(frame.rect, ct.ok ? camera.rect : raw.rect, sizeof(frame.rect));
     frame.alpha = nt::FadeAlpha(dist); frame.dist_m = dist;
+    frame.state = in.seated && in.driving ? nt::kStateOperating : nt::kStateNone;
     PublishFrame(frame);
     nt::PublishTelemetry(t);
 
