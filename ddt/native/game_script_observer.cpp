@@ -630,6 +630,8 @@ bool EnsurePartnerSleepConfigured() noexcept {
 }
 void PartnerLog(void*, const char* line) noexcept { Log(line); }
 pp::Refusal PartnerReadState(void*, pp::State& out) noexcept { return pp::ReadState(partner_addresses, out); }
+// Four-slot census (lab.ini debug_player_census=1): the same addresses, read only, no count guard.
+pp::Refusal PartnerReadCensus4(void*, pp::Census4& out) noexcept { return pp::ReadCensus4(partner_addresses, out); }
 const char* PartnerOrBits(void*, bool terminating, std::uint32_t& q194, std::uint32_t& q198) noexcept {
     return pp::OrRealizeBits(partner_addresses, partner::partner_index, terminating, q194, q198);
 }
@@ -1339,7 +1341,7 @@ constexpr pd::Hooks partner_hooks{nullptr, PartnerLog, PartnerReadState, Partner
     PartnerSeatShotOverride, PartnerRideSeatGetOff,
     PartnerPassCameraTurn, PartnerSeatFpvRead, PartnerSeatFpvWrite, PartnerSeatFpvPollers, PartnerSeatFpvOverride, PartnerMeleeHit,
     PartnerRideFollowRead, PartnerRideFollowWrite, PartnerRideGetInActive, PartnerRideGetInCut,
-    PartnerRideSteerRead, PartnerRideSteerWrite, PartnerReliableQueued};
+    PartnerRideSteerRead, PartnerRideSteerWrite, PartnerReliableQueued, PartnerReadCensus4};
 // The mission of the current partner epoch (link-status.json "mission").
 std::uint32_t partner_mission = 0;
 // World sync (docs/world-sync-protocol.md): configured at install only with
@@ -1828,7 +1830,7 @@ void NametagTick(const char* buffer, std::size_t size) noexcept {
     // Body 1 seated in a vehicle by the seat flow: the tag uses the seated head height.
     const bool seated = m.ride_seated && m.seat.phase == mgscoop::partner_driver::SeatPhase::seated;
     mgscoop::nametag_game::Tick({&partner_addresses, OnRuntimeThread(), mission_terminating, hidden, mgscoop::debug_menu::LuaHud(),
-        mgscoop::partner_net::EffectiveInterpMs(mgscoop::GetLabConfig().partner_interp_ms), aim, seated});
+        mgscoop::partner_net::EffectiveInterpMs(mgscoop::GetLabConfig().partner_interp_ms), aim, seated, seated && m.seat.seat == 0});
 }
 
 // The per-frame tick. Returns the quiet reply, or nullptr to leave the literal

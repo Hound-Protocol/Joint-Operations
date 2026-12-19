@@ -1,5 +1,5 @@
 # Contributor Quick Start
-Code: HP-GDE-003 · Version 1.2 · Effective 2026-10-23 · Owner: Development · For: new contributors and contractors
+Code: HP-GDE-003 · Version 1.3 · Effective 2026-12-19 · Owner: Development · For: new contributors and contractors
 
 > **Where the website lives:** the site code, its build tools and tests are in the [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web) repository. This repository (Joint-Operations) holds the mod, the documents and the project records in `data/`. Website commands below run in joint-operations-web, after `python3 tools/sync_mod.py PATH_TO_JOINT_OPERATIONS`.
 
@@ -14,16 +14,15 @@ Code: HP-GDE-003 · Version 1.2 · Effective 2026-10-23 · Owner: Development ·
 1. GitHub account with **two-factor authentication**.
 2. Install git, Python 3.10+, and an editor. Code work later needs Visual Studio 2022 or a MinGW/LLVM toolchain.
 3. Fork `Hound-Protocol/Joint-Operations` and clone your fork.
-4. Run the checks locally:
+4. Run the checks locally (on Windows, type `python` instead of `python3`):
    ```
-   python3 tools/build_js.py --check
    python3 tools/check_links.py
    python3 tools/contracts_md.py --check
    python3 tools/records.py verify
    python3 tools/guides_index.py --check
-   python3 tools/css_compat.py --check
+   python3 tools/spdx_headers.py --check
    ```
-5. Preview the website: `python3 tools/assemble_site.py _site` then open `_site/index.html` through a local server (`python3 -m http.server -d _site`).
+5. Website work (site code, styles, preview and its checks) happens in the [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web) repository. See the [Website Maintainer Guide](HP-GDE-012-website-maintainers.md).
 
 ## 3. Take a contract
 1. Open the **Contribute** page. Pick a contract whose dependencies are done. The difficulty tells you what to expect. Easy is a good first one.

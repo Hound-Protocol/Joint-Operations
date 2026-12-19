@@ -162,6 +162,15 @@ else()
 endif()
 target_include_directories(hud_lean_tests PRIVATE native/include)
 add_test(NAME hud_lean_tests COMMAND hud_lean_tests)
+# Overlay colours: sRGB to linear for an sRGB game frame (pure; no game, no ImGui).
+add_executable(srgb_color_tests tests/srgb_color_tests.cpp)
+if(MSVC)
+  target_compile_options(srgb_color_tests PRIVATE /W4 /WX)
+else()
+  target_compile_options(srgb_color_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+target_include_directories(srgb_color_tests PRIVATE native/include)
+add_test(NAME srgb_color_tests COMMAND srgb_color_tests)
 # MultiHUD partner chat: wire, rules, delivery (pure; no game).
 add_executable(coop_chat_tests tests/coop_chat_tests.cpp)
 target_link_libraries(coop_chat_tests PRIVATE mgs_coop_core)
@@ -202,8 +211,9 @@ if(MSVC)
 endif()
 add_test(NAME link_crypto_tests COMMAND link_crypto_tests)
 # World sync W0-W2 (docs/world-sync-protocol.md): op table, codec, queues,
-# pairing and the receipt grammar.
-foreach(_mgs_world_test world_wire_tests world_receipt_tests)
+# pairing and the receipt grammar; captive_rules_tests: the animals and prisoners
+# ledger (docs/captive-sync-design.md).
+foreach(_mgs_world_test world_wire_tests world_receipt_tests captive_rules_tests)
   add_executable(${_mgs_world_test} tests/${_mgs_world_test}.cpp)
   target_link_libraries(${_mgs_world_test} PRIVATE mgs_coop_core)
   if(MSVC)
@@ -477,7 +487,7 @@ if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/native/probe.cpp")
   # (LF). A chunk over 16000 bytes is emitted as two adjacent raw literals,
   # split at the last line break in its first 16000 bytes, so each stays at most
   # 16000 bytes, under the MSVC literal limit (16380).
-  foreach(_mgs_world_part SYNC ENEMY OUTCOME PHASE ENV PROBE GOTO FOLLOW_SEED FOLLOW HANDOFF ALIGN RECOVERY ARRIVAL DOWNED SLEEP_CLOCK PARTNER_SLEEP REVIVE_INPUT FRIENDLY BUDDY RIDE_POSE HORSE_CARGO BUDDY_RIDE PLACE PLACE_GUEST VEHICLE VEHICLE_STATE LRRP VEHICLE_RULES VEHICLE_DAMAGE COMPANION COMPANION_DOG COMPANION_GUARD RELIEF RELIEF_SYNC SUPPLY SNAP HORSE_SHARE HORSE_PILLION MIRROR READBACK)
+  foreach(_mgs_world_part SYNC ENEMY OUTCOME PHASE ENV PROBE GOTO FOLLOW_SEED FOLLOW HANDOFF ALIGN RECOVERY ARRIVAL DOWNED SLEEP_CLOCK PARTNER_SLEEP REVIVE_INPUT FRIENDLY BUDDY RIDE_POSE HORSE_CARGO BUDDY_RIDE PLACE PLACE_GUEST VEHICLE VEHICLE_STATE LRRP VEHICLE_RULES VEHICLE_DAMAGE COMPANION COMPANION_DOG COMPANION_GUARD RELIEF RELIEF_SYNC SUPPLY SNAP HORSE_SHARE HORSE_PILLION MIRROR READBACK RIDE_SOUND)
     string(TOLOWER "${_mgs_world_part}" _mgs_world_file)
     set(_mgs_world_path "${CMAKE_CURRENT_SOURCE_DIR}/lua/coop/world_${_mgs_world_file}.lua")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_mgs_world_path}")
@@ -756,6 +766,11 @@ if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/native/probe.cpp")
   target_link_libraries(partner_player_tests PRIVATE mgs_partner_player mgs_coop_lab ws2_32)
   target_compile_options(partner_player_tests PRIVATE /W4 /WX)
   add_test(NAME partner_player_tests COMMAND partner_player_tests)
+  add_executable(partner_census4_tests tests/partner_census4_tests.cpp)
+  target_include_directories(partner_census4_tests PRIVATE native)
+  target_link_libraries(partner_census4_tests PRIVATE mgs_partner_player mgs_coop_lab ws2_32)
+  target_compile_options(partner_census4_tests PRIVATE /W4 /WX)
+  add_test(NAME partner_census4_tests COMMAND partner_census4_tests)
   add_executable(downed_player_tests tests/downed_player_tests.cpp)
   target_link_libraries(downed_player_tests PRIVATE mgs_coop_core)
   target_compile_options(downed_player_tests PRIVATE /W4 /WX)

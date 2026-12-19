@@ -234,6 +234,15 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F200 | Partner chat in the MultiHUD (channel 2, off by default) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F202 | P1-11 acceptance record and 0.15.4 baseline | testing | 🟢 Easy | — | done | Forge77, OutlawMugen (with Claude) |
 | F203 | Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F207 | HUD colour fix and chat on by default | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F208 | Nametag redesign (Silver look) and vehicle height | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F209 | Hide the partner puppet when the link is lost | session | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F211 | CQC strike clip candidates for the partner puppet | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F212 | Read-only truck boarding watch (door_watch) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F213 | Four-slot census (lab, read-only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F210 | Friendly hit drop reasons in the log | session | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F205 | Animals and prisoners sync: design and stage 1 (#409) | net | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F206 | Vehicle sound diagnostics: why the client hears no partner vehicle | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F204 | Proton: say which Steam gate failed (loader 0.9.1, first step) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
@@ -2849,6 +2858,105 @@ Module: web · Difficulty: 🟢 Easy · Skills: javascript
 
 **Acceptance criteria**
 - Chromium browser smoke test passes on desktop and phone after the change. Firefox and WebKit not run. Live page checked after deploy.
+
+## F207
+**HUD colour fix and chat on by default**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: C++, ImGui, colour spaces
+
+**Goal.** Make the MultiHUD look as designed on an sRGB game frame, and make the partner chat on by default and drawn only after T.
+
+**Deliverable.** srgb_color.hpp with host test, overlay conversion before draw, chat default on and open-only drawing, docs and changelog.
+
+**Acceptance criteria**
+- srgb_color_tests and lab_config_tests pass; CI checks and build green; in-game check of panel colour and T chat is still to be done by a tester.
+
+## F208
+**Nametag redesign (Silver look) and vehicle height**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: C++, ImGui
+
+**Goal.** Draw the partner nametag in the Silver HUD look and keep it above the player inside a vehicle.
+
+**Deliverable.** New nametag drawing with an DRIVING line, state field, higher seated height, tests and changelog.
+
+**Acceptance criteria**
+- CI checks and build green; a tester confirms the look, DRIVING in the driver seat and the tag above the player in a truck and a jeep.
+
+## F209
+**Hide the partner puppet when the link is lost**  
+Module: session · Difficulty: 🟢 Easy · Skills: C++
+
+**Goal.** After the other player leaves, the puppet no longer keeps copying the host's CQC and movement.
+
+**Deliverable.** partner_lost defaults to hide (3 s); tests and docs updated.
+
+**Acceptance criteria**
+- lab_config and partner_driver tests pass; CI green.
+
+## F211
+**CQC strike clip candidates for the partner puppet**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: C++, Lua
+
+**Goal.** The partner puppet plays a CQC punch when the other player jabs, so the strike is visible.
+
+**Deliverable.** Two resident snapcqc clip candidates in the DM overlay catalogue; remote act 113 maps to the first one under partner_native_overlay=map.
+
+**Acceptance criteria**
+- Overlay tests pass; a two-PC test shows the punch (or logs why the clip is refused).
+
+## F212
+**Read-only truck boarding watch (door_watch)**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: lua,lab
+
+**Goal.** Give the lead evidence of what the stock truck does during GetOn before any door behaviour is reproduced.
+
+**Deliverable.** Lab command door_watch over the verified door receipt, tests, docs.
+
+**Acceptance criteria**
+- Read-only: only the MGS_COOP_VEHICLE_DOOR_V1 receipt; strict arguments; capped log; tests pass; not merged until a hidden or two-PC run reports.
+
+## F213
+**Four-slot census (lab, read-only)**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: C++, game internals
+
+**Goal.** Log what the player manager holds for four slots, to learn if slots 2 and 3 exist.
+
+**Deliverable.** debug_player_census lab key, partner_census4 log lines, tests, docs
+
+**Acceptance criteria**
+- Read-only; lab only; CI green; run by the lead in lab mode
+
+## F210
+**Friendly hit drop reasons in the log**  
+Module: session · Difficulty: 🟢 Easy · Skills: Lua
+
+**Goal.** Show why a CQC or bullet hit from one player is not applied on the other PC.
+
+**Deliverable.** Rate-limited event=friendly_hit log lines at send, receive and apply.
+
+**Acceptance criteria**
+- Existing downed Lua check passes; the next two-PC test names the failing step.
+
+## F205
+**Animals and prisoners sync: design and stage 1 (#409)**  
+Module: net · Difficulty: 🟡 Medium · Skills: c++,protocol,docs
+
+**Goal.** Prisoners and animals can be shared one day: the wire op, the state rules and the staged plan are fixed and tested before any game hook is written.
+
+**Deliverable.** CAPTIVE_STATE op 0x5F, captive_rules.hpp ledger with host tests, ddt/docs/captive-sync-design.md, protocol section 50.
+
+**Acceptance criteria**
+- Host tests pass (rules, world wire). Nothing sends the op yet; nothing ran in a game; stages 2-6 need a live game.
+
+## F206
+**Vehicle sound diagnostics: why the client hears no partner vehicle**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: lua,diagnostics
+
+**Goal.** Find out why the client hears no engine or horn when the partner drives, with read-only log lines on both PCs.
+
+**Deliverable.** event=ride_sound log lines (viewer and driver; new Lua part world_ride_sound.lua), Lua host tests, ddt/docs/vehicle-sound-diagnostics.md with causes and a log collection block.
+
+**Acceptance criteria**
+- Lua check passes (31 checks). Nothing ran in a game; the cause is still UNKNOWN; no sound is started or changed.
 
 ## F204
 **Proton: say which Steam gate failed (loader 0.9.1, first step)**  

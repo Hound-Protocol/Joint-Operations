@@ -264,4 +264,62 @@ for _, host in ipairs({true, false}) do
   ok, msg = c:run("give_list")
   check(ok and msg:find("give_list;guns=", 1, true), "play keeps the read-only list")
 end
+
+-- door_watch (2026-12-19): the READ-ONLY truck boarding observer over a stubbed MGS_COOP_VEHICLE_DOOR_V1 receipt.
+do
+  local w = F(true)
+  w.now, w.doors = 1000, {}
+  w.W.now = function() return w.now end
+  w.env.PlayerStatus = {ON_VEHICLE = 4}
+  w.env.PlayerInfo = {OrCheckStatus = function(t) check(#t == 1 and t[1] == 4, "only ON_VEHICLE is read"); return w.onveh == true end}
+  w.env.GameObject = {GetGameObjectId = function(t, n) check(t == "TppVehicle2" and n == "veh_trc_0001", "named truck lookup only"); return 25603 end}
+  w.D.api.finite = function(n) return type(n) == "number" and n == n end
+  w.D.api.pose = function() return {99, 2, 2, 0} end
+  w.rider0 = 65535
+  w.D.api.receipt = function(text)
+    w.doors[#w.doors + 1] = text
+    check(text:match("^return 'MGS_COOP_VEHICLE_DOOR_V1' %-%- (%w+) 1 0$"), "strict read-only door receipt grammar: " .. text)
+    if w.off then return {ok = false, reason = w.off} end
+    return {ok = true, id = 25603, type = 3, seats = 2, rider0 = w.rider0, pseat = 1, dx = 99000, dy = 2000, dz = 2000, ax = 1000, az = 0,
+      rx = 100000, ry = 1000, rz = 0}
+  end
+  check(w.R.handles.door_watch and w.D.player.handles.door_watch, "door_watch is a registered handle")
+  local ok2, m2 = w:run("door_watch")
+  check(not ok2 and m2 == "door_watch_args", "needs a target")
+  for _, bad in ipairs({"door_watch partner 0", "door_watch partner 121", "door_watch partner x", "door_watch drive", "door_watch partner 5 6"}) do
+    ok2, m2 = w:run(bad); check(not ok2 and m2 == "door_watch_args", "strict arguments: " .. bad)
+  end
+  w.off = "off"; ok2, m2 = w:run("door_watch partner 5")
+  check(not ok2 and m2 == "door_watch_off" and not w.R.watch, "a refused receipt (key off) starts nothing")
+  w.off = nil
+  ok2, m2 = w:run("door_watch partner 5")
+  check(ok2 and m2 == "door_watch;target=partner;seconds=5;read_only=1" and w.logs[#w.logs]:find("event=door_watch; step=start", 1, true), "starts")
+  for i = 1, 20 do w.now = w.now + 40; w:tick() end              -- 800 ms, nothing changes
+  local n0 = #w.logs
+  w.rider0 = 25603; w.onveh = true
+  for i = 1, 5 do w.now = w.now + 40; w:tick() end
+  local seen = false
+  for i = n0 + 1, #w.logs do if w.logs[i]:find("step=change", 1, true) and w.logs[i]:find("rider0=25603", 1, true) then seen = true end end
+  check(seen, "a change of rider0 is logged once")
+  local first = w.logs[n0 - 0]
+  local firstSeen, beats = false, 0
+  for _, l in ipairs(w.logs) do
+    if l:find("step=first", 1, true) and l:find("onveh=0", 1, true) and l:find("dloc_mm=", 1, true) then firstSeen = true end
+    if l:find("step=beat", 1, true) then beats = beats + 1 end
+  end
+  check(firstSeen, "the first sample carries the local flag and the door distance")
+  for i = 1, 160 do w.now = w.now + 40; w:tick() end             -- past 5 s
+  check(not w.R.watch and w.logs[#w.logs]:find("step=end; reason=time", 1, true), "ends on time")
+  for _, l in ipairs(w.logs) do if l:find("step=beat", 1, true) then beats = beats + 1 end end
+  check(beats >= 1, "a heartbeat while nothing changes")
+  local receipts = #w.doors
+  for i = 1, 5 do w.now = w.now + 40; w:tick() end
+  check(#w.doors == receipts, "no receipt after the watch ended")
+  ok2, m2 = w:run("door_watch veh_trc_0001 3")
+  check(ok2 and w.doors[#w.doors]:find("25603 1 0", 1, true), "a named truck is resolved to its id")
+  ok2, m2 = w:run("door_watch stop")
+  check(ok2 and m2 == "door_watch;stopped=1" and not w.R.watch, "stop")
+  w:run("door_watch partner 20"); w.D.player.stop()
+  check(not w.R.watch, "the player module's stop also stops the watch")
+end
 print("debug_arms_lua_check: " .. checks .. " checks passed")

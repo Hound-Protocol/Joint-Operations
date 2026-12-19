@@ -92,7 +92,7 @@ def build():
         guides.append({"id": code.lower(), "code": code, "title": title, "type": TYPES[m.group(2)],
                        "audience": AUDIENCE.get(code, "Contributors"), "version": m.group(3), "effective": m.group(4),
                        "owner": m.group(5).strip(), "for": m.group(6).strip(), "summary": summary,
-                       "path": str(path.relative_to(ROOT))})
+                       "path": path.relative_to(ROOT).as_posix()})
     return guides, errors
 
 

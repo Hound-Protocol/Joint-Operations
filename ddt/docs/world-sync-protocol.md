@@ -2699,3 +2699,17 @@ under `act_plan`.
   `event=mirror_cam;x;z;yaw` every 2 s while a puppet lives (the jump row's "could a player see it"). R(caution) is 90 m
   (1.5 x the 58.7 m first notice in caution, run `4735fee5`). No wire change, no CFG bit, no contract site; ACT_CAPS
   stays revision 7 (only the guest decides; a revision 7 guest without it glides as before).
+
+## 50. Animals and prisoners: CAPTIVE_STATE, stage 1 (issue #409; design docs/captive-sync-design.md)
+
+New op CAPTIVE_STATE 0x5F (95), host to guest, world queue, reliable, level 3, play too, never a request; 6 fields,
+10 bytes: kind (u8, 1 prisoner, 2 animal), the captive's ent hash (u32), state (u8: 0 present, 1 fultoned, 2 dead, 3 gone),
+version (u16, 1..), cause (u8, 0..15) and flags (u8, 1 resync). **Nothing sends it in this build.** It exists so the wire
+is fixed and tested before the game hooks (stage 2, which needs a live game) are written. A partner without 0x5F skips it
+by its length (`unknown_op`); nothing changes for an older build.
+
+The rules are `native/captive_rules.hpp` (`mgscoop::captive::Ledger`, host tests in `tests/captive_rules_tests.cpp`): the
+host raises a change and sends the returned version; the guest applies it. A terminal state (1..3) never changes to another
+state (no revive, no second kill), the same state again is a duplicate unless the resync flag is set, a new captive needs a
+free slot (256), and an unknown captive that is "present" stores nothing. The state words are INFERRED from the soldiers'
+outcome states and must be checked against the game in stage 2.

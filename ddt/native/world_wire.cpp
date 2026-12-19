@@ -119,6 +119,9 @@ constexpr OpSpec kOps[] = {
     // Enemy round 10 track B (protocol section 45): a crew member's ent hash, travel plan hash, travel step, its truck's id.
     {op::lrrp_step, "LRRP_STEP", 1, Dir::host_to_guest, Wire::reliable, 3, false, false, 4, 0, 0, 11,
      {U32(), U32(), U8(), U16(25600, 26111)}},
+    // Animals and prisoners (protocol section 50): kind, ent hash, state, version, cause, flags (1 resync).
+    {op::captive_state, "CAPTIVE_STATE", 1, Dir::host_to_guest, Wire::reliable, 3, false, false, 6, 0, 0, 10,
+     {U8(1, 2), U32(), U8(0, 3), U16(1, kU16), U8(0, 15), U8(0, 1)}},
     // DOWNED_STATUS: seq, generation, down, cause, xyz mm, revive hold, target generation, ready.
     {op::downed_status, "DOWNED_STATUS", 0, Dir::both, Wire::reliable, 3, false, false, 10, 0, 0, 26,
      {U16(1), U32(), U8(0, 1), U8(0, 2), I32(-1000000000, 1000000000), I32(-1000000000, 1000000000),
