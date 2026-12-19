@@ -402,3 +402,22 @@ they run in the main checkout. The fixtures added or extended:
   in-hand equip class are still not on the wire (critic P0.6 remainder); the census logs only what the
   receiver already has.
 - `partner_lua` notes (`event=dm_overlay`) share the 64-line Lua note cap.
+
+## CQC strike candidates (2026-12-19, F211)
+
+The attacker's CQC strike was never drawn on the other player's screen (`native-puppet.md` "Melee"). Hit delivery is
+unchanged and works (`friendly_hit=owner; applied=1` on the victim). This adds, append-only, two resident clips to the
+overlay catalogue (native and `partner_sync.lua OVERLAY`, entries 25 and 26):
+
+| Entry | Name | Inventory note (community, not Konami) | Use |
+|---|---|---|---|
+| 25 | `snapcqc_s_new_com_asr_f1_st` | "Punch 1 from combo" (0195) | mapped from remote act 113 under `partner_native_overlay=map`, one shot |
+| 26 | `snapcqc_s_new_com_asr_f5` | "CQC Punch Reflex Active" (0196) | debug only: `overlay_state snapcqc_s_new_com_asr_f5` |
+
+Status: UNKNOWN until a two-PC run. The path is the inventory stem in the same form as the `snapdam`/`snapnon` entries; the
+clip may be absent from the receiver's loaded archive, or may be a target/reflex pose. The PathCode64 was not computed (the
+code field holds only the `.gani` prefix); it is not used at runtime for a clip. 114 is never mapped (a lone 114 can be a
+takedown). The raw CQC bit stays dropped (`partner_pad_dropped; cqc=N`); no damage path is touched.
+
+Test (lab.ini `partner_native_overlay=map`): one player jabs the other; read `partner_overlay=` lines and `overlay=playing`
+with `rec18=0x81582ffa24b9` on the watching PC. To try the other clip: `overlay_state snapcqc_s_new_com_asr_f5`.
