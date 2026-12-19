@@ -10,7 +10,8 @@ std::uint64_t PeerOf(const link::Endpoint& e) noexcept { return lab::PackEndpoin
 }
 
 // ------------------------------------------------------------------- host
-CrowdHost::CrowdHost(BuildIdentity build, std::uint64_t host_peer) : session_(host_peer, build), build_(std::move(build)) {}
+CrowdHost::CrowdHost(BuildIdentity build, std::uint64_t host_peer, sync::PuppetConfig puppet)
+    : session_(host_peer, build), puppets_(puppet), build_(std::move(build)) {}
 
 void CrowdHost::Start(const link::SessionConfig& link, const link::SessionIo& io, std::uint64_t session_id, std::uint64_t now_ms) {
     link::SessionConfig cfg = link;
@@ -19,6 +20,8 @@ void CrowdHost::Start(const link::SessionConfig& link, const link::SessionIo& io
     session_id_ = session_id;
     guests_ = {};
     states_.clear();
+    puppets_.reset();
+    plan_ = roster::Plan{};
     last_roster_ms_ = now_ms;
 }
 
@@ -108,10 +111,17 @@ void CrowdHost::Tick(std::uint64_t now_ms, const typed::PlayerState* local) {
     last_roster_ms_ = now_ms;
     const auto roster = states_.build(session_, now_ms);
     if (!roster) return;
+    puppets_.on_roster(*roster, now_ms);                 // the host sees the same roster it sends
     const auto packet = typed::encode_state_roster(session_id_, kWireEpoch, ++roster_seq_, *roster);
     if (!packet) return;
     const auto bytes = wire::encode(*packet);
     if (hub_.SendDataAll(bytes.data(), bytes.size(), now_ms) > 0) ++stats_.rosters_out;
+}
+
+std::size_t CrowdHost::Frame(std::uint64_t now_ms, float dt_s, const float (&local_pos)[3], const roster::Settings& settings,
+                             sync::PuppetCommand* out) {
+    plan_ = roster::Update(plan_, puppets_.members(0, local_pos), 0, roster::Clamp(settings));
+    return puppets_.step(plan_, 0, now_ms, dt_s, out);
 }
 
 // ------------------------------------------------------------------ guest

@@ -29,13 +29,17 @@ struct HostStats {
 
 class CrowdHost {
 public:
-    CrowdHost(BuildIdentity build, std::uint64_t host_peer = 1);
+    explicit CrowdHost(BuildIdentity build, std::uint64_t host_peer = 1, sync::PuppetConfig puppet = {});
     // link.role is forced to host. session_id is the wire session shared by all crowd messages.
     void Start(const link::SessionConfig& link, const link::SessionIo& io, std::uint64_t session_id, std::uint64_t now_ms);
     void OnDatagram(const std::uint8_t* data, std::size_t size, const link::Endpoint& from, std::uint64_t now_ms);
     // local = the host player's own state (slot 0); pass nullptr when not yet known.
     void Tick(std::uint64_t now_ms, const typed::PlayerState* local);
     // Host-only phase control (lobby -> play); admission closes at begin_load.
+    // Per-frame body commands for the HOST player's own view (same machinery as CrowdGuest::Frame).
+    std::size_t Frame(std::uint64_t now_ms, float dt_s, const float (&local_pos)[3], const roster::Settings& settings,
+                      sync::PuppetCommand* out);
+    const roster::Plan& plan() const noexcept { return plan_; }
     Session& session() noexcept { return session_; }
     const Session& session() const noexcept { return session_; }
     const link::LinkHub& hub() const noexcept { return hub_; }
@@ -53,6 +57,8 @@ private:
     Session session_;
     link::LinkHub hub_;
     sync::StateHub states_;
+    sync::Puppeteer puppets_;
+    roster::Plan plan_{};
     std::uint64_t session_id_ = 0;
     std::array<Guest, link::LinkHub::kGuests> guests_{};
     std::uint32_t event_seq_ = 0, roster_seq_ = 0;
