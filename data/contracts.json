@@ -5058,7 +5058,30 @@
     "Forge77"
    ],
    "completed": "2026-12-18"
+  },
+  {
+   "id": "F202",
+   "title": "P1-11 acceptance record and 0.15.4 baseline",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "writing,testing",
+   "depends": [],
+   "goal": "The two-PC weapon-readiness gate (issue 387) has one checklist and record template, and the existing 0.15.4 logs are recorded as a baseline.",
+   "deliverable": "research/test-runs/TEMPLATE-p1-11-weapon-readiness.md, research/test-runs/2026-12-19-p1-11-baseline-0154.md and a changelog line.",
+   "acceptance": [
+    "Docs only. Template covers build identity, 30050 and 30010 as separate cases, both directions. Baseline is from 0.15.4 logs and cannot accept or reject the 0.15.5 candidate. Nothing run in a game; the gate itself stays open."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "OutlawMugen"
+   ],
+   "completed": "2026-12-19"
   }
  ],
- "updated": "2026-12-18"
+ "updated": "2026-12-19"
 }
