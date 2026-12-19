@@ -1828,7 +1828,7 @@ void NametagTick(const char* buffer, std::size_t size) noexcept {
     // Body 1 seated in a vehicle by the seat flow: the tag uses the seated head height.
     const bool seated = m.ride_seated && m.seat.phase == mgscoop::partner_driver::SeatPhase::seated;
     mgscoop::nametag_game::Tick({&partner_addresses, OnRuntimeThread(), mission_terminating, hidden, mgscoop::debug_menu::LuaHud(),
-        mgscoop::partner_net::EffectiveInterpMs(mgscoop::GetLabConfig().partner_interp_ms), aim, seated});
+        mgscoop::partner_net::EffectiveInterpMs(mgscoop::GetLabConfig().partner_interp_ms), aim, seated, seated && m.seat.seat == 0});
 }
 
 // The per-frame tick. Returns the quiet reply, or nullptr to leave the literal

@@ -168,7 +168,7 @@ void Configure(Mode mode, bool enabled) noexcept {
     g_telemetry.mode = mode;
 }
 
-std::atomic<bool> g_multihud{true}, g_multihud_visible{true}, g_multihud_lean{true}, g_multihud_chat{false};
+std::atomic<bool> g_multihud{true}, g_multihud_visible{true}, g_multihud_lean{true}, g_multihud_chat{true};
 void ToggleMultiHudVisible() noexcept { g_multihud_visible.store(!g_multihud_visible.load()); }
 bool MultiHudVisible() noexcept { return g_multihud_visible.load(); }
 void SetMultiHud(bool on) noexcept { g_multihud.store(on); }
