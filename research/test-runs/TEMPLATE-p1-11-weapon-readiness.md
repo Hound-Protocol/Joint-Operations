@@ -24,12 +24,14 @@ Template for issue #387. Copy to `research/test-runs/<date>-p1-11-<name>.md`, fi
 
 **Is this the candidate build? (check, do not assume)**
 - The old published build (0.15.4, Silver 1-F) logs the generic refusal `resource_group_bounds`. The candidate source splits it into specific reasons and writes one `equip_writer=resource_groups` snapshot line on the first resource-group or service refusal per slot.
-- If a log shows refusals and **no** `equip_writer=resource_groups` line and still shows `resource_group_bounds`, it is the old build. Mark the whole run "wrong build" and do not use it for acceptance.
+- `script-observer.log` keeps the last 8 launches, so one log set can hold launches of **different builds**. Split it at the `mode=bootstrap_v1` lines and match each launch to the build version in `early.log` (the `0.15.5+<commit>` text). Judge only the launches of the build under test. Old `resource_group_bounds` lines from an earlier launch do not make the candidate launch a wrong build (CONFIRMED in the 2026-12-19 run).
+- If a launch of the build under test shows refusals, **no** `equip_writer=resource_groups` line and still shows `resource_group_bounds`, treat it as the old build. Mark that run "wrong build" and do not use it for acceptance.
+- A refusal on only one PC can still write no snapshot line on that PC. Check both PCs before you call a run "wrong build".
 - If a log shows no refusal at all, this check cannot decide. Use the package version and hashes above instead.
 
 ## 2. How to run
 1. Install the same package on both PCs.
-2. Make sure the observer log is on for both PCs (the collected log set lists `script-observe.enabled` when it is). Collect the logs on **both** PCs right after each case. One log set per case and per role.
+2. Make sure the observer log is on for both PCs: `script-observer.log` must be in the `included=` list of `summary.txt` (the `script-observe.enabled` marker is listed as `missing` even when the observer works, so do not use it). Collect the logs on **both** PCs right after each case. One log set per case and per role.
 3. Test on the host first. Repeat each case with the roles swapped (guest acts, host watches). One direction passing does not close the other.
 4. Record the mission, location, who acted, distance, and the exact action.
 

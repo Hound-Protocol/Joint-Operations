@@ -5381,6 +5381,29 @@
     "Forge77"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F216",
+   "title": "P1-11 candidate run record, 2026-12-19",
+   "module": "testing",
+   "difficulty": "easy",
+   "skills": "writing,testing",
+   "depends": [],
+   "goal": "The first two-PC run of the 0.15.5 candidate (issue 387) is recorded with proof labels, and the acceptance template handles logs that mix builds.",
+   "deliverable": "research/test-runs/2026-12-19-p1-11-candidate-run.md, two template fixes and a changelog line.",
+   "acceptance": [
+    "Docs only. Records that the candidate is not accepted, that mission 30050 was not run, and that the refusal reason follows the PC, not the role. No exact counts or field values. Nothing in the game changes."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "OutlawMugen"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"

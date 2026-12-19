@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The active release line i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **P1-11 candidate run record (F216):** `research/test-runs/2026-12-19-p1-11-candidate-run.md` records the first two-PC test of the 0.15.5 candidate (issue #387, Afghanistan and Africa, both roles). The candidate is not accepted: the equipment writer made no write on either PC, the refusal reason follows the PC and not the host or guest role, and no partner weapon was seen. Mission 30050 was not run. The acceptance template now says to judge each launch by its own build (the observer log keeps 8 launches) and no longer relies on the `script-observe.enabled` marker. Docs only; exact counts stay in the private lab.
 
 - Silver 1-H (BETA) release notes added (`.github/release-notes/silver-1h.md`); the 1-G notes are back to their published text. Not tested in game.
 
