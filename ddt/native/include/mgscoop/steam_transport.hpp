@@ -134,6 +134,14 @@ public:
     void SetPeer(std::uint64_t id, std::uint64_t now_ms) noexcept;
     std::uint64_t peer() const noexcept { return peer_; }
     std::uint64_t last_peer() const noexcept { return last_peer_; }
+    // Crowd (more than one guest): up to kMaxCrowdPeers further committed guests besides peer(). Each is
+    // treated exactly like peer(): always accepted, never counted in the cap, polled, and closed after
+    // kFormerPeerIdleMs without traffic. Empty by default, so the single-peer behaviour is unchanged.
+    static constexpr unsigned kMaxCrowdPeers = 14;
+    bool AddCrowdPeer(std::uint64_t id, std::uint64_t now_ms) noexcept;   // false: full / self / invalid
+    void RemoveCrowdPeer(std::uint64_t id) noexcept;
+    bool IsCrowdPeer(std::uint64_t id) const noexcept;
+    unsigned crowd_peers() const noexcept;
     bool Denied(std::uint64_t id, std::uint64_t now_ms) const noexcept;
     bool Accepted(std::uint64_t id) const noexcept;
     void AddKnown(std::uint64_t id, KnownKind kind, std::uint64_t now_ms) noexcept;
@@ -147,6 +155,9 @@ public:
 
 private:
     struct Entry { bool used; std::uint64_t id, accepted_ms, last_rx_ms; bool link; };
+    struct Crowd { std::uint64_t id, rx_ms; };
+    Crowd crowd_[kMaxCrowdPeers]{};
+    bool KnownPeer(std::uint64_t id) const noexcept { return id && (id == peer_ || id == last_peer_ || IsCrowdPeer(id)); }
     struct Deny { std::uint64_t id, until_ms; };
     struct Known { std::uint64_t id, expires_ms; KnownKind kind; };
     Entry* Find(std::uint64_t id) noexcept;

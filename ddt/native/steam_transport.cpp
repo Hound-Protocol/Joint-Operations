@@ -228,7 +228,7 @@ bool SteamAcceptPolicy::Denied(std::uint64_t id, std::uint64_t now_ms) const noe
     return false;
 }
 
-bool SteamAcceptPolicy::Accepted(std::uint64_t id) const noexcept { return Find(id) != nullptr || (id && (id == peer_ || id == last_peer_)); }
+bool SteamAcceptPolicy::Accepted(std::uint64_t id) const noexcept { return Find(id) != nullptr || KnownPeer(id); }
 
 void SteamAcceptPolicy::DenyFor(std::uint64_t id, std::uint64_t now_ms) noexcept {
     for (auto& d : deny_)
@@ -239,7 +239,7 @@ void SteamAcceptPolicy::DenyFor(std::uint64_t id, std::uint64_t now_ms) noexcept
 
 SteamAcceptPolicy::Decision SteamAcceptPolicy::OnRequest(std::uint64_t id, bool accepting, std::uint64_t now_ms) noexcept {
     if (!id || id == self_) return Decision::self;
-    if (id == peer_ || id == last_peer_) return Decision::known_peer;
+    if (KnownPeer(id)) return Decision::known_peer;
     if (Denied(id, now_ms)) return Decision::denied;
     if (!accepting) return Decision::not_accepting;
     if (Find(id)) return Decision::accept;  // a repeated request of an accepted identity
@@ -255,7 +255,7 @@ SteamAcceptPolicy::Decision SteamAcceptPolicy::OnRequest(std::uint64_t id, bool 
 
 SteamAcceptPolicy::Decision SteamAcceptPolicy::CheckKnown(std::uint64_t id, bool accepting, std::uint64_t now_ms) const noexcept {
     if (!id || id == self_) return Decision::self;
-    if (id == peer_ || id == last_peer_) return Decision::known_peer;
+    if (KnownPeer(id)) return Decision::known_peer;
     if (Denied(id, now_ms)) return Decision::denied;
     if (!accepting) return Decision::not_accepting;
     if (Find(id)) return Decision::accept;
@@ -264,7 +264,7 @@ SteamAcceptPolicy::Decision SteamAcceptPolicy::CheckKnown(std::uint64_t id, bool
 }
 
 void SteamAcceptPolicy::OnAccepted(std::uint64_t id, std::uint64_t now_ms) noexcept {
-    if (!id || id == self_ || id == peer_ || id == last_peer_ || Find(id)) return;
+    if (!id || id == self_ || KnownPeer(id) || Find(id)) return;
     for (auto& e : entries_)
         if (!e.used) {
             e = Entry{true, id, now_ms, now_ms, false};
@@ -275,6 +275,7 @@ void SteamAcceptPolicy::OnAccepted(std::uint64_t id, std::uint64_t now_ms) noexc
 void SteamAcceptPolicy::OnMessage(std::uint64_t id, bool link, std::uint64_t now_ms) noexcept {
     if (id && id == peer_) peer_rx_ms_ = now_ms;
     if (id && id == last_peer_) last_peer_rx_ms_ = now_ms;
+    for (auto& c : crowd_) if (id && c.id == id) c.rx_ms = now_ms;
     if (Entry* e = Find(id)) {
         e->last_rx_ms = now_ms;
         e->link = e->link || link;
@@ -291,6 +292,37 @@ void SteamAcceptPolicy::SetPeer(std::uint64_t id, std::uint64_t now_ms) noexcept
     peer_ = id;
     peer_rx_ms_ = now_ms;
     if (Entry* e = Find(id)) *e = Entry{};
+}
+
+bool SteamAcceptPolicy::AddCrowdPeer(std::uint64_t id, std::uint64_t now_ms) noexcept {
+    if (!id || id == self_) return false;
+    if (id == peer_) return true;                                    // already the primary peer
+    if (id == last_peer_) last_peer_ = 0;
+    for (auto& c : crowd_) if (c.id == id) { c.rx_ms = now_ms; return true; }
+    for (auto& c : crowd_)
+        if (!c.id) {
+            c = Crowd{id, now_ms};
+            if (Entry* e = Find(id)) *e = Entry{};
+            return true;
+        }
+    return false;
+}
+
+void SteamAcceptPolicy::RemoveCrowdPeer(std::uint64_t id) noexcept {
+    if (!id) return;
+    for (auto& c : crowd_) if (c.id == id) c = Crowd{};
+}
+
+bool SteamAcceptPolicy::IsCrowdPeer(std::uint64_t id) const noexcept {
+    if (!id) return false;
+    for (const auto& c : crowd_) if (c.id == id) return true;
+    return false;
+}
+
+unsigned SteamAcceptPolicy::crowd_peers() const noexcept {
+    unsigned n = 0;
+    for (const auto& c : crowd_) n += c.id ? 1u : 0u;
+    return n;
 }
 
 void SteamAcceptPolicy::AddKnown(std::uint64_t id, KnownKind kind, std::uint64_t now_ms) noexcept {
@@ -338,6 +370,7 @@ unsigned SteamAcceptPolicy::DuePolls(std::uint64_t now_ms, bool accepting, std::
     };
     add(peer_, KnownKind::guest);
     add(last_peer_, KnownKind::guest);
+    for (const auto& c : crowd_) add(c.id, KnownKind::guest);
     for (auto& k : known_) {
         if (!k.id) continue;
         if (now_ms >= k.expires_ms) { k = Known{}; continue; }
@@ -359,6 +392,13 @@ bool SteamAcceptPolicy::NextExpired(std::uint64_t now_ms, std::uint64_t& id) noe
         if (e.link && now_ms - e.last_rx_ms >= kFormerPeerIdleMs) {
             id = e.id;
             e = Entry{};
+            return true;
+        }
+    }
+    for (auto& c : crowd_) {
+        if (c.id && now_ms - c.rx_ms >= kFormerPeerIdleMs) {
+            id = c.id;
+            c = Crowd{};
             return true;
         }
     }

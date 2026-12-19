@@ -221,7 +221,7 @@ void three_guest_inputs_reach_real_coordinator_with_explicit_trust() {
         guest_bindings[i] = bind(host_peers, guests[i].id);
     }
     CHECK(session.begin_load(host.id, 10010, 1) == Result::ok);
-    for (const auto& player : session.players()) CHECK(session.mark_loaded(player.peer, 1) == Result::ok);
+    for (const auto& player : session.players()) if (player.peer) CHECK(session.mark_loaded(player.peer, 1) == Result::ok);   // 16 slots, only 4 occupied
     CHECK(session.start_play(host.id) == Result::ok);
     constexpr std::uint64_t transport_session = 0xaabbccdd11223344ull;
     for (std::size_t i = 0; i < guests.size(); ++i) {
