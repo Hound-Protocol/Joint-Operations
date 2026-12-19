@@ -772,4 +772,56 @@ check(claims() == 50, 'the same pairing again (no new epoch): still capped')
 for _, f in ipairs(lc.W.pairedHooks) do f(true) end
 press(81)
 check(claims() == 51, 'a new pairing logs again')
+-- Vehicle sound diagnostics (docs/vehicle-sound-diagnostics.md): read-only log lines, no sound is started or changed.
+do
+    local sw = env.e.MgsCoopWorld.ridePose
+    check(sw.speedMmps({{t = 0, x = 0, y = 0, z = 0}, {t = 100, x = 1000, y = 0, z = 0}}) == 10000, 'speed from the last two samples (mm/s)')
+    check(sw.speedMmps({{t = 0, x = 0, y = 0, z = 0}, {t = 100, x = 300, y = 0, z = 400}}) == 5000, 'speed uses all three axes')
+    check(sw.speedMmps({{t = 0, x = 0, y = 0, z = 0}}) == nil and sw.speedMmps({}) == nil and sw.speedMmps(nil) == nil, 'under two samples: no speed')
+    check(sw.speedMmps({{t = 100, x = 0, y = 0, z = 0}, {t = 100, x = 1, y = 0, z = 0}}) == nil, 'no time between samples: no speed')
+    check(sw.speedMmps({{t = 0, x = 0, y = 0, z = 0}, {t = 6000, x = 1, y = 0, z = 0}}) == nil, 'a gap over 5 s: no speed')
+    check(sw.riderCount({65535, 65535}) == 0 and sw.riderCount({65535, 12}) == 1 and sw.riderCount({1, 2, 3}) == 3, 'filled seats counted (65535 is empty)')
+    check(sw.riderCount(nil) == nil and sw.riderCount('x') == nil and sw.riderCount({65535, 'a'}) == nil and sw.riderCount({1.5}) == nil,
+        'an unreadable rider list is nil')
+    check(sw.soundLine('viewer', 25603, 10000, 0) == 'event=ride_sound;role=viewer;id=25603;speed_mmps=10000;moving=1;riders=0;engine_audio=unknown',
+        'a line for a moving copy with no rider')
+    check(sw.soundLine('driver', 25603, 100, 1) == 'event=ride_sound;role=driver;id=25603;speed_mmps=100;moving=0;riders=1;engine_audio=unknown',
+        'a slow copy is not moving (500 mm/s)')
+    check(sw.soundLine('viewer', 25603, nil, nil) == 'event=ride_sound;role=viewer;id=25603;speed_mmps=?;moving=0;riders=?;engine_audio=unknown',
+        'unknown values print a question mark')
+    -- logSound: both roles, 2 s cadence, a change prints at once, the same state every 10 s, 60 lines at most per pairing.
+    local lw = env.e.MgsCoopWorld
+    local logs, riders = {}, {65535}
+    lw.log = function(l) logs[#logs + 1] = l end
+    lw.api = {send = function(id, cmd) if cmd.id == 'GetRiderId' then return riders end end}
+    sw.fast.localId = 25601
+    sw.fast.tracks = {[25603] = {samples = {{t = 0, x = 0, y = 0, z = 0}, {t = 100, x = 1000, y = 0, z = 0}}}}
+    sw.fast.own, sw.fast.soundAt, sw.fast.soundLines, sw.fast.soundSeen = nil, 0, 0, nil
+    sw.logSound(10000)
+    check(#logs == 1 and logs[1] == 'event=ride_sound;role=viewer;id=25603;speed_mmps=10000;moving=1;riders=0;engine_audio=unknown',
+        'the viewer logs the partner-driven copy with its rider count read from the copy')
+    sw.logSound(10500)
+    check(#logs == 1, 'not again within 2 s')
+    sw.logSound(12100)
+    check(#logs == 1, 'the same state 2 s later is not logged again')
+    riders[1] = 12
+    sw.logSound(14200)
+    check(#logs == 2 and logs[2]:find('riders=1', 1, true), 'a change (a rider sits down) is logged at once')
+    sw.logSound(25000)
+    check(#logs == 3, 'the same state is repeated after 10 s')
+    sw.fast.tracks = {}
+    sw.fast.own = {prev = {t = 0, x = 0, y = 0, z = 0}, last = {t = 100, x = 0, y = 0, z = 2000}}
+    sw.fast.localId = 25601
+    sw.logSound(40000)
+    check(logs[#logs]:find('role=driver;id=25601;speed_mmps=20000;moving=1;riders=1', 1, true), 'the driver logs its own vehicle')
+    local n = #logs
+    for i = 1, 100 do riders[1] = 100 + i; sw.logSound(50000 + i * 2100) end
+    check(#logs <= 60 and #logs > n, 'at most 60 lines per pairing')
+    lw.api = {send = function() error('boom') end}
+    sw.fast.soundLines = 0
+    sw.logSound(900000)
+    check(logs[#logs]:find('riders=?', 1, true), 'a failing read prints riders=?')
+    lw.api = nil
+    sw.logSound(990000)
+end
 print('world_ride_pose_lua_check: ' .. checks .. ' checks passed')

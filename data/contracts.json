@@ -5105,6 +5105,29 @@
     "Forge77"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F206",
+   "title": "Vehicle sound diagnostics: why the client hears no partner vehicle",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "lua,diagnostics",
+   "depends": [],
+   "goal": "Find out why the client hears no engine or horn when the partner drives, with read-only log lines on both PCs.",
+   "deliverable": "event=ride_sound log lines (viewer and driver), Lua host tests, ddt/docs/vehicle-sound-diagnostics.md with causes and a log collection block.",
+   "acceptance": [
+    "Lua checks pass (196). Nothing ran in a game; the cause is still UNKNOWN; no sound is started or changed."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"

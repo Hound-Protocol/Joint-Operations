@@ -287,6 +287,10 @@ function R.fastSend(now)
     if now < s.next then return end
     s.next = now + SEND_MS
     local x, y, z, yaw = R.vehiclePose(id)
+    if x then
+        local own = R.fast.own
+        R.fast.own = {prev = own and own.last or nil, last = {t = now, x = x, y = y, z = z}}
+    end
     if x and W.tx(FAST, W.tick32(now), 3, id, x, y, z, yaw) then
         R.fast.sent = (R.fast.sent or 0) + 1
         -- The record angles under the same sender tick (nil unless enabled and asked for).
@@ -305,6 +309,61 @@ local function logFast(now)
     f.loggedSent = f.sent or 0
     W.log(string.format("event=ride_fast;tracks=%d;applied=%d;sent=%d;state=%s;samples=%d;tilt_sent=%d;tilt_written=%d;absent=%d", tracks,
         f.applied, f.sent or 0, state, samples, f.tiltSent or 0, f.tiltWritten or 0, f.absent or 0))
+end
+-- Vehicle sound diagnostics (docs/vehicle-sound-diagnostics.md). Read-only: nothing here starts, stops or changes any sound.
+-- The client hears no engine when the partner drives; these lines say, on both PCs, how fast the vehicle copy moves and
+-- whether the copy has a rider. A copy moved by SetPosition with no rider is what the engine's own vehicle audio never sees
+-- (INFERRED, not yet confirmed in a game).
+local SOUND_MS, SOUND_REPEAT_MS, SOUND_MAX, MOVING_MMPS, SOUND_GAP_MS = 2000, 10000, 60, 500, 5000
+-- Speed in mm/s from the last two samples ({t ms, x, y, z mm}); nil when there is no honest answer.
+function R.speedMmps(samples)
+    if type(samples) ~= "table" then return nil end
+    local b, a = samples[#samples], samples[#samples - 1]
+    if not a or not b then return nil end
+    local dt = b.t - a.t
+    if dt <= 0 or dt > SOUND_GAP_MS then return nil end
+    local dx, dy, dz = b.x - a.x, b.y - a.y, b.z - a.z
+    return floor(math.sqrt(dx * dx + dy * dy + dz * dz) * 1000 / dt + 0.5)
+end
+-- Filled seats of a GetRiderId answer (65535 is an empty seat); nil when the answer is unreadable.
+function R.riderCount(r)
+    if type(r) ~= "table" then return nil end
+    local n = 0
+    for _, v in pairs(r) do
+        if not integer(v, 0, 65535) then return nil end
+        if v ~= 65535 then n = n + 1 end
+    end
+    return n
+end
+function R.soundLine(role, id, speed, riders)
+    return string.format("event=ride_sound;role=%s;id=%d;speed_mmps=%s;moving=%d;riders=%s;engine_audio=unknown", role, id,
+        speed and tostring(speed) or "?", (speed and speed >= MOVING_MMPS) and 1 or 0, riders and tostring(riders) or "?")
+end
+local function soundOne(f, role, id, samples, now)
+    local api, riders = W.api, nil
+    if type(api) == "table" and type(api.send) == "function" then
+        local ok, r = pcall(api.send, id, {id = "GetRiderId"})
+        if ok then riders = R.riderCount(r) end
+    end
+    local speed = R.speedMmps(samples)
+    local line = R.soundLine(role, id, speed, riders)
+    f.soundSeen = f.soundSeen or {}
+    local seen = f.soundSeen[role]
+    if seen and seen.line == line and now - seen.at < SOUND_REPEAT_MS then return end
+    f.soundSeen[role] = {line = line, at = now}
+    if (f.soundLines or 0) >= SOUND_MAX then return end
+    f.soundLines = (f.soundLines or 0) + 1
+    W.log(line)
+end
+-- Both roles: the viewer's copy of the partner's vehicle (a RIDE_FAST track) and the driver's own vehicle.
+function R.logSound(now)
+    local f = R.fast
+    if type(W.log) ~= "function" or now < (f.soundAt or 0) then return end
+    f.soundAt = now + SOUND_MS
+    for id, track in pairs(f.tracks) do
+        if id ~= f.localId and type(track) == "table" then soundOne(f, "viewer", id, track.samples, now) end
+    end
+    if f.localId and f.own then soundOne(f, "driver", f.localId, {f.own.prev, f.own.last}, now) end
 end
 -- Whether this copy has a vehicle with this id (the Africa fix, 2026-10-23 bug 2). IsAlive (0xED0E1BD6, pool bit;
 -- world_vehicle.lua V.alive) is false for a wreck too, which still answers GetPosition and is placed (run 7561ab63).
@@ -589,6 +648,7 @@ W.handlers[SEAT] = function(v)
 end
 W.stopHooks[#W.stopHooks + 1] = function(final) if final then S.reset() end end
 W.pairedHooks[#W.pairedHooks + 1] = function(changed) if changed then S.n, S.at = {}, {} end end
+W.pairedHooks[#W.pairedHooks + 1] = function(changed) if changed then R.fast.soundLines, R.fast.soundSeen, R.fast.own = 0, nil, nil end end
 local tick = W.tick
 function W.tick(...)
     local now = W.now and W.now() or 0
@@ -607,6 +667,7 @@ function W.tick(...)
         R.fastSend(now)
         R.fastApply(now)
         logFast(now)
+        R.logSound(now)
     else
         R.fast.tracks, R.fast.send.id = {}, nil
     end
