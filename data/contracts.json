@@ -5151,6 +5151,29 @@
     "Forge77"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F209",
+   "title": "Hide the partner puppet when the link is lost",
+   "module": "session",
+   "difficulty": "easy",
+   "skills": "C++",
+   "depends": [],
+   "goal": "After the other player leaves, the puppet no longer keeps copying the host's CQC and movement.",
+   "deliverable": "partner_lost defaults to hide (3 s); tests and docs updated.",
+   "acceptance": [
+    "lab_config and partner_driver tests pass; CI green."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"

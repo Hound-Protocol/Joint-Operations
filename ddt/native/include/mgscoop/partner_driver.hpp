@@ -152,9 +152,9 @@ inline constexpr unsigned kDmProbeCap = 400;
 inline constexpr std::uint64_t kDmMapSummaryMs = 5000;
 inline constexpr unsigned kDmMapSummaryCap = 720;
 inline constexpr unsigned kDmMapSwitchCap = 600;
-// partner_lost=hide (lab-tested only): the realize bits are cleared after the
+// partner_lost=hide (the default since 2026-12-19): the realize bits are cleared after the
 // net sample has been lost this long; the next live sample re-realizes.
-inline constexpr std::uint64_t kLostHideMs = 10000;
+inline constexpr std::uint64_t kLostHideMs = 3000;
 // Round-1 actions track (docs/anim-round1-actions.md): the DM overlay's own
 // line cap per mission (partner_overlay=..., then "partner_overlay=capped").
 // The act census lines have their own caps (partner_act_log).

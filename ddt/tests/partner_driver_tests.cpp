@@ -1449,7 +1449,7 @@ std::uint32_t HookInterp(void*, std::uint32_t configured) noexcept { return conf
 
 // partner_interp=auto reaches the net sample through the interp_ms hook; a
 // null hook keeps the configured delay. partner_lost=hide clears the realize
-// bits after 10 s lost and the next live sample re-realizes; freeze keeps them.
+// bits after 3 s lost and the next live sample re-realizes; freeze keeps them.
 void TestInterpHookAndLost() {
     Session s(1, mgscoop::PartnerApply::warp, mgscoop::PartnerSource::net);
     s.lab.partner_interp_ms = 140;
@@ -1470,12 +1470,12 @@ void TestInterpHookAndLost() {
         h.fake.sample.status = mgscoop::pose::Status::live;
         Check(h.Tick(0) && h.Tick(1) && h.fake.Writes("or") == 1, "realize bits set");
         h.fake.sample.status = mgscoop::pose::Status::lost;
-        for (int i = 0; i < 300; ++i) h.Tick(1);  // 9.9 s
-        Check(h.fake.Writes("clear") == 0, "nothing cleared before 10 s");
+        for (int i = 0; i < 90; ++i) h.Tick(1);  // 2.97 s
+        Check(h.fake.Writes("clear") == 0, "nothing cleared before 3 s");
         for (int i = 0; i < 10; ++i) h.Tick(1);
         if (hide) {
             Check(h.fake.Writes("clear") == 1 && h.fake.Count("partner_bits=cleared; reason=lost_hide") == 1 &&
-                  h.fake.Count("partner_lost=hide; after_ms=") == 1, "hide: bits cleared after 10 s lost");
+                  h.fake.Count("partner_lost=hide; after_ms=") == 1, "hide: bits cleared after 3 s lost");
             for (int i = 0; i < 5; ++i) h.Tick(1);
             Check(h.fake.Writes("or") == 1, "not re-realized while still lost");
             h.fake.sample.status = mgscoop::pose::Status::live;

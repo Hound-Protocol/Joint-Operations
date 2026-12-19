@@ -236,6 +236,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F203 | Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F207 | HUD colour fix and chat on by default | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F208 | Nametag redesign (Silver look) and vehicle height | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F209 | Hide the partner puppet when the link is lost | session | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2872,3 +2873,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills: C++, ImGui
 
 **Acceptance criteria**
 - CI checks and build green; a tester confirms the look, DRIVING in the driver seat and the tag above the player in a truck and a jeep.
+
+## F209
+**Hide the partner puppet when the link is lost**  
+Module: session · Difficulty: 🟢 Easy · Skills: C++
+
+**Goal.** After the other player leaves, the puppet no longer keeps copying the host's CQC and movement.
+
+**Deliverable.** partner_lost defaults to hide (3 s); tests and docs updated.
+
+**Acceptance criteria**
+- lab_config and partner_driver tests pass; CI green.

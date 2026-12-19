@@ -1345,7 +1345,7 @@ int main() {
           linkDefaults.net_reorder_permille == 0 && linkDefaults.net_reorder_ms == 40 && linkDefaults.net_loss_model == NetLossModel::even &&
           linkDefaults.net_burst == 2 && linkDefaults.net_seed == 1 && linkDefaults.partner_interp == PartnerInterp::fixed &&
           linkDefaults.partner_interp_min_ms == 60 && linkDefaults.partner_interp_max_ms == 350 &&
-          linkDefaults.partner_lost == PartnerLost::freeze && linkDefaults.invalid_values == 0, "link defaults");
+          linkDefaults.partner_lost == PartnerLost::hide && linkDefaults.invalid_values == 0, "link defaults");
     // net_listen_port=0 on loopback counts exactly as before (one invalid value, not given).
     const auto zeroLoop = Lab("enabled=1\nrole=host\nnet=1\nnet_listen_port=0\n");
     Check(zeroLoop.net && zeroLoop.net_listen_port == kNetHostPort && zeroLoop.invalid_values == 1, "0 on loopback: invalid, defaults");
@@ -1551,7 +1551,7 @@ int main() {
                              "mode=lan\nnet_link=v3\nnet_bind=localhost\nnet_peer_addr=host.example\n");
     Check(badLink.invalid_values == 17 && badLink.net_jitter_ms == 0 && badLink.net_burst == 2 && badLink.net_reorder_ms == 40 &&
           badLink.net_seed == 1 && badLink.partner_interp == PartnerInterp::fixed && badLink.partner_interp_min_ms == 60 &&
-          badLink.partner_interp_max_ms == 350 && badLink.partner_lost == PartnerLost::freeze && badLink.mode == LabMode::lab &&
+          badLink.partner_interp_max_ms == 350 && badLink.partner_lost == PartnerLost::hide && badLink.mode == LabMode::lab &&
           badLink.net_link == NetLink::v2 && badLink.net_bind_loopback, "bad link values keep defaults");
     const auto maxBelowMin = Lab("enabled=1\nrole=host\npartner_interp_min_ms=200\npartner_interp_max_ms=100\n");
     Check(maxBelowMin.partner_interp_min_ms == 200 && maxBelowMin.partner_interp_max_ms == 350 && maxBelowMin.invalid_values == 1,
