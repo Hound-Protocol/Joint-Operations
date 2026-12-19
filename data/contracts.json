@@ -5404,6 +5404,29 @@
     "OutlawMugen"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F217",
+   "title": "Draft ADR 0043 and restart plan (own runtime, no DDT base)",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "docs,decision records",
+   "depends": [],
+   "goal": "Record the lead's decision to restart the runtime without DDT and give a first plan.",
+   "deliverable": "Lexicon/decisions/0043-restart-own-runtime.md, Lexicon/restart-plan.md, decisions README row, CHANGELOG line",
+   "acceptance": [
+    "Lead reviews the ADR and plan; repo checks pass; no code or game change."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"

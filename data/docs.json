@@ -8,6 +8,12 @@
       "path": "Lexicon/knowledge-map.md"
     },
     {
+      "id": "restart-plan",
+      "title": "Restart Plan",
+      "group": "Project",
+      "path": "Lexicon/restart-plan.md"
+    },
+    {
       "id": "overview",
       "title": "Overview",
       "group": "Project",
@@ -354,6 +360,12 @@
       "title": "0042 Silver 1-A First DDT Build",
       "group": "Decisions",
       "path": "Lexicon/decisions/0042-silver-1a-first-ddt-build.md"
+    },
+    {
+      "id": "adr-0043",
+      "title": "0043 Restart Own Runtime",
+      "group": "Decisions",
+      "path": "Lexicon/decisions/0043-restart-own-runtime.md"
     },
     {
       "id": "research",

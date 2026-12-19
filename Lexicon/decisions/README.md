@@ -61,3 +61,4 @@ Status: Proposed · Date: YYYY-MM-DD · Deciders:
 ```
 | [0041](0041-continue-ddt.md) | Joint Operations builds on DDT under its own name and symbols: the whole repository is adopted with credit; Dynamite-derived files keep their licence; hard rules still decide what is enabled | Accepted |
 | [0042](0042-silver-1a-first-ddt-build.md) | Silver 1-A is the first Joint Operations build on DDT: a pre-release, untested in game, started by the lead; update kinds Major, Utility and Hotfix | Accepted |
+| [0043](0043-restart-own-runtime.md) | Joint Operations restarts its own runtime and stops building on DDT: `ddt/` is frozen as reference, IHHook (MIT) is the loader base, code reuse from DDT, Dynamite and tpp-mod only under licence and per part | Proposed |
