@@ -590,6 +590,25 @@ bit 2 stays clear in the seated aim; CAM+0x150..0x15C is rewritten every tick)
 and was removed in 8.42: from seat 1 the aim view still shows the own leg,
 from seat 2 the jeep's panel.
 
+### Truck boarding watch (door_watch, 2026-12-19)
+
+Read-only lab observer for the lead's question "what does the stock truck do during GetOn?". It reuses only the
+verified `MGS_COOP_VEHICLE_DOOR_V1` receipt (needs `debug_vehicle_door=1`, lab, offline). It writes nothing, sends no
+vehicle command and uses no new offsets.
+
+- `door_watch partner [seconds]` follows the truck the partner boards; `door_watch veh_<locator> [seconds]` follows a
+  named truck (stock baseline: stand beside it, start the watch, board by hand). 1..120 s, default 20.
+  `door_watch stop` ends it. Lives in `debug_arms.lua` (rides on `D.player`, no new menu module).
+- Log: `event=door_watch; step=start|first|change|beat|end; n; t_ms; id; type; seats; rider0; pseat; rec_mm; door_mm; axis; onveh; dloc_mm`.
+  A line is written when any field changes, plus a 2 s heartbeat; at most 400 lines per watch.
+- Read it next to the native `partner_ride_seat=start|dm|status|exit` lines (file order, `t_ms` is the world clock).
+- **What it can answer (OBSERVED, once run):** does anything readable about the truck change while a rider boards
+  (rider0, record position, seat-derived door point); how long after `partner_ride_seat=start`; how it differs from
+  the local player boarding by hand.
+- **What it cannot answer (UNKNOWN):** whether the door panel itself opens. No verified read of the panel state exists.
+  Use video for the panel. A watcher with no `change` line is a result: it says nothing readable moved.
+- Not run in game yet. No door behaviour is reproduced by this change.
+
 ### Truck test levers
 
 G4 (0.13.6 in progress, `wp/truck-helper`): lab tooling for the one F1 proof
