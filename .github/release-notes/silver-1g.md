@@ -1,12 +1,5 @@
 **Pre-release (nightly). Silver 1-G (BETA): MultiHUD in the game, new launcher.** Replaces 1-F.
 
-**Hotfix v1 (rebuilt 2026-12-19).** This release was rebuilt from the latest `main`. Added since the first 1-G build:
-- **Partner nametag.** New Silver look, an OPERATING line, and a higher tag in vehicles.
-- **Lost link.** The partner body now hides 3 seconds after the link is lost (it used to freeze in place).
-- **Punch (CQC).** Two candidate punch animations are mapped for the partner body. Whether they show the right punch on the other PC is NOT confirmed yet.
-- **Diagnostics only (no gameplay change):** friendly-hit logging, vehicle sound logging, Proton Steam-gate and `steam_api64` identity logging, and a read-only truck boarding watch and four-slot census for lab use. Animals and prisoners sync has a design and a state ledger only; it is not in the game yet.
-- **Not tested in a game:** the punch animations, the 3 s hide, the nametag changes. Please report with **Tools, Collect logs** on both PCs.
-
 **What is new**
 - **MultiHUD in the game.** The status line, toasts and a new SYNC panel (link, route, ping, jitter, loss, build, peer, world, save) use the Joint Operations HUD look. **H** shows or hides it. Turn it off with `multihud=0` in `coop.ini`.
 - **Lean.** The panels tilt a little toward the screen centre, like the HUD simulator. Turn it off with `multihud_lean=0`.

@@ -245,6 +245,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F206 | Vehicle sound diagnostics: why the client hears no partner vehicle | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F204 | Proton: say which Steam gate failed (loader 0.9.1, first step) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F214 | Silver 1-G Hotfix v1 release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F215 | Silver 1-H release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2980,3 +2981,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills: docs
 
 **Acceptance criteria**
 - Notes name untested items plainly
+
+## F215
+**Silver 1-H release notes**  
+Module: docs · Difficulty: 🟢 Easy · Skills: docs
+
+**Goal.** Release notes for Silver 1-H say what changed since 1-G and what is untested.
+
+**Deliverable.** `.github/release-notes/silver-1h.md`
+
+**Acceptance criteria**
+- Untested items named plainly

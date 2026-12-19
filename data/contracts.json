@@ -5358,6 +5358,29 @@
     "Forge77"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F215",
+   "title": "Silver 1-H release notes",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "docs",
+   "depends": [],
+   "goal": "Release notes for Silver 1-H say what changed since 1-G and what is untested.",
+   "deliverable": ".github/release-notes/silver-1h.md",
+   "acceptance": [
+    "Untested items named plainly"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"
