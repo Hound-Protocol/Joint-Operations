@@ -5176,6 +5176,52 @@
    "completed": "2026-12-19"
   },
   {
+   "id": "F211",
+   "title": "CQC strike clip candidates for the partner puppet",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "C++, Lua",
+   "depends": [],
+   "goal": "The partner puppet plays a CQC punch when the other player jabs, so the strike is visible.",
+   "deliverable": "Two resident snapcqc clip candidates in the DM overlay catalogue; remote act 113 maps to the first one under partner_native_overlay=map.",
+   "acceptance": [
+    "Overlay tests pass; a two-PC test shows the punch (or logs why the clip is refused)."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
+  },
+  {
+   "id": "F212",
+   "title": "Read-only truck boarding watch (door_watch)",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "lua,lab",
+   "depends": [],
+   "goal": "Give the lead evidence of what the stock truck does during GetOn before any door behaviour is reproduced.",
+   "deliverable": "Lab command door_watch over the verified door receipt, tests, docs.",
+   "acceptance": [
+    "Read-only: only the MGS_COOP_VEHICLE_DOOR_V1 receipt; strict arguments; capped log; tests pass; not merged until a hidden or two-PC run reports."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
+  },
+  {
    "id": "F213",
    "title": "Four-slot census (lab, read-only)",
    "module": "hooks",

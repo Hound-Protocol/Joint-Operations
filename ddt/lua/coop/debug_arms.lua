@@ -9,7 +9,7 @@ do
   local A = D.api
   local get, call, integer, number, fmt = A.get, A.call, A.integer, A.number, string.format
   local W = get(e, "MgsCoopWorld")
-  local R = {handles = {give_weapon = true, give_pick = true, give_list = true, friendly_fire = true}, ff = true, list = {}, seq = 0}
+  local R = {handles = {give_weapon = true, give_pick = true, give_list = true, friendly_fire = true, door_watch = true}, ff = true, list = {}, seq = 0}
   D.arms = R
   local OP, NOTE, ALIAS = 63, 18, 559
   if type(W) == "table" then
@@ -161,6 +161,8 @@ do
       if not send(1, on) then return false, "friendly_fire_refused;reason=tx" end
       wlog(fmt("event=arms;step=ff_ask;want=%d", on and 1 or 0))
       return true, fmt("friendly_fire_asked;want=%d", on and 1 or 0)
+    elseif cmd == "door_watch" then
+      return R.doorWatch(a)
     elseif cmd == "give_list" and #a == 1 then
       local ids = {}
       for i, g in ipairs(R.list) do ids[i] = fmt("%d", g.id) end
@@ -177,12 +179,98 @@ do
     end
     return false, "command_args"
   end
+  -- door_watch <partner|veh_<name>> [seconds 1..120] | stop (lab.ini debug_vehicle_door=1): READ-ONLY truck boarding
+  -- observer; polls the MGS_COOP_VEHICLE_DOOR_V1 receipt, logs event=door_watch on change. docs/native-puppet.md.
+  local DW_MS, DW_BEAT, DW_CAP, DW_MAX = 100, 2000, 400, 120
+  local function dwlog(text) wlog("event=door_watch;" .. text) end
+  local function dwnow()
+    local n = type(W) == "table" and type(W.now) == "function" and W.now() or nil
+    if A.finite(n) and n >= 0 then return n end
+  end
+  local function dwboard()
+    local id = get(PlayerStatus, "ON_VEHICLE")
+    if not integer(id, 0, 65535) then return -1 end
+    local r = call(PlayerInfo, "OrCheckStatus", {id})
+    return r == true and 1 or r == false and 0 or -1
+  end
+  local function dwread(target)
+    local r = A.receipt(fmt("return 'MGS_COOP_VEHICLE_DOOR_V1' -- %s 1 0", target))
+    if type(r) ~= "table" then return nil, "receipt" end
+    if r.ok ~= true then
+      local why = type(r.reason) == "string" and r.reason:match("^[%w_]+$") and #r.reason <= 24 and r.reason or "refused"
+      return nil, why
+    end
+    for _, k in ipairs({"id", "type", "seats", "rider0", "pseat", "dx", "dy", "dz", "ax", "az"}) do
+      if not integer(r[k], -1000000000, 1000000000) then return nil, "answer" end
+    end
+    return r
+  end
+  local function dwtick()
+    local w = R.watch
+    if not w then return end
+    local t = dwnow()
+    if not t then R.watch = nil; dwlog("step=end;reason=no_clock"); return end
+    if t >= w.untilAt then R.watch = nil; dwlog(fmt("step=end;reason=time;samples=%d;changes=%d", w.n, w.changes)); return end
+    if t < w.nextAt then return end
+    w.nextAt = t + DW_MS
+    local r, why = dwread(w.target)
+    local key, text
+    if r then
+      local p = A.pose()
+      local dx, dy, dz = p[1] - r.dx / 1000, p[2] - r.dy / 1000, p[3] - r.dz / 1000
+      key = fmt("id=%d;type=%d;seats=%d;rider0=%d;pseat=%d;rec_mm=%d,%d,%d;door_mm=%d,%d,%d;axis=%d,%d", r.id, r.type, r.seats,
+        r.rider0, r.pseat, r.rx or 0, r.ry or 0, r.rz or 0, r.dx, r.dy, r.dz, r.ax, r.az)
+      text = fmt("%s;onveh=%d;dloc_mm=%.0f", key, dwboard(), math.sqrt(dx * dx + dy * dy + dz * dz) * 1000)
+    else
+      key = "none;reason=" .. tostring(why); text = key
+    end
+    w.n = w.n + 1
+    local beat = t - w.beatAt >= DW_BEAT
+    if key == w.key and not beat and w.n > 1 then return end
+    if key ~= w.key and w.n > 1 then w.changes = w.changes + 1 end
+    local step = w.n == 1 and "first" or key ~= w.key and "change" or "beat"
+    w.key = key
+    if beat or w.n == 1 then w.beatAt = t end
+    if w.lines >= DW_CAP then R.watch = nil; dwlog("step=end;reason=capped"); return end
+    w.lines = w.lines + 1
+    dwlog(fmt("step=%s;n=%d;t_ms=%.0f;%s", step, w.n, t, text))
+  end
+  function R.doorWatch(a)
+    if #a == 2 and a[2] == "stop" then
+      local was = R.watch ~= nil
+      R.watch = nil
+      if was then dwlog("step=end;reason=stopped") end
+      return true, "door_watch;stopped=" .. (was and 1 or 0)
+    end
+    if #a < 2 or #a > 3 then return false, "door_watch_args" end
+    local target
+    if a[2] == "partner" then target = "partner"
+    elseif a[2]:match("^veh_[%w_]+$") and #a[2] <= 64 then
+      local vid = call(GameObject, "GetGameObjectId", "TppVehicle2", a[2])
+      if not integer(vid, 0, 65534) then return false, "door_watch_locator" end
+      target = tostring(vid)
+    else return false, "door_watch_args" end
+    local secs = 20
+    if a[3] then
+      if not a[3]:match("^%d%d?%d?$") then return false, "door_watch_args" end
+      secs = tonumber(a[3])
+      if secs < 1 or secs > DW_MAX then return false, "door_watch_args" end
+    end
+    local r, why = dwread(target)
+    if not r then return false, "door_watch_" .. why end
+    local t = dwnow()
+    if not t then return false, "door_watch_clock" end
+    R.watch = {target = target, untilAt = t + secs * 1000, nextAt = t, beatAt = t, n = 0, changes = 0, lines = 0}
+    dwlog(fmt("step=start;target=%s;seconds=%d;read_only=1", target, secs))
+    return true, fmt("door_watch;target=%s;seconds=%d;read_only=1", target, secs)
+  end
   function R.stop()
-    R.list, R.sent, R.paired, R.frames = {}, nil, nil, 0
+    R.list, R.sent, R.paired, R.frames, R.watch = {}, nil, nil, 0, nil
   end
   -- Every update: the host repeats its switch to a newly paired guest; every 30 updates in a supported
   -- mission the census is read again and the menu state is sent when it changed.
   function R.tick()
+    pcall(dwtick)
     R.frames = (R.frames or 0) + 1
     local paired = type(W) == "table" and W.paired == true
     -- A guest that loses its host goes back to ON (the default); the host resends its switch at the next pairing.

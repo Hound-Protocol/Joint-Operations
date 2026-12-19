@@ -52,6 +52,13 @@ constexpr Entry kEntries[] = {
     {"stateRideOnIdle", "stateRideOnIdle", 0xf241f3bcf60bull, false, true},
     {"stateGallop", "stateGallop", 0xce7e8409eb61ull, false, true},
     {"stateRideWalkerWalk", "stateRideWalkerWalk", 0x1b8b642289d5ull, false, true},
+    // CQC strike candidates (2026-12-19, research dossier): resident `snapcqc` clips, community-annotated
+    // "Punch 1 from combo" (inventory 0195) and "CQC Punch Reflex Active" (0196). NOT runtime-confirmed: the
+    // path is the inventory stem in the snapdam/snapnon form and the clip may be absent or the wrong role.
+    // The code is only the gani extension prefix (0x1F8A << 51): the PathCode64 was not computed (unused at
+    // runtime for a clip, ExpectedRec18 is stateDirectPlay). 25 is mapped from remote act 113; 26 is debug only.
+    {"snapcqc_s_new_com_asr_f1_st", MGS_SNAP "snapcqc/snapcqc_s_new_com_asr_f1_st.gani", 0xFC50000000000000ull, true, false},
+    {"snapcqc_s_new_com_asr_f5", MGS_SNAP "snapcqc/snapcqc_s_new_com_asr_f5.gani", 0xFC50000000000000ull, true, false},
 };
 #undef MGS_SNAP
 constexpr std::uint8_t kCount = static_cast<std::uint8_t>(sizeof(kEntries) / sizeof(kEntries[0]));
@@ -59,6 +66,7 @@ static_assert(kCount <= kMaxEntries, "the reply value carries a 5-bit index");
 constexpr std::uint8_t kFront = 0, kDead = 4, kBoxIdle = 5, kBoxMove = 6, kElude = 7, kClimbIdle = 8, kClimbUp = 9, kClimbDown = 10;
 constexpr std::uint8_t kFulton = 16;  // stateFultonStart
 constexpr std::uint8_t kRideOnIdle = 22;  // stateRideOnIdle
+constexpr std::uint8_t kCqcPunch = 25;  // snapcqc_s_new_com_asr_f1_st (candidate)
 
 std::uint32_t Ms(std::uint64_t from, std::uint64_t now) noexcept {
     if (now < from) return 0;
@@ -105,6 +113,7 @@ std::uint8_t MapAct(std::uint16_t act, std::int32_t vy_mmps) noexcept {
     case 77: return kBoxIdle;
     case 78: return kBoxMove;
     case 54: case 55: case 56: return kElude;
+    case 113: return kCqcPunch;  // the first jab of a CQC press; a 114 is never mapped (it may be a takedown)
     case 21: case 23: return vy_mmps > kClimbMmps ? kClimbUp : vy_mmps < -kClimbMmps ? kClimbDown : kClimbIdle;
     default: return kNone;
     }
