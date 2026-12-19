@@ -30,6 +30,7 @@
 #include "mgscoop/worker_frames.hpp"
 #include "mgscoop/nametag.hpp"
 #include "mgscoop/hud_lean.hpp"
+#include "mgscoop/srgb_color.hpp"
 #include "mgscoop/coop_chat.hpp"
 #include "mgscoop/coop_hud.hpp"
 #include "mgscoop/steam_online_state.hpp"
@@ -148,6 +149,7 @@ IDXGISwapChain* swapchain = nullptr; // borrowed only during its callbacks
 ID3D11Device* device = nullptr;
 ID3D11DeviceContext* context = nullptr;
 ID3D11RenderTargetView* target = nullptr;
+bool target_srgb = false;  // the game frame is an sRGB format: ImGui colours must be converted to linear (srgb_color.hpp)
 ImGuiContext* gui = nullptr;
 bool initialized = false, clip_saved = false, restore_unclipped = false, was_open = false, tag_logged = false, hud_logged = false;
 RECT previous_clip{};
@@ -1124,8 +1126,16 @@ void ReleaseSleepFilter() noexcept;
 bool CreateTarget(IDXGISwapChain* chain) noexcept {
     ID3D11Texture2D* buffer = nullptr;
     if (FAILED(chain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&buffer)))) return false;
+    D3D11_TEXTURE2D_DESC buffer_desc{}; buffer->GetDesc(&buffer_desc);
     const HRESULT result = device->CreateRenderTargetView(buffer, nullptr, &target);
     buffer->Release();
+    const DXGI_FORMAT f = buffer_desc.Format;
+    target_srgb = f == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB || f == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB || f == DXGI_FORMAT_B8G8R8X8_UNORM_SRGB;
+    if (SUCCEEDED(result)) {
+        char line[96]{};
+        if (SUCCEEDED(StringCchPrintfA(line, ARRAYSIZE(line), "overlay=color; format=%u; srgb=%u; linearized=%u\r\n",
+                                       static_cast<unsigned>(f), target_srgb ? 1u : 0u, target_srgb ? 1u : 0u))) Log(line);
+    }
     return SUCCEEDED(result);
 }
 void Cleanup() noexcept {
@@ -1407,7 +1417,7 @@ bool HudPrepare(HudFrame& f, bool menu_open) noexcept {
         if (!n) { StringCchCopyA(f.partner_name, ARRAYSIZE(f.partner_name), "PARTNER"); n = 7; }
         f.partner_name[n] = 0;
     }
-    const bool chat_visible = f.chat_on && (f.chat.open || f.chat.live_closed || f.chat.unread);
+    const bool chat_visible = f.chat_on && f.chat.open;
     return f.show_line || f.show_rescue || f.toast_count || f.sync_count || chat_visible;
 }
 ImU32 HudColor(coop_hud::Tone tone, int alpha) noexcept {
@@ -1660,6 +1670,15 @@ void MhText(ImDrawList* list, ImFont* font, float size, ImVec2 at, ImU32 color, 
     list->AddText(font, size, ImVec2(at.x + 1, at.y + 1), IM_COL32(0, 0, 0, 150), text, nullptr, wrap);
     list->AddText(font, size, at, color, text, nullptr, wrap);
 }
+// Colours are authored in sRGB. On an sRGB game frame the GPU blends in linear light, so every vertex colour is converted
+// first (alpha is kept); otherwise the dark HUD fill is lifted to a washed grey-teal.
+void LinearizeDrawData(ImDrawData* data) noexcept {
+    if (!target_srgb || !data) return;
+    for (int n = 0; n < data->CmdListsCount; ++n) {
+        ImVector<ImDrawVert>& vertices = data->CmdLists[n]->VtxBuffer;
+        for (int i = 0; i < vertices.Size; ++i) vertices[i].col = mgscoop::srgb_color::LinearizeColor(vertices[i].col);
+    }
+}
 void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) noexcept {
     const float kk = display.y / 1080.0f, u = 0.8f * kk;
     ImFont* font = hud_font ? hud_font : ImGui::GetFont();
@@ -1752,9 +1771,9 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
     }
     if (f.toast_count) lean_apply(toasts_from, px1, true, (toasts_top + y - 6.0f * u) * 0.5f);
     // Partner chat (coop.ini multihud_chat): bottom left of the SYNC panel, 440/1080 down. Open: a panel with the last 8
-    // messages, a hint line and the input. Closed: the messages younger than 11 s, or "CHAT - N NEW - T". It leans like
-    // SYNC, pivoting at its top edge so the top stays level.
-    if (f.chat_on && (f.chat.open || f.chat.live_closed || f.chat.unread)) {
+    // messages, a hint line and the input. Closed: nothing is drawn (the lead's rule: the chat shows only after T). It leans
+    // like SYNC, pivoting at its top edge so the top stays level.
+    if (f.chat_on && f.chat.open) {
         const coop_chat::View& c = f.chat;
         const float cx = left, cy = 440.0f * kk, cw = 460.0f * u;
         const float name_w = 92.0f * u, text_x_off = 12.0f * u + 10.0f * u + name_w, wrap_w = cw - text_x_off - 12.0f * u;
@@ -1838,22 +1857,6 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
                 list->AddRectFilled(ImVec2(cxp, ia.y + 7.0f * u), ImVec2(cxp + std::fmax(1.0f, 1.5f * u), ia.y + 27.0f * u), IM_COL32(233, 236, 230, 230));
             }
             if (!c.draft_length) MhText(list, font, ss + u, ImVec2(ib.x - 10.0f * u - hint_w, ia.y + 10.0f * u), MhColor(coop_hud::Tone::info, 235, true), hint);
-        } else if (c.live_closed) {
-            float y0 = cy;
-            for (unsigned i = c.shown - c.live_closed; i < c.shown; ++i) {
-                const std::uint64_t age = now_ms - c.rows[i].born_ms;
-                const float fade = age > 10000 ? std::fmax(0.0f, 1.0f - static_cast<float>(age - 10000) / 1000.0f) : 1.0f;
-                draw_row(c.rows[i], cx, cw, y0, static_cast<int>(245.0f * fade));
-                y0 += row_h(c.rows[i]);
-            }
-        } else {
-            char tag[32]{};
-            StringCchPrintfA(tag, ARRAYSIZE(tag), "CHAT \xC2\xB7 %u NEW \xC2\xB7 T", c.unread);
-            const float tgs = 13.0f * u, tw = text_w(tgs, tag);
-            const ImVec2 ta(cx + 2.0f * u, cy), tb(cx + 2.0f * u + tw + 20.0f * u, cy + tgs + 14.0f * u);
-            list->AddRectFilled(ta, tb, IM_COL32(10, 18, 20, 184));
-            list->AddRect(ta, tb, IM_COL32(242, 193, 78, 180), 0.0f, 0, std::fmax(1.0f, u));
-            MhText(list, font, tgs, ImVec2(ta.x + 10.0f * u, ta.y + 7.0f * u), IM_COL32(242, 193, 78, 240), tag);
         }
         lean_apply(chat_from, left, false, cy);
     }
@@ -1874,7 +1877,7 @@ void DrawHudLayer(const HudFrame& f, const ImVec2& display) noexcept {
         list->AddText(font, size, ImVec2(x, y), color, text, nullptr, wrap);
         y += ts.y + pad * 2.0f;
     };
-    const bool chat_visible = f.chat_on && (f.chat.open || f.chat.live_closed || f.chat.unread);
+    const bool chat_visible = f.chat_on && f.chat.open;
     const bool multi = coop_hud::MultiHud() && (f.show_line || f.toast_count || f.sync_count || chat_visible);
     if (multi) DrawMultiHud(f, list, display);
     if (f.show_line && !multi) {
@@ -1959,6 +1962,7 @@ void Draw(UINT bb_w, UINT bb_h) noexcept {
     ImGui::Render();
     ExtraState saved(context);
     context->OMSetRenderTargets(1, &target, nullptr);
+    LinearizeDrawData(ImGui::GetDrawData());
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
     saved.Restore(context);
     if (now_open && frames.fetch_add(1, std::memory_order_relaxed) == 0) Log("overlay=drawn; frame=1\r\n");
@@ -2024,6 +2028,7 @@ void WorkerDraw(IDXGISwapChain* chain, bool menu, const nametag::Frame* tag_fram
     ImGui::Render();
     ExtraState saved(context);
     context->OMSetRenderTargets(1, &target, nullptr);
+    LinearizeDrawData(ImGui::GetDrawData());
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
     saved.Restore(context);
     if (menu && frames.fetch_add(1, std::memory_order_relaxed) == 0) Log("overlay=drawn; frame=1; worker=1\r\n");

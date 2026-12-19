@@ -1327,9 +1327,9 @@ struct CoopConfig {
     bool multihud = true;
     // multihud_lean=1|0: the panels lean toward the screen centre (default on); 0 draws them flat.
     bool multihud_lean = true;
-    // multihud_chat=1|0: partner chat in the MultiHUD (T opens it, Enter sends, Esc closes). Default off until it has been run in a
-    // game; 1 turns it on for both players (the partner needs the same build).
-    bool multihud_chat = false;
+    // multihud_chat=1|0: partner chat in the MultiHUD (T opens it, Enter sends, Esc closes). Default on; 0 turns it off. The chat
+    // is drawn only while it is open (after T); the partner needs the same build to receive messages.
+    bool multihud_chat = true;
     unsigned unknown_keys = 0;
     unsigned invalid_values = 0;
 };
