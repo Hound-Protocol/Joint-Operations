@@ -235,6 +235,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F202 | P1-11 acceptance record and 0.15.4 baseline | testing | 🟢 Easy | — | done | Forge77, OutlawMugen (with Claude) |
 | F203 | Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F207 | HUD colour fix and chat on by default | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F208 | Nametag redesign (Silver look) and vehicle height | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2860,3 +2861,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills: C++, ImGui, colour spaces
 
 **Acceptance criteria**
 - srgb_color_tests and lab_config_tests pass; CI checks and build green; in-game check of panel colour and T chat is still to be done by a tester.
+
+## F208
+**Nametag redesign (Silver look) and vehicle height**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: C++, ImGui
+
+**Goal.** Draw the partner nametag in the Silver HUD look and keep it above the player inside a vehicle.
+
+**Deliverable.** New nametag drawing with an DRIVING line, state field, higher seated height, tests and changelog.
+
+**Acceptance criteria**
+- CI checks and build green; a tester confirms the look, DRIVING in the driver seat and the tag above the player in a truck and a jeep.
