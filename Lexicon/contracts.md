@@ -2868,7 +2868,7 @@ Module: hooks · Difficulty: 🟢 Easy · Skills: C++, ImGui
 
 **Goal.** Draw the partner nametag in the Silver HUD look and keep it above the player inside a vehicle.
 
-**Deliverable.** New nametag drawing with an OPERATING line, state field, higher seated height, tests and changelog.
+**Deliverable.** New nametag drawing with an DRIVING line, state field, higher seated height, tests and changelog.
 
 **Acceptance criteria**
-- CI checks and build green; a tester confirms the look, OPERATING in the driver seat and the tag above the player in a truck and a jeep.
+- CI checks and build green; a tester confirms the look, DRIVING in the driver seat and the tag above the player in a truck and a jeep.
