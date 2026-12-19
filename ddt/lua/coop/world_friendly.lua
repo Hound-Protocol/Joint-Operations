@@ -38,6 +38,15 @@ do
     -- Friendly fire off (debug menu, the host's switch for both copies: debug_arms.lua sets W.arms.ff): the
     -- partner's bullets, explosives and melee (all through this queue) are dropped at both ends.
     local function ffOff() local a = W.arms; return type(a) == "table" and a.ff == false end
+    -- CQC test 2026-12-19: a client strike was queued but the host never applied it and nothing said why.
+    -- One line per reason per second: event=friendly_hit;step=<where>;reason=<why>.
+    local function why(step, reason, seq)
+        local now, key = W.now(), step .. reason
+        F.whyAt = F.whyAt or {}
+        if F.whyAt[key] and now >= F.whyAt[key] and now - F.whyAt[key] < 1000 then return end
+        F.whyAt[key] = now
+        W.log(fmt("event=friendly_hit;step=%s;reason=%s;seq=%.0f", step, reason, seq or 0))
+    end
     local function dropped(side, seq)
         local now = W.now()
         if F.dropLog and now >= F.dropLog and now - F.dropLog < 500 then return end
@@ -51,10 +60,15 @@ do
     end
     W.handlers[W.OP.FRIENDLY_HIT] = function(v, now)
         now = now or W.now()
-        if not admit(v, now, 5) then return end
+        if not admit(v, now, 5) then
+            why("rx", on() and "not_admitted" or "not_enabled", type(v) == "table" and v[1] or 0)
+            return
+        end
         F.seen = v[1]
         if ffOff() then dropped("target", v[1]); return end
-        if not current(v, now) or #F.pending >= 8 then return end
+        if not current(v, now) then why("rx", "not_current", v[1]); return end
+        if #F.pending >= 8 then why("rx", "pending_full", v[1]); return end
+        why("rx", "queued", v[1])
         F.pending[#F.pending + 1] = {v = v, at = now}
     end
     W.handlers[W.OP.SOLDIER_HIT] = function(v, now)
@@ -72,7 +86,9 @@ do
         -- Preserve FIFO order across temporary input-window/native refusals.
         while #F.pending > 0 do
             local p = F.pending[1]
-            if not current(p.v, now) or now < p.at or now - p.at > 500 then table.remove(F.pending, 1)
+            if not current(p.v, now) or now < p.at or now - p.at > 500 then
+                why("apply", "expired", p.v[1])
+                table.remove(F.pending, 1)
             elseif receipt(1, p.v[1], p.v[2], p.v[4], p.v[5]) then
                 if p.soldier then
                     W.log(fmt("event=soldier_hit;step=applied;seq=%.0f;attacker=%.0f;damage_milli=%.0f;cause=%d", p.v[1], p.soldier,
@@ -81,7 +97,7 @@ do
                     W.log(fmt("event=downed;step=friendly_applied;seq=%.0f;damage_milli=%.0f;cause=%d", p.v[1], p.v[4], p.v[5]))
                 end
                 table.remove(F.pending, 1)
-            else break end
+            else why("apply", "refused", p.v[1]); break end
         end
         local seq, damage, cause = r.hitSequence, r.hitDamageMilli, r.hitCause
         if not valid(seq, 1, U32 - 1) or not valid(damage, 0, 1000000000) or (cause ~= 0 and cause ~= 2) then return end
@@ -108,10 +124,11 @@ do
             return
         end
         local target = D.records[3 - W.role]
-        if not target or not target.ready or now < target.at or now - target.at > 500 then return end
-        if target.down or W.tx(W.OP.FRIENDLY_HIT, seq, target.generation, target.sequence, damage, cause) then
-            receipt(0, seq, 0, 0, 0)
-        end
+        if not target or not target.ready or now < target.at or now - target.at > 500 then why("tx", "target_stale", seq); return end
+        if target.down then why("tx", "target_down", seq)
+        elseif W.tx(W.OP.FRIENDLY_HIT, seq, target.generation, target.sequence, damage, cause) then why("tx", "sent", seq)
+        else why("tx", "send_failed", seq); return end
+        receipt(0, seq, 0, 0, 0)
     end
     D.hitReset()
 end

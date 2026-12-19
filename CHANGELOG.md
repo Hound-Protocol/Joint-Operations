@@ -6,6 +6,8 @@ The website has its own changelog in [joint-operations-web](https://github.com/H
 
 ## Unreleased
 
+- **Friendly hit drop reasons (F210):** the friendly hit path (CQC, bullets) now logs `event=friendly_hit` lines with the step (`tx`, `rx`, `apply`) and the reason a hit is not sent or applied (`target_stale`, `not_current`, `refused`, `expired`, and so on), at most one per reason per second. The 2026-12-19 test showed a client CQC hit queued but never applied on the host, with no log saying why. The cause is UNKNOWN; this makes the next test show it.
+
 - Lab-only four-slot census: `debug_player_census=1` logs the player manager count, realized count and four-entry id/pool/parts arrays as `partner_census4=` lines (read-only, changes only, capped at 48; no offsets printed). First step of the four-player test; built and unit-tested only, not run in game. See `ddt/docs/four-slot-census.md`.
 - Lab: read-only `door_watch` truck boarding observer (debug menu, `debug_arms.lua`): logs what the verified door receipt shows while a rider boards. No door behaviour, no writes; not run in game yet.
 - **CQC strike clip candidates (F211, lab):** two resident `snapcqc` clips are added to the partner animation catalogue, and remote act 113 plays the first one when `partner_native_overlay=map` is set. Off by default. The clip choice is UNKNOWN until a two-PC test; hit delivery is unchanged. Adds `tools/cqc_punch_report.py` (reads the receiving PC's log; never reports a clip as confirmed).

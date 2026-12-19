@@ -240,6 +240,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F211 | CQC strike clip candidates for the partner puppet | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F212 | Read-only truck boarding watch (door_watch) | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F213 | Four-slot census (lab, read-only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F210 | Friendly hit drop reasons in the log | session | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2920,3 +2921,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills: C++, game internals
 
 **Acceptance criteria**
 - Read-only; lab only; CI green; run by the lead in lab mode
+
+## F210
+**Friendly hit drop reasons in the log**  
+Module: session · Difficulty: 🟢 Easy · Skills: Lua
+
+**Goal.** Show why a CQC or bullet hit from one player is not applied on the other PC.
+
+**Deliverable.** Rate-limited event=friendly_hit log lines at send, receive and apply.
+
+**Acceptance criteria**
+- Existing downed Lua check passes; the next two-PC test names the failing step.
