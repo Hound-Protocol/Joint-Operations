@@ -5,6 +5,7 @@ All notable changes to the MGSV: Joint Operations mod. The active release line i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+- **Release fix:** the player README had middle dots in its subtitle, and the packager accepts ASCII only, so the `silver-1g` release build stopped at "README is not ASCII". The dots are now dashes.
 - **Release fix (no contract):** the `DDT release` workflow looked for the player zip with the fixed version `0.15.4`; the build now makes `0.15.5`, so the publish step would have stopped. It now takes the one `JointOperations-ddt-*-ci.zip` the build made.
 - **Silver 1-G release notes (F201):** `.github/release-notes/silver-1g.md` for the 1-G nightly: what is new (MultiHUD, lean, chat off by default, launcher 0.9.0), what has not run in a game, and what to test. The release itself is started by the lead.
 - **Contracts are claimed in Discord:** the contract board is run from the `#jobs` channel (List jobs, Claim, Update, Leave). The bot records Discord claims on the GitHub issue, so the website shows them; `/claim` on GitHub still works. CONTRIBUTING.md and HP-SOP-001 describe the new flow.

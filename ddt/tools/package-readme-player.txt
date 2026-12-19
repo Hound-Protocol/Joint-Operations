@@ -1,6 +1,6 @@
 MGSV: JOINT OPERATIONS @VERSION@
 Two-player online co-op for METAL GEAR SOLID V: THE PHANTOM PAIN.
-Silver 1 (BETA) · Mother Base · Afghanistan free roam · Africa free roam
+Silver 1 (BETA) - Mother Base - Afghanistan free roam - Africa free roam
 An unofficial fan project by Hound Protocol; not affiliated with Konami.
 
 WHAT YOU NEED
