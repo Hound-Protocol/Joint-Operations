@@ -5082,6 +5082,29 @@
     "OutlawMugen"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F203",
+   "title": "Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "javascript",
+   "depends": [],
+   "goal": "The download page shows the latest release with Launcher 0.9.0, the roadmap shows Phase 2 (Silver 1) as current, and the requirements say two players today.",
+   "deliverable": "joint-operations-web Site 2.6.9: config.json launcher and stage, download page title, roadmap status parser, players text, changelog.",
+   "acceptance": [
+    "Chromium browser smoke test passes on desktop and phone after the change. Firefox and WebKit not run. Live page checked after deploy."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"
