@@ -200,7 +200,7 @@ bool MultiHud() noexcept;
 // MultiHUD lean (coop.ini multihud_lean=, default on): the panels tilt toward the screen centre.
 void SetMultiHudLean(bool on) noexcept;
 bool MultiHudLean() noexcept;
-// MultiHUD partner chat (coop.ini multihud_chat=, default off until run in a game).
+// MultiHUD partner chat (coop.ini multihud_chat=, default on; drawn only while open).
 void SetMultiHudChat(bool on) noexcept;
 bool MultiHudChat() noexcept;
 // H shows or hides the MultiHUD panels (the rescue prompt is gameplay and stays).

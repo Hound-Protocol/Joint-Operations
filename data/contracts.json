@@ -5105,6 +5105,29 @@
     "Forge77"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F207",
+   "title": "HUD colour fix and chat on by default",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "C++, ImGui, colour spaces",
+   "depends": [],
+   "goal": "Make the MultiHUD look as designed on an sRGB game frame, and make the partner chat on by default and drawn only after T.",
+   "deliverable": "srgb_color.hpp with host test, overlay conversion before draw, chat default on and open-only drawing, docs and changelog.",
+   "acceptance": [
+    "srgb_color_tests and lab_config_tests pass; CI checks and build green; in-game check of panel colour and T chat is still to be done by a tester."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"
