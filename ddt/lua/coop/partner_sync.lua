@@ -31,7 +31,8 @@ do
         "stateCBoxIdle", "stateCBoxMove", "stateEludeIdle", "stateClimbIdle", "stateClimbMoveFront", "stateClimbMoveBack",
         "stateClimbIdleR", "stateStandIdleLeft", "stateSquatIdleLeft", "stateCqcDeath", "statePutDown", "stateFultonStart",
         "stateLedgeDrop", "stateCrawlSupineIdle", GMP .. "snapdam/snapdam_s_fre.gani", GMP .. "snapdam/snapdam_p_die_idl.gani",
-        DMP .. "snapnon_s_fal_lp_l.gani", "stateRideOnIdle", "stateGallop", "stateRideWalkerWalk"}
+        DMP .. "snapnon_s_fal_lp_l.gani", "stateRideOnIdle", "stateGallop", "stateRideWalkerWalk",
+        GMP .. "snapcqc/snapcqc_s_new_com_asr_f1_st.gani", GMP .. "snapcqc/snapcqc_s_new_com_asr_f5.gani"}
     local function receipt(source)
         local chunk = loadstring(source)
         if type(chunk) ~= "function" then return nil end
