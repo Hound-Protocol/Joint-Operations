@@ -114,7 +114,7 @@ void Pair(std::uint32_t mission, std::uint64_t now, std::uint32_t host_roster = 
 void Table() {
     std::size_t count = 0;
     const world::OpSpec* ops = world::OpTable(count);
-    Check(count == 78, "78 ops (enemy round 10 LRRP step, enemy round 8 LRRP fast, FM1 act caps, FM1 soldier act, horse seat, world, rescue, companion, ride body, horse cargo, fast ride, ride tilt, vehicle gone, M1 companion "
+    Check(count == 79, "79 ops (animals and prisoners captive state, enemy round 10 LRRP step, enemy round 8 LRRP fast, FM1 act caps, FM1 soldier act, horse seat, world, rescue, companion, ride body, horse cargo, fast ride, ride tilt, vehicle gone, M1 companion "
                        "and character, M2 companion ack and pose, M4 vehicle state, M3 vehicle spawn, the guest's vehicle damage, "
                        "M6 seat, debug travel, game rules, debug arms, debug vehicle spawn, r1101 supply, r1101 fulton, enemy sync "
                        "M3 place / ack / owner / engage, M4 soldier snap, M7 soldier hit, horse plan M2 horse seat, and local ops)");
@@ -1503,7 +1503,7 @@ void SoldierActOp() {
         std::uint8_t bundle[world::kMaxDatagramBundle]{};
         const std::size_t first = d[0].size - world::kBundleHeaderSize;
         std::memcpy(bundle + world::kBundleHeaderSize, d[0].bytes + world::kBundleHeaderSize, first);
-        bundle[world::kBundleHeaderSize] = 0x5F;  // a code this build does not know
+        bundle[world::kBundleHeaderSize] = 0x60;  // a code this build does not know
         world::Op snap{};
         snap.code = op::soldier_snap;
         snap.epoch = g_host.epoch();
@@ -2290,6 +2290,40 @@ void LrrpStepOp() {
     Pair(30010, 200);
     Check(Tx(g_host, kLrrpStep, {1, 2, 3, 25605}, 201) == world::TxStatus::disabled, "level 3 only");
 }
+// Animals and prisoners (issue #409, docs/captive-sync-design.md, protocol section 50): CAPTIVE_STATE 0x5F, host to guest,
+// world queue, reliable, level 3, play too, never a request: kind (1 prisoner, 2 animal), ent hash, state 0..3, version
+// 1.., cause 0..15, flags 0..1 (1 resync): 6 fields, 10 bytes. Nothing sends it yet; a partner without 0x5F skips it by
+// its length (unknown_op).
+void CaptiveStateOp() {
+    constexpr std::uint8_t kCaptive = 0x5F;
+    const auto* s = world::FindOp(kCaptive);
+    Check(s && std::strcmp(s->name, "CAPTIVE_STATE") == 0, "CAPTIVE_STATE 0x5F exists");
+    Check(s && s->queue == 1 && s->wire == world::Wire::reliable && s->level == 3 && !s->lab_only && !s->request &&
+              s->dir == world::Dir::host_to_guest && s->lua == 6 && s->native == 0 && s->rx == 0 && s->body == 10,
+          "CAPTIVE_STATE: world queue, reliable, level 3, play too, host to guest, 6 fields, 10 bytes");
+    if (!s) return;
+    Setup(3, 3, true);
+    Pair(30010, 100);
+    Drain(g_host, 3, 100);
+    Drain(g_guest, 3, 100);
+    Check(Tx(g_host, kCaptive, {1, 3970963356LL, 1, 1, 0, 0}, 101) == world::TxStatus::ok, "the host sends a prisoner's state");
+    Check(Tx(g_guest, kCaptive, {1, 1, 1, 1, 0, 0}, 101) != world::TxStatus::ok, "the guest never sends one");
+    Check(Tx(g_host, kCaptive, {3, 1, 1, 1, 0, 0}, 101) == world::TxStatus::bad_args &&
+              Tx(g_host, kCaptive, {0, 1, 1, 1, 0, 0}, 101) == world::TxStatus::bad_args &&
+              Tx(g_host, kCaptive, {1, 1, 4, 1, 0, 0}, 101) == world::TxStatus::bad_args &&
+              Tx(g_host, kCaptive, {1, 1, 1, 0, 0, 0}, 101) == world::TxStatus::bad_args &&
+              Tx(g_host, kCaptive, {1, 1, 1, 1, 16, 0}, 101) == world::TxStatus::bad_args &&
+              Tx(g_host, kCaptive, {1, 1, 1, 1, 0, 2}, 101) == world::TxStatus::bad_args,
+          "kind, state, version, cause and flags are range checked");
+    Exchange(102);
+    auto toGuest = Drain(g_guest, 3, 103);
+    const auto* got = Find(toGuest, kCaptive);
+    Check(got && got->count == 6 && got->v[0] == 1 && got->v[1] == 3970963356LL && got->v[2] == 1 && got->v[3] == 1,
+          "the guest's world queue delivers it with its exact fields");
+    Setup(2, 2, true);
+    Pair(30010, 200);
+    Check(Tx(g_host, kCaptive, {1, 1, 1, 1, 0, 0}, 201) == world::TxStatus::disabled, "level 3 only");
+}
 // Horse plan M2 (docs/mounts.md "Downed partner on the horse", world-sync-protocol.md section 32): HORSE_SEAT 0x50, both
 // directions, world queue, reliable, level 3, play too, never a request; seq, seat 0..2, the sender's role, action 1..6,
 // cause 0..15, the victim's downed generation, xyz mm, yaw mrad: 10 fields, 26 bytes.
@@ -2566,6 +2600,7 @@ int main() {
     ActCapsOp();
     LrrpFastOp();
     LrrpStepOp();
+    CaptiveStateOp();
     TravelOp();
     RulesOp();
     FultonOp();

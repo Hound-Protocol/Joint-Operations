@@ -6,6 +6,7 @@ The website has its own changelog in [joint-operations-web](https://github.com/H
 
 ## Unreleased
 - **Vehicle sound diagnostics (F206):** the client hears no vehicle sounds when the partner drives. The cause is still UNKNOWN. Both PCs now log read-only `event=ride_sound` lines (speed, filled seats, role) while a vehicle is streamed (new Lua part `world_ride_sound.lua`), and `ddt/docs/vehicle-sound-diagnostics.md` lists the likely causes and a log collection block. No sound is started or changed; nothing ran in a game.
+- **Animals and prisoners, stage 1 (F205, issue #409):** design and staged plan (`ddt/docs/captive-sync-design.md`), a new world op CAPTIVE_STATE 0x5F (host to guest, reliable, level 3) and a tested forward-only state ledger (`captive_rules.hpp`). Nothing sends the op yet and nothing ran in a game: animals and prisoners are still not shared. Older builds skip the op. Next stage needs a live game.
 
 - **Friendly hit drop reasons (F210):** the friendly hit path (CQC, bullets) now logs `event=friendly_hit` lines with the step (`tx`, `rx`, `apply`) and the reason a hit is not sent or applied (`target_stale`, `not_current`, `refused`, `expired`, and so on), at most one per reason per second. The 2026-12-19 test showed a client CQC hit queued but never applied on the host, with no log saying why. The cause is UNKNOWN; this makes the next test show it.
 
