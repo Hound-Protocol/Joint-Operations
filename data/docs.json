@@ -356,6 +356,12 @@
       "path": "Lexicon/decisions/0042-silver-1a-first-ddt-build.md"
     },
     {
+      "id": "adr-0044",
+      "title": "0044 Ghidra MCP Local Analysis",
+      "group": "Decisions",
+      "path": "Lexicon/decisions/0044-ghidra-mcp-local-analysis.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",

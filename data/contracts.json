@@ -5404,6 +5404,29 @@
     "OutlawMugen"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F218",
+   "title": "ADR 0044: Ghidra MCP for local code analysis",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "docs,decision records",
+   "depends": [],
+   "goal": "Record the lead's decision to allow Claude Code with a Ghidra MCP server on the analyst's own PC.",
+   "deliverable": "Lexicon/decisions/0044-ghidra-mcp-local-analysis.md, pointer in ADR 0023, README row, CHANGELOG line",
+   "acceptance": [
+    "Lead accepted the decision on 2026-12-19; repo checks pass; no code or game change."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"

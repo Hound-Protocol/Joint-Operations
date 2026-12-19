@@ -1,5 +1,5 @@
 # 0023: Our own route to a second player, with code analysis in Ghidra
-Status: Accepted · Date: 2026-12-05 · Deciders: project lead
+Status: Accepted · Date: 2026-12-05 · Deciders: project lead · Point 3 amended by [0044](0044-ghidra-mcp-local-analysis.md)
 
 ## Context
 The probes (test runs 1–15) watch the game from outside: memory that changes, threads, saves, the link. To show a second player we need to know how the game's code moves and creates the player, and that cannot be watched; it has to be read.

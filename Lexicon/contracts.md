@@ -247,6 +247,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F214 | Silver 1-G Hotfix v1 release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F215 | Silver 1-H release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F216 | P1-11 candidate run record, 2026-12-19 | testing | 🟢 Easy | — | done | OutlawMugen (with Claude) |
+| F218 | ADR 0044: Ghidra MCP for local code analysis | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -3004,3 +3005,14 @@ Module: testing · Difficulty: 🟢 Easy · Skills: writing,testing
 
 **Acceptance criteria**
 - Docs only. Records that the candidate is not accepted, that mission 30050 was not run, and that the refusal reason follows the PC, not the role. No exact counts or field values. Nothing in the game changes.
+
+## F218
+**ADR 0044: Ghidra MCP for local code analysis**  
+Module: docs · Difficulty: 🟢 Easy · Skills: docs,decision records
+
+**Goal.** Record the lead's decision to allow Claude Code with a Ghidra MCP server on the analyst's own PC.
+
+**Deliverable.** Lexicon/decisions/0044-ghidra-mcp-local-analysis.md, pointer in ADR 0023, README row, CHANGELOG line
+
+**Acceptance criteria**
+- Lead accepted the decision on 2026-12-19; repo checks pass; no code or game change.
