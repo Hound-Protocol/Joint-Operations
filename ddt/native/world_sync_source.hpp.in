@@ -140,3 +140,7 @@ constexpr char world_mirror_source[] = R"MGS_WORLD(
 constexpr char world_readback_source[] = R"MGS_WORLD(
 @MGS_WORLD_READBACK_SOURCE@
 )MGS_WORLD";
+// Vehicle sound diagnostics (issue #424, docs/vehicle-sound-diagnostics.md; read-only log lines; after the ride pose and readback)
+constexpr char world_ride_sound_source[] = R"MGS_WORLD(
+@MGS_WORLD_RIDE_SOUND_SOURCE@
+)MGS_WORLD";

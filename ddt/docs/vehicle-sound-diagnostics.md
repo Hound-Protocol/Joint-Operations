@@ -28,7 +28,8 @@ When your partner drives a vehicle, you see it move but hear no engine, horn or 
 
 ## 4. What this change adds
 
-Lua, `lua/coop/world_ride_pose.lua`, both roles, a line every 2 s while a vehicle is being streamed (new state at once,
+Lua, the new `lua/coop/world_ride_sound.lua` (spliced after `world_readback.lua`; `world_ride_pose.lua` has no room left under the
+32000-byte chunk limit), both roles, a line every 2 s while a vehicle is being streamed (new state at once,
 the same state again every 10 s, at most 60 per pairing, 100 characters each):
 
 `event=ride_sound;role=viewer|driver;id=<vehicle id>;speed_mmps=<n|?>;moving=0|1;riders=<n|?>;engine_audio=unknown`
@@ -43,9 +44,9 @@ line never appears, no RIDE_FAST track reached that PC and the problem is not so
 
 ## 5. Tested
 
-Host: `tests/world_ride_pose_lua_check.lua` (196 checks, Lua 5.1; written first, red, then green): speed from samples, rider
-count, the line text, both roles, cadence, change at once, 10 s repeat, 60-line cap, a failing read. The other checks that
-load this file pass (horse share, horse pillion).
+Host: `tests/world_ride_sound_lua_check.lua` (31 checks, Lua 5.1; written first, red, then green): speed from samples, rider
+count, the line text, both roles, cadence, change at once, 10 s repeat, 60-line cap, a new pairing, a failing read or log, the
+tick wrapper. `world_ride_pose` and its dependants are unchanged and still pass.
 Not run: anything in a game.
 
 ## 6. What the lead or a tester does
