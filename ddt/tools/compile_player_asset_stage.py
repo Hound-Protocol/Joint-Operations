@@ -22,8 +22,12 @@ def compile_stage(stage, converter):
     if not stage.is_relative_to((ROOT / 'build').resolve()):
         raise ValueError('Stage must be in project build directory')
     manifest=json.loads((stage/'stage.json').read_text())
-    if manifest['experiment']!='four_actor_allocation_candidate' or manifest['players']!=4 or len(manifest['files'])!=2:
+    legacy=manifest['experiment']=='four_actor_allocation_candidate' and manifest['players']==4
+    general=manifest['experiment']=='n_actor_allocation_candidate' and isinstance(manifest['players'],int) and 2<=manifest['players']<=16
+    if not (legacy or general) or len(manifest['files'])!=2:
         raise ValueError('Unexpected allocation experiment')
+    names=(('mgs_coop_four_players_game_obj','mgs_coop_four_player_controller') if legacy else
+           (f"mgs_coop_{manifest['players']}_players_game_obj",f"mgs_coop_{manifest['players']}_player_controller"))
     compiled=stage/'compiled'
     compiled.mkdir()
     def run(*args):
@@ -43,7 +47,7 @@ def compile_stage(stage, converter):
         run(destination,roundtrip)
         if signature(source)!=signature(roundtrip):
             raise ValueError(f'FOX2 semantic round trip differs: {source.name}')
-        name=('mgs_coop_four_players_game_obj','mgs_coop_four_player_controller')[index]
+        name=names[index]
         definition=compiled/f'{name}.definition.json'
         definition.write_text(json.dumps(dict(type='fpkd',entries=[dict(filePath=item['internal_path'])])))
         packed=compiled/f'{name}.fpkd'

@@ -120,7 +120,7 @@ public:
     unsigned queued_count() noexcept;
 
 private:
-    static constexpr unsigned kMaxPeers = 4;
+    static constexpr unsigned kMaxPeers = 16;
     static constexpr unsigned kMaxQueued = 256;
     static constexpr unsigned kMaxFragChunks = 32;
     static constexpr unsigned kMaxChannels = 8;

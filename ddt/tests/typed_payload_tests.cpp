@@ -114,7 +114,7 @@ void input_wire_and_rejections() {
         }
     }
     CHECK(!payload::encode_input(0, {0, 1}, frame));
-    CHECK(!payload::encode_input(session_id, {4, 1}, frame));
+    CHECK(!payload::encode_input(session_id, {static_cast<std::uint8_t>(max_players), 1}, frame));
     CHECK(!payload::encode_input(session_id, {0, 0}, frame));
     auto invalid = frame; invalid.epoch = 0;
     CHECK(!payload::encode_input(session_id, {0, 1}, invalid));
@@ -172,21 +172,21 @@ void pose_wire_and_rejections() {
     CHECK(!payload::encode_pose_roster(session_id, 0, 0, roster));
     auto invalid = roster; invalid.count = 0;
     CHECK(!payload::encode_pose_roster(session_id, 1, 0, invalid));
-    invalid.count = 5;
+    invalid.count = static_cast<std::uint8_t>(max_players + 1);
     CHECK(!payload::encode_pose_roster(session_id, 1, 0, invalid));
-    invalid = roster; invalid.players[0].token.slot = 4;
+    invalid = roster; invalid.players[0].token.slot = static_cast<std::uint8_t>(max_players);
     CHECK(!payload::encode_pose_roster(session_id, 1, 0, invalid));
     invalid = roster; invalid.players[0].position[0] = std::numeric_limits<float>::infinity();
     CHECK(!payload::encode_pose_roster(session_id, 1, 0, invalid));
 
-    roster.count = 4;
+    roster.count = static_cast<std::uint8_t>(max_players);
     for (std::size_t i = 0; i < max_players; ++i)
         roster.players[i] = {{static_cast<std::uint8_t>(i), 1},
                             {payload::max_position_component, -payload::max_position_component, 0}};
     const auto four = payload::encode_pose_roster(session_id, 1, 0, roster);
     CHECK(four && four->payload.size() == payload::max_pose_roster_payload);
     const auto decoded_four = payload::decode_pose_roster(*four);
-    CHECK(decoded_four && decoded_four->count == 4);
+    CHECK(decoded_four && decoded_four->count == max_players);
     for (std::size_t length = 0; length < four->payload.size(); ++length) {
         bad = *four; bad.payload.resize(length);
         CHECK(!payload::decode_pose_roster(bad));

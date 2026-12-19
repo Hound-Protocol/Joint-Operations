@@ -10,6 +10,7 @@ local function fixture(options)
     state.playerPackageSelected = options.package ~= false
     state.playerPackageMission = options.packageMission or options.mission or 30010
     state.archiveDirectReadSucceeded = options.directRead ~= false
+    state.remoteBodyCount = options.remotes
     state.IsPartnerBodyMission = function(mission)
         return options.supported ~= false and (mission == 30010 or mission == 30020 or mission == 30050)
     end
@@ -52,7 +53,7 @@ local function fixture(options)
         if options.firstError then error("local group fixture error") end
     end}
     env.TppEquip = {CreateEquipGhostBlockGroups=function(parameters)
-        check(type(parameters) == "table" and parameters.ghostCount == 1)
+        check(type(parameters) == "table" and parameters.ghostCount == (options.expectGhost or 1))
         local keys=0; for _ in pairs(parameters) do keys=keys+1 end; check(keys == 1)
         events[#events+1] = "ghost_group"
         if options.secondError then error("ghost group fixture error") end
@@ -124,6 +125,11 @@ for _,options in ipairs({{enabled=true,noPlayerApi=true}, {enabled=true,noGhostA
     if options.firstError then check(events[2] == "local_group" and events[3] == "failed") end
     if options.secondError then check(events[2] == "local_group" and events[3] == "ghost_group") end
     local before = #events; run(); check(#events == before+4)
+end
+-- Remote body count selects the ghost group count; invalid values fall back to 1.
+for _,case in ipairs({{3,3},{15,15},{1,1},{2,2},{0,1},{16,1},{-4,1},{2.5,1},{"7",1},{0/0,1},{1/0,1}}) do
+    env, state, events, native, run = fixture({enabled=true, remotes=case[1], expectGhost=case[2]}); run()
+    check(state.equipmentPreparationReturned == true and table.concat(events, ","):find("ghost_group", 1, true))
 end
 -- Existing native-session preparation never asks for offline authorization.
 -- Its established behavior is retained even without the new offline mvars gate.

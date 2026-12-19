@@ -633,16 +633,16 @@ pp::Refusal PartnerReadState(void*, pp::State& out) noexcept { return pp::ReadSt
 // Four-slot census (lab.ini debug_player_census=1): the same addresses, read only, no count guard.
 pp::Refusal PartnerReadCensus4(void*, pp::Census4& out) noexcept { return pp::ReadCensus4(partner_addresses, out); }
 const char* PartnerOrBits(void*, bool terminating, std::uint32_t& q194, std::uint32_t& q198) noexcept {
-    return pp::OrRealizeBits(partner_addresses, partner::partner_index, terminating, q194, q198);
+    return pp::OrRealizeBits(partner_addresses, pd::InstanceOf(partner_driver), terminating, q194, q198);
 }
 const char* PartnerClearBits(void*, bool terminating, std::uint32_t& q194, std::uint32_t& q198) noexcept {
-    return pp::ClearRealizeBits(partner_addresses, partner::partner_index, terminating, q194, q198);
+    return pp::ClearRealizeBits(partner_addresses, pd::InstanceOf(partner_driver), terminating, q194, q198);
 }
 const char* PartnerWriteSlot(void*, bool terminating, const float (&xyzw)[4]) noexcept {
-    return pp::WriteSlot(partner_addresses, partner::partner_index, terminating, xyzw);
+    return pp::WriteSlot(partner_addresses, pd::InstanceOf(partner_driver), terminating, xyzw);
 }
 const char* PartnerForceExists(void*, bool terminating) noexcept {
-    return pp::ForceExists(partner_addresses, partner::partner_index, terminating);
+    return pp::ForceExists(partner_addresses, pd::InstanceOf(partner_driver), terminating);
 }
 const char* PartnerSetPolicy(void*, bool relax, std::uint8_t restore_value, bool terminating, std::uint8_t& previous) noexcept {
     return pp::SetPolicyRelax(partner_addresses, relax, restore_value, terminating, previous);
@@ -666,25 +666,25 @@ pd::RemoteLook PartnerSampleLook(void*) noexcept {
 }
 const char* PartnerWriteAnim(void*, bool terminating, std::uint16_t act, std::uint8_t stance, std::uint8_t speed) noexcept {
     if(PartnerSleepSuppressed(nullptr))return "native_sleep_held";
-    return pp::WriteAnim(partner_addresses, partner::partner_index, terminating, act, stance, speed);
+    return pp::WriteAnim(partner_addresses, pd::InstanceOf(partner_driver), terminating, act, stance, speed);
 }
 const char* PartnerWriteFaceEquip(void*, bool terminating, std::uint8_t value) noexcept {
-    return pp::WriteFaceEquip(partner_addresses, partner::partner_index, terminating, value);
+    return pp::WriteFaceEquip(partner_addresses, pd::InstanceOf(partner_driver), terminating, value);
 }
 const char* PartnerSetStance(void*, bool terminating, std::uint8_t stance, std::uint8_t& psw, std::uint8_t& q30) noexcept {
     if(PartnerSleepSuppressed(nullptr))return "native_sleep_held";
-    return pp::SetStance(partner_addresses, partner::partner_index, terminating, stance, psw, q30);
+    return pp::SetStance(partner_addresses, pd::InstanceOf(partner_driver), terminating, stance, psw, q30);
 }
 const char* PartnerRequestStance(void*, bool terminating, std::uint8_t stance) noexcept {
     if(PartnerSleepSuppressed(nullptr))return "native_sleep_held";
-    return pp::RequestStance(partner_addresses, partner::partner_index, terminating, stance);
+    return pp::RequestStance(partner_addresses, pd::InstanceOf(partner_driver), terminating, stance);
 }
 const char* PartnerApplyTransform(void*, bool terminating, const float (&pos)[4], const float (&quat)[4],
                                   mgscoop::PartnerReset reset) noexcept {
-    return pp::ApplyTransform(partner_addresses, partner::partner_index, terminating, pos, quat, reset);
+    return pp::ApplyTransform(partner_addresses, pd::InstanceOf(partner_driver), terminating, pos, quat, reset);
 }
 bool PartnerReadBody(void*, const pp::State& state, float (&pos)[4], float (&quat)[4]) noexcept {
-    return pp::ReadBody(partner_addresses, state, partner::partner_index, pos, quat);
+    return pp::ReadBody(partner_addresses, state, pd::InstanceOf(partner_driver), pos, quat);
 }
 // Read-only: the local instance 0 body transform through the same validated
 // block resolution as the census (facing telemetry only).
@@ -748,10 +748,10 @@ bool PartnerNetRunning(void*) noexcept { return mgscoop::partner_net::Running();
 bool PartnerSampleInput(mgscoop::partner_input::Sample& out) noexcept { return mgscoop::partner_net::ConsumeInput(out); }
 bool PartnerLatestInput(void*, mgscoop::partner_input::Sample& out) noexcept { return mgscoop::partner_net::LatestInput(out); }
 const char* PartnerApplyPosition(void*, bool terminating, const float (&pos)[4]) noexcept {
-    return pp::ApplyPosition(partner_addresses, partner::partner_index, terminating, pos);
+    return pp::ApplyPosition(partner_addresses, pd::InstanceOf(partner_driver), terminating, pos);
 }
 bool PartnerReadVelocity(void*, const pp::State& state, float (&vel)[4]) noexcept {
-    return pp::ReadVelocity(partner_addresses, state, partner::partner_index, vel);
+    return pp::ReadVelocity(partner_addresses, state, pd::InstanceOf(partner_driver), vel);
 }
 const char* PartnerInstallWrap(void*) noexcept { return mgscoop::partner_input_hook::InstallWrap(); }
 const char* PartnerInstallInputHook(void*) noexcept {

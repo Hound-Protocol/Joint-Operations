@@ -6,6 +6,7 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <strsafe.h>
+#include <atomic>
 #include <cmath>
 #include <cstring>
 #include "mgscoop/partner_player.hpp"
@@ -17,6 +18,9 @@
 namespace mgscoop::partner_player {
 namespace {
 namespace c = partner_player_contract;
+// Player count the guards demand. Two (the shipped layout) unless an N-player package was selected.
+std::atomic<std::uint32_t> g_expected_count{2};
+std::uint32_t ExpectedPlayerCount() noexcept { return g_expected_count.load(std::memory_order_relaxed); }
 
 template <class T>
 bool ReadValue(std::uintptr_t address, T& value) noexcept {
@@ -146,6 +150,11 @@ const char* Prepare(const Addresses& a, std::uint32_t index, bool terminating, W
     return CheckWrite(refusal, state, index, terminating, kind);
 }
 } // namespace
+
+void SetExpectedPlayerCount(std::uint32_t count) noexcept {
+    g_expected_count.store(count < 2 ? 2u : (count > 16 ? 16u : count), std::memory_order_relaxed);
+}
+std::uint32_t GetExpectedPlayerCount() noexcept { return ExpectedPlayerCount(); }
 
 Addresses AddressesFor(const void* base) noexcept {
     const auto b = reinterpret_cast<std::uintptr_t>(base);
@@ -278,7 +287,7 @@ Refusal ReadState(const Addresses& a, State& s) noexcept {
     if (!(s.flags & c::flag_valid)) return Refusal::player_absent;
     if (s.flags & c::flag_online) return Refusal::online_bit;
     if (s.sync != 0) return Refusal::sync_present;
-    if (s.count != 2) return Refusal::count;
+    if (s.count != ExpectedPlayerCount()) return Refusal::count;
     if (s.local != 0) return Refusal::local_index;
     std::uintptr_t q_vtable = 0;
     if (!s.Q || !ReadValue(s.Q, q_vtable) || q_vtable != a.q_vtable) return Refusal::q_vtable;
@@ -352,10 +361,10 @@ const char* CheckWrite(Refusal refusal, const State& state, std::uint32_t index,
     if (state.flags & c::flag_online) return RefusalName(Refusal::online_bit);
     if (state.sync != 0) return RefusalName(Refusal::sync_present);
     if (!(state.flags & c::flag_valid)) return RefusalName(Refusal::player_absent);
-    if (state.count != 2) return RefusalName(Refusal::count);
+    if (state.count != ExpectedPlayerCount()) return RefusalName(Refusal::count);
     if (state.local != 0) return RefusalName(Refusal::local_index);
     if (!state.Q || !state.S || !state.exists || !state.slots) return RefusalName(Refusal::s_null);
-    if (index != 1 || index == state.local || index >= state.count) return "index";
+    if (index < 1 || index == state.local || index >= state.count) return "index";   // 1..count-1; with the default count of 2 only 1
     if (terminating && kind == WriteKind::set) return "terminating";
     return nullptr;
 }
@@ -627,10 +636,10 @@ bool ComponentChain(const Addresses& a, std::uintptr_t ps) noexcept {
            ReadValue(inner + c::comp_object, object) && object && ReadValue(object, vt) && InRange(vt, a.image_begin, a.image_end) &&
            ReadValue(vt + 0x18, lookup) && InRange(lookup, a.code_begin, a.code_end);
 }
-// Arrays of the Q allocator with n == 2 (S+0x40).
+// Arrays of the Q allocator with n == the expected player count (S+0x40).
 const char* ArrayCount(const State& s) noexcept {
     std::uint32_t n = 0;
-    if (!ReadValue(s.S + c::s_count, n) || n != 2) return "count";
+    if (!ReadValue(s.S + c::s_count, n) || n != ExpectedPlayerCount()) return "count";
     return nullptr;
 }
 } // namespace

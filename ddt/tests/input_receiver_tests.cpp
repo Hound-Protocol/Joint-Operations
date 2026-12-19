@@ -48,7 +48,7 @@ struct Fixture {
         guest = bind(router, guest_id);
         other = bind(router, other_id);
         fourth = bind(router, fourth_id);
-        CHECK(session.player_count() == max_players);
+        CHECK(session.player_count() == 4);   // this fixture joins four players; the cap is max_players
         if (playing) {
             CHECK(session.begin_load(host_id, 10010, 1) == Result::ok);
             finish_load();

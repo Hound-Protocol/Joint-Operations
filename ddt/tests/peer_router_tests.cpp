@@ -39,10 +39,11 @@ void authentication_and_capacity() {
     bind(router, 200);
     bind(router, 300);
     bind(router, 400);
-    require(router.authenticated_peers().size() == 4, "four bound peers enumerated");
+    for (Router::PeerId id = 1000; router.authenticated_peers().size() < Router::kMaxPeers; ++id) bind(router, id);
+    require(router.authenticated_peers().size() == Router::kMaxPeers, "all peer slots bound and enumerated");
     require(router.bind_authenticated_peer(500, Router::AuthenticationEvidence::ValidatedByEngine).status ==
                 Router::BindStatus::Full,
-            "fifth peer is rejected");
+            "peer beyond the cap is rejected");
     require(router.bind_authenticated_peer(100, Router::AuthenticationEvidence::ValidatedByEngine).status ==
                 Router::BindStatus::AlreadyBound,
             "duplicate bind cannot reset sequence state");

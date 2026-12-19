@@ -131,7 +131,7 @@ Result Session::complete_objective(PeerId caller, std::uint32_t epoch, std::uint
     return Result::ok;
 }
 std::string launch_blocker(const EngineCapabilities& caps, std::uint8_t requested) {
-    if (requested < 1 || requested > max_players) return "Player count must be between 1 and 4";
+    if (requested < 1 || requested > max_players) return "Player count must be between 1 and 16";
     if (!caps.executable_verified) return "Executable fingerprint has not been verified";
     if (!caps.hooks_verified) return "Native hooks have not been verified for this executable";
     if (!caps.authenticated_transport_verified) return "Authenticated game transport has not been verified";

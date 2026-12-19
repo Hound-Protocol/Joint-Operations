@@ -46,8 +46,13 @@ do
         elseif available then
             local ok, failure = pcall(function()
                 TppPlayer.SetEquipMissionBlockGroupSize()
-                -- One remote equipment group for the immediate two-player target.
-                TppEquip.CreateEquipGhostBlockGroups({ ghostCount = 1 })
+                -- One remote equipment group per remote body. The default is the
+                -- two-player target (one remote). A runtime sets state.remoteBodyCount
+                -- (an integer 1..15) for larger sessions; any other value is ignored.
+                local remotes = state.remoteBodyCount
+                if type(remotes) ~= "number" or remotes ~= math.floor(remotes)
+                    or remotes < 1 or remotes > 15 then remotes = 1 end
+                TppEquip.CreateEquipGhostBlockGroups({ ghostCount = remotes })
             end)
             state.equipmentPreparationReturned = ok
             state.equipmentPreparationError = not ok and tostring(failure) or nil

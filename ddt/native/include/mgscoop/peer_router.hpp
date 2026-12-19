@@ -17,7 +17,7 @@ public:
     using PeerId = std::uint64_t;
     using Bytes = std::vector<std::uint8_t>;
 
-    static constexpr std::size_t kMaxPeers = 4;
+    static constexpr std::size_t kMaxPeers = 16;
     static constexpr std::size_t kMaxPayloadBytes = 1200;
     static constexpr std::size_t kReliableWindow = 32;
 

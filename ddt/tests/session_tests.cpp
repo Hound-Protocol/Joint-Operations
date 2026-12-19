@@ -25,8 +25,12 @@ int main() {
         CHECK(s.join(200, build).result == Result::duplicate);
         CHECK(s.join(300, build).result == Result::ok);
         CHECK(s.join(400, build).result == Result::ok);
+        for (std::size_t i = 4; i < max_players; ++i) {   // fill every remaining slot up to the cap
+            const auto j = s.join(1000 + i, build);
+            CHECK(j.result == Result::ok && j.token->slot == i);
+        }
         CHECK(s.join(500, build).result == Result::full);
-        CHECK(s.player_count() == 4);
+        CHECK(s.player_count() == max_players);
         CHECK(s.begin_load(200, 10010, 1) == Result::unauthorized);
         CHECK(s.begin_load(100, 10010, 1) == Result::ok);
         CHECK(s.start_play(100) == Result::not_ready);
@@ -38,6 +42,10 @@ int main() {
         CHECK(s.start_play(200) == Result::unauthorized);
         CHECK(s.start_play(100) == Result::not_ready);
         CHECK(s.mark_loaded(400, 1) == Result::ok);
+        for (std::size_t i = 4; i < max_players; ++i) {   // play starts only when every joined slot has loaded
+            CHECK(s.start_play(100) == Result::not_ready);
+            CHECK(s.mark_loaded(1000 + i, 1) == Result::ok);
+        }
         CHECK(s.start_play(100) == Result::ok);
         CHECK(s.accept_input(300, *guest.token, {1, 1, 0.5f, 0, 0}, 1000) == Result::unauthorized);
         CHECK(s.accept_input(200, *guest.token, {1, 1, 0.5f, 0, 0}, 1000) == Result::ok);
@@ -64,6 +72,7 @@ int main() {
         CHECK(s.mark_loaded(200, 1) == Result::stale);
         CHECK(s.leave(400) == Result::ok);
         for (auto p : {100u, 200u, 300u}) CHECK(s.mark_loaded(p, 2) == Result::ok);
+        for (std::size_t i = 4; i < max_players; ++i) CHECK(s.mark_loaded(1000 + i, 2) == Result::ok);
         CHECK(s.start_play(100) == Result::ok);
         CHECK(s.complete_objective(100, 1, 1, 1) == Result::stale);
         CHECK(!s.objective_complete(1));

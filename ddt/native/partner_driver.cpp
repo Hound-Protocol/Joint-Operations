@@ -1039,7 +1039,7 @@ void TickDm(Driver& d, const Hooks& h, const pp::State& st, const Settings& set,
     h.dm_targets(h.context, st, targets);
     pp::DmState dm{};
     const bool dm_ok = h.read_dm && h.read_dm(h.context, st, targets, dm);
-    const bool realized = pp::Realized(st, partner::partner_index);
+    const bool realized = pp::Realized(st, InstanceOf(d));
     const bool parts_loaded = realized && st.parts[1] == c::parts_loaded_state;
     // Census: the first eligible tick (whatever the verdict), once more when
     // instance 1 is loaded (once per realize), and on census=1. Never per tick.
@@ -5541,7 +5541,7 @@ void TickActLog(Driver& d, const Hooks& h, const pp::State& st, const Clock& clo
     ai.tick_ms = clock.tick_ms;
     ai.remote_valid = remote_live && (remote_anim.flags & sync::AnimFlag::Valid) != 0;
     ai.remote_act = remote_anim.act;
-    ai.body_valid = anim_ok && pp::Realized(st, partner::partner_index);
+    ai.body_valid = anim_ok && pp::Realized(st, InstanceOf(d));
     ai.body_act = anim_ok ? anim.act[1] : 0;
     const pal::ActOut ao = pal::Step(m.act_log, ai);
     char line[256]{};
@@ -5603,7 +5603,7 @@ void TickMelee(Driver& d, const Hooks& h, const pp::State& st, const Clock& cloc
     in.status_valid = m.status_have;
     in.cqc = m.status_have && (m.status_bits & partner::status_bit::cqc_continuous) != 0;
     // The body readback and the ride checks run only while the local act is a strike act (an edge may be pending).
-    if (in.local_valid && pm::StrikeAct(in.act) && st.slots_ok && pp::Realized(st, partner::partner_index) && !m.range_hidden &&
+    if (in.local_valid && pm::StrikeAct(in.act) && st.slots_ok && pp::Realized(st, InstanceOf(d)) && !m.range_hidden &&
         !m.visibility.hidden && !m.visibility.seated && !m.ride_seated && m.seat.phase == SeatPhase::idle && !m.vehicle_job) {
         const std::uint32_t epoch = h.link_session ? h.link_session(h.context) : 0;
         const bool ride_live = d.ride_rx.have && d.ride_rx.epoch == epoch && rw::Live(d.ride_rx, epoch, clock.now_ms);
@@ -7126,7 +7126,7 @@ bool SeatManual(Driver& d, const Hooks& h, bool arm, std::uint8_t seat, std::uin
     if (seat > partner_ride_wire::kSeatMax || (vehicle >> 9) != partner_ride_wire::kVehicleType) return refuse("vehicle_type");
     pp::State st{};
     if (h.read_state(h.context, st) != pp::Refusal::none) return refuse("state");
-    if (!pp::Realized(st, partner::partner_index) || st.parts[1] != c::parts_loaded_state || !m.bits_set) return refuse("unrealized");
+    if (!pp::Realized(st, InstanceOf(d)) || st.parts[1] != c::parts_loaded_state || !m.bits_set) return refuse("unrealized");
     pp::DmTargets targets{};
     pp::DmState dm{};
     h.dm_targets(h.context, st, targets);
@@ -8188,7 +8188,7 @@ bool Tick(Driver& d, const Hooks& h, const LabConfig& lab, const char* source, s
             EmitCapped(m.mount_cap, h, "partner_mount", "horse_drive=anchor_hold; on=%u; act=%u\r\n", m.anchor_hold ? 1u : 0u,
                        unsigned(visibility_sample.act));
         }
-        if (anchor_note && m.visibility.horse && body_read && pp::Realized(st, partner::partner_index) &&
+        if (anchor_note && m.visibility.horse && body_read && pp::Realized(st, InstanceOf(d)) &&
             st.parts[1] == c::parts_loaded_state) {
             const float rider[3] = {body_pos[0], body_pos[1], body_pos[2]};
             horse_drive::NoteRiderBody(rider, now);
@@ -8257,7 +8257,7 @@ bool Tick(Driver& d, const Hooks& h, const LabConfig& lab, const char* source, s
         }
     }
     if (free_roam_net || ride_guard) {
-        if (m.realized && !pp::Realized(st, partner::partner_index)) {
+        if (m.realized && !pp::Realized(st, InstanceOf(d))) {
             partner_upper_probe::Clear("range_unrealized");
             m.range_needs_place = true;
             m.pose_applied = m.have_cmd = false;
@@ -8283,7 +8283,7 @@ bool Tick(Driver& d, const Hooks& h, const LabConfig& lab, const char* source, s
             sin.remote_act = visibility_sample.act;
             sin.pose_valid = pose_valid;
             sin.pose = pose;
-            sin.realized = pp::Realized(st, partner::partner_index);
+            sin.realized = pp::Realized(st, InstanceOf(d));
             sin.parts_loaded = sin.realized && st.parts[1] == c::parts_loaded_state;
             sin.distance_mm = distance;
             sin.now = now;
@@ -8310,7 +8310,7 @@ bool Tick(Driver& d, const Hooks& h, const LabConfig& lab, const char* source, s
                     TickGesture(d, h, EffectiveSettings(d.settings, m.native_out.active), clock, realized_now, parts_now, anim_ok, anim, looks_ok,
                                 looks, remote_anim, set.source == PartnerSource::net && sample_status == pose::Status::live, st, remote_flags);
                 m.body_ok = false;
-                reply = partner::Reply{seat_out.ops, partner::partner_index, pose.x_mm, pose.y_mm, pose.z_mm, pose.yaw_mrad,
+                reply = partner::Reply{seat_out.ops, InstanceOf(d), pose.x_mm, pose.y_mm, pose.z_mm, pose.yaw_mrad,
                                        status, age_ms, partner::Look{}, 0};
                 reply.seat_vehicle = seat_out.vehicle;
                 reply.seat = seat_out.seat;
@@ -8400,7 +8400,7 @@ bool Tick(Driver& d, const Hooks& h, const LabConfig& lab, const char* source, s
             if (h.submit_look && looks_ok && st.local < 2 && st.parts[st.local] == c::parts_loaded_state)
                 h.submit_look(h.context, looks.look[st.local]);
             Probe(d, h, st, clock);
-            reply = partner::Reply{0, partner::partner_index, pose.x_mm, pose.y_mm, pose.z_mm, pose.yaw_mrad,
+            reply = partner::Reply{0, InstanceOf(d), pose.x_mm, pose.y_mm, pose.z_mm, pose.yaw_mrad,
                                    status, age_ms, partner::Look{}, 0};
             return true;
         };
@@ -8457,7 +8457,7 @@ bool Tick(Driver& d, const Hooks& h, const LabConfig& lab, const char* source, s
         if (m.reshow_wait) {
             const char* why = m.reshow_reason ? m.reshow_reason : "reshow";
             if (m.bits_set) ClearBits(d, h, why, terminating);  // retry a refused clear
-            const bool unrealized = !pp::Realized(st, partner::partner_index);
+            const bool unrealized = !pp::Realized(st, InstanceOf(d));
             const std::uint64_t waited = now >= m.reshow_since_ms ? now - m.reshow_since_ms : 0;
             if (!unrealized && waited < kReshowUnrealizeMs) {
                 const bool replied = deferred_reply();
@@ -8581,7 +8581,7 @@ bool Tick(Driver& d, const Hooks& h, const LabConfig& lab, const char* source, s
             Emit(h, "partner_policy=relaxed\r\n");
         }
     }
-    const bool realized = pp::Realized(st, partner::partner_index);
+    const bool realized = pp::Realized(st, InstanceOf(d));
     const bool parts_loaded = realized && st.parts[1] == c::parts_loaded_state;
     const bool body_attached = vehicle_attached || m.ride_seated;
     const bool transform = !body_attached&&PartnerApplyIsTransform(set.apply);
@@ -9175,7 +9175,7 @@ bool Tick(Driver& d, const Hooks& h, const LabConfig& lab, const char* source, s
     m.dmmap_prev_look = (final_ops & partner::op::set_parts_explicit) != 0 ||
                         ((final_ops & partner::op::copy_parts) && !(tick.luaflags & partner::luaflag::parts_copied)) ||
                         (final_ops & partner::op::set_all_active) != 0;
-    reply = partner::Reply{final_ops, partner::partner_index, reply_pose.x_mm, reply_pose.y_mm, reply_pose.z_mm,
+    reply = partner::Reply{final_ops, InstanceOf(d), reply_pose.x_mm, reply_pose.y_mm, reply_pose.z_mm,
                            reply_pose.yaw_mrad, status, age_ms, (ops & partner::op::set_parts_explicit) ? apply_look : partner::Look{},
                            gani};
     StampCbox(m, reply);

@@ -6,7 +6,7 @@
 #include <string>
 
 namespace mgscoop {
-constexpr std::size_t max_players = 4;
+constexpr std::size_t max_players = 16;
 using PeerId = std::uint64_t;
 enum class Phase { lobby, loading, playing, host_lost };
 enum class Result { ok, unauthorized, full, incompatible, wrong_phase, stale,

@@ -94,6 +94,11 @@ bool CodeGate(const void* base, std::size_t span, std::uintptr_t& mismatch_rva) 
 enum class Refusal : std::uint8_t { none, player_absent, vtable, count, local_index, online_bit, sync_present, q_vtable, s_null };
 // Log spelling: player_absent|vtable|count|local_index|online_bit|sync_present|q_vtable|s_null ("ok" for none).
 const char* RefusalName(Refusal refusal) noexcept;
+// The player count the write guards demand (default 2 = the shipped two-player layout).
+// An N-player package (2..16) must be selected explicitly; the guards then require exactly
+// that count and accept instance indexes 1..count-1. Anything else is still refused.
+void SetExpectedPlayerCount(std::uint32_t count) noexcept;
+std::uint32_t GetExpectedPlayerCount() noexcept;
 
 struct State {
     std::uintptr_t P, Q, S;

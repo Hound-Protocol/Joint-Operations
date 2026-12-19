@@ -1555,6 +1555,10 @@ struct Mission {
 
 struct Driver {
     Settings settings;
+    // Instance index of the remote body this driver moves. 0 means "not set": the
+    // original two-player index (partner::partner_index) is used. Set one Driver per
+    // remote body for more than two players (see 16p DRIVER_PLAN.md, stage 2).
+    std::uint32_t instance;
     bool parts_explicit_pending;
     bool mirror_pending;
     bool census_pending;
@@ -1767,6 +1771,10 @@ inline bool NativeActive(const Driver& d) noexcept {
 
 // WS3 vehicles: the vehicle the local player rides (0xFFFF none) and whether
 // the peer's live ride addendum advertises RIDE_TILT (docs/vehicle-ws3.md).
+// The body index this driver controls (default: the single partner, instance 1).
+inline std::uint32_t InstanceOf(const Driver& driver) noexcept {
+    return driver.instance != 0 ? driver.instance : partner::partner_index;
+}
 std::uint16_t LocalVehicle(const Driver& driver) noexcept;
 bool RideTiltPeer(const Driver& driver, std::uint32_t epoch, std::uint64_t now_ms) noexcept;
 // G4 truck test levers (vehicle_door, lab only; docs/native-puppet.md "Truck test levers"): the

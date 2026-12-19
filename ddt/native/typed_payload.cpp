@@ -7,11 +7,14 @@ namespace mgscoop::typed {
 namespace {
 static_assert(sizeof(float) == 4 && std::numeric_limits<float>::is_iec559,
               "Typed payloads require IEEE-754 binary32 floats");
-static_assert(max_players == 4 && PeerRouter::kMaxPeers == max_players,
+static_assert(max_players == 16 && PeerRouter::kMaxPeers == max_players,
               "Typed slot bounds must match session and router");
 static_assert(max_pose_roster_payload <= wire::max_payload &&
               wire::header_size + max_pose_roster_payload <= PeerRouter::kMaxPayloadBytes,
               "Typed frames must fit both transport bounds");
+static_assert(max_state_roster_payload <= wire::max_payload &&
+              wire::header_size + max_state_roster_payload <= PeerRouter::kMaxPayloadBytes,
+              "State roster must fit both transport bounds");
 
 void put(std::vector<std::uint8_t>& bytes, std::uint32_t value, unsigned width) {
     for (unsigned i = 0; i < width; ++i) bytes.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
@@ -62,6 +65,41 @@ bool valid_input(SlotToken token, const InputFrame& frame) {
 bool valid_pose(const PlayerPose& pose) {
     if (!valid_slot(pose.token)) return false;
     for (float value : pose.position) if (!bounded(value, max_position_component)) return false;
+    return true;
+}
+
+bool valid_state(const PlayerState& state) {
+    if (!valid_slot(state.token)) return false;
+    for (float value : state.position) if (!bounded(value, max_position_component)) return false;
+    if (state.stance != stance_unknown && state.stance > stance_max) return false;
+    return (state.flags & static_cast<std::uint8_t>(~state_flags_mask)) == 0;
+}
+
+void put_state_body(std::vector<std::uint8_t>& bytes, const PlayerState& state) {
+    bytes.push_back(state.token.slot);
+    put(bytes, state.token.generation, 4);
+    for (float coordinate : state.position) put_float(bytes, coordinate);
+    put(bytes, state.yaw_turns, 2);
+    bytes.push_back(state.stance);
+    bytes.push_back(state.flags);
+}
+
+PlayerState get_state_body(const std::uint8_t* bytes) {
+    PlayerState state;
+    state.token = {bytes[0], get(bytes + 1, 4)};
+    for (std::size_t axis = 0; axis < state.position.size(); ++axis) state.position[axis] = get_float(bytes + 5 + axis * 4);
+    state.yaw_turns = static_cast<std::uint16_t>(get(bytes + 17, 2));
+    state.stance = bytes[19];
+    state.flags = bytes[20];
+    return state;
+}
+
+bool valid_state_roster(const StateRoster& roster) {
+    if (roster.count == 0 || roster.count > max_players) return false;
+    for (std::size_t i = 0; i < roster.count; ++i) {
+        if (!valid_state(roster.players[i])) return false;
+        if (i && roster.players[i - 1].token.slot >= roster.players[i].token.slot) return false;
+    }
     return true;
 }
 
@@ -162,6 +200,71 @@ std::optional<PoseRoster> decode_pose_roster(const wire::Packet& packet) {
     return roster;
 }
 
+std::optional<wire::Packet> encode_state(std::uint64_t session, std::uint32_t epoch, std::uint32_t sequence,
+                                         const PlayerState& state) {
+    if (!session || !epoch || !valid_state(state)) return {};
+    wire::Packet packet{wire::Kind::input, session, epoch, sequence, {}};
+    auto& bytes = packet.payload;
+    bytes.reserve(state_payload_size);
+    bytes.push_back(static_cast<std::uint8_t>(Schema::player_state));
+    bytes.push_back(payload_version);
+    put_state_body(bytes, state);
+    return packet;
+}
+
+std::optional<PlayerState> decode_state(const wire::Packet& packet) {
+    if (!valid_header(packet, wire::Kind::input) || packet.payload.size() != state_payload_size ||
+        !schema_matches(packet.payload, Schema::player_state)) return {};
+    auto state = get_state_body(packet.payload.data() + 2);
+    if (!valid_state(state)) return {};
+    return state;
+}
+
+std::optional<wire::Packet> encode_assign(std::uint64_t session, std::uint32_t epoch, std::uint32_t sequence, SlotToken token) {
+    if (!session || !epoch || !valid_slot(token)) return {};
+    wire::Packet packet{wire::Kind::event, session, epoch, sequence, {}};
+    packet.payload.push_back(static_cast<std::uint8_t>(Schema::player_assign));
+    packet.payload.push_back(payload_version);
+    packet.payload.push_back(token.slot);
+    put(packet.payload, token.generation, 4);
+    return packet;
+}
+
+std::optional<SlotToken> decode_assign(const wire::Packet& packet) {
+    if (!valid_header(packet, wire::Kind::event) || packet.payload.size() != assign_payload_size ||
+        !schema_matches(packet.payload, Schema::player_assign)) return {};
+    SlotToken token{packet.payload[2], get(packet.payload.data() + 3, 4)};
+    if (!valid_slot(token)) return {};
+    return token;
+}
+
+std::optional<wire::Packet> encode_state_roster(std::uint64_t session, std::uint32_t epoch,
+                                                std::uint32_t sequence, const StateRoster& roster) {
+    if (!session || !epoch || !valid_state_roster(roster)) return {};
+    wire::Packet packet{wire::Kind::snapshot, session, epoch, sequence, {}};
+    auto& bytes = packet.payload;
+    bytes.reserve(state_roster_prefix_size + roster.count * state_entry_size);
+    bytes.push_back(static_cast<std::uint8_t>(Schema::player_state_roster));
+    bytes.push_back(payload_version);
+    bytes.push_back(roster.count);
+    for (std::size_t i = 0; i < roster.count; ++i) put_state_body(bytes, roster.players[i]);
+    return packet;
+}
+
+std::optional<StateRoster> decode_state_roster(const wire::Packet& packet) {
+    if (!valid_header(packet, wire::Kind::snapshot) || packet.payload.size() < state_roster_prefix_size ||
+        !schema_matches(packet.payload, Schema::player_state_roster)) return {};
+    const auto count = packet.payload[2];
+    if (!count || count > max_players ||
+        packet.payload.size() != state_roster_prefix_size + count * state_entry_size) return {};
+    StateRoster roster;
+    roster.count = count;
+    for (std::size_t i = 0; i < count; ++i)
+        roster.players[i] = get_state_body(packet.payload.data() + state_roster_prefix_size + i * state_entry_size);
+    if (!valid_state_roster(roster)) return {};
+    return roster;
+}
+
 std::optional<PlayerInput> input_from_routed(const PeerRouter::Packet& routed,
                                             const InputReceiveContext& context) {
     if (!valid_slot(context.assigned_slot)) return {};
@@ -178,6 +281,31 @@ std::optional<PoseRoster> pose_roster_from_routed(const PeerRouter::Packet& rout
     const auto packet = routed_frame(routed, context.authoritative_host, context.session, context.epoch);
     if (!packet) return {};
     auto roster = decode_pose_roster(*packet);
+    if (!roster) return {};
+    std::size_t active_count = 0;
+    for (auto generation : context.active_generations) if (generation != 0) ++active_count;
+    if (roster->count != active_count) return {};
+    for (std::size_t i = 0; i < roster->count; ++i) {
+        const auto token = roster->players[i].token;
+        if (context.active_generations[token.slot] != token.generation) return {};
+    }
+    return roster;
+}
+
+std::optional<PlayerState> state_from_routed(const PeerRouter::Packet& routed, const InputReceiveContext& context) {
+    if (!valid_slot(context.assigned_slot)) return {};
+    const auto packet = routed_frame(routed, context.authenticated_peer, context.session, context.epoch);
+    if (!packet) return {};
+    auto state = decode_state(*packet);
+    if (!state || !same_slot(state->token, context.assigned_slot)) return {};
+    return state;
+}
+
+std::optional<StateRoster> state_roster_from_routed(const PeerRouter::Packet& routed, const PoseReceiveContext& context) {
+    if (context.active_generations[0] == 0) return {};
+    const auto packet = routed_frame(routed, context.authoritative_host, context.session, context.epoch);
+    if (!packet) return {};
+    auto roster = decode_state_roster(*packet);
     if (!roster) return {};
     std::size_t active_count = 0;
     for (auto generation : context.active_generations) if (generation != 0) ++active_count;
