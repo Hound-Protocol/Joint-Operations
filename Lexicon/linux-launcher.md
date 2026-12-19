@@ -55,6 +55,39 @@ affected.
 | Install and Play on Bazzite with real game files | UNKNOWN |
 | Windows launcher unchanged in behaviour | INFERRED (the Windows files only gained `#ifdef DDT_LINUX_NATIVE` branches that Windows does not compile); the Windows CI build has not run on this change |
 
+## "Steam unavailable" under Proton (issue #366, loader 0.9.1)
+
+The cause is **UNKNOWN**: it needs a log from a real Proton run. Since 0.9.1 two things help find it (both **not run on live Proton**):
+
+- The in-game SYNC panel no longer shows one line for every Steam problem. It says `steam_api64 differs`, `Steam not started`, `no Steam attach`, `Steam network fault` or `Steam too slow`; an unknown Steam code still says `Steam unavailable`. (CONFIRMED on the host: `coop_text::ShortReason`.)
+- When `steam_api64.dll` does not match the pinned build, `mgs-coop/early.log` now has one line `steam_api64=mismatch; ...` with the file's build stamp, image size and which of the four getter checks failed (numbers only: no paths, no Steam IDs). If the DLL is not loaded at that point it says `steam_api64=not_mapped`. (Compiles only in the MSVC build, which CI runs; INFERRED to work.)
+
+**Collect a log on Bazzite** (one block; it only reads and copies the small `.log` files and writes one archive in your home folder):
+
+```bash
+bash <<'EOF'
+found=""
+for root in "$HOME/.local/share/Steam" "$HOME/.steam/steam" "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam" /var/home/*/.local/share/Steam; do
+  d="$root/steamapps/common/MGS_TPP"
+  [ -d "$d/mgs-coop" ] && { found="$d"; break; }
+done
+if [ -z "$found" ]; then
+  found=$(find "$HOME" /var/home -maxdepth 7 -type d -name mgs-coop -path '*steamapps/common/*' 2>/dev/null | head -1 | xargs -r dirname)
+fi
+[ -n "$found" ] || { echo "FAIL: no mgs-coop folder found. Start MGSV once with Joint Operations, then run this again."; exit 1; }
+echo "OK: game folder found"
+ls "$found/mgs-coop"/*.log >/dev/null 2>&1 || { echo "FAIL: no .log files in mgs-coop"; exit 1; }
+echo "OK: logs present: $(ls "$found/mgs-coop"/*.log | wc -l)"
+out="$HOME/jo-proton-logs-$(date +%Y%m%d-%H%M).tar.gz"
+(cd "$found" && tar -czf "$out" mgs-coop/*.log) || { rm -f "$out"; echo "FAIL: could not write $out"; exit 1; }
+echo "OK: wrote $out ($(du -h "$out" | cut -f1))"
+echo "Before you share it: open the logs and check for your user name or home folder. Remove them. Never share Steam IDs in full (use 7656...1234)."
+echo "Also write down what the SYNC panel said (the exact short reason)."
+EOF
+```
+
+Share the archive in Discord with the SYNC reason text. Only the lead or a tester with Bazzite can run it.
+
 ## Known limits
 
 - A download is received completely before the progress shows (the HTTP layer runs `curl` and then reads its file).

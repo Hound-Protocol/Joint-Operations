@@ -243,6 +243,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F210 | Friendly hit drop reasons in the log | session | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F205 | Animals and prisoners sync: design and stage 1 (#409) | net | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F206 | Vehicle sound diagnostics: why the client hears no partner vehicle | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F204 | Proton: say which Steam gate failed (loader 0.9.1, first step) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2956,3 +2957,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills: lua,diagnostics
 
 **Acceptance criteria**
 - Lua check passes (31 checks). Nothing ran in a game; the cause is still UNKNOWN; no sound is started or changed.
+
+## F204
+**Proton: say which Steam gate failed (loader 0.9.1, first step)**  
+Module: hooks · Difficulty: 🟡 Medium · Skills: c++,linux
+
+**Goal.** A tester on Proton can tell which Steam check fails, and the lead can collect the log in one command, so the Steam unavailable cause in #366 can be found.
+
+**Deliverable.** ShortReason names the failed Steam gate; early.log gets a steam_api64 identity line on a mismatch; Bazzite log collection block in Lexicon/linux-launcher.md; host test.
+
+**Acceptance criteria**
+- ShortReason host test passes (9 cases). The identity log compiles only in the MSVC build (CI). The collection block was tested on a fake folder. Not run on live Proton; the cause of Steam unavailable is still UNKNOWN.
