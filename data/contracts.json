@@ -5335,6 +5335,29 @@
     "Forge77"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F214",
+   "title": "Silver 1-G Hotfix v1 release notes",
+   "module": "docs",
+   "difficulty": "easy",
+   "skills": "docs",
+   "depends": [],
+   "goal": "Release notes say what the rebuilt 1-G contains and what is untested.",
+   "deliverable": "Updated .github/release-notes/silver-1g.md",
+   "acceptance": [
+    "Notes name untested items plainly"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"
