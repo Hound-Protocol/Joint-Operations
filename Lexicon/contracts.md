@@ -242,6 +242,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F213 | Four-slot census (lab, read-only) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F210 | Friendly hit drop reasons in the log | session | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F205 | Animals and prisoners sync: design and stage 1 (#409) | net | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F206 | Vehicle sound diagnostics: why the client hears no partner vehicle | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2944,3 +2945,14 @@ Module: net · Difficulty: 🟡 Medium · Skills: c++,protocol,docs
 
 **Acceptance criteria**
 - Host tests pass (rules, world wire). Nothing sends the op yet; nothing ran in a game; stages 2-6 need a live game.
+
+## F206
+**Vehicle sound diagnostics: why the client hears no partner vehicle**  
+Module: hooks · Difficulty: 🟢 Easy · Skills: lua,diagnostics
+
+**Goal.** Find out why the client hears no engine or horn when the partner drives, with read-only log lines on both PCs.
+
+**Deliverable.** event=ride_sound log lines (viewer and driver; new Lua part world_ride_sound.lua), Lua host tests, ddt/docs/vehicle-sound-diagnostics.md with causes and a log collection block.
+
+**Acceptance criteria**
+- Lua check passes (31 checks). Nothing ran in a game; the cause is still UNKNOWN; no sound is started or changed.
