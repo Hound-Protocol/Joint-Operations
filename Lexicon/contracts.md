@@ -244,6 +244,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F205 | Animals and prisoners sync: design and stage 1 (#409) | net | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F206 | Vehicle sound diagnostics: why the client hears no partner vehicle | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F204 | Proton: say which Steam gate failed (loader 0.9.1, first step) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
+| F214 | Silver 1-G Hotfix v1 release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2968,3 +2969,14 @@ Module: hooks · Difficulty: 🟡 Medium · Skills: c++,linux
 
 **Acceptance criteria**
 - ShortReason host test passes (9 cases). The identity log compiles only in the MSVC build (CI). The collection block was tested on a fake folder. Not run on live Proton; the cause of Steam unavailable is still UNKNOWN.
+
+## F214
+**Silver 1-G Hotfix v1 release notes**  
+Module: docs · Difficulty: 🟢 Easy · Skills: docs
+
+**Goal.** Release notes say what the rebuilt 1-G contains and what is untested.
+
+**Deliverable.** Updated .github/release-notes/silver-1g.md
+
+**Acceptance criteria**
+- Notes name untested items plainly
