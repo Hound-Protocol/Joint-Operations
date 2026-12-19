@@ -109,6 +109,9 @@ void TestMap() {
     Check(Is(name(pdo::MapAct(77, 0)), "stateCBoxIdle") && Is(name(pdo::MapAct(78, 0)), "stateCBoxMove"), "box 77/78");
     Check(Is(name(pdo::MapAct(54, 0)), "stateEludeIdle") && Is(name(pdo::MapAct(55, 0)), "stateEludeIdle") &&
               Is(name(pdo::MapAct(56, 0)), "stateEludeIdle"), "ledge hang 54..56");
+    Check(Is(name(pdo::MapAct(113, 0)), "snapcqc_s_new_com_asr_f1_st") && !pdo::At(pdo::MapAct(113, 0))->loop &&
+              pdo::MapAct(114, 0) == pdo::kNone && pdo::MapAct(112, 0) == pdo::kNone, "CQC jab 113 maps to the candidate clip; 114 stays unmapped");
+    Check(pdo::Find("snapcqc_s_new_com_asr_f5", 24) == 26 && pdo::MapAct(113, 0) != 26, "the reflex candidate is debug only");
     Check(Is(name(pdo::MapAct(23, 0)), "stateClimbIdle") && Is(name(pdo::MapAct(23, 400)), "stateClimbMoveFront") &&
               Is(name(pdo::MapAct(23, -400)), "stateClimbMoveBack") && Is(name(pdo::MapAct(21, 0)), "stateClimbIdle") &&
               Is(name(pdo::MapAct(21, 200)), "stateClimbIdle"), "ladder 21/23 by vertical speed");

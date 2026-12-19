@@ -5107,6 +5107,167 @@
    "completed": "2026-12-19"
   },
   {
+   "id": "F207",
+   "title": "HUD colour fix and chat on by default",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "C++, ImGui, colour spaces",
+   "depends": [],
+   "goal": "Make the MultiHUD look as designed on an sRGB game frame, and make the partner chat on by default and drawn only after T.",
+   "deliverable": "srgb_color.hpp with host test, overlay conversion before draw, chat default on and open-only drawing, docs and changelog.",
+   "acceptance": [
+    "srgb_color_tests and lab_config_tests pass; CI checks and build green; in-game check of panel colour and T chat is still to be done by a tester."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
+  },
+  {
+   "id": "F208",
+   "title": "Nametag redesign (Silver look) and vehicle height",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "C++, ImGui",
+   "depends": [],
+   "goal": "Draw the partner nametag in the Silver HUD look and keep it above the player inside a vehicle.",
+   "deliverable": "New nametag drawing with an DRIVING line, state field, higher seated height, tests and changelog.",
+   "acceptance": [
+    "CI checks and build green; a tester confirms the look, DRIVING in the driver seat and the tag above the player in a truck and a jeep."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
+  },
+  {
+   "id": "F209",
+   "title": "Hide the partner puppet when the link is lost",
+   "module": "session",
+   "difficulty": "easy",
+   "skills": "C++",
+   "depends": [],
+   "goal": "After the other player leaves, the puppet no longer keeps copying the host's CQC and movement.",
+   "deliverable": "partner_lost defaults to hide (3 s); tests and docs updated.",
+   "acceptance": [
+    "lab_config and partner_driver tests pass; CI green."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
+  },
+  {
+   "id": "F211",
+   "title": "CQC strike clip candidates for the partner puppet",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "C++, Lua",
+   "depends": [],
+   "goal": "The partner puppet plays a CQC punch when the other player jabs, so the strike is visible.",
+   "deliverable": "Two resident snapcqc clip candidates in the DM overlay catalogue; remote act 113 maps to the first one under partner_native_overlay=map.",
+   "acceptance": [
+    "Overlay tests pass; a two-PC test shows the punch (or logs why the clip is refused)."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
+  },
+  {
+   "id": "F212",
+   "title": "Read-only truck boarding watch (door_watch)",
+   "module": "hooks",
+   "difficulty": "easy",
+   "skills": "lua,lab",
+   "depends": [],
+   "goal": "Give the lead evidence of what the stock truck does during GetOn before any door behaviour is reproduced.",
+   "deliverable": "Lab command door_watch over the verified door receipt, tests, docs.",
+   "acceptance": [
+    "Read-only: only the MGS_COOP_VEHICLE_DOOR_V1 receipt; strict arguments; capped log; tests pass; not merged until a hidden or two-PC run reports."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
+  },
+  {
+   "id": "F213",
+   "title": "Four-slot census (lab, read-only)",
+   "module": "hooks",
+   "difficulty": "medium",
+   "skills": "C++, game internals",
+   "depends": [],
+   "goal": "Log what the player manager holds for four slots, to learn if slots 2 and 3 exist.",
+   "deliverable": "debug_player_census lab key, partner_census4 log lines, tests, docs",
+   "acceptance": [
+    "Read-only; lab only; CI green; run by the lead in lab mode"
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
+  },
+  {
+   "id": "F210",
+   "title": "Friendly hit drop reasons in the log",
+   "module": "session",
+   "difficulty": "easy",
+   "skills": "Lua",
+   "depends": [],
+   "goal": "Show why a CQC or bullet hit from one player is not applied on the other PC.",
+   "deliverable": "Rate-limited event=friendly_hit log lines at send, receive and apply.",
+   "acceptance": [
+    "Existing downed Lua check passes; the next two-PC test names the failing step."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
+  },
+  {
    "id": "F206",
    "title": "Vehicle sound diagnostics: why the client hears no partner vehicle",
    "module": "hooks",

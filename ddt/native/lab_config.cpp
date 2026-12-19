@@ -463,6 +463,10 @@ bool ParseVehicleKey(Slice key, Slice value, LabConfig& result, bool& ok) noexce
         ok = ParseBool(value, result.debug_vehicle_door);
         if (ok) result.debug_vehicle_door_given = true;
     }
+    else if (Equals(key, "debug_player_census")) {
+        // Four-slot census (read only, lab only, default 0).
+        ok = ParseBool(value, result.debug_player_census);
+    }
     else if (Equals(key, "debug_travel")) {
         // Debug menu Travel (lab and play, default off until proven); a named value records _given.
         ok = ParseBool(value, result.debug_travel);
@@ -2200,6 +2204,7 @@ void ResolveWeaponDefaults(LabConfig& c) noexcept {
         c.partner_native_ui_filter = false;
         // G4 truck test levers are a lab tool (the receipt also refuses outside the lab).
         c.debug_vehicle_door = false;
+        c.debug_player_census = false;
         // G5 stays lab-only (the unrealize of the other ride hides is unproven in a FRAME).
         c.partner_native_unrealize_all = false;
         // M6 truck cab seat 1 follows the native gun-profile default in Play as it does in lab.

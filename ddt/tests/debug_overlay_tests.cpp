@@ -395,13 +395,14 @@ int main() {
             ui::CaptureNextFrameForTest();
             return SUCCEEDED(chain->Present(0, 0)) && ui::CapturedFrameForTest(rgba, width, height) && width && height;
         };
+        // "Bright" is 170 and up: the Silver nametag ink is (233,236,230), not pure white, and thin anti-aliased text blends lower.
         const auto lit = [&](float x0, float y0, float x1, float y1, bool green) {
             unsigned n = 0;
             for (int y = static_cast<int>(y0); y <= static_cast<int>(y1); ++y)
                 for (int x = static_cast<int>(x0); x <= static_cast<int>(x1); ++x) {
                     if (x < 0 || y < 0 || x >= static_cast<int>(width) || y >= static_cast<int>(height)) continue;
                     const unsigned char* px = rgba + (static_cast<std::size_t>(y) * width + x) * 4;
-                    if (green ? (px[1] >= 180 && px[0] <= 110 && px[2] <= 110) : (px[0] >= 200 && px[1] >= 200 && px[2] >= 200)) ++n;
+                    if (green ? (px[1] >= 180 && px[0] <= 110 && px[2] <= 110) : (px[0] >= 170 && px[1] >= 170 && px[2] >= 170)) ++n;
                 }
             return n;
         };

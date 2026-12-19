@@ -304,6 +304,48 @@ bool Realized(const State& state, std::uint32_t index) noexcept {
     return index < 2 && state.arrays_ok && state.ids[index] != 0xFFFF && state.pool[index] != 0xFF;
 }
 
+Refusal ReadCensus4(const Addresses& a, Census4& s) noexcept {
+    const Preserve preserve;
+    s = Census4{};
+    for (std::uint32_t i = 0; i < kCensus4Slots; ++i) { s.ids[i] = 0xFFFF; s.pool[i] = 0xFF; }
+    std::uintptr_t P = 0;
+    if (!ReadValue(a.player_slot, P) || !P) return Refusal::player_absent;
+    unsigned char p[kPBlock]{};
+    if (!ReadBlock(P, p, sizeof(p))) return Refusal::player_absent;
+    if (Field<std::uintptr_t>(p, 0) != a.p_vtable) return Refusal::vtable;
+    s.flags = Field<std::uint32_t>(p, c::p_flags);
+    s.count = Field<std::uint32_t>(p, c::p_count);
+    s.realized_count = Field<std::uint32_t>(p, c::p_realized_count);
+    s.local = Field<std::uint32_t>(p, c::p_local);
+    if (!(s.flags & c::flag_valid)) return Refusal::player_absent;
+    if (s.flags & c::flag_online) return Refusal::online_bit;
+    if (Field<std::uintptr_t>(p, c::p_sync) != 0) return Refusal::sync_present;
+    // The same P+0x70/+0x78/+0x90 array pointers ReadDiagnostics uses, four entries each. Reads only.
+    unsigned char pblock[c::p_parts + 8 - c::p_ids]{};
+    s.arrays_ok = ReadBlock(P + c::p_ids, pblock, sizeof(pblock));
+    if (s.arrays_ok) {
+        const std::uintptr_t ids = Field<std::uintptr_t>(pblock, 0);
+        const std::uintptr_t pool = Field<std::uintptr_t>(pblock, c::p_pool - c::p_ids);
+        const std::uintptr_t parts = Field<std::uintptr_t>(pblock, c::p_parts - c::p_ids);
+        s.arrays_ok = ids && pool && parts && ReadBlock(ids, s.ids, sizeof(s.ids)) && ReadBlock(pool, s.pool, sizeof(s.pool)) &&
+                      ReadBlock(parts, s.parts, sizeof(s.parts));
+    }
+    if (!s.arrays_ok) {
+        for (std::uint32_t i = 0; i < kCensus4Slots; ++i) { s.ids[i] = 0xFFFF; s.pool[i] = 0xFF; s.parts[i] = 0; }
+    }
+    // The realize bits, as ReadState reads them; optional here.
+    const std::uintptr_t Q = Field<std::uintptr_t>(p, c::p_q);
+    std::uintptr_t q_vtable = 0;
+    unsigned char q[kQBlock]{};
+    if (Q && ReadValue(Q, q_vtable) && q_vtable == a.q_vtable && ReadBlock(Q + kQBase, q, sizeof(q))) {
+        s.q170 = Field<std::uint32_t>(q, c::q_exists_mask - kQBase);
+        s.q194 = Field<std::uint32_t>(q, c::q_bits_a - kQBase);
+        s.q198 = Field<std::uint32_t>(q, c::q_bits_b - kQBase);
+        s.bits_ok = true;
+    }
+    return Refusal::none;
+}
+
 const char* CheckWrite(Refusal refusal, const State& state, std::uint32_t index, bool terminating, WriteKind kind) noexcept {
     if (refusal != Refusal::none) return RefusalName(refusal);
     // Defence in depth: re-assert the hard rules on the state itself.
@@ -814,6 +856,36 @@ std::size_t FormatReady(const State& s, char* out, std::size_t capacity) noexcep
     if (FAILED(StringCchPrintfA(out, capacity,
             "partner_cfg=ready; flags=0x%08x; count=%u; realized_count=%u; local=%u; R=1; online_bit=%u; sync=%s; code_gate=ok\r\n",
             s.flags, s.count, s.realized_count, s.local, (s.flags & c::flag_online) ? 1u : 0u, s.sync ? "set" : "null"))) {
+        out[0] = 0;
+        return 0;
+    }
+    return std::strlen(out);
+}
+
+std::size_t FormatCensus4(const Census4& s, char* out, std::size_t capacity) noexcept {
+    if (!out || !capacity) return 0;
+    const Preserve preserve;
+    char ids[40]{}, pool[24]{}, parts[24]{}, bits[64]{};
+    if (s.arrays_ok) {
+        if (FAILED(StringCchPrintfA(ids, ARRAYSIZE(ids), "%04x,%04x,%04x,%04x", unsigned(s.ids[0]), unsigned(s.ids[1]), unsigned(s.ids[2]),
+                                    unsigned(s.ids[3]))) ||
+            FAILED(StringCchPrintfA(pool, ARRAYSIZE(pool), "%02x,%02x,%02x,%02x", unsigned(s.pool[0]), unsigned(s.pool[1]), unsigned(s.pool[2]),
+                                    unsigned(s.pool[3]))) ||
+            FAILED(StringCchPrintfA(parts, ARRAYSIZE(parts), "%02x,%02x,%02x,%02x", unsigned(s.parts[0]), unsigned(s.parts[1]),
+                                    unsigned(s.parts[2]), unsigned(s.parts[3])))) {
+            out[0] = 0;
+            return 0;
+        }
+    } else {
+        StringCchCopyA(ids, ARRAYSIZE(ids), "?");
+        StringCchCopyA(pool, ARRAYSIZE(pool), "?");
+        StringCchCopyA(parts, ARRAYSIZE(parts), "?");
+    }
+    if (s.bits_ok) StringCchPrintfA(bits, ARRAYSIZE(bits), "0x%x,0x%x,0x%x", s.q170, s.q194, s.q198);
+    else StringCchCopyA(bits, ARRAYSIZE(bits), "?");
+    if (FAILED(StringCchPrintfA(out, capacity,
+            "partner_census4=ok; count=%u; realized=%u; local=%u; flags=0x%08x; ids=%s; pool=%s; parts=%s; q170_194_198=%s\r\n",
+            s.count, s.realized_count, s.local, s.flags, ids, pool, parts, bits))) {
         out[0] = 0;
         return 0;
     }

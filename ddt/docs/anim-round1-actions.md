@@ -402,3 +402,52 @@ they run in the main checkout. The fixtures added or extended:
   in-hand equip class are still not on the wire (critic P0.6 remainder); the census logs only what the
   receiver already has.
 - `partner_lua` notes (`event=dm_overlay`) share the 64-line Lua note cap.
+
+## CQC strike candidates (2026-12-19, F211)
+
+The attacker's CQC strike was never drawn on the other player's screen (`native-puppet.md` "Melee"). Hit delivery is
+unchanged and works (`friendly_hit=owner; applied=1` on the victim). This adds, append-only, two resident clips to the
+overlay catalogue (native and `partner_sync.lua OVERLAY`, entries 25 and 26):
+
+| Entry | Name | Inventory note (community, not Konami) | Use |
+|---|---|---|---|
+| 25 | `snapcqc_s_new_com_asr_f1_st` | "Punch 1 from combo" (0195) | mapped from remote act 113 under `partner_native_overlay=map`, one shot |
+| 26 | `snapcqc_s_new_com_asr_f5` | "CQC Punch Reflex Active" (0196) | debug only: `overlay_state snapcqc_s_new_com_asr_f5` |
+
+Status: UNKNOWN until a two-PC run. The path is the inventory stem in the same form as the `snapdam`/`snapnon` entries; the
+clip may be absent from the receiver's loaded archive, or may be a target/reflex pose. The PathCode64 was not computed (the
+code field holds only the `.gani` prefix); it is not used at runtime for a clip. 114 is never mapped (a lone 114 can be a
+takedown). The raw CQC bit stays dropped (`partner_pad_dropped; cqc=N`); no damage path is touched.
+
+Test (lab.ini `partner_native_overlay=map`): one player jabs the other; read `partner_overlay=` lines and `overlay=playing`
+with `rec18=0x81582ffa24b9` on the watching PC. To try the other clip: `overlay_state snapcqc_s_new_com_asr_f5`.
+
+### Two-PC test plan (lead's four questions)
+
+Run it once per direction. The log that counts is the RECEIVING PC's (the one that must see the punch). Set
+`partner_native_overlay=map` in lab.ini on that PC (it also enables the other overlay act maps).
+
+| Run | Attacker | Receiver (log + screen recording) |
+|---|---|---|
+| A | host jabs | guest (`join` log) |
+| B | guest jabs | host (`host` log) |
+
+Steps per run: stand 2 m apart on foot, friendly fire ON. The attacker throws five single CQC jabs (3 s apart), then two
+combos (jab, jab). The receiver records the screen with the attacker's puppet in view and says the run letter at the start.
+Return: the receiver's logs and the video. Then run `python3 tools/cqc_punch_report.py <unzipped log folder>`.
+
+| Question | Where the answer comes from | Label |
+|---|---|---|
+| 1. Does act 113 last the 150 ms map hold? | `partner_act; ...; edge=miss; remote=113; held_ms=N` (N is how long the remote act value stayed 113) | OBSERVED |
+| 2. Does the candidate show the attacker's punch? | **Video only.** Logs cannot show which clip resolved | UNKNOWN until seen |
+| 3. Interrupted, in conflict or replaced? | `partner_overlay=conflict/abort/lost/replay/released`, other overlay states, another remote act before `finished` | OBSERVED |
+| 4. Same in both directions? | Compare run A and run B | INFERRED from A and B |
+
+**DirectMotion is not clip confirmation.** `partner_overlay=playing; ...; code_match=1; rec18=0x81582ffa24b9` only says the
+body entered `stateDirectPlay`; every path entry does that, even when the requested `.gani` was not found. Only the video
+can say the punch is drawn and is the right animation. The report prints "clip UNKNOWN" for every punch.
+
+Existing evidence (OBSERVED, before this change, 73 act-113 episodes in 7 logs of 2026-12-15 and 2026-12-19): act 113
+stayed set at least 185 ms every time (median about 950 ms, max 2557 ms), so the 150 ms hold is met. The value probably
+stays latched after the strike, so the clip starts 150 ms after the act begins and may end after the real punch. Act 114
+was held under 150 ms in 14 of 53 episodes (as short as 15 ms), consistent with leaving it unmapped.
