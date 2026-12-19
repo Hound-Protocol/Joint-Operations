@@ -246,6 +246,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F204 | Proton: say which Steam gate failed (loader 0.9.1, first step) | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F214 | Silver 1-G Hotfix v1 release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F215 | Silver 1-H release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F216 | P1-11 candidate run record, 2026-12-19 | testing | 🟢 Easy | — | done | OutlawMugen (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2992,3 +2993,14 @@ Module: docs · Difficulty: 🟢 Easy · Skills: docs
 
 **Acceptance criteria**
 - Untested items named plainly
+
+## F216
+**P1-11 candidate run record, 2026-12-19**  
+Module: testing · Difficulty: 🟢 Easy · Skills: writing,testing
+
+**Goal.** The first two-PC run of the 0.15.5 candidate (issue 387) is recorded with proof labels, and the acceptance template handles logs that mix builds.
+
+**Deliverable.** research/test-runs/2026-12-19-p1-11-candidate-run.md, two template fixes and a changelog line.
+
+**Acceptance criteria**
+- Docs only. Records that the candidate is not accepted, that mission 30050 was not run, and that the refusal reason follows the PC, not the role. No exact counts or field values. Nothing in the game changes.
