@@ -232,6 +232,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F199 | MultiHUD lean in the DDT overlay | hooks | 🟡 Medium | — | done | Forge77 (with Claude) |
 | F201 | Silver 1-G release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F200 | Partner chat in the MultiHUD (channel 2, off by default) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
+| F202 | P1-11 acceptance record and 0.15.4 baseline | testing | 🟢 Easy | — | done | OutlawMugen (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2824,3 +2825,14 @@ Module: hooks · Difficulty: 🔴 Hard · Skills: c++,imgui,net
 
 **Acceptance criteria**
 - Wire and rules tested on the host (79 checks), config key tested, mingw syntax check of the overlay, offscreen render of the panel. Not run in a game; key capture, text input and Proton are not tested live.
+
+## F202
+**P1-11 acceptance record and 0.15.4 baseline**  
+Module: testing · Difficulty: 🟢 Easy · Skills: writing,testing
+
+**Goal.** The two-PC weapon-readiness gate (issue 387) has one checklist and record template, and the existing 0.15.4 logs are recorded as a baseline.
+
+**Deliverable.** research/test-runs/TEMPLATE-p1-11-weapon-readiness.md, research/test-runs/2026-12-19-p1-11-baseline-0154.md and a changelog line.
+
+**Acceptance criteria**
+- Docs only. Template covers build identity, 30050 and 30010 as separate cases, both directions. Baseline is from 0.15.4 logs and cannot accept or reject the 0.15.5 candidate. Nothing run in a game; the gate itself stays open.
