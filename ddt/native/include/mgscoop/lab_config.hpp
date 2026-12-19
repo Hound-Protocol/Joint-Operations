@@ -935,7 +935,7 @@ struct LabConfig {
     std::uint32_t net_burst = 2, net_seed = 1;
     PartnerInterp partner_interp = PartnerInterp::fixed;
     std::uint32_t partner_interp_min_ms = 60, partner_interp_max_ms = 350;
-    PartnerLost partner_lost = PartnerLost::freeze;
+    PartnerLost partner_lost = PartnerLost::hide;  // 2026-12-19: was freeze; a frozen, still realized partner copied the local pad after the link dropped
     // World sync (docs/world-sync-protocol.md): 0 = inert (today's behaviour),
     // 1 plumbing, 2 enemies and alert, 3 clock and weather. world_probe is lab
     // only (play forces none and sets kPlayRefusedWorldProbe).

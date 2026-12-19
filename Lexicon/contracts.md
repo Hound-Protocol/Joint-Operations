@@ -234,6 +234,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F200 | Partner chat in the MultiHUD (channel 2, off by default) | hooks | 🔴 Hard | — | done | Forge77 (with Claude) |
 | F202 | P1-11 acceptance record and 0.15.4 baseline | testing | 🟢 Easy | — | done | Forge77, OutlawMugen (with Claude) |
 | F203 | Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix | web | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F204 | Hide the partner puppet when the link is lost | session | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2848,3 +2849,14 @@ Module: web · Difficulty: 🟢 Easy · Skills: javascript
 
 **Acceptance criteria**
 - Chromium browser smoke test passes on desktop and phone after the change. Firefox and WebKit not run. Live page checked after deploy.
+
+## F204
+**Hide the partner puppet when the link is lost**  
+Module: session · Difficulty: 🟢 Easy · Skills: C++
+
+**Goal.** After the other player leaves, the puppet no longer keeps copying the host's CQC and movement.
+
+**Deliverable.** partner_lost defaults to hide (3 s); tests and docs updated.
+
+**Acceptance criteria**
+- lab_config and partner_driver tests pass; CI green.

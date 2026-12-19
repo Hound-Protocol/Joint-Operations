@@ -5,6 +5,8 @@ All notable changes to the MGSV: Joint Operations mod. The active release line i
 The website has its own changelog in [joint-operations-web](https://github.com/Hound-Protocol/joint-operations-web/blob/main/CHANGELOG.md), covering Site 1.0.0 onward and the earlier 0.0.x site versions.
 
 ## Unreleased
+
+- **Lost link hides the partner (F204):** when the other player leaves or the link drops, the puppet is now hidden after 3 s (`partner_lost=hide` is the default; `freeze` keeps the old behaviour). A frozen, still realized puppet could keep copying the host after a disconnect (seen in the 2026-12-19 host log). Cause of the copying is INFERRED; not run in a game.
 - **Website 2.6.9 (F203):** download page shows the latest release with Launcher 0.9.0 (from the site config), the roadmap parser reads the bold "Active." status so the site shows Phase 2 (Silver 1), and the requirements say two players today. The website has its own changelog.
 - **Release fix:** the player README had middle dots in its subtitle, and the packager accepts ASCII only, so the `silver-1g` release build stopped at "README is not ASCII". The dots are now dashes.
 - **P1-11 acceptance record and 0.15.4 baseline (F202):** `research/test-runs/TEMPLATE-p1-11-weapon-readiness.md` is the checklist and record template for the 0.15.5 weapon-readiness gate (issue #387): build identity on both PCs, mission 30050 and mission 30010 as separate cases, both directions, a check that proves the candidate build. `research/test-runs/2026-12-19-p1-11-baseline-0154.md` reviews five 0.15.4 tester log sets as a baseline: the equipment writer never wrote, and the 30010 refusals use the old generic reason. Docs only. Not run in a game; these logs cannot accept or reject the candidate.
