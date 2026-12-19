@@ -5151,6 +5151,29 @@
     "Forge77"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F210",
+   "title": "Friendly hit drop reasons in the log",
+   "module": "session",
+   "difficulty": "easy",
+   "skills": "Lua",
+   "depends": [],
+   "goal": "Show why a CQC or bullet hit from one player is not applied on the other PC.",
+   "deliverable": "Rate-limited event=friendly_hit log lines at send, receive and apply.",
+   "acceptance": [
+    "Existing downed Lua check passes; the next two-PC test names the failing step."
+   ],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-19"
   }
  ],
  "updated": "2026-12-19"

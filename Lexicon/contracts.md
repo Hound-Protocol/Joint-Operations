@@ -236,6 +236,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F203 | Website 2.6.9: Silver 1-G, Launcher 0.9.0, roadmap phase fix | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F207 | HUD colour fix and chat on by default | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F208 | Nametag redesign (Silver look) and vehicle height | hooks | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F210 | Friendly hit drop reasons in the log | session | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -2872,3 +2873,14 @@ Module: hooks · Difficulty: 🟢 Easy · Skills: C++, ImGui
 
 **Acceptance criteria**
 - CI checks and build green; a tester confirms the look, DRIVING in the driver seat and the tag above the player in a truck and a jeep.
+
+## F210
+**Friendly hit drop reasons in the log**  
+Module: session · Difficulty: 🟢 Easy · Skills: Lua
+
+**Goal.** Show why a CQC or bullet hit from one player is not applied on the other PC.
+
+**Deliverable.** Rate-limited event=friendly_hit log lines at send, receive and apply.
+
+**Acceptance criteria**
+- Existing downed Lua check passes; the next two-PC test names the failing step.
