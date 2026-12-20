@@ -503,6 +503,27 @@ void TestIniText() {
     LabIniParams own = guest;
     own.steam_peer = own.steam_self;
     CHECK(!MakeLabIniText(own, other, error) && Has(error, "own code"));
+    // Crowd test builds: crowd_players is written last, only for 3..16; off keeps the text byte-identical.
+    LabIniParams crowd = host;
+    crowd.crowd_players = 4;
+    std::string crowd_text;
+    CHECK(MakeLabIniText(crowd, crowd_text, error) && crowd_text == text + "crowd_players=4\n");
+    for (const int bad : {1, 2, 17, -1}) {
+        LabIniParams c = host;
+        c.crowd_players = bad;
+        CHECK(!MakeLabIniText(c, other, error) && Has(error, "crowd"));
+    }
+    {
+        LabIniParams c3 = host, c16 = host;
+        c3.crowd_players = 3;
+        c16.crowd_players = 16;
+        CHECK(MakeLabIniText(c3, other, error) && Has(other, "crowd_players=3\n"));
+        CHECK(MakeLabIniText(c16, other, error) && Has(other, "crowd_players=16\n"));
+        LabIniParams back;
+        CHECK(LabParamsFromRecord(LabRecord(crowd), back, error) && back.crowd_players == 4);
+        CHECK(LabParamsFromRecord(LabRecord(host), back, error) && back.crowd_players == 0);
+        CHECK(LabRecord(host).Find("crowd_players") == nullptr);
+    }
     LabIniParams host_peer = host;
     host_peer.steam_peer = "76561197960465728";
     CHECK(!MakeLabIniText(host_peer, other, error) && Has(error, "no Steam peer"));

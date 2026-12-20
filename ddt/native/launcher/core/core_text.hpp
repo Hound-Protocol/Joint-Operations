@@ -42,6 +42,7 @@ struct LabIniParams {
     std::string save_handoff;    // "" | off | stage | scene | always
     std::string travel_lock;     // "" | on | off
     int world = 3;               // 0..3
+    int crowd_players = 0;       // 0 = off (no line written); 3..16 = crowd mode (lab.ini crowd_players)
 };
 // New-CoopPlayLabIniText -Transport steam with the new header. False + a
 // reason for invalid parameters.

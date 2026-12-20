@@ -1478,6 +1478,18 @@ private:
         req.lab.save_handoff = "scene";
         req.lab.world = 3;
         req.lab.partner = "native";
+        {   // Crowd test builds only: JO_CROWD_PLAYERS=3..16 turns crowd mode on for this session. Anything else is ignored.
+            std::wstring crowd;
+            if (env_->GetEnvVar(L"JO_CROWD_PLAYERS", crowd) && crowd.size() >= 1 && crowd.size() <= 2) {
+                int n = 0;
+                bool digits = true;
+                for (const wchar_t c : crowd) {
+                    if (c < L'0' || c > L'9') digits = false;
+                    else n = n * 10 + (c - L'0');
+                }
+                if (digits && n >= 3 && n <= 16) req.lab.crowd_players = n;
+            }
+        }
         req.secret = wait ? std::string() : secret;
         req.character = host ? "snake" : CharacterName(character_);
         req.fallback = "dd_male";

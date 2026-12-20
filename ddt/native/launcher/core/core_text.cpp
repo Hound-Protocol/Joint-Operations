@@ -176,6 +176,10 @@ bool MakeLabIniText(const LabIniParams& p, std::string& text, std::string& error
         error = "Invalid World";
         return false;
     }
+    if (p.crowd_players != 0 && (p.crowd_players < 3 || p.crowd_players > 16)) {
+        error = "Invalid crowd player count";
+        return false;
+    }
     std::string t;
     t += kHeader;
     t += "\nenabled=1\nmode=play\nrole=" + p.role + "\nsave_dir=" + s + "\nnet=1\nnet_transport=steam\nnet_steam_self=" + p.steam_self + "\n";
@@ -188,6 +192,7 @@ bool MakeLabIniText(const LabIniParams& p, std::string& text, std::string& error
     if (!handoff.empty()) t += "save_handoff=" + handoff + "\n";
     if (lock == "off") t += "travel_lock=0\n";
     if (p.world > 0) t += "world=" + std::to_string(p.world) + "\n";
+    if (p.crowd_players != 0) t += "crowd_players=" + std::to_string(p.crowd_players) + "\n";
     text = std::move(t);
     return true;
 }
@@ -207,6 +212,7 @@ json::Value LabRecord(const LabIniParams& p) {
     lab["steam_dispatch"] = p.steam_dispatch;
     lab["save_handoff"] = Lower(p.save_handoff);
     lab["travel_lock"] = Lower(p.travel_lock);
+    if (p.crowd_players != 0) lab["crowd_players"] = p.crowd_players;   // absent when off: old records stay identical
     return lab;
 }
 
@@ -234,6 +240,7 @@ bool LabParamsFromRecord(const json::Value& lab, LabIniParams& p, std::string& e
     p.steam_peer = lab.Str("steam_peer");
     p.steam_wait = lab.Bool("steam_wait");
     p.steam_dispatch = lab.Str("steam_dispatch");
+    p.crowd_players = static_cast<int>(lab.Int("crowd_players", 0));
     return true;
 }
 
