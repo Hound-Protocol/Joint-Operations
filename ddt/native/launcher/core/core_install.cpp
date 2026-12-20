@@ -1009,7 +1009,8 @@ bool CollectLogs(Env& env, const InstancePaths& paths, const std::wstring& out_d
         missing.push_back("script-observer.log");
     }
     const std::pair<const char*, std::uint64_t> logs[] = {{"probe.log", 262144},  {"steam-observer.log", 262144}, {"early.log", 65536},
-                                                          {"play-coop.log", 131072}, {"launcher.log", 131072},    {"launcher.old.log", 65536}};
+                                                          {"play-coop.log", 131072}, {"launcher.log", 131072},    {"launcher.old.log", 65536},
+                                                          {"debug-overlay.log", 65536}};
     for (const auto& l : logs) {
         const std::string text = ReadTail(JoinPath2(paths.mod, Wide(l.first)), l.second);
         if (!text.empty()) {
