@@ -511,6 +511,7 @@ unsigned AcquireStep() noexcept {
         if (!fault) reason = steam_gate::InitializedGate(g_client, g_hsteam_user, g_hsteam_pipe, g_user);
         break;
     case 2:  // gates 3 and 4 (no Steam call)
+        g_proton = false;  // decided again on every acquisition
         reason = GateClientModule();
         if (!reason) {
             reason = GuardedCheckClient(reinterpret_cast<std::uintptr_t>(g_client));
@@ -575,8 +576,8 @@ unsigned AcquireStep() noexcept {
         g_api.halt = &g_halt;
         char self[24]{};
         steam_code::FormatPeer(g_self, self);
-        LogF("steam=acquire; logged_on=%u; self=%s; messages=ok; rtti=ok; shape=forwarder; utils=%s; sockets=%s; dispatch=%s; variant=%s\r\n",
-             g_logged_on ? 1u : 0u, self, g_api.utils ? "ok" : "missing", g_api.sockets ? "ok" : "off",
+        LogF("steam=acquire; logged_on=%u; self=%s; messages=ok; rtti=%s; shape=%s; utils=%s; sockets=%s; dispatch=%s; variant=%s\r\n",
+             g_logged_on ? 1u : 0u, self, g_proton ? "wine" : "ok", g_proton ? "module" : "forwarder", g_api.utils ? "ok" : "missing", g_api.sockets ? "ok" : "off",
              g_api.dispatch_refused ? g_api.dispatch_refused : "ok", SelftestMode() ? "selftest" : steam_dispatch::VariantName(g_config.dispatch));
         InterlockedExchange(&g_phase, kReady);
         return 0;
