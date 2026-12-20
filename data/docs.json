@@ -356,6 +356,12 @@
       "path": "Lexicon/decisions/0042-silver-1a-first-ddt-build.md"
     },
     {
+      "id": "adr-0043",
+      "title": "0043 Retain Bronze Tools as Archived Diagnostics",
+      "group": "Decisions",
+      "path": "Lexicon/decisions/0043-retain-bronze-tools.md"
+    },
+    {
       "id": "research",
       "title": "Research Index",
       "group": "Research",
