@@ -641,6 +641,15 @@ bool ParseLinkSkewKey(Slice key, Slice value, LabConfig& result, bool& ok) noexc
     if (ok) result.link_session_skew = skew;
     return true;
 }
+// Crowd mode (3..16 players, Steam only): crowd_players=0 is off; 1 and 2 are refused because the two-player link is
+// not a crowd. A separate helper because the main chain is at MSVC's block nesting limit.
+bool ParseCrowdKey(Slice key, Slice value, LabConfig& result, bool& ok) noexcept {
+    if (!Equals(key, "crowd_players")) return false;
+    std::uint32_t n = 0;
+    ok = ParseRange(value, 0, 16, n) && n != 1 && n != 2;
+    if (ok) result.crowd_players = n;
+    return true;
+}
 // The developer test boot (docs/test-boot.md): lab_fast_boot=0|1 and
 // lab_boot=<spec> (ParseLabBoot); the play refusal below forces both off.
 bool ParseLabBootKey(Slice key, Slice value, LabConfig& result, bool& ok) noexcept {
@@ -805,7 +814,7 @@ bool ParseLabConfig(const char* text, std::size_t length, LabConfig& out, const 
             ParseRound1ActionsKey(key, value, result, ok) || ParseSaveHandoffKey(key, value, result, ok) ||
             ParseVehicleKey(key, value, result, ok) || ParseWs4CensusKey(key, value, result, ok) ||
             ParseMountKey(key, value, result, ok) || ParseLinkSkewKey(key, value, result, ok) ||
-            ParseLabBootKey(key, value, result, ok)) {
+            ParseLabBootKey(key, value, result, ok) || ParseCrowdKey(key, value, result, ok)) {
             if (!ok) ++result.invalid_values;
             return;
         }
@@ -1010,10 +1019,6 @@ bool ParseLabConfig(const char* text, std::size_t length, LabConfig& out, const 
             if (Equals(value, "on")) result.net_steam_accept = true;
             else if (Equals(value, "off")) result.net_steam_accept = false;
             else ok = false;
-        } else if (Equals(key, "crowd_players")) {
-            std::uint32_t n = 0;
-            ok = ParseRange(value, 0, 16, n) && n != 1 && n != 2;   // 0 = off; the two-player link is not a crowd
-            if (ok) result.crowd_players = n;
         } else if (Equals(key, "steam_selftest")) ok = ParseRange(value, 0, 2, result.steam_selftest);
         else if (Equals(key, "partner_native_profile")) ok = ParsePartnerNativeProfile(value.data, value.size, profile);
         else if (Equals(key, "partner_native_net")) {
