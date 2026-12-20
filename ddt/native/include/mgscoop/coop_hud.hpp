@@ -65,6 +65,8 @@ struct LinkView {
     // Save handoff (partner_net::PublishHandoffState; join-fix phase 2 P2-15):
     // the save_handoff_state::Token and its percent; zero keeps today's line.
     std::uint8_t handoff{}, handoff_pct{};
+    // Multiplayer (crowd) mode: the planned player count (3..16, 0 = Co-op) and how many are seated. Zero keeps today's PEER row.
+    std::uint8_t crowd_target{}, crowd_seated{};
 };
 void PublishLink(const LinkView& view) noexcept;
 bool GetLink(LinkView& out) noexcept;

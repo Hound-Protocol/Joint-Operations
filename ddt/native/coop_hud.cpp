@@ -561,7 +561,12 @@ unsigned FormatSyncRows(const LinkView& v, std::uint64_t now_ms, SyncRow (&out)[
     } else {
         Row(5, "BUILD", v.own_build[0] ? v.own_build : "--", Tone::info, !v.own_build[0]);
     }
-    Row(6, "PEER", on && v.peer[0] ? v.peer : "--", Tone::info, !on || !v.peer[0]);
+    if (v.crowd_target >= 3) {  // Multiplayer: progress towards the planned player count
+        Print(text, sizeof(text), "%u / %u PLAYERS", static_cast<unsigned>(v.crowd_seated), static_cast<unsigned>(v.crowd_target));
+        Row(6, "PEER", text, v.crowd_seated >= v.crowd_target ? Tone::good : Tone::info, false);
+    } else {
+        Row(6, "PEER", on && v.peer[0] ? v.peer : "--", Tone::info, !on || !v.peer[0]);
+    }
     if (!on) Row(7, "WORLD", "--", Tone::info, true);
     else if (v.world_paired) Row(7, "WORLD", "PAIRED", Tone::good, false);
     else if (v.pair_wait == 9) Row(7, "WORLD", "DIFFERENT MISSION", Tone::warn, false);

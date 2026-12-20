@@ -683,6 +683,12 @@ void PublishHud(const LinkSnapshot& s, link::LinkState state, std::uint64_t now)
     const auto handoff = static_cast<std::uint32_t>(g_handoff_state);
     v.handoff = static_cast<std::uint8_t>(handoff & 0xFFu);
     v.handoff_pct = static_cast<std::uint8_t>((handoff >> 8) & 0xFFu);
+    if (g_crowd_players) {  // Multiplayer: planned and seated players (the host counts itself)
+        const crowd::RuntimeStatus crowd_now = CrowdStatus();
+        v.crowd_target = static_cast<std::uint8_t>(g_crowd_players);
+        const unsigned seated = crowd_now.players ? crowd_now.players : (g_config.host ? 1u : 0u);  // a guest knows nothing before the first roster
+        v.crowd_seated = static_cast<std::uint8_t>(seated > 16u ? 16u : seated);
+    }
     v.publish_ms = GetTickCount64();
     coop_hud::PublishLink(v);
 }

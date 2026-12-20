@@ -2185,6 +2185,13 @@ void TestHud() {
         Check(std::strcmp(rows[0].value, "LOST") == 0 && rows[0].tone == hud::Tone::warn && rows[2].dim && std::strcmp(rows[2].value, "--") == 0 &&
                   rows[6].dim && rows[7].dim,
               "sync rows: lost shows dashes");
+        sv.state = static_cast<std::uint8_t>(link::LinkState::connected);
+        sv.crowd_target = 6; sv.crowd_seated = 2;  // Multiplayer: the PEER row shows progress to the planned count
+        hud::FormatSyncRows(sv, 0, rows);
+        Check(std::strcmp(rows[6].value, "2 / 6 PLAYERS") == 0 && rows[6].tone == hud::Tone::info && !rows[6].dim, "sync rows: crowd progress");
+        sv.crowd_seated = 6;
+        hud::FormatSyncRows(sv, 0, rows);
+        Check(std::strcmp(rows[6].value, "6 / 6 PLAYERS") == 0 && rows[6].tone == hud::Tone::good, "sync rows: crowd full");
         hud::LinkView none{};
         Check(hud::FormatSyncRows(none, 0, rows) == 0, "sync rows: no link, no rows");
     }
