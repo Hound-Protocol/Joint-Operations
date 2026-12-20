@@ -828,6 +828,21 @@ void TestGates() {
     Check(std::strcmp(gate::CheckClient(view, reinterpret_cast<std::uintptr_t>(adapter), sn::kRttiClient, 12, &ReadPlain, nullptr),
                       "client_iface") == 0,
           "client RTTI mismatch");
+    // Proton/Wine objects: vptr in read-only data, slots in code of the same module, no RTTI needed.
+    Check(gate::CheckModuleObject(client_view, reinterpret_cast<std::uintptr_t>(client_object), 1, &ReadPlain, nullptr) == nullptr,
+          "module object accepted");
+    Check(std::strcmp(gate::CheckModuleObject(client_view, 0, 1, &ReadPlain, nullptr), "iface_missing") == 0, "module object null");
+    std::uint64_t code_vptr[1] = {client.base() + kText};
+    Check(std::strcmp(gate::CheckModuleObject(client_view, reinterpret_cast<std::uintptr_t>(code_vptr), 1, &ReadPlain, nullptr),
+                      "iface_module") == 0,
+          "module object vptr in code");
+    std::uint64_t foreign_vptr[1] = {reinterpret_cast<std::uint64_t>(client_object)};
+    Check(gate::CheckModuleObject(client_view, reinterpret_cast<std::uintptr_t>(foreign_vptr), 1, &ReadPlain, nullptr) != nullptr,
+          "module object vptr outside the module");
+    Check(gate::PathIsFile(L"C:\\windows\\system32\\lsteamclient.dll", L"c:/windows/system32", L"LSteamClient.dll"), "lsteamclient in system32");
+    Check(!gate::PathIsFile(L"C:\\windows\\system32\\x\\lsteamclient.dll", L"C:\\windows\\system32", L"lsteamclient.dll"), "no sub folder");
+    Check(!gate::PathIsFile(L"C:\\windows\\system32\\lsteamclient.dll.bak", L"C:\\windows\\system32", L"lsteamclient.dll"), "no suffix");
+    Check(!gate::PathIsFile(L"C:\\evil\\lsteamclient.dll", L"C:\\windows\\system32", L"lsteamclient.dll"), "other folder refused");
     // Malformed headers.
     Image broken = img;
     broken.bytes[0x85] = 0x01;

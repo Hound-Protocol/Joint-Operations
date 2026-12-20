@@ -145,6 +145,37 @@ const char* CheckClient(const ModuleView& view, std::uintptr_t object, const cha
     return nullptr;
 }
 
+const char* CheckModuleObject(const ModuleView& view, std::uintptr_t object, unsigned slots, ReadQword read, void* context) noexcept {
+    if (!object) return "iface_missing";
+    std::uint64_t vptr = 0;
+    if (!read || !slots || !read(context, object, vptr)) return "iface_module";
+    // Wine's builtin DLLs keep vtables in a writable data section; the module itself was verified by path.
+    const Region table = Classify(view, static_cast<std::uintptr_t>(vptr), 8u * slots);
+    if (table != Region::rdata && table != Region::other) return "iface_module";
+    for (unsigned i = 0; i < slots; ++i)
+        if (Classify(view, static_cast<std::uintptr_t>(U64(At(static_cast<std::uintptr_t>(vptr) + 8u * i))), 1) != Region::code) return "iface_shape";
+    return nullptr;
+}
+
+bool PathIsFile(const wchar_t* module_path, const wchar_t* directory, const wchar_t* file) noexcept {
+    if (!module_path || !directory || !file || !directory[0] || !file[0]) return false;
+    const auto fold = [](wchar_t c) noexcept -> wchar_t {
+        if (c == L'/') return L'\\';
+        return c >= L'A' && c <= L'Z' ? static_cast<wchar_t>(c - L'A' + L'a') : c;
+    };
+    std::size_t n = 0;
+    while (directory[n]) ++n;
+    while (n && fold(directory[n - 1]) == L'\\') --n;
+    if (!n) return false;
+    std::size_t i = 0;
+    for (; i < n; ++i)
+        if (!module_path[i] || fold(module_path[i]) != fold(directory[i])) return false;
+    if (fold(module_path[i++]) != L'\\') return false;
+    for (std::size_t k = 0; file[k]; ++k, ++i)
+        if (!module_path[i] || fold(module_path[i]) != fold(file[k])) return false;
+    return module_path[i] == 0;
+}
+
 const char* CheckForwardedSlot(const ModuleView& view, std::uintptr_t object, unsigned slot, const char* inner_rtti, ReadQword read,
                                void* context) noexcept {
     std::uint64_t vptr = 0;

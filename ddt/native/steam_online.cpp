@@ -69,6 +69,7 @@ std::int32_t g_hsteam_user = 0, g_hsteam_pipe = 0;
 void* g_user = nullptr;
 void* g_friends = nullptr;
 steam_gate::ModuleView g_view{};
+bool g_proton = false;  // Wine/Proton: interface objects come from lsteamclient.dll (issue #366)
 std::uint64_t g_self = 0;
 bool g_logged_on = false;
 lab::SteamNetApi g_api{};
@@ -215,11 +216,114 @@ const char* GuardedMessagesOwner(std::uintptr_t messages, std::uintptr_t sockets
         return "gate_fault";
     }
 }
+const char* GuardedCheckModuleObject(std::uintptr_t object, unsigned slots) noexcept {
+    __try {
+        return steam_gate::CheckModuleObject(g_view, object, slots, &SafeRead, nullptr);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return "fault";
+    }
+}
 const char* GuardedCheckClient(std::uintptr_t object) noexcept {
     __try {
         return steam_gate::CheckClient(g_view, object, sn::kRttiClient, sn::kClientGenericInterfaceSlot, &SafeRead, nullptr);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return "fault";
+    }
+}
+// ---- Read-only facts for a failed client gate (issue #366, Linux/Proton). No Steam call, no write; file names only.
+const char* RegionName(steam_gate::Region r) noexcept {
+    switch (r) {
+    case steam_gate::Region::code: return "code";
+    case steam_gate::Region::rdata: return "rdata";
+    case steam_gate::Region::other: return "other";
+    default: return "outside";
+    }
+}
+// Basename (ASCII, max 31 chars) and offset of the module that contains `address`; "none" when no module does.
+void ModuleOf(std::uintptr_t address, char (&name)[32], std::uint32_t& rva) noexcept {
+    name[0] = 'n'; name[1] = 'o'; name[2] = 'n'; name[3] = 'e'; name[4] = 0;
+    rva = 0;
+    HMODULE module = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(address), &module) || !module) return;
+    wchar_t path[MAX_PATH * 2]{};
+    const DWORD n = GetModuleFileNameW(module, path, ARRAYSIZE(path));
+    if (!n || n >= ARRAYSIZE(path)) return;
+    DWORD start = 0;
+    for (DWORD i = 0; i < n; ++i)
+        if (path[i] == L'\\' || path[i] == L'/') start = i + 1;
+    std::size_t k = 0;
+    for (DWORD i = start; i < n && k + 1 < sizeof(name); ++i) name[k++] = path[i] < 128 ? static_cast<char>(path[i]) : '?';
+    name[k] = 0;
+    rva = static_cast<std::uint32_t>(address - reinterpret_cast<std::uintptr_t>(module));
+}
+void LogClientDiag(std::uintptr_t object) noexcept {
+    __try {
+        std::uint64_t vptr = 0;
+        const bool vptr_ok = object && SafeRead(nullptr, object, vptr);
+        char vmod[32]{}, cmod[32]{}, smod[32]{};
+        std::uint32_t vrva = 0, crva = 0, srva = 0;
+        ModuleOf(static_cast<std::uintptr_t>(vptr), vmod, vrva);
+        LogF("steam=client_diag; step=object; vptr_read=%d; vptr_module=%s; vptr_rva=0x%08x; vptr_region=%s; "
+             "view_base_set=%d; view_size=0x%08x\r\n",
+             vptr_ok ? 1 : 0, vmod, vrva,
+             RegionName(steam_gate::Classify(g_view, static_cast<std::uintptr_t>(vptr), 8u * (sn::kClientGenericInterfaceSlot + 1))),
+             g_view.base ? 1 : 0, static_cast<unsigned>(g_view.size));
+        std::uint64_t col = 0;
+        const bool col_ok = vptr_ok && vptr >= 8 && SafeRead(nullptr, static_cast<std::uintptr_t>(vptr) - 8, col);
+        ModuleOf(static_cast<std::uintptr_t>(col), cmod, crva);
+        LogF("steam=client_diag; step=rtti_word; read=%d; module=%s; rva=0x%08x; region=%s\r\n", col_ok ? 1 : 0, cmod, crva,
+             RegionName(steam_gate::Classify(g_view, static_cast<std::uintptr_t>(col), 24)));
+        std::uint64_t slot[4]{};
+        const unsigned want[4] = {0, 1, 2, sn::kClientGenericInterfaceSlot};
+        for (unsigned i = 0; i < 4; ++i)
+            if (!vptr_ok || !SafeRead(nullptr, static_cast<std::uintptr_t>(vptr) + 8u * want[i], slot[i])) slot[i] = 0;
+        char m[4][32]{};
+        std::uint32_t r[4]{};
+        for (unsigned i = 0; i < 4; ++i) ModuleOf(static_cast<std::uintptr_t>(slot[i]), m[i], r[i]);
+        ModuleOf(static_cast<std::uintptr_t>(slot[3]), smod, srva);
+        LogF("steam=client_diag; step=slots; s0=%s+0x%x; s1=%s+0x%x; s2=%s+0x%x; s%u=%s+0x%x; s%u_region=%s\r\n", m[0], r[0], m[1], r[1],
+             m[2], r[2], sn::kClientGenericInterfaceSlot, m[3], r[3], sn::kClientGenericInterfaceSlot,
+             RegionName(steam_gate::Classify(g_view, static_cast<std::uintptr_t>(slot[3]), 1)));
+        // Which Steam-related modules are mapped (names only).
+        HMODULE mods[512]{};
+        DWORD needed = 0;
+        char list[200]{};
+        std::size_t used = 0;
+        unsigned shown = 0, total = 0;
+        if (K32EnumProcessModules(GetCurrentProcess(), mods, sizeof(mods), &needed)) {
+            const unsigned count = static_cast<unsigned>(needed / sizeof(HMODULE)) < 512u ? static_cast<unsigned>(needed / sizeof(HMODULE)) : 512u;
+            for (unsigned i = 0; i < count; ++i) {
+                wchar_t path[MAX_PATH * 2]{};
+                const DWORD n = GetModuleFileNameW(mods[i], path, ARRAYSIZE(path));
+                if (!n || n >= ARRAYSIZE(path)) continue;
+                DWORD start = 0;
+                for (DWORD k = 0; k < n; ++k)
+                    if (path[k] == L'\\' || path[k] == L'/') start = k + 1;
+                char base[40]{};
+                std::size_t b = 0;
+                bool steam = false;
+                for (DWORD k = start; k < n && b + 1 < sizeof(base); ++k, ++b) {
+                    wchar_t c = path[k];
+                    if (c >= L'A' && c <= L'Z') c = static_cast<wchar_t>(c + 32);
+                    base[b] = c < 128 ? static_cast<char>(c) : '?';
+                }
+                base[b] = 0;
+                for (std::size_t k = 0; k + 4 < b + 1 && !steam; ++k)
+                    steam = base[k] == 's' && base[k + 1] == 't' && base[k + 2] == 'e' && base[k + 3] == 'a' && base[k + 4] == 'm';
+                if (!steam) continue;
+                ++total;
+                if (shown < 6 && used + b + 2 < sizeof(list)) {
+                    for (std::size_t k = 0; k < b; ++k) list[used++] = base[k];
+                    list[used++] = ',';
+                    ++shown;
+                }
+            }
+        }
+        if (used) list[used - 1] = 0;
+        LogF("steam=client_diag; step=modules; steam_named=%u; names=%s\r\n", total, list);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        Log("steam=client_diag; step=fault\r\n");
     }
 }
 bool GuardedModuleView(const std::uint8_t* base, std::size_t size) noexcept {
@@ -304,6 +408,39 @@ const char* GateApi() noexcept {
     return nullptr;
 }
 
+// ---- Gate 4 under Wine/Proton: the client object belongs to Wine's lsteamclient.dll (system folder).
+bool RunningUnderWine() noexcept {
+    const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    return ntdll && GetProcAddress(ntdll, "wine_get_version") != nullptr;
+}
+const char* ProtonClientGate() noexcept {
+    if (!RunningUnderWine()) return "client_iface";
+    std::uint64_t vptr = 0;
+    if (!SafeRead(nullptr, reinterpret_cast<std::uintptr_t>(g_client), vptr)) return "client_iface";
+    HMODULE module = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(static_cast<std::uintptr_t>(vptr)), &module) || !module)
+        return "client_module";
+    wchar_t path[MAX_PATH * 2]{}, system[MAX_PATH]{};
+    const DWORD n = GetModuleFileNameW(module, path, ARRAYSIZE(path));
+    const UINT m = GetSystemDirectoryW(system, ARRAYSIZE(system));
+    if (!n || n >= ARRAYSIZE(path) || !m || m >= ARRAYSIZE(system) || !steam_gate::PathIsFile(path, system, L"lsteamclient.dll"))
+        return "client_module";
+    MODULEINFO info{};
+    if (!K32GetModuleInformation(GetCurrentProcess(), module, &info, sizeof(info))) return "client_module";
+    if (!GuardedModuleView(static_cast<const std::uint8_t*>(info.lpBaseOfDll), info.SizeOfImage)) return "client_module";
+    const char* reason = GuardedCheckModuleObject(reinterpret_cast<std::uintptr_t>(g_client), sn::kClientGenericInterfaceSlot + 1);
+    if (reason) {  // facts only: which kind of section holds the table and its first slot
+        std::uint64_t slot0 = 0;
+        const bool ok = SafeRead(nullptr, static_cast<std::uintptr_t>(vptr), slot0);
+        LogF("steam=proton_diag; reason=%s; vptr_region=%s; slot0_read=%d; slot0_region=%s; sections=%u\r\n", reason,
+             RegionName(steam_gate::Classify(g_view, static_cast<std::uintptr_t>(vptr), 8u)), ok ? 1 : 0,
+             RegionName(steam_gate::Classify(g_view, static_cast<std::uintptr_t>(slot0), 1)), g_view.count);
+    }
+    if (!reason) g_proton = true;
+    return reason;
+}
+
 // ---- Gate 3: steamclient64 mapped from the Steam install folder (no Steam call).
 const char* GateClientModule() noexcept {
     const HMODULE client = GetModuleHandleW(L"steamclient64.dll");
@@ -326,6 +463,7 @@ const char* Interface(const char* version, void*& out, const steam_gate::Interfa
     out = CallGeneric(g_x.generic, g_client, g_hsteam_user, g_hsteam_pipe, version, &fault);
     if (fault) return "fault";
     if (!out) return "iface_missing";
+    if (g_proton) return GuardedCheckModuleObject(reinterpret_cast<std::uintptr_t>(out), rule.slots ? rule.slots : 1u);
     return GuardedCheckInterface(reinterpret_cast<std::uintptr_t>(out), rule);
 }
 
@@ -337,6 +475,7 @@ bool WantDispatch() noexcept { return SelftestMode() ? g_config.selftest_fn : st
 const char* DispatchGate() noexcept {
     if (!g_api.sockets) return "sockets_missing";
     if (!g_api.utils) return "utils_missing";
+    if (g_proton) return nullptr;  // Wine's lsteamclient has no adapter forwarders; its slots were checked as module code
     const auto sockets = reinterpret_cast<std::uintptr_t>(g_api.sockets), utils = reinterpret_cast<std::uintptr_t>(g_api.utils);
     if (const char* r = GuardedForwardedSlot(sockets, sn::kSocketsRunCallbacks, sn::kRttiSocketsInner)) {
         LogF("steam=dispatch_gate; check=sockets_slot41; reason=%s\r\n", r);
@@ -373,7 +512,14 @@ unsigned AcquireStep() noexcept {
         break;
     case 2:  // gates 3 and 4 (no Steam call)
         reason = GateClientModule();
-        if (!reason) reason = GuardedCheckClient(reinterpret_cast<std::uintptr_t>(g_client));
+        if (!reason) {
+            reason = GuardedCheckClient(reinterpret_cast<std::uintptr_t>(g_client));
+            if (reason) {  // not the Windows client: try Wine's lsteamclient (issue #366), else log read-only facts
+                reason = ProtonClientGate();
+                if (!reason) Log("steam=proton_gate; client=lsteamclient\r\n");
+                else LogClientDiag(reinterpret_cast<std::uintptr_t>(g_client));
+            }
+        }
         g_report.client = reason == nullptr;
         break;
     case 3: {  // gate 5

@@ -98,6 +98,18 @@ const char* InitializedGate(const void* client, std::int32_t user, std::int32_t 
 const char* IdentityGate(bool selftest, bool logged_on, std::uint64_t self, std::uint64_t expected_self, bool host,
                          std::uint64_t host_id) noexcept;
 
+// Proton/Wine only: Steam's interface objects come from Wine's own
+// lsteamclient.dll, which has no MSVC RTTI and no adapter forwarders. The
+// object is accepted when its vptr is data of `view` (Wine keeps vtables in a
+// writable section; the caller has verified the module by path) and slots
+// [0, slots) are code of the same module. Reasons: iface_missing,
+// iface_module, iface_shape. nullptr = accepted.
+const char* CheckModuleObject(const ModuleView& view, std::uintptr_t object, unsigned slots, ReadQword read, void* context) noexcept;
+
+// True when `module_path` is exactly `directory` + separator + `file`
+// (case-insensitive ASCII, '/' equals '\\', no further components).
+bool PathIsFile(const wchar_t* module_path, const wchar_t* directory, const wchar_t* file) noexcept;
+
 // True when `module_path` lies under the Steam install directory
 // `steam_path` (registry SteamPath; '/' and '\' equal, case-insensitive
 // ASCII, the directory itself must be followed by a separator).
