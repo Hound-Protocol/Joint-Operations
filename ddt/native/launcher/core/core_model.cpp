@@ -9,6 +9,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <algorithm>
 #include <windows.h>
 
 #include "core_model.hpp"
