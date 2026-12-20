@@ -1,7 +1,7 @@
 # Handoff: Silver 1 (BETA)
 
-**Updated:** 16 December 2026  
-**Current player release:** Silver 1-F (BETA)  
+**Updated:** 20 December 2026  
+**Latest published beta:** Silver 1-H (BETA, pre-release/nightly; published 19 December 2026)  
 **Game target:** MGSV PC build 1.0.15.4  
 **Current playable scope:** two players, Mother Base, Afghanistan free roam and Africa free roam.
 
@@ -10,8 +10,9 @@ This is the current engineering handoff. The authoritative capability matrix and
 ## 1. Current state
 
 - **Playable baseline:** the project has playable two-player online co-op. A real two-PC Steam test recorded on 15 December 2026 confirmed partner movement, event delivery and selected world-state synchronization.
-- **Latest beta:** Silver 1-F, published 15 December 2026. It includes a Windows package and a native Linux launcher package.
+- **Latest beta:** Silver 1-H, published 19 December 2026 as a pre-release/nightly replacing 1-G. The release assets include Windows and native Linux packages plus source. Read its release notes for the exact changes and untested items.
 - **Platform boundary:** Windows is the current gameplay validation path. Linux launcher automated/hidden-window tests have passed, but a real desktop installation and Linux/Proton gameplay acceptance remain outstanding.
+- **Candidate gate:** the 19 December two-PC run of `0.15.5+20d61a4` was **NOT ACCEPTED**. No equipment-writer dispatch/write occurred on either PC; refusal reasons followed the PC after roles were swapped; no partner weapon was visible in the sampled video. Missions 30010 and 30020 failed; Mother Base 30050 was not run. See [the run record](../research/test-runs/2026-12-19-p1-11-candidate-run.md) and [PR #437](https://github.com/Hound-Protocol/Joint-Operations/pull/437). This candidate result does not establish a 30050 result and must not be rewritten as accepted runtime behaviour.
 - **Session boundary:** one host and one guest. Larger session capacity is not demonstrated.
 - **Gameplay boundary:** Mother Base and Afghanistan/Africa free roam are supported. The hospital prologue, story missions, side ops and cutscenes are not generally co-op yet.
 - **Synchronization boundary:** selected player state/events and world facts are shared. Each PC still runs local enemy AI/perception; identical AI, animation and physics are not promised.
@@ -22,10 +23,11 @@ Keep the source and binary provenance explicit:
 
 - Silver 1-A was published as Taylor's exact DDT 0.15.4 build, unchanged.
 - Silver 1-B through Silver 1-F release notes describe launcher/platform changes; they state that the game loader remained unchanged through the 1-F line.
-- The current repository snapshot under the DDT source tree reports version **0.15.5** in CMake. It is a later development-source snapshot and must not automatically be described as the exact source of the currently published Silver 1-F game runtime.
-- Before a future player-runtime update, record the exact source commit, build flags, test receipt, binary hashes and package contents. Do not infer binary provenance from the branch's current CMake version.
+- Silver 1-G and 1-H are later published pre-releases. Silver 1-H is the latest published beta as of 20 December 2026; its publication must not be treated as acceptance of every behaviour it describes.
+- The current repository snapshot under the DDT source tree reports version **0.15.5** in CMake. The two-PC candidate run for `0.15.5+20d61a4` on 19 December was **not accepted**. Do not infer from the CMake version, a tag or a pre-release package that the candidate passed its acceptance gate.
+- Before a future accepted player-runtime update, record the exact source commit, build flags, test receipt, binary hashes and package contents. Do not infer binary provenance from the branch's current CMake version.
 
-References: [Silver 1-A release notes](../.github/release-notes/silver-1a.md), [Silver 1-F release notes](../.github/release-notes/silver-1f.md), [DDT import record](../ddt/IMPORT.md), [current changelog](../CHANGELOG.md).
+References: [Silver 1-A release notes](../.github/release-notes/silver-1a.md), [Silver 1-H release](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1h), [Silver 1-H release notes](../.github/release-notes/silver-1h.md), [Silver 1-F release notes](../.github/release-notes/silver-1f.md) (historical), [DDT import record](../ddt/IMPORT.md), [current changelog](../CHANGELOG.md).
 
 ## 3. Runtime and repository map
 

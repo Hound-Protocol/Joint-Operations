@@ -1,6 +1,6 @@
 # Knowledge map
 
-Status: Current · Updated: 2026-12-10 · Owner: Administration
+Status: Current · Updated: 2026-12-20 · Owner: Administration
 
 Everything the project knows, and the one document that holds it. If a topic is not here, it is not written down yet: add it to **Not written yet** below, or write the document. Each fact lives in one place; other documents link to it ([HP-GDE-005](guides/HP-GDE-005-documentation-style.md)).
 
@@ -58,6 +58,8 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | Pull requests and review | [HP-SOP-002](guides/HP-SOP-002-pull-request-review.md) |
 | Definition of done, release gates, bug severity | [HP-POL-006](guides/HP-POL-006-quality-policy.md) |
 | Testing and test reports | [HP-GDE-004](guides/HP-GDE-004-quality-testing.md), [HP-GDE-020](guides/HP-GDE-020-testers-field-manual.md), [HP-SOP-005](guides/HP-SOP-005-bug-triage.md) |
+| DDT integration audit (point-in-time snapshot, 16 December 2026) | [DDT integration audit](ddt-integration-audit.md); re-check its findings before treating them as current blockers |
+| Offline test-coverage audit (point-in-time snapshot, 16 December 2026) | [Offline test-coverage audit](offline-test-coverage-audit.md); distinguish offline/fixture coverage from live Steam and in-game acceptance |
 | Versions and releases | [HP-SOP-003](guides/HP-SOP-003-release.md) |
 | Activating the live issue-based contract board | [HP-SOP-010](guides/HP-SOP-010-publishing-contracts.md), [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | How work flows, from issue to release | [Development process](development-process.md) |
@@ -94,6 +96,8 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | Current architecture and synchronization model | [Architecture](architecture.md), [Current status](current-status.md), [World-sync design](../ddt/docs/world-sync-design.md) |
 | Current implementation and next delivery priorities | [Current status](current-status.md), [Engineering handoff](handoff.md) |
 | Native Player2 creation, lifecycle, input isolation and two-PC proof | [JO-POC-01](engineering/JO-POC-01/README.md), [test protocol](engineering/JO-POC-01/TEST_PROTOCOL.md), [risk register](engineering/JO-POC-01/RISK_REGISTER.md) |
+| Historical Bronze Player2 research tasking (not a current release gate) | [JO-POC-01 historical handoff](engineering/JO-POC-01/CLAUDE_START_HERE.md), [JO-INV-14 realization work order](work-orders/player2-realization-investigation.md) |
+| Retained legacy Bronze diagnostic tools and their lifecycle | [ADR 0043](decisions/0043-retain-bronze-tools.md), [Bronze work order](work-orders/bronze-1a.md) (historical) |
 | The host is authoritative | [ADR 0007](decisions/0007-host-authority.md) |
 | Longer-term integration strategy for player counts beyond the current two-player baseline | [ADR 0002](decisions/0002-integration-strategy.md) (proposed); Bronze direction is historical |
 | Current Silver transport and future alternatives | [DDT Steam online](../ddt/docs/steam-online.md), [link protocol](../ddt/docs/link-protocol.md), [ADR 0018](decisions/0018-steam-networking-sockets.md) |
@@ -123,6 +127,7 @@ Everything the project knows, and the one document that holds it. If a topic is 
 | Netcode techniques | [Networking playbook summary](../research/networking-playbook-summary.md) |
 | Linux and Proton | [Proton](../research/proton.md) |
 | Joining from the website | [Browser launch](../research/browser-launch.md) |
+| Dated Linux/Proton test evidence | [12 December route scan](../research/test-runs/2026-12-12-linux-route-scan.md) (read-only; camera interpretation remains inferred), [13 December manager probe](../research/test-runs/2026-12-13-linux-manager-probe.md) (public summary only; full details remain private under ADR 0038) |
 | What research comes next | [Phase 1 research plan](phase1-research-plan.md), [research index](../research/README.md) |
 
 ## The website

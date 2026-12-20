@@ -1,9 +1,12 @@
 # Priority 2 — DDT integration audit
 
-**Status:** Audit complete · remediation not yet applied  
+**Status:** Historical audit snapshot · follow-up status requires revalidation  
+**Original audit status at baseline:** Audit complete · remediation not yet applied  
 **Audit baseline:** `main` at `d6d5a04fe3f9cde4e225cc354008e9369652287f` (16 December 2026)  
 **Compared source:** JO's `ddt/` tree against upstream DDT commit `3a03cec1df72ea2e53e2ebbeb5c52d4551820515`  
 **Method:** Repository tree/blob comparison, source/configuration review, release-workflow review, documentation and provenance review. This is a static audit. No game was launched; no new native build, CTest run, two-PC acceptance run or release was performed for this audit.
+
+> **Historical-snapshot notice (20 December 2026):** this report records findings against its 16 December baseline. “Remediation not yet applied” describes that snapshot only; it is not a verified statement about every finding on current `main`. Re-check each item against current source, workflow and release history before treating it as an active blocker or opening corrective work.
 
 ## Executive assessment
 

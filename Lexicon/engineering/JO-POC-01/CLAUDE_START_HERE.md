@@ -1,5 +1,7 @@
 # JO-POC-01 — Engineering Handoff Instructions
 
+> **Historical handoff — 20 December 2026.** This file records pre-DDT Bronze 1 Player2 research tasking. It is retained as historical context, not as the current assignment for an AI agent. The project subsequently accepted the DDT runtime foundation under [ADR 0041](../../decisions/0041-continue-ddt.md); the former “no DDT/Dynamite code” instruction below is superseded by that decision and the repository's current licence/hard-rule policy. Do not treat the old Bronze gate or task order as the current Silver release plan. Start from the root [CLAUDE.md](../../../CLAUDE.md), [current status](../../current-status.md) and [engineering handoff](../../handoff.md). This notice does not grant permission for game-memory writes, executable/resource modification or runtime experiments.
+
 ## Assignment
 
 Continue the gated Bronze 1 (ALPHA) proof of a native second Player2 actor in retail MGSV PC 1.0.15.4.

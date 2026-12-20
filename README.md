@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Two-player online co-op for Metal Gear Solid V: The Phantom Pain.</strong><br>
-  Mother Base · Afghanistan free roam · Africa free roam · Silver 1-F (BETA)
+  Mother Base · Afghanistan free roam · Africa free roam · Silver 1-H (BETA)
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   <a href="https://hound-protocol.github.io/joint-operations-web/#/docs">Documentation</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="Lexicon/current-status.md">Current status &amp; Priority 1</a> ·
-  <a href="https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f">Latest beta</a> ·
+  <a href="https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1h">Latest beta</a> ·
   <a href="https://discord.gg/N4QdnMubgM">Discord</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
@@ -30,7 +30,7 @@
 
 ## About
 
-**Joint Operations** provides a fully playable two-player online co-op experience within its currently supported MGSV scope: **Mother Base, Afghanistan free roam and Africa free roam**. The project is in the **Silver 1 (BETA)** release line; the latest published beta is **Silver 1-F**.
+**Joint Operations** provides a fully playable two-player online co-op experience within its currently supported MGSV scope: **Mother Base, Afghanistan free roam and Africa free roam**. The project is in the **Silver 1 (BETA)** release line; the latest published beta is **Silver 1-H**.
 
 A real two-PC Steam test on 15 December 2026 confirmed partner movement, event delivery and selected shared-world synchronization. The supported two-player mode is playable; the remaining work is to expand coverage, harden edge cases and qualify more systems and platforms. The inherited runtime also contains a much broader set of co-op and world-sync features, but individual systems still have different levels of validation. See [Current status & Priority 1](Lexicon/current-status.md) for the capability matrix, evidence boundaries and remaining work.
 
@@ -48,10 +48,10 @@ Joint Operations is an unofficial, fan-made, non-commercial project by Hound Pro
 | Story missions, hospital prologue, side ops and cutscenes | **Not generally co-op yet** |
 | Three or more players | **Not demonstrated** |
 | Windows | **Current gameplay validation path** |
-| Native Linux launcher | **Packaged in Silver 1-F; real desktop and gameplay acceptance pending** |
+| Native Linux launcher | **Packaged in Silver 1-H; real desktop and gameplay acceptance pending** |
 | 16-player sessions | **Long-term target, not a current capability** |
 
-For the latest installation instructions and known issues, use the [Silver 1-F release notes](.github/release-notes/silver-1f.md) and [GitHub release](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f).
+For the latest installation instructions and known issues, use the [Silver 1-H release notes](.github/release-notes/silver-1h.md) and [GitHub release](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1h).
 
 ## Roadmap
 
@@ -72,7 +72,7 @@ Access works like keycards, from **LV1** (visitor) to **LV7** (owner), and every
 
 ## Get involved
 
-- **Play and test:** check the [latest beta](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f), read its known issues, then share test results in the [Discord](https://discord.gg/N4QdnMubgM).
+- **Play and test:** check the [latest beta](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1h), read its known issues, then share test results in the [Discord](https://discord.gg/N4QdnMubgM).
 - **Contribute:** read [Can I Contribute?](Lexicon/guides/HP-GDE-017-can-i-contribute.md), the [Contributor Quick Start](Lexicon/guides/HP-GDE-003-contributor-quick-start.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Report a problem:** use the GitHub issue templates or the Discord bug-report channel. Include the release, game build, operating system and steps to reproduce.
 - **Follow progress:** the [roadmap](ROADMAP.md), [changelog](CHANGELOG.md) and [current status](Lexicon/current-status.md) describe what is available and what remains.

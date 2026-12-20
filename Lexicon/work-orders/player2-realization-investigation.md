@@ -1,5 +1,7 @@
 # Work order: JO-INV-14 — Native Player2 Allocation and Realization
 
+> **Status notice — 20 December 2026:** this is a pre-DDT, Bronze-era research-only work order. Its original “critical prerequisite for the Bronze 1 second-character route” is not a current blocker for the two-player Silver baseline, which now builds on DDT under [ADR 0041](../decisions/0041-continue-ddt.md). Preserve this document as historical engineering research that may inform future native player-slot/capacity investigations; do not treat it as current implementation tasking or as proof that the current DDT Player2 path is absent. It grants no permission for memory writes, executable/resource changes or live experiments. For current work, follow [CLAUDE.md](../../CLAUDE.md), [current status](../current-status.md), [handoff](../handoff.md) and the private-lab boundary in [ADR 0038](../decisions/0038-private-lab.md).
+
 **Status:** Research-only work order  
 **Priority:** Critical prerequisite for the Bronze 1 second-character route  
 **Primary target:** MGSV: The Phantom Pain, PC 1.0.15.4  

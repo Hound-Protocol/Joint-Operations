@@ -41,6 +41,14 @@ New second-slot test records are kept in a private lab until the milestone ships
 | [fox2-player2-count-evidence-addendum.md](fox2-player2-count-evidence-addendum.md) | JO-INV-12 addendum: reconciles the 2,128-byte and 2,224-byte pairs, FoxKit count mapping and remaining runtime questions | Evidence logged; Ghidra semantics trace next |
 | [quark-player2-ownership.md](quark-player2-ownership.md) | JO-INV-13: Quark registration, TppPlayerPad implementation and per-Player2 input ownership | Open; static and runtime ownership proof required |
 
+## Selected dated test-run evidence
+
+| Run | What it records | Evidence boundary |
+|---|---|---|
+| [2026-12-12 Linux route scan](test-runs/2026-12-12-linux-route-scan.md) | Read-only Bazzite/Proton route scan; the apparent player-like class was inferred to be Camera, and the Player2 manager remained unknown | One run; camera interpretation is static/inferred, not runtime-proven |
+| [2026-12-13 Linux manager probe](test-runs/2026-12-13-linux-manager-probe.md) | Public summary of read-only manager-shape differences between free roam and the helicopter screen | Full offsets/field layouts remain in the private lab under ADR 0038; not tested on a second PC |
+| [2026-12-19 P1-11 candidate run](test-runs/2026-12-19-p1-11-candidate-run.md) | Two-PC test of `0.15.5+20d61a4`; candidate not accepted, 30010/30020 failed, 30050 not run | Do not infer a Mother Base result or accepted runtime behaviour |
+
 ## Template for new notes
 Full guide: [HP-GDE-013 Writing Research Notes](../Lexicon/guides/HP-GDE-013-research-notes.md).
 ```

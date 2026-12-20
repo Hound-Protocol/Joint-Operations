@@ -1,8 +1,8 @@
 # Current project status and Priority 1 delivery plan
 
-**Status date:** 17 December 2026  
+**Status date:** 20 December 2026  
 **Current release line:** Silver 1 (BETA)  
-**Latest published beta:** Silver 1-F, 15 December 2026  
+**Latest published beta:** Silver 1-H, published 19 December 2026 (pre-release/nightly)  
 **Game target:** Metal Gear Solid V: The Phantom Pain, PC build 1.0.15.4  
 **Scope of this document:** current playable baseline, evidence boundaries and the next delivery priorities.
 
@@ -14,7 +14,7 @@ This document is the current player-facing and engineering status summary. The d
 
 This is an active beta, not a claim that every MGSV activity or every platform is supported. The immediate engineering objective is to make the supported two-player experience dependable, consistently packaged and well validated, then expand campaign, vehicle, companion, platform and larger-session coverage.
 
-The current release is **Silver 1-F (BETA)**. It ships Windows and native Linux launcher packages. The Linux launcher has passed automated and hidden-window checks, but a real desktop installation and Linux/Proton gameplay acceptance have not yet been recorded. Do not describe Linux gameplay as supported until that test is complete.
+The latest published beta is **Silver 1-H (BETA)**, published on 19 December 2026 as a pre-release/nightly and replacing 1-G. Its GitHub release includes Windows and native Linux packages. Publication does not mean every change in the release is gameplay-accepted: the 1-H notes explicitly identify several behaviours that had not been run in-game. The Linux launcher has passed automated and hidden-window checks, but a real desktop installation and Linux/Proton gameplay acceptance have not yet been recorded. Do not describe Linux gameplay as supported until that test is complete.
 
 ## 2. Playable baseline
 
@@ -43,7 +43,7 @@ This list is taken from the sync list in the upstream DDT README (v0.15.4) and h
 | Progress | host travel, checkpoints, game over with continue; arrival by helicopter route; host save copied to the joiner | late join: no gun or muzzle flash until the next loading screen |
 | Not supported | | story missions, prologue, side ops, cutscenes; more than two players |
 
-Open jobs for these gaps are tracked as issues; see the Silver 1-G tracking issue.
+Open jobs for these gaps remain tracked in the [Joint Operations issue tracker](https://github.com/Hound-Protocol/Joint-Operations/issues).
 
 ### What the synchronization model currently means
 
@@ -53,24 +53,21 @@ That distinction matters: **world synchronization has advanced substantially, bu
 
 ## 3. Release and platform position
 
-### Silver 1-F (BETA)
+### Silver 1-H (BETA)
 
-The latest published beta is Silver 1-F, released on 15 December 2026. It includes:
-- a Windows launcher package;
-- a native Linux launcher package, which does not require Wine or Bottles for the launcher itself;
-- tier-aware launcher update handling introduced in the preceding Silver hotfixes.
+Silver 1-H is the latest published beta, published on 19 December 2026 as a pre-release/nightly replacing 1-G. Its release contains Windows and native Linux packages plus source. The release notes describe the updated partner nametag, lost-link handling, candidate CQC animations and diagnostic logging. They also say that the nametag, lost-link and punch changes had **not** been run in-game before publication; MultiHUD and chat from 1-G were also still awaiting two-PC results. Treat those items as published candidates, not accepted gameplay behaviour.
 
-The Windows launcher is the current tested packaging path. The Linux launcher has automated tests and hidden-window checks; its release notes explicitly request the first real desktop test. The Linux launcher being native does **not** establish that the in-game multiplayer runtime works under Proton.
+The Windows package remains the current gameplay validation path. The Linux launcher is native and has automated/hidden-window checks, but a real desktop installation and Linux/Proton gameplay acceptance remain outstanding. A native launcher does **not** establish that the in-game multiplayer runtime works under Proton.
 
 ### Build and test evidence
 
 - The roadmap records a real two-PC Steam test on 15 December confirming partner movement, event delivery and selected shared-world synchronization.
 - The DDT import/build record documents a successful Windows build and records known test-suite failures from the initial import run.
-- The 0.15.5 weapon-readiness candidate has a dedicated tester-prerelease workflow. Its own instructions state that fresh two-PC acceptance remains required; the 30050 fallback case and 30010 resource-group diagnostic are separate gates.
+- **The 0.15.5 candidate is not accepted.** The 19 December two-PC run of `0.15.5+20d61a4` recorded no equipment-writer dispatch/write on either PC, refusal reasons that followed the PC after the host/guest roles were swapped, and no partner weapon in the sampled video. Afghanistan (30010) and Africa (30020) failed the candidate checks; Mother Base (30050) was **not run**. See the [candidate run record](../research/test-runs/2026-12-19-p1-11-candidate-run.md) and [PR #437](https://github.com/Hound-Protocol/Joint-Operations/pull/437). Do not treat the later 1-H publication as acceptance of the candidate or infer a result for 30050.
 - The release-gate correction in the current changelog moves tests that require locally extracted retail game scripts to local-only checks. Those checks still need to be run by an equipped developer; a clean CI runner cannot supply the private game inputs.
 - PR #355 enabled the truck front-right cab passenger seat by default; PR #356 corrected the stale Play-default CTest assertion. PR #356's Windows DDT fast-suite run passed on 17 December. The post-merge main DDT run for `9cb195c7` was still in progress when this status snapshot was prepared. PR #358 subsequently merged the main-health monitor and maintenance-record updates (`a7360ec6`); the merge commit's `Checks` workflow completed successfully. The retrieved push-run record did not show a DDT test run for that docs/workflow-only merge, so this status does **not** claim a new main DDT pass.
 
-References: [Silver 1-F release](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1f), [release notes](../.github/release-notes/silver-1f.md), [DDT import/build record](../ddt/IMPORT.md), [release/test changelog](../CHANGELOG.md), [test runs](../research/test-runs/).
+References: [Silver 1-H release](https://github.com/Hound-Protocol/Joint-Operations/releases/tag/silver-1h), [Silver 1-H release notes](../.github/release-notes/silver-1h.md), [DDT import/build record](../ddt/IMPORT.md), [release/test changelog](../CHANGELOG.md), [test runs](../research/test-runs/).
 
 ## 4. Priority 1 — delivery plan
 
@@ -88,7 +85,7 @@ Priority 1 is the work required to make the existing two-player experience a dep
 | P1-08 | **Support-helicopter passenger work (E22/M12)** | Research/implementation sequence not complete | E22-A: inventory relevant animation archives, states and entry/exit transitions. E22-B: census real helicopter passenger slots, seat anchors and local attachment behaviour. E22-C: prove a remote Player2 passenger pose locally using a reversible DirectMotion test. E22-D: integrate the proven seat state over the network and run two-PC tests. E22-E: investigate additional passengers only after the two-player case passes. No helicopter passenger feature should be advertised as playable before these gates pass. |
 | P1-09 | **Windows/Linux platform matrix** | Windows is the current playable validation path; Linux launcher is early | Complete a real Bazzite/Proton install, launch, host/join and sustained session test, with logs from both PCs. Record distro, Steam runtime, Proton version, GPU/driver and exact package. Fix or document loader, Steam API and focus/input differences. |
 | P1-10 | **Network resilience and sustained-session quality** | Partial / not fully accepted | Run controlled delay, jitter and packet-loss profiles, short disconnect/reconnect cases and a sustained two-PC session. Measure latency, drift, recovery time, CPU, memory and log loss. Establish release thresholds rather than relying on a successful connection alone. |
-| P1-11 | **Weapon readiness and equipment-writer acceptance** | Silver 1-F does not contain the newer 0.15.5 candidate runtime changes; tester prerelease gate remains open | On the same candidate build on two PCs, verify partner weapon visibility, aim, fire, reload and damage in both directions. Check the 30050 A1-to-tier-C readiness fallback and visible weapon match; separately repeat mission 30010 with the late/normal manifest and review the resource-group count, arrays, service identity and first failing group. A passing 30050 fallback does not close a 30010 resource-group refusal. Keep the candidate out of the stable player package until Windows worker checks and relevant two-PC results are reviewed. |
+| P1-11 | **Weapon readiness and equipment-writer acceptance** | The 19 December two-PC run of `0.15.5+20d61a4` was **NOT ACCEPTED**: no writer dispatch/write on either PC; refusal reasons followed the PC after roles were swapped; no partner weapon was seen in the sampled video. Missions 30010 and 30020 failed. Mission 30050 was not run. | Keep the 0.15.5 candidate out of the accepted player baseline until the PC-specific refusal is explained and corrected, the writer is proven to dispatch/write, and the required two-PC checks pass. Run the separate 30050 fallback case; its result must not be inferred from 30010/30020. Repeat partner weapon visibility, aim, fire, reload and damage in both directions, and record exact build identity. See the 19 December run record and PR #437. |
 | P1-12 | **W5 mission-flow and W6 transform synchronization** | Design only; not a current player feature | Turn W5 into a mission allow-list and a staged implementation plan for sequence, objectives, mission progress and completion. Turn W6 into a separate design for soldier-transform telemetry and bounded correction, including rates, distance tiers, streaming and refusal safety. Only move either into a player feature after implementation, host/guest evidence and mission-specific two-PC acceptance. |
 
 ### Recommended execution order

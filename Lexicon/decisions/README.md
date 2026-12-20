@@ -4,6 +4,8 @@ Each significant decision gets a short record: context, the decision, and its co
 
 Status values: **Proposed** (waiting for the project lead), **Accepted**, **Superseded**, **Rejected**.
 
+The numbering gaps at **0009, 0013, 0015 and 0016 are intentional**: these accepted governance records were moved to the Hound Protocol website repository and remain linked below. They are not missing JO decisions and must not be recreated here.
+
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-multiplayer-scope.md) | Joint Operations is a multiplayer mod that brings online functionality into the single-player world | Accepted |
@@ -46,6 +48,9 @@ Status values: **Proposed** (waiting for the project lead), **Accepted**, **Supe
 | [0038](0038-private-lab.md) | A private lab for new second-slot research, published at milestones | Accepted |
 | [0039](0039-no-donations.md) | No donations: no donate button, no Sponsors, no fiscal host; replaces 0010 | Accepted |
 | [0040](0040-ddt-reuse-with-authors-permission.md) | Code written by the DDT author may be reused with his permission; Dynamite-derived parts stay excluded; release block lifted 2026-12-14 after his message | Accepted |
+| [0041](0041-continue-ddt.md) | Joint Operations builds on DDT under its own name and symbols: the whole repository is adopted with credit; Dynamite-derived files keep their licence; hard rules still decide what is enabled | Accepted |
+| [0042](0042-silver-1a-first-ddt-build.md) | Silver 1-A is the first Joint Operations build on DDT: a pre-release, untested in game, started by the lead; update kinds Major, Utility and Hotfix | Accepted |
+| [0043](0043-retain-bronze-tools.md) | Retain the former Bronze loader, XInput stand-in, link test and Workbench as archived, manually buildable diagnostics; no longer current Silver runtime | Accepted |
 
 **Versioning note:** records written before ADR 0028 may use “0.1” or “Bronze 1-A” as earlier names for the first playable milestone. Current project language is **Bronze 1 (ALPHA)**; a suffix letter (for example Bronze 1-A) is a hotfix only. Historical records remain unchanged unless their current instructions need correction.
 
@@ -59,5 +64,3 @@ Status: Proposed · Date: YYYY-MM-DD · Deciders:
 ## Consequences
 ## Alternatives considered
 ```
-| [0041](0041-continue-ddt.md) | Joint Operations builds on DDT under its own name and symbols: the whole repository is adopted with credit; Dynamite-derived files keep their licence; hard rules still decide what is enabled | Accepted |
-| [0042](0042-silver-1a-first-ddt-build.md) | Silver 1-A is the first Joint Operations build on DDT: a pre-release, untested in game, started by the lead; update kinds Major, Utility and Hotfix | Accepted |
