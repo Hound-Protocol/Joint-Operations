@@ -247,7 +247,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F214 | Silver 1-G Hotfix v1 release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F215 | Silver 1-H release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F216 | P1-11 candidate run record, 2026-12-19 | testing | 🟢 Easy | — | done | OutlawMugen (with Claude) |
-| F217 | Draft ADR 0043 and restart plan (own runtime, no DDT base) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
+| F217 | Draft ADR 0045 and restart plan (own runtime, no DDT base) | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -3007,12 +3007,12 @@ Module: testing · Difficulty: 🟢 Easy · Skills: writing,testing
 - Docs only. Records that the candidate is not accepted, that mission 30050 was not run, and that the refusal reason follows the PC, not the role. No exact counts or field values. Nothing in the game changes.
 
 ## F217
-**Draft ADR 0043 and restart plan (own runtime, no DDT base)**  
+**Draft ADR 0045 and restart plan (own runtime, no DDT base)**  
 Module: docs · Difficulty: 🟢 Easy · Skills: docs,decision records
 
 **Goal.** Record the lead's decision to restart the runtime without DDT and give a first plan.
 
-**Deliverable.** Lexicon/decisions/0043-restart-own-runtime.md, Lexicon/restart-plan.md, decisions README row, CHANGELOG line
+**Deliverable.** Lexicon/decisions/0045-restart-own-runtime.md, Lexicon/restart-plan.md, decisions README row, CHANGELOG line
 
 **Acceptance criteria**
 - Lead reviews the ADR and plan; repo checks pass; no code or game change.

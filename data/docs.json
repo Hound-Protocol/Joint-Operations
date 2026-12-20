@@ -362,10 +362,10 @@
       "path": "Lexicon/decisions/0042-silver-1a-first-ddt-build.md"
     },
     {
-      "id": "adr-0043",
-      "title": "0043 Restart Own Runtime",
+      "id": "adr-0045",
+      "title": "0045 Restart Own Runtime",
       "group": "Decisions",
-      "path": "Lexicon/decisions/0043-restart-own-runtime.md"
+      "path": "Lexicon/decisions/0045-restart-own-runtime.md"
     },
     {
       "id": "research",

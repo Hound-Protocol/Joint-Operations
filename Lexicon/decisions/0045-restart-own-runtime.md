@@ -1,7 +1,7 @@
-# 0043: Joint Operations restarts its own runtime and stops building on DDT
+# 0045: Joint Operations restarts its own runtime and stops building on DDT
 Status: Proposed · Date: 2026-12-19 · Deciders: project lead · Supersedes 0041 · Amends 0004 (made the primary route), 0042 (history only)
 
-The lead stated this decision on 2026-12-19. This text waits for the lead's review.
+The lead stated this decision on 2026-12-19 and sharpened point 4 on 2026-12-20 (no copied code, ideas welcome). This text waits for the lead's review.
 
 ## Context
 ADR 0041 (2026-12-15) adopted Diamond Dogs Together (DDT) as the base of Joint Operations. Silver 1-A to 1-H were built on it. On 2026-12-19 the lead decided to stop building on DDT and to restart the runtime as our own work, from what we know. A project member also reports a small own prototype. IHHook is MIT-licensed, so loading native code through it needs no separate permission.
@@ -15,8 +15,8 @@ What we know today:
 ## Decision
 1. **Restart.** Joint Operations writes its own runtime, hooks and session code, using what we know. DDT is no longer the base of the project. ADR 0041 is superseded.
 2. **`ddt/` is frozen, not deleted.** No new features go into `ddt/`. It stays as read-only reference and as the source of Silver 1-A to 1-H. Silver 1-H stays the last DDT-based release. Any change to `ddt/`, including a hotfix, needs the lead's go. Whether to remove it later is a separate decision.
-3. **Learn from everything.** Our research, DDT, Dynamite and tpp-mod may be studied and described in our own words, with credit.
-4. **Code reuse is the exception, not the default.** Our own code is the default. Code taken from DDT (GPL-3.0), Dynamite (GPLv3 plus Commons Clause: never sold) or tpp-mod (GPLv3) is allowed only under its licence, with every notice kept and the part listed in `THIRD_PARTY_NOTICES.md`. The lead decides per part.
+3. **Learn from everything.** Our research, DDT, Dynamite and tpp-mod may be studied. Their ideas, methods and findings may be used, described in our own words, with credit.
+4. **No copied code from DDT, Dynamite or tpp-mod in the new tree.** The new runtime lives in its own source folder. Nothing in it is copied, ported, translated or closely paraphrased from DDT, Dynamite or tpp-mod, and it includes no header from `ddt/`. Whoever reads their code writes plain notes first; the implementation is written from the notes, as for any other project (HP-POL-003). A check in CI enforces this: it fails on includes or paths that point into `ddt/` and on long matches against code in `ddt/` and its third-party folders. IHHook (MIT) is the one exception, because it is the loader we build on (point 5). The folder name and the check come in a follow-up pull request.
 5. **Loader.** Native code loads as a plugin through IHHook (MIT). Our own `dinput8.dll` proxy is the fallback (ADR 0004). We keep IHHook's copyright and licence notice and pin the exact commit used. Infinite Heaven, the Lua mod, is a separate work and stays read-only. Only one `dinput8.dll` can exist, so the DDT launcher's proxy is not used in new builds.
 6. **Nothing else changes.** The hard rules in `CLAUDE.md` stay: no game files (ADR 0025), nothing touches Konami's online services, secrets never pass through an agent, nothing public without the lead's approval, no generative-AI art, no force pushes. The loader stays dormant unless the process is `mgsvtpp.exe`. Every step that touches the game needs the lead's go and a way back.
 7. **Credit stays.** Taylor, unknown321, the tpp-mod authors and the IHHook authors remain credited in `CREDITS.md`, for what we used and what we learned.
@@ -31,5 +31,6 @@ What we know today:
 
 ## Alternatives considered
 - **Keep building on DDT (ADR 0041):** fastest way to a playable build. Rejected by the lead.
-- **Fork DDT and rewrite it piece by piece:** keeps a working base, but the result stays tied to DDT's design. Not chosen. Parts can still be adapted under point 4.
+- **Fork DDT and rewrite it piece by piece:** keeps a working base, but the result stays tied to DDT's design. Not chosen.
+- **Adapt DDT code under GPL-3.0 where it fits:** allowed by the licence and faster. Rejected by the lead on 2026-12-20 in favour of our own code and our own design.
 - **Own runtime on IHHook, from what we know (chosen).**

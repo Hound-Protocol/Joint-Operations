@@ -1,6 +1,6 @@
 # Restart plan: our own runtime
 
-Status: Draft for the lead · Date: 2026-12-19 · Decision: [ADR 0043](decisions/0043-restart-own-runtime.md)
+Status: Draft for the lead · Date: 2026-12-19 · Decision: [ADR 0045](decisions/0045-restart-own-runtime.md)
 
 This plan says what we know, what we do not, who writes what, and the first small steps. It is a proposal. The lead decides. Nothing here touches the game by itself: every game-touching step needs the lead's go and a way back. Exact offsets and field layouts stay in the private lab (ADR 0038); this public plan names no offsets.
 
@@ -27,17 +27,17 @@ The Silver 1-H findings are lessons for the new runtime, whoever wrote the old c
 
 ## 2. Who writes what
 
-Proposal. The lead decides each row (ADR 0043 point 4).
+Rule (ADR 0045 point 4): no copied code from DDT, Dynamite or tpp-mod. Ideas and methods are welcome, in our own words. The routes below are proposals; the lead decides each row.
 
 | Part | Proposed route | Why |
 |---|---|---|
 | Loader and version check | IHHook plugin, own proxy as fallback. Keep the MIT notice | ADR 0004. Available, licence clear |
 | Session, lobby, transport | Our own, from the Steam Messages path we proved | We know it and own the design |
 | HUD, nametags, chat | Our own. Our existing HUD is Bronze code | Chat problems seen in 1-H are a design input |
-| Second body | Our own route, built from the probe records and DDT's documented method | The open problem. DDT is read for how, then we decide whether to reuse code under its licence |
+| Second body | Our own route, built from the probe records and DDT's method written up in our own words | The open problem. DDT is read for how, then we write our own code from notes |
 | Sync (world, enemies, vehicles) | Our own, small modules, each with a host test first | Rebuilds the W0 to W2 basis and keeps feature-level evidence |
 | Archive and format tools | Keep `native/archive` as it is | Already ours and covered by Taylor's permission (ADR 0040) |
-| Launcher | Decide separately. The Silver launcher lives in `ddt/native/launcher` | It may be reusable as ours |
+| Launcher | Our own new launcher. The Silver launcher in `ddt/native/launcher` stays frozen with `ddt/` | It is DDT-origin code, so it cannot move into the new tree |
 | Packline | Decide after the net design is written | Bronze tooling, still builds |
 
 ## 3. First milestones
@@ -59,5 +59,5 @@ After M4, bring back features in the order the testers need them: nametag, chat,
 1. Is IHHook a separate install the player adds, or do we bundle it with its MIT notice? MIT allows both.
 2. Who owns the member's prototype work, and does it become part of the repository or stay a comparison?
 3. Hotfixes for Silver 1-H during the restart: allowed or not?
-4. Which parts, if any, may adapt DDT code under GPL-3.0 (section 2)?
-5. When do the files named in ADR 0043 get updated to say "own runtime"?
+4. Folder name for the new tree (proposal: `jo/`) and the CI check that enforces the no-copy rule. DECIDED on 2026-12-20: no copied code. Open: only the name.
+5. When do the files named in ADR 0045 get updated to say "own runtime"?
