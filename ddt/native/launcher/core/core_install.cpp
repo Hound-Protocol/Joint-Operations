@@ -153,6 +153,10 @@ bool LoadSettings(const InstancePaths& paths, Settings& out) {
     const std::string h = v.Str("hud");
     out.hud = (h == "compact" || h == "full" || h == "off") ? h : std::string();
     out.debug = v.Bool("debug", false);
+    {
+        const std::int64_t n = v.Int("crowd_players", 0);
+        out.crowd_players = (n >= 3 && n <= 16) ? static_cast<int>(n) : 0;
+    }
     out.local_guest = v.Str("local_test_guest");
     out.steam_folder = v.Str("steam_folder");
     return true;
@@ -169,6 +173,8 @@ bool SaveSettings(const InstancePaths& paths, Settings& s, std::string& error) {
     s.raw["character"] = s.character;
     s.raw["hud"] = s.hud;
     s.raw["debug"] = s.debug;
+    if (s.crowd_players >= 3 && s.crowd_players <= 16) s.raw["crowd_players"] = s.crowd_players;
+    else s.raw.Remove("crowd_players");
     s.raw["local_test_guest"] = s.local_guest;
     if (s.steam_folder.empty()) s.raw.Remove("steam_folder");
     else s.raw["steam_folder"] = s.steam_folder;

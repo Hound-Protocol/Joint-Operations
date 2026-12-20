@@ -166,6 +166,8 @@ enum class Scene {
     play_updated,            // ... Play once co-op is ready again
     play_update_failed,      // Update now on Play did not go through (the longest sentence)
     tools_update_cancelling, // Cancel pressed: the download is stopping
+    play_join_multiplayer,    // Join tab with the mode switch on Multiplayer
+    play_host_multiplayer,   // Host tab with the mode switch on Multiplayer
     count
 };
 int SceneCount();

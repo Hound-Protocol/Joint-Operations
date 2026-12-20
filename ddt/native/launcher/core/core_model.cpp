@@ -1002,6 +1002,12 @@ UpdateInfo update_info() const override {
     }
 
     // ---- Debug mode and the local two-window test --------------------------------------------
+    int crowd_players() const override { return settings_.crowd_players; }
+    void set_crowd_players(int n) override {
+        settings_.crowd_players = (n >= 3 && n <= 16) ? n : 0;
+        std::string error;
+        if (IsDir(paths_.mod) && phase_ != Phase::not_in_game_folder) SaveSettings(paths_, settings_, error);
+    }
     bool debug() const override { return settings_.debug; }
     void set_debug(bool on) override {
         settings_.debug = on;
@@ -1478,7 +1484,8 @@ private:
         req.lab.save_handoff = "scene";
         req.lab.world = 3;
         req.lab.partner = "native";
-        {   // Crowd test builds only: JO_CROWD_PLAYERS=3..16 turns crowd mode on for this session. Anything else is ignored.
+        req.lab.crowd_players = settings_.crowd_players;   // Settings > Crowd test (0 = off)
+        {   // JO_CROWD_PLAYERS=3..16 overrides the setting for this session. Anything else is ignored.
             std::wstring crowd;
             if (env_->GetEnvVar(L"JO_CROWD_PLAYERS", crowd) && crowd.size() >= 1 && crowd.size() <= 2) {
                 int n = 0;

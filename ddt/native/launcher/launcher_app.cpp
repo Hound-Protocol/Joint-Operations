@@ -2,6 +2,7 @@
 #include "launcher_app.hpp"
 
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 #include "imgui_internal.h"   // ClosePopupToLevel (the screenshot driver resets popups between scenes)
@@ -608,6 +609,27 @@ void LauncherUi::PlayPage(Phase phase) {
         Gap(4.0f);
     } else if (banner == ui::PlayBanner::updated) {
         Message(Icon::check, col::kGood, ui::UpdatedNote(play_uinfo), kBody);
+        Gap(4.0f);
+    }
+    // Co-op | Multiplayer. Co-op is the tested two-player mode; Multiplayer (3 to 16 players) is experimental.
+    {
+        static const char* const kMode[2] = {"Co-op", "Multiplayer"};
+        int players = model_.crowd_players();
+        int mode = players >= 3 ? 1 : 0;
+        if (Segmented("##mode", kMode, 2, &mode, 260.0f, !session)) {
+            if (mode == 0) model_.set_crowd_players(0);
+            else if (players < 3) model_.set_crowd_players(4);
+        }
+        if (mode == 1) {
+            players = model_.crowd_players();
+            ImGui::SameLine(0.0f, Px(14.0f));
+            ImGui::SetNextItemWidth(Px(200.0f));
+            ImGui::BeginDisabled(session);
+            if (ImGui::SliderInt("##playercount", &players, 3, 16, "%d players")) model_.set_crowd_players(players);
+            ImGui::EndDisabled();
+            Text("Experimental. The host and every guest pick the same number. It can crash, and only the first four "
+                 "players are shown so far.", col::kTextFaint, kSmall, nullptr, 0.0f);
+        }
         Gap(4.0f);
     }
     // Host | Join, and Local test with Settings > Debug mode on (or while one runs).
@@ -1476,6 +1498,7 @@ void LauncherUi::PrepareScene(int index, MockModel& mock) {
     mock.set_character(Character::story);
     mock.set_hud("compact");
     mock.set_debug(false);
+    mock.set_crowd_players(0);
     mock.set_local_test_folder("");
     mock.set_mock_checking(false);
     const std::string own_code = FormatJoinCode(kFixedSecret, MockModel::kOwnSteamId);
@@ -1488,6 +1511,15 @@ void LauncherUi::PrepareScene(int index, MockModel& mock) {
     case ui::Scene::play_setup_failed: mock.jump_to_setup(3, 0.62f, true); break;
     case ui::Scene::wrong_folder: mock.jump_to_phase(Phase::not_in_game_folder); break;
     case ui::Scene::play_host: mock.jump_to_phase(Phase::ready); break;
+    case ui::Scene::play_host_multiplayer:
+        mock.jump_to_phase(Phase::ready);
+        mock.set_crowd_players(6);
+        break;
+    case ui::Scene::play_join_multiplayer:
+        mock.jump_to_phase(Phase::ready);
+        mock.set_crowd_players(6);
+        play_tab_ = ui::PlayTab::join;
+        break;
     case ui::Scene::play_host_code:
         mock.jump_to_session(Role::host, false, Phase::launching, 1.0);
         hosted_code_ = own_code;

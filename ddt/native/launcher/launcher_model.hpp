@@ -170,6 +170,9 @@ public:
     // with the launcher settings). With it on, Play offers the local test: two
     // MGSV copies on this PC (this folder hosts as Snake, the second folder
     // joins as Quiet), the PowerShell tools/dev/Play-LocalCoop.ps1 test natively.
+    // Crowd test (experimental, 3..16 players, everyone in the session must use the same number). 0 = off.
+    virtual int crowd_players() const { return 0; }
+    virtual void set_crowd_players(int) {}                   // persisted; applies to the next session
     virtual bool debug() const = 0;
     virtual void set_debug(bool on) = 0;
     // The second game folder ("" = none chosen), persisted.

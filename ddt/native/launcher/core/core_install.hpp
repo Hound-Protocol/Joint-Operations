@@ -56,6 +56,7 @@ struct Settings {
     std::string character;   // story | ocelot | dd_male | dd_female | avatar ("" = not chosen)
     std::string hud;         // compact | full | off ("" = not chosen)
     bool debug = false;      // Settings > Debug mode (developer tests)
+    int crowd_players = 0;   // Settings > Crowd test: 0 = off, 3..16 = crowd mode for the next session
     std::string local_guest; // the local two-window test's second game folder ("" = none)
     std::string steam_folder; // the folder the player chose for Steam / the library / the game ("" = look for it)
     json::Value raw = json::Value::Object();

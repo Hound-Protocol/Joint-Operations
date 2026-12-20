@@ -253,7 +253,7 @@ const char* const kSceneNames[static_cast<int>(Scene::count)] = {
     "25-play-local-no-folder", "26-play-local-ready",    "27-play-local-running",  "28-ingame-local-test",
     "29-play-update-preparing", "30-ingame-local-starting", "31-play-local-checking", "32-play-updated-preparing",
     "33-tools-updated",        "34-tools-update-refused", "35-play-updated",      "36-play-update-failed",
-    "37-tools-update-cancelling",
+    "37-tools-update-cancelling", "38-play-join-multiplayer", "39-play-host-multiplayer",
 };
 }  // namespace
 

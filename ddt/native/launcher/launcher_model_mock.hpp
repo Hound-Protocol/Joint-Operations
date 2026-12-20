@@ -75,6 +75,8 @@ public:
     // ---- Debug mode and the local two-window test ----------------------------
     // The second folder is accepted when it is kGuestDir (or another folder
     // named like an MGSV copy); a run lasts 120 s of the simulated clock.
+    int crowd_players() const override { return crowd_players_; }
+    void set_crowd_players(int n) override { crowd_players_ = (n >= 3 && n <= 16) ? n : 0; }
     bool debug() const override;
     void set_debug(bool on) override;
     std::string local_test_folder() const override;
@@ -133,6 +135,7 @@ private:
     bool has_previous_save_ = true;
     UpdateInfo update_info_;
     bool debug_ = false;
+    int crowd_players_ = 0;
     bool mock_checking_ = false;
     std::string local_folder_;
     bool local_active_ = false;

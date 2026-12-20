@@ -1591,6 +1591,22 @@ void TestSetup() {
         CHECK_EQ(ReadText(f.paths.archive), "FAKE-RUNTIME");
         Settings settings;
         CHECK(LoadSettings(f.paths, settings) && settings.character == "story" && settings.hud == "full");
+        // Crowd test setting: off by default and absent from the file; 3..16 round-trips; anything else loads as off.
+        CHECK(settings.crowd_players == 0 && !Has(ReadText(f.paths.settings), "crowd_players"));
+        {
+            Settings crowd = settings;
+            crowd.crowd_players = 5;
+            std::string save_error;
+            CHECK(SaveSettings(f.paths, crowd, save_error) && Has(ReadText(f.paths.settings), "crowd_players"));
+            Settings back;
+            CHECK(LoadSettings(f.paths, back) && back.crowd_players == 5 && back.hud == "full");
+            crowd.crowd_players = 2;   // below the minimum: dropped on save
+            CHECK(SaveSettings(f.paths, crowd, save_error) && !Has(ReadText(f.paths.settings), "crowd_players"));
+            WriteText(f.paths.settings, "{\"crowd_players\":17,\"hud\":\"full\"}\n");   // hand-edited out of range
+            CHECK(LoadSettings(f.paths, back) && back.crowd_players == 0);
+            crowd.crowd_players = 0;
+            CHECK(SaveSettings(f.paths, crowd, save_error));   // restore the file the later checks expect
+        }
         // A second run is idempotent: the copy is kept, a new backup is added.
         WriteText(f.paths.coop_saves + L"\\287700\\local\\TPP_GAME_DATA0", "coop-progress");
         CHECK(RunSetup(*f.env, f.paths, "ocelot", "", {}, nullptr, error));
