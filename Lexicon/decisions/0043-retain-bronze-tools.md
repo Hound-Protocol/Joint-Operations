@@ -10,7 +10,7 @@ The current Silver player runtime is based on the adopted DDT source tree under 
 - `native/linktest/`: pre-game Steam connection test, sharing its link implementation with the earlier loader;
 - `workbench/`: Rust JO_Workbench used to install, configure and inspect the earlier Bronze tooling.
 
-They retain engineering and test value. The current [Workbench Actions workflow](../../.github/workflows/workbench.yml) is explicitly manual (`workflow_dispatch`); the ordinary [Checks workflow](../../.github/workflows/checks.yml) performs repository/docs checks on pull requests and does not build the Bronze stack. The legacy Bronze work order and root contributor instructions retain local build/test commands for changes to those paths. Removing the tools would discard reproducible diagnostics and require a separate migration of their remaining build and packaging relationships.
+They retain engineering and test value. The current [Workbench Actions workflow](../../.github/workflows/workbench.yml) is explicitly manual (`workflow_dispatch`); the ordinary [Checks workflow](../../.github/workflows/checks.yml) performs repository/docs checks on pull requests and does not build the Bronze stack. The historical Bronze work order and root `CLAUDE.md` retain local build/test commands for changes to those paths. Removing the tools would discard reproducible diagnostics and require a separate migration of their remaining build and packaging relationships.
 
 ## Decision
 
