@@ -2,7 +2,7 @@
 Status: Accepted · Date: 2026-12-19 · Deciders: project lead · Amends [0023](0023-code-analysis-with-ghidra.md) point 3
 
 ## Context
-ADR 0023 point 3 says the exe, Ghidra projects and anything decompiled stay on the analyst's computer, and decompiled code is never pasted into chat. A Ghidra MCP server lets Claude Code, running on that same computer, read functions and decompiled text from the analyst's own Ghidra project. This speeds up the code analysis the restart needs (ADR 0043). A project member (Choom) suggested it and the lead accepted it on 2026-12-19.
+ADR 0023 point 3 says the exe, Ghidra projects and anything decompiled stay on the analyst's computer, and decompiled code is never pasted into chat. A Ghidra MCP server lets Claude Code, running on that same computer, read functions and decompiled text from the analyst's own Ghidra project. This speeds up the code analysis the restart needs (ADR 0045). A project member (Choom) suggested it and the lead accepted it on 2026-12-19.
 
 Facts (CONFIRMED from the tool's README, 2026-12-19; not yet tested by us): GhidraMCP (`LaurieWired/GhidraMCP`) is Apache-2.0, targets Ghidra 12.1.4, and adds a Ghidra plugin plus a Python bridge that Claude Code registers as an MCP server.
 
