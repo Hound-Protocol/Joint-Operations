@@ -1021,21 +1021,21 @@ function Get-CoopLinkReasonText {
     if (!$remote) { $remote = 'another version' }
     switch -Regex ([string]$Reason) {
         '^$' { return '' }
-        '^build_mismatch$' { return "Your partner runs Diamond Dogs Together $remote; you run $OwnBuild. Both must use the same version." }
-        '^proto_mismatch$' { return "Your partner's Diamond Dogs Together ($remote) speaks another link version. Both must use the same version." }
-        '^mode_mismatch$' { return 'One side is in the single-PC lab mode. Both players must start the game with Diamond Dogs Together.' }
+        '^build_mismatch$' { return "Your partner runs Joint Operations $remote; you run $OwnBuild. Both must use the same version." }
+        '^proto_mismatch$' { return "Your partner's Joint Operations ($remote) speaks another link version. Both must use the same version." }
+        '^mode_mismatch$' { return 'One side is in the single-PC lab mode. Both players must start the game with Joint Operations.' }
         '^role_mismatch$' { return 'Both players chose the same role: one must Host, the other Join.' }
         '^busy$' { return 'The host is already connected to someone.' }
         '^bad_code$' { return 'The host did not accept the connection. Possibly a wrong code: copy it again (or the host started a new game: ask for the new code).' }
-        '^secret_' { return 'The link secret file is missing or damaged. Quit MGSV and host or join again in Diamond Dogs Together.' }
+        '^secret_' { return 'The link secret file is missing or damaged. Quit MGSV and host or join again in Joint Operations.' }
         '^crypto$' { return 'Windows could not provide random numbers for the link. Restart the PC and try again.' }
         '^no_peer_addr$' { return 'The host address is missing. Quit MGSV and join again.' }
         '^no_peer_steam$' { return "The host's Steam account is missing. Quit MGSV and join again (paste the code or wait for an invite)." }
         '^steam_offline$' { return 'Steam is offline or not logged in. Quit MGSV, start Steam and log in (online), then host or join again.' }
         '^steam_self_mismatch$' { return 'Steam is logged in to another account than when you pressed Host or Join. Quit MGSV and try again.' }
         '^steam_peer_is_self$' { return 'That join code is your own. Ask your friend for theirs.' }
-        '^steam_api$' { return 'steam_api64.dll is not the expected file. Verify the game files in Steam, then start Diamond Dogs Together again.' }
-        '^steam_not_initialized$' { return 'Steam did not start for MGSV. Quit the game and host or join again (Diamond Dogs Together starts MGSV through Steam).' }
+        '^steam_api$' { return 'steam_api64.dll is not the expected file. Verify the game files in Steam, then start Joint Operations again.' }
+        '^steam_not_initialized$' { return 'Steam did not start for MGSV. Quit the game and host or join again (Joint Operations starts MGSV through Steam).' }
         '^steam_(client_module|client_iface|iface_missing|iface_module|iface_rtti|iface_shape)$' { return 'Steam networking changed (probably a Steam update). Use Tools > Collect logs and send the file to the developer.' }
         '^steam_owner_unavailable$' { return 'The co-op loader could not attach to Steam. Use Tools > Collect logs and send the file to the developer.' }
         '^steam_fault$' { return 'Steam networking failed inside Steam: restart the game. If it happens again, use Tools > Collect logs.' }

@@ -270,9 +270,12 @@ bool IsGeneratedIniText(const std::string& text) {
         static_cast<unsigned char>(t[2]) == 0xBF)
         t = t.substr(3);
     if (StartsWith(t, kOldPlayHeader)) return true;
-    if (!StartsWith(t, kHeader)) return false;
-    const std::size_t n = std::strlen(kHeader);
-    return t.size() == n || t[n] == '\n' || t[n] == '\r';
+    for (const char* header : {kHeader, kDdtHeader}) {
+        if (!StartsWith(t, header)) continue;
+        const std::size_t n = std::strlen(header);
+        if (t.size() == n || t[n] == '\n' || t[n] == '\r') return true;
+    }
+    return false;
 }
 
 std::vector<std::pair<std::string, std::string>> ParseIni(const std::string& text) {
@@ -302,16 +305,16 @@ std::string LinkReasonText(const std::string& reason, const std::string& remote_
     if (wording == Wording::launcher) {
         const std::string remote = remote_build.empty() ? "another version" : remote_build;
         if (reason == "build_mismatch")
-            return "Your partner runs Diamond Dogs Together " + remote + "; you run " + own_build + ". Both must use the same version.";
+            return "Your partner runs Joint Operations " + remote + "; you run " + own_build + ". Both must use the same version.";
         if (reason == "proto_mismatch")
-            return "Your partner's Diamond Dogs Together (" + remote + ") speaks another link version. Both must use the same version.";
+            return "Your partner's Joint Operations (" + remote + ") speaks another link version. Both must use the same version.";
         if (reason == "mode_mismatch")
-            return "One side is in the single-PC lab mode. Both players must start the game with Diamond Dogs Together.";
+            return "One side is in the single-PC lab mode. Both players must start the game with Joint Operations.";
         if (reason == "bad_code")
             return "The host did not accept the connection. Possibly a wrong code: copy it again (or the host started a new game: "
                    "ask for the new code).";
         if (StartsWith(reason, "secret_"))
-            return "The link secret file is missing or damaged. Quit MGSV and host or join again in Diamond Dogs Together.";
+            return "The link secret file is missing or damaged. Quit MGSV and host or join again in Joint Operations.";
         if (reason == "no_peer_addr") return "The host address is missing. Quit MGSV and join again.";
         if (reason == "no_peer_steam")
             return "The host's Steam account is missing. Quit MGSV and join again (paste the code or wait for an invite).";
@@ -320,9 +323,9 @@ std::string LinkReasonText(const std::string& reason, const std::string& remote_
         if (reason == "steam_self_mismatch")
             return "Steam is logged in to another account than when you pressed Host or Join. Quit MGSV and try again.";
         if (reason == "steam_api")
-            return "steam_api64.dll is not the expected file. Verify the game files in Steam, then start Diamond Dogs Together again.";
+            return "steam_api64.dll is not the expected file. Verify the game files in Steam, then start Joint Operations again.";
         if (reason == "steam_not_initialized")
-            return "Steam did not start for MGSV. Quit the game and host or join again (Diamond Dogs Together starts MGSV through Steam).";
+            return "Steam did not start for MGSV. Quit the game and host or join again (Joint Operations starts MGSV through Steam).";
         if (OneOf(reason, {"steam_client_module", "steam_client_iface", "steam_iface_missing", "steam_iface_module", "steam_iface_rtti",
                            "steam_iface_shape"}))
             return "Steam networking changed (probably a Steam update). Use Tools > Collect logs and send the file to the developer.";
@@ -410,13 +413,13 @@ HandoffText GetHandoffText(const std::string& token, int pct, bool guest, Wordin
                  " brings it back).";
     } else if (token == "staged" || token == "countdown") {
         t.segment = " | host save ready, MGSV restarts";
-        t.line = std::string("Host's save ready: MGSV restarts at the title screen and ") + (ps ? "Play-Coop" : "Diamond Dogs Together") +
+        t.line = std::string("Host's save ready: MGSV restarts at the title screen and ") + (ps ? "Play-Coop" : "Joint Operations") +
                  " starts it again on the host's save. To keep your own save: F9 > Partner / Co-op > Shared save > Keep my own save "
                  "in the game.";
     } else if (token == "exiting") {
         t.segment = " | host save ready, MGSV restarts";
         t.line = ps ? "MGSV is closing to load the host's save; keep this window open."
-                    : "MGSV is closing to load the host's save; keep Diamond Dogs Together open.";
+                    : "MGSV is closing to load the host's save; keep Joint Operations open.";
     } else if (token == "offered" || token == "sending") {
         t.segment = " | sending your save to your friend " + p + "%";
         t.line = "Sending your save to your friend so you both start in the same place.";

@@ -505,7 +505,7 @@ public:
     bool collect_logs(std::string& path_out, std::string& error_out) override {
         path_out.clear();
         if (phase_ == Phase::not_in_game_folder) {
-            error_out = "Start Diamond Dogs Together from your game folder first.";
+            error_out = "Start Joint Operations from your game folder first.";
             return false;
         }
         std::wstring zip;
@@ -522,7 +522,7 @@ public:
             return false;
         }
         if (phase_ == Phase::not_in_game_folder) {
-            error_out = "Start Diamond Dogs Together from your game folder first.";
+            error_out = "Start Joint Operations from your game folder first.";
             return false;
         }
         if (!Uninstall(*env_, paths_, report_out, error_out)) return false;
@@ -1238,21 +1238,21 @@ private:
     static std::string ApplyFailureSentence(const ApplyReport& r) {
         switch (r.failure) {
         case ApplyFailure::damaged: return "The download was damaged. Try the update again.";
-        case ApplyFailure::not_ours: return "The download is not a Diamond Dogs Together update. Try again later.";
+        case ApplyFailure::not_ours: return "The download is not a Joint Operations update. Try again later.";
         case ApplyFailure::old_exe_in_use:
-            return "A file from the last update is still in use. Close every Diamond Dogs Together window, then update again.";
+            return "A file from the last update is still in use. Close every Joint Operations window, then update again.";
         case ApplyFailure::restart_failed:
             if (r.restored)
                 return "The new version would not start, so your current version was kept. Try again later, or get the latest zip "
                        "from the release page.";
-            return "The update is installed, but the new version did not start. Close this window, then start Diamond Dogs Together "
+            return "The update is installed, but the new version did not start. Close this window, then start Joint Operations "
                    "again. If it still does not start, extract the latest zip from the release page into the game folder again.";
         case ApplyFailure::none:
         case ApplyFailure::install_failed: break;
         }
         if (r.restored) return "The update could not be installed, so your current version was kept. Try again in a minute.";
         return "The update could not be installed completely. Extract the latest zip from the release page into the game folder, "
-               "then start Diamond Dogs Together again.";
+               "then start Joint Operations again.";
     }
 
     // Why the update cannot install now ("" = it can): never while a game or a
@@ -1260,7 +1260,7 @@ private:
     std::string UpdateBlocker() {
         if (phase_ == Phase::setting_up) return "Co-op is still getting ready. Update once that has finished.";
         if (stage_ != Stage::none || phase_ == Phase::launching || phase_ == Phase::in_game || phase_ == Phase::after_game)
-            return "Quit MGSV first. Diamond Dogs Together updates once the game is closed.";
+            return "Quit MGSV first. Joint Operations updates once the game is closed.";
         if (AnyGameRunningIn(*env_, paths_.game)) return "MGSV is running from this folder. Quit MGSV first, then update.";
         if (PlaySessionLive(*env_, paths_))
             return "Co-op is still on for this folder (another window or its helper). Quit MGSV first, then update.";
@@ -1284,7 +1284,7 @@ private:
         if (update_info_.status != UpdateStatus::downloading && update_info_.status != UpdateStatus::applying &&
             update_info_.status != UpdateStatus::ready_to_restart)
             return false;
-        error = last_error_ = "Diamond Dogs Together is updating. Wait until it has restarted, then try again.";
+        error = last_error_ = "Joint Operations is updating. Wait until it has restarted, then try again.";
         return true;
     }
 
@@ -1292,7 +1292,7 @@ private:
         if (phase_ == Phase::ready) return true;
         if (stage_ != Stage::none) error = "A game is already running. Close it first.";
         else if (phase_ == Phase::needs_setup || phase_ == Phase::setting_up) error = "Co-op is still getting ready. Try again in a moment.";
-        else if (phase_ == Phase::not_in_game_folder) error = "Start Diamond Dogs Together from your game folder first.";
+        else if (phase_ == Phase::not_in_game_folder) error = "Start Joint Operations from your game folder first.";
         else error = last_error_.empty() ? std::string("Co-op is not ready in this folder.") : last_error_;
         return false;
     }
@@ -1378,7 +1378,7 @@ private:
             }
             if (PlaySessionLive(*env_, paths_)) {
                 recheck_busy_ = "session_live";   // tick() looks again by itself
-                return Fail("Co-op is still switching off in the background (or another Diamond Dogs Together window is open for this "
+                return Fail("Co-op is still switching off in the background (or another Joint Operations window is open for this "
                             "folder). This window carries on by itself once it has finished.");
             }
             const CleanupResult r = CleanupSession(*env_, paths_, false);
@@ -1427,7 +1427,7 @@ private:
         };
         if (AnyGameRunningIn(*env_, paths_.game)) return refuse("MGSV is already running from this folder. Quit it normally, then try again.");
         if (PlaySessionLive(*env_, paths_))
-            return refuse("Co-op is still on for this folder (another Diamond Dogs Together window or its helper). Close it or quit MGSV first.");
+            return refuse("Co-op is still on for this folder (another Joint Operations window or its helper). Close it or quit MGSV first.");
         if (IsDir(paths_.mod)) {
             const CleanupResult r = CleanupSession(*env_, paths_, false);
             if (r.ran) Log("leftover=cleaned; removed=" + std::to_string(r.removed.size()));
@@ -1452,9 +1452,9 @@ private:
             std::string text;
             ReadTextShared(*f.first, text, 1u << 20);
             const std::string what = IsGeneratedIniText(text) ? "a co-op file that was changed afterwards"
-                                                              : "a file Diamond Dogs Together did not write (for example from the single-PC lab)";
+                                                              : "a file Joint Operations did not write (for example from the single-PC lab)";
             return refuse("mgs-coop\\" + std::string(f.second) + " exists and is " + what +
-                          ". Diamond Dogs Together does not overwrite it: move it out of the mgs-coop folder, then try again.");
+                          ". Joint Operations does not overwrite it: move it out of the mgs-coop folder, then try again.");
         }
         for (const std::pair<const std::wstring*, const char*> f :
              {std::make_pair(&paths_.marker, "script-observe.enabled"), std::make_pair(&paths_.link_secret, "link-secret.txt")}) {
@@ -1495,7 +1495,7 @@ private:
         req.fallback = "dd_male";
         req.hud = hud_;
         req.clip_sha256 = clip;
-        req.launcher_note = "Diamond Dogs Together " + CoreBuildId();
+        req.launcher_note = "Joint Operations " + CoreBuildId();
         std::string id, activation_error;
         auto verify = [&](std::string& e) {
             const PackageInfo p = ReadPackage(paths_);
@@ -1531,7 +1531,7 @@ private:
             return true;
         }
         if (!StartWatchdogFor(*env_, paths_, session_id_))
-            notice_ = "The background helper could not start: keep Diamond Dogs Together open until you quit MGSV (it switches co-op off then).";
+            notice_ = "The background helper could not start: keep Joint Operations open until you quit MGSV (it switches co-op off then).";
         for (int i = 0; i < 3; ++i) offsets_[i] = static_cast<std::int64_t>(FileSizeOrZero(JoinPath2(paths_.mod, Wide(kLogNames[i]))));
         const std::vector<std::wstring> folders = FindMgsvGameFolders(*env_);
         bool ours = folders.empty();
@@ -1826,7 +1826,7 @@ private:
                 const RelaunchResult r = StartRelaunch(*env_, paths_, false);
                 if (!r.ok) {
                     FinishSession({"MGSV could not be started again: " + r.problem +
-                                   ". Do not start MGSV from Steam now; host or join again in Diamond Dogs Together."});
+                                   ". Do not start MGSV from Steam now; host or join again in Joint Operations."});
                     return;
                 }
                 relaunch_ok_ = true;
@@ -1911,7 +1911,7 @@ private:
                 v.connected = false;
             } else if (evidence_.state == "old_loader") {
                 v.detail += (v.detail.empty() ? "" : " ") + std::string("The save copy is active, but the co-op loader is too old for "
-                                                                         "playing together. Use the same Diamond Dogs Together as your partner.");
+                                                                         "playing together. Use the same Joint Operations as your partner.");
             } else if (evidence_.state == "incomplete") {
                 std::string why = Join(evidence_.problems);
                 if (why.empty() && !evidence_.missing.empty()) why = "Some start-up checks are missing; use Tools > Collect logs if co-op does not work.";
@@ -2105,7 +2105,7 @@ int RunEndSessionWithEnv(const std::wstring& game_dir, std::shared_ptr<Env> env,
         return 0;
     }
     if (PlaySessionLive(*env, paths)) {
-        out += "error=a Diamond Dogs Together window or its helper still owns this session; close it or quit MGSV\n";
+        out += "error=a Joint Operations window or its helper still owns this session; close it or quit MGSV\n";
         return 1;
     }
     const CleanupResult r = CleanupSession(*env, paths, false);

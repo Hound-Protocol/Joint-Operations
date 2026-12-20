@@ -51,12 +51,12 @@ const char kStepFailed[] =
     "Installed Files > Verify integrity, then try again.";
 const char kSteamOffline[] = "Steam isn't running, or you're not logged in. Start Steam, log in, then try again.";
 const char kGameUpdated[] =
-    "MGSV was updated by Steam, so co-op can't start safely. Diamond Dogs Together needs an update for the new "
+    "MGSV was updated by Steam, so co-op can't start safely. Joint Operations needs an update for the new "
     "game version.";
 const char kSessionBusy[] = "Close the game first.";
 const char kNotReady[] = "Co-op is still getting ready. Try again in a moment.";
 const char kLoaderGone[] =
-    "dinput8.dll is missing from the game folder. Extract the whole Diamond Dogs Together zip into the game folder again.";
+    "dinput8.dll is missing from the game folder. Extract the whole Joint Operations zip into the game folder again.";
 const char kSteamDir[] = "C:\\Program Files (x86)\\Steam\\steamapps\\common\\MGS_TPP";
 const char kDownloadsDir[] = "C:\\Users\\Player\\Downloads\\DiamondDogsTogether";
 
@@ -356,7 +356,7 @@ bool MockModel::import_save(const std::string& zip, std::string& error_out) {
         return false;
     }
     if (Lower(zip).find("bad") != std::string::npos) {
-        error_out = "That file is not a co-op save from Diamond Dogs Together. Nothing was changed.";
+        error_out = "That file is not a co-op save from Joint Operations. Nothing was changed.";
         return false;
     }
     has_previous_save_ = true;
@@ -379,7 +379,7 @@ bool MockModel::restore_save(std::string& error_out) {
 bool MockModel::collect_logs(std::string& path_out, std::string& error_out) {
     path_out.clear();
     if (phase_ == Phase::not_in_game_folder) {
-        error_out = "Start Diamond Dogs Together from your game folder first.";
+        error_out = "Start Joint Operations from your game folder first.";
         return false;
     }
     const char* role = session_.role == Role::host ? "host" : "join";

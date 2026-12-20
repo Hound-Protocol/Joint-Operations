@@ -220,7 +220,7 @@ bool ParseReleasesFeed(const std::string& json_text, const std::string& current_
     std::string best_ver_str = std::to_string(best_maj) + "." + std::to_string(best_min) + "." + std::to_string(best_pat);
     out.latest_version = best_release->Str("tag_name");
     if (out.latest_version.empty()) out.latest_version = best_ver_str;
-    out.release_title = best_release->Str("name", "Diamond Dogs Together " + best_ver_str);
+    out.release_title = best_release->Str("name", "Joint Operations " + best_ver_str);
     out.release_notes = best_release->Str("body");
     out.html_url = best_release->Str("html_url");
     out.asset_name = best_asset->Str("name");
@@ -594,7 +594,7 @@ bool ApplyUpdateZip(const InstancePaths& paths, const std::wstring& zip_path, st
         ours = reader.Extract(*pkg, bytes, zip_error) &&
                json::Parse(std::string(bytes.begin(), bytes.end()), v) && v.is_object() && v.Str("product") == kPackageProduct;
     }
-    if (!ours) return failed(ApplyFailure::not_ours, "The downloaded file is not a Diamond Dogs Together package");
+    if (!ours) return failed(ApplyFailure::not_ours, "The downloaded file is not a Joint Operations package");
     // What the previous package shipped (its files[]), read before it is replaced.
     std::vector<std::pair<std::string, std::string>> previous;
     PackageRows(paths.package_json, previous);

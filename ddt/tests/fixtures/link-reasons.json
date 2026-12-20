@@ -1,5 +1,5 @@
 {
-  "comment": "Shared vectors: tools/CoopPlay.psm1 Get-CoopLinkReasonText / Get-CoopSteamEndText, native/coop_reason_text.cpp and the Diamond Dogs Together launcher core (native/launcher/core/core_text.cpp) must produce these exact sentences (tests/friend_package_tests.ps1, tests/steam_transport_tests.cpp, tests/ddt_core_tests.cpp). Steam online play, the launcher's wording: no PowerShell tool and no LAN/VPN code.",
+  "comment": "Shared vectors: tools/CoopPlay.psm1 Get-CoopLinkReasonText / Get-CoopSteamEndText, native/coop_reason_text.cpp and the Joint Operations launcher core (native/launcher/core/core_text.cpp) must produce these exact sentences (tests/friend_package_tests.ps1, tests/steam_transport_tests.cpp, tests/ddt_core_tests.cpp). Steam online play, the launcher's wording: no PowerShell tool and no LAN/VPN code.",
   "link_reasons": [
     {
       "reason": "",
@@ -13,28 +13,28 @@
       "remote": "0.11.0+1234567",
       "own": "0.12.0+f64a8e9",
       "verified": 1,
-      "text": "Your partner runs Diamond Dogs Together 0.11.0+1234567; you run 0.12.0+f64a8e9. Both must use the same version."
+      "text": "Your partner runs Joint Operations 0.11.0+1234567; you run 0.12.0+f64a8e9. Both must use the same version."
     },
     {
       "reason": "build_mismatch",
       "remote": "",
       "own": "0.12.0+f64a8e9",
       "verified": 1,
-      "text": "Your partner runs Diamond Dogs Together another version; you run 0.12.0+f64a8e9. Both must use the same version."
+      "text": "Your partner runs Joint Operations another version; you run 0.12.0+f64a8e9. Both must use the same version."
     },
     {
       "reason": "proto_mismatch",
       "remote": "0.10.2",
       "own": "0.12.0+f64a8e9",
       "verified": 1,
-      "text": "Your partner's Diamond Dogs Together (0.10.2) speaks another link version. Both must use the same version."
+      "text": "Your partner's Joint Operations (0.10.2) speaks another link version. Both must use the same version."
     },
     {
       "reason": "mode_mismatch",
       "remote": "",
       "own": "0.12.0+f64a8e9",
       "verified": 1,
-      "text": "One side is in the single-PC lab mode. Both players must start the game with Diamond Dogs Together."
+      "text": "One side is in the single-PC lab mode. Both players must start the game with Joint Operations."
     },
     {
       "reason": "role_mismatch",
@@ -62,14 +62,14 @@
       "remote": "",
       "own": "0.12.0+f64a8e9",
       "verified": 1,
-      "text": "The link secret file is missing or damaged. Quit MGSV and host or join again in Diamond Dogs Together."
+      "text": "The link secret file is missing or damaged. Quit MGSV and host or join again in Joint Operations."
     },
     {
       "reason": "secret_bad_char",
       "remote": "",
       "own": "0.12.0+f64a8e9",
       "verified": 1,
-      "text": "The link secret file is missing or damaged. Quit MGSV and host or join again in Diamond Dogs Together."
+      "text": "The link secret file is missing or damaged. Quit MGSV and host or join again in Joint Operations."
     },
     {
       "reason": "crypto",
@@ -118,14 +118,14 @@
       "remote": "",
       "own": "0.12.0+f64a8e9",
       "verified": 1,
-      "text": "steam_api64.dll is not the expected file. Verify the game files in Steam, then start Diamond Dogs Together again."
+      "text": "steam_api64.dll is not the expected file. Verify the game files in Steam, then start Joint Operations again."
     },
     {
       "reason": "steam_not_initialized",
       "remote": "",
       "own": "0.12.0+f64a8e9",
       "verified": 1,
-      "text": "Steam did not start for MGSV. Quit the game and host or join again (Diamond Dogs Together starts MGSV through Steam)."
+      "text": "Steam did not start for MGSV. Quit the game and host or join again (Joint Operations starts MGSV through Steam)."
     },
     {
       "reason": "steam_client_module",

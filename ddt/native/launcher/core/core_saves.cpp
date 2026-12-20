@@ -889,7 +889,7 @@ bool ExportShareSave(Env& env, const std::wstring& save_dir, const std::wstring&
     for (const ExportFile& f : files)
         if (StartsWith(f.entry, "287700/local/TPP_GAME_DATA")) has_game = true;
     if (!has_game) {
-        error = "The co-op save copy has no game progress yet. Play once with Diamond Dogs Together, then export again.";
+        error = "The co-op save copy has no game progress yet. Play once with Joint Operations, then export again.";
         return false;
     }
     if (!IsDir(out_dir)) {

@@ -81,7 +81,7 @@ bool DownloadUpdate(const UpdateInfo& info, const std::wstring& dest_zip,
 enum class ApplyFailure {
     none,
     damaged,          // not a readable zip, or an unsafe path in it
-    not_ours,         // not a Diamond Dogs Together player package
+    not_ours,         // not a Joint Operations player package
     old_exe_in_use,   // DiamondDogsTogether.exe.old of an earlier update cannot be deleted
     install_failed,   // a file could not be written or replaced
     restart_failed,   // start_new returned false

@@ -194,7 +194,7 @@ bool ActivateSession(Env& env, const InstancePaths& paths, const ActivationReque
     if (!SessionFileTexts(request, files, error)) return false;
     PlayMutex mutex(paths.game);
     if (!mutex.Lock()) {
-        error = "Another Diamond Dogs Together window is changing this game folder right now; try again in a moment.";
+        error = "Another Joint Operations window is changing this game folder right now; try again in a moment.";
         return false;
     }
     if (HasReparsePoint(paths.mod, paths.game)) {
@@ -222,7 +222,7 @@ bool ActivateSession(Env& env, const InstancePaths& paths, const ActivationReque
     s["clip_sha256"] = request.clip_sha256;
     s["lab"] = LabRecord(request.lab);
     s["launcher"] = request.launcher_note;
-    s["note"] = "Written by Diamond Dogs Together; no secrets. The listed files are deleted when the game exits, only while their "
+    s["note"] = "Written by Joint Operations; no secrets. The listed files are deleted when the game exits, only while their "
                 "SHA-256 matches.";
     for (const auto& f : files) {
         const std::wstring path = JoinPath2(paths.mod, Wide(f.first));
@@ -259,7 +259,7 @@ CleanupResult CleanupSession(Env& env, const InstancePaths& paths, bool force) {
     }
     PlayMutex mutex(paths.game);
     if (!mutex.Lock()) {
-        r.messages.push_back("Another Diamond Dogs Together window is changing this game folder right now.");
+        r.messages.push_back("Another Joint Operations window is changing this game folder right now.");
         return r;
     }
     json::Value s;
@@ -299,7 +299,7 @@ CleanupResult CleanupSession(Env& env, const InstancePaths& paths, bool force) {
             r.removed.push_back(name);
         } else {
             r.kept.push_back(name);
-            r.messages.push_back(std::string(name) + " was changed after Diamond Dogs Together wrote it; it was left in place (delete it "
+            r.messages.push_back(std::string(name) + " was changed after Joint Operations wrote it; it was left in place (delete it "
                                                      "yourself if you do not need it).");
         }
     }
@@ -584,7 +584,7 @@ HandoffOutcome HandoffAfterExit(Env& env, const InstancePaths& paths, std::uint3
             std::string current;
             if (HasReparsePoint(paths.lab_ini, paths.game) || !IsFile(paths.lab_ini) || !ReadBytes(paths.lab_ini, current) ||
                 Sha256Hex(current) != old_hash || lab_row_sha != old_hash) {
-                failure = "lab.ini changed after Diamond Dogs Together wrote it";
+                failure = "lab.ini changed after Joint Operations wrote it";
                 break;
             }
             json::Value manifest = json::Value::Array();
@@ -686,7 +686,7 @@ HandoffOutcome HandoffAfterExit(Env& env, const InstancePaths& paths, std::uint3
             LauncherLog(env, paths, std::string("handoff=failed; imported=") + (imported ? "1" : "0"));
             if (imported)
                 result.messages = {"The host's save was applied, but MGSV could not be started again: " + failure +
-                                   ". Host or join again in Diamond Dogs Together; your previous co-op save is kept (Tools > Share save > "
+                                   ". Host or join again in Joint Operations; your previous co-op save is kept (Tools > Share save > "
                                    "Restore previous brings it back)."};
             else
                 result.messages = {"Could not apply the host's save: " + failure + ". Your co-op save is unchanged."};
@@ -718,7 +718,7 @@ HandoffOutcome HandoffAfterExit(Env& env, const InstancePaths& paths, std::uint3
     });
     result.action = "failed";
     result.messages = {"The host's save was applied, but MGSV could not be started again: " + launched.problem +
-                       ". Host or join again in Diamond Dogs Together; your previous co-op save is kept (Tools > Share save > Restore "
+                       ". Host or join again in Joint Operations; your previous co-op save is kept (Tools > Share save > Restore "
                        "previous brings it back)."};
     return result;
 }
@@ -745,7 +745,7 @@ RelaunchWait GetRelaunchWait(Env& env, const InstancePaths& paths, const std::st
     out.stop = true;
     const std::string message = h.Str("message");
     out.lines.push_back("MGSV could not be started again" + (message.empty() ? std::string() : ": " + message) +
-                        ". Do not start MGSV from Steam now; host or join again in Diamond Dogs Together.");
+                        ". Do not start MGSV from Steam now; host or join again in Joint Operations.");
     if (!h.Str("aside").empty()) out.lines.push_back("Your previous co-op save is kept (Tools > Share save > Restore previous brings it back).");
     return out;
 }

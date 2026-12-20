@@ -42,12 +42,12 @@ InstancePaths GetInstancePaths(const std::wstring& game_dir) {
 std::string GamePathProblem(const std::wstring& game_root, const std::vector<std::string>& save_files) {
     const std::wstring root = FullPath(game_root);
     if (IsDriveRoot(root))
-        return "Diamond Dogs Together must be in the MGSV game folder (the one with mgsvtpp.exe), not at the top of a drive.";
+        return "Joint Operations must be in the MGSV game folder (the one with mgsvtpp.exe), not at the top of a drive.";
     if (IsReparsePoint(root))
-        return "This game folder is a link (junction or symbolic link). Put Diamond Dogs Together in the real MGSV folder.";
+        return "This game folder is a link (junction or symbolic link). Put Joint Operations in the real MGSV folder.";
     if (!IsAsciiPrintable(root))
         return "The game folder's path has characters outside plain English letters and digits, which the co-op loader cannot use. "
-               "Move the game to a plain folder such as C:\\Games (Steam > Settings > Storage), then put Diamond Dogs Together there again.";
+               "Move the game to a plain folder such as C:\\Games (Steam > Settings > Storage), then put Joint Operations there again.";
     const std::string save_dir = Utf8(root) + "\\mgs-coop\\coop-saves";
     if (save_dir.size() > kMaxSaveDirBytes)
         return "The game folder path is too long for the co-op save copy (" + std::to_string(save_dir.size()) +

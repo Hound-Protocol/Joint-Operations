@@ -45,18 +45,18 @@ bool FormatLinkReason(const char* reason, const char* remote_build, const char* 
     const char* own = own_build ? own_build : "";
     if (!r[0]) return Put(out, capacity, "");
     if (Is(r, "build_mismatch"))
-        return PutF(out, capacity, "Your partner runs Diamond Dogs Together %s; you run %s. Both must use the same version.", remote, own);
+        return PutF(out, capacity, "Your partner runs Joint Operations %s; you run %s. Both must use the same version.", remote, own);
     if (Is(r, "proto_mismatch"))
-        return PutF(out, capacity, "Your partner's Diamond Dogs Together (%s) speaks another link version. Both must use the same version.", remote);
+        return PutF(out, capacity, "Your partner's Joint Operations (%s) speaks another link version. Both must use the same version.", remote);
     if (Is(r, "mode_mismatch"))
-        return Put(out, capacity, "One side is in the single-PC lab mode. Both players must start the game with Diamond Dogs Together.");
+        return Put(out, capacity, "One side is in the single-PC lab mode. Both players must start the game with Joint Operations.");
     if (Is(r, "role_mismatch")) return Put(out, capacity, "Both players chose the same role: one must Host, the other Join.");
     if (Is(r, "busy")) return Put(out, capacity, "The host is already connected to someone.");
     if (Is(r, "bad_code"))
         return Put(out, capacity,
                    "The host did not accept the connection. Possibly a wrong code: copy it again (or the host started a new game: ask for "
                    "the new code).");
-    if (Starts(r, "secret_")) return Put(out, capacity, "The link secret file is missing or damaged. Quit MGSV and host or join again in Diamond Dogs Together.");
+    if (Starts(r, "secret_")) return Put(out, capacity, "The link secret file is missing or damaged. Quit MGSV and host or join again in Joint Operations.");
     if (Is(r, "crypto")) return Put(out, capacity, "Windows could not provide random numbers for the link. Restart the PC and try again.");
     if (Is(r, "no_peer_addr")) return Put(out, capacity, "The host address is missing. Quit MGSV and join again.");
     if (Is(r, "no_peer_steam"))
@@ -68,9 +68,9 @@ bool FormatLinkReason(const char* reason, const char* remote_build, const char* 
         return Put(out, capacity, "Steam is logged in to another account than when you pressed Host or Join. Quit MGSV and try again.");
     if (Is(r, "steam_peer_is_self")) return Put(out, capacity, "That join code is your own. Ask your friend for theirs.");
     if (Is(r, "steam_api"))
-        return Put(out, capacity, "steam_api64.dll is not the expected file. Verify the game files in Steam, then start Diamond Dogs Together again.");
+        return Put(out, capacity, "steam_api64.dll is not the expected file. Verify the game files in Steam, then start Joint Operations again.");
     if (Is(r, "steam_not_initialized"))
-        return Put(out, capacity, "Steam did not start for MGSV. Quit the game and host or join again (Diamond Dogs Together starts MGSV through Steam).");
+        return Put(out, capacity, "Steam did not start for MGSV. Quit the game and host or join again (Joint Operations starts MGSV through Steam).");
     for (const char* changed : kSteamChanged)
         if (Is(r, changed))
             return Put(out, capacity,
@@ -513,7 +513,7 @@ bool FormatSaveHandoff(std::uint8_t code, std::uint32_t a, std::uint32_t b, cons
         return Put(out, capacity, "You kept your own save for this session.");
     case 9:  // G9 quit manually
         return Put(out, capacity,
-                   "Host's save ready: quit MGSV (title menu > Exit) and Diamond Dogs Together starts it again on the host's save.");
+                   "Host's save ready: quit MGSV (title menu > Exit) and Joint Operations starts it again on the host's save.");
     case 10:  // G10 applied
         return Put(out, capacity,
                    "You now play on the host's save. Tools > Share save > Restore previous brings your previous co-op save back.");
@@ -529,7 +529,7 @@ bool FormatSaveHandoff(std::uint8_t code, std::uint32_t a, std::uint32_t b, cons
                     mission, static_cast<unsigned>(b));
     case 12:  // G12 the host's save is ready, the guest is in game (P6)
         return Put(out, capacity,
-                   "The host's save is ready for you: go back to the title screen (or quit MGSV and join again in Diamond Dogs Together) "
+                   "The host's save is ready for you: go back to the title screen (or quit MGSV and join again in Joint Operations) "
                    "to get it. MGSV then restarts once on it.");
     case 21:  // H1 sending
         return PutF(out, capacity, "Sending your save to %s so you both start in the same place.", who);
@@ -578,7 +578,7 @@ bool FormatSaveHandoffStatus(std::uint8_t role, std::uint8_t token, std::uint8_t
     case 3:  // wait_host {why=save_handoff_state::WaitWhy}
         if (why == 1)  // title (P6)
             return Put(out, capacity,
-                       "The host's save is ready: go back to the title screen (or quit MGSV and join again in Diamond Dogs Together) to get "
+                       "The host's save is ready: go back to the title screen (or quit MGSV and join again in Joint Operations) to get "
                        "it.");
         if (why == 2)  // settling (P3)
             return Put(out, capacity, "The host's save is checked in their mission, then copied to you at the title screen.");
@@ -604,7 +604,7 @@ bool FormatSaveHandoffStatus(std::uint8_t role, std::uint8_t token, std::uint8_t
                     static_cast<unsigned>(seconds_left));
     case 11:  // exiting (P5: Steam may not act on the relaunch)
         return Put(out, capacity,
-                   "MGSV is closing to load the host's save; Diamond Dogs Together starts it again (not back within a minute? Press Play "
+                   "MGSV is closing to load the host's save; Joint Operations starts it again (not back within a minute? Press Play "
                    "in Steam).");
     case 12:  // kept
         return Put(out, capacity, host ? "Your partner kept their own save." : "You kept your own save for this session.");

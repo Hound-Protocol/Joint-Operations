@@ -217,7 +217,7 @@ std::string JoinerCharacter(const std::string& value) {
 PackageInfo ReadPackage(const InstancePaths& paths) {
     PackageInfo p;
     const std::string damaged =
-        "mgs-coop\\package.json is missing or damaged. Extract the whole Diamond Dogs Together zip into the game folder again.";
+        "mgs-coop\\package.json is missing or damaged. Extract the whole Joint Operations zip into the game folder again.";
     json::Value v;
     if (HasReparsePoint(paths.package_json, paths.game) || !ReadJson(paths.package_json, v, 1u << 20) || !v.is_object() ||
         v.Str("product") != kPackageProduct) {
@@ -226,7 +226,7 @@ PackageInfo ReadPackage(const InstancePaths& paths) {
     }
     p.version = v.Str("version");
     if (p.version != CoreVersion()) {
-        p.problem = "The files in this folder come from different Diamond Dogs Together versions (the package is " + p.version +
+        p.problem = "The files in this folder come from different Joint Operations versions (the package is " + p.version +
                     ", this program is " + CoreVersion() + "). Extract the whole zip into the game folder again.";
         return p;
     }
@@ -262,9 +262,9 @@ std::string GameFileProblem(const InstancePaths& paths, Settings& settings, cons
                "Files), then press Check again.";
     if (!package.ok) return package.problem;
     if (!IsFile(paths.loader))
-        return "dinput8.dll is missing from the game folder. Extract the whole Diamond Dogs Together zip into the game folder again.";
+        return "dinput8.dll is missing from the game folder. Extract the whole Joint Operations zip into the game folder again.";
     if (HasReparsePoint(paths.loader, paths.game) || !Sha256FileHex(paths.loader, hex) || hex != package.loader_sha256)
-        return "dinput8.dll in the game folder is not the one from this Diamond Dogs Together package (another mod, or another "
+        return "dinput8.dll in the game folder is not the one from this Joint Operations package (another mod, or another "
                "version). Extract the whole zip into the game folder again and replace the file.";
     return {};
 }
@@ -401,7 +401,7 @@ bool ReadInstallState(const InstancePaths& paths, json::Value& out) {
 bool InstallIsCurrent(const json::Value& state) {
     // A record the PowerShell installer wrote (0.13.x, no "launcher" field) is
     // adopted by running the setup once, whatever its version.
-    return state.Str("status") == "installed" && state.Str("version") == CoreVersion() && state.Str("launcher") == "Diamond Dogs Together";
+    return state.Str("status") == "installed" && state.Str("version") == CoreVersion() && (state.Str("launcher") == "Joint Operations" || state.Str("launcher") == "Diamond Dogs Together");
 }
 
 // ---- Setup -------------------------------------------------------------------------------
@@ -483,14 +483,14 @@ void FillState(json::Value& s, Env& env, const InstancePaths& paths, const std::
         row["character"] = character;
         row["rollback_id"] = "";
         row["backup"] = latest.empty() ? std::string() : Utf8(latest);
-        row["package"] = "Diamond Dogs Together " + CoreBuildId();
+        row["package"] = "Joint Operations " + CoreBuildId();
         installs.Push(std::move(row));
     }
     s["installs"] = installs;
-    s["note"] = "Written by Diamond Dogs Together (earlier versions: Install-Coop.ps1). Uninstall removes dinput8.dll only when it is "
+    s["note"] = "Written by Joint Operations (earlier versions: Install-Coop.ps1). Uninstall removes dinput8.dll only when it is "
                 "this package's, sets the co-op configuration aside and checks the real saves against the first backup of each Steam "
                 "account; backups and co-op save copies are kept.";
-    s["launcher"] = "Diamond Dogs Together";
+    s["launcher"] = "Joint Operations";
 }
 }  // namespace
 
@@ -527,7 +527,7 @@ bool RunSetup(Env& env, const InstancePaths& paths, const std::string& character
     // copy and write the install record, and clear each other's temporary files.
     SetupLock folder_lock(paths.game);
     if (!folder_lock.Lock(kSetupLockWaitMs)) {
-        error = "Co-op is being set up by another Diamond Dogs Together window for this game folder. Wait until it has "
+        error = "Co-op is being set up by another Joint Operations window for this game folder. Wait until it has "
                 "finished (or close that window), then press Try again.";
         if (report) report(StepReport{0, StepState::failed, error, 0.0f});
         LauncherLog(env, paths, "setup=refused; reason=other_setup");
@@ -559,7 +559,7 @@ bool RunSetup(Env& env, const InstancePaths& paths, const std::string& character
     if (AnyGameRunningIn(env, paths.game))
         return fail(0, "Metal Gear Solid V is still running. Close it first, then press Try again.", "game_running");
     if (PlaySessionLive(env, paths))
-        return fail(0, "Co-op is still on for a game started from this folder. Quit MGSV (or close the other Diamond Dogs Together "
+        return fail(0, "Co-op is still on for a game started from this folder. Quit MGSV (or close the other Joint Operations "
                        "window), then try again.", "session_live");
     if (IsDir(paths.mod) && HasReparsePoint(paths.mod, paths.game))
         return fail(0, "The mgs-coop folder is a link; that is not supported.", "mod_link");
@@ -695,10 +695,10 @@ std::string SetupBusyText(const std::string& reason) {
     if (reason == "game_running") return "Close Metal Gear Solid V first. Co-op gets ready by itself once the game has closed.";
     if (reason == "steam_login") return "Start Steam and log in. Co-op gets ready by itself once you are logged in.";
     if (reason == "session_live")
-        return "Quit MGSV (or close the other Diamond Dogs Together window): co-op is still on for a game started from this folder. "
+        return "Quit MGSV (or close the other Joint Operations window): co-op is still on for a game started from this folder. "
                "This window carries on by itself afterwards.";
     if (reason == "other_setup")
-        return "Co-op is being set up by another Diamond Dogs Together window for this game folder. This window carries on by itself "
+        return "Co-op is being set up by another Joint Operations window for this game folder. This window carries on by itself "
                "once it has finished.";
     return {};
 }
@@ -1091,7 +1091,7 @@ bool CollectLogs(Env& env, const InstancePaths& paths, const std::wstring& out_d
     std::snprintf(local_text, sizeof(local_text), "%04d-%02d-%02d %02d:%02d:%02d", local.year, local.month, local.day, local.hour,
                   local.minute, local.second);
     std::vector<std::string> lines = {
-        "MGS Co-op log collection (Diamond Dogs Together " + CoreBuildId() + ")",
+        "MGS Co-op log collection (Joint Operations " + CoreBuildId() + ")",
         std::string("collected_local=") + local_text,
         "collected_utc=" + FormatUtcRoundTrip(env.NowMs()),
         "role=" + role + "; marker=" + m,

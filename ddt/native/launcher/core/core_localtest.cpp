@@ -782,7 +782,7 @@ std::string GuestProblem(Env& env, const std::wstring& host_in, const std::wstri
                 if (IsFile(g.record))
                     return "That folder's dinput8.dll is a co-op loader managed by the developer tools (probe-install.json). Update it with "
                            "tools\\package-install.ps1 (or Play-Offline-Coop.bat) first.";
-                return "That folder has a dinput8.dll that is not from Diamond Dogs Together (another mod?). It is never replaced: "
+                return "That folder has a dinput8.dll that is not from Joint Operations (another mod?). It is never replaced: "
                        "remove it from that folder yourself, then try again.";
             }
             plan.update_loader = true;
@@ -818,7 +818,7 @@ LocalFolderCheck CheckLocalTestFolder(Env& env, const std::wstring& host, const 
     if (!copied.empty())
         c.message += " This version's " + Join(copied, " and ") + (copied.size() > 1 ? " are" : " is") + " copied into it when the test starts.";
     if (plan.update_loader || plan.update_launcher)
-        c.message += " Its older Diamond Dogs Together files are updated to this version (the old ones are kept in mgs-coop\\install-backups).";
+        c.message += " Its older Joint Operations files are updated to this version (the old ones are kept in mgs-coop\\install-backups).";
     return c;
 }
 
@@ -1476,7 +1476,7 @@ bool LocalTestRun::Start(const LocalTestRequest& request, std::string& error) {
         if (HasReparsePoint(paths_[i].game, paths_[i].game) || (PathExists(paths_[i].mod) && HasReparsePoint(paths_[i].mod, paths_[i].game)))
             return Fail("[" + role + "] Filesystem links are not supported here.", error);
         if (PlaySessionLive(env, paths_[i]))
-            return Fail("[" + role + "] Co-op is on for that game folder (another Diamond Dogs Together window or its helper). Quit that game first.",
+            return Fail("[" + role + "] Co-op is on for that game folder (another Joint Operations window or its helper). Quit that game first.",
                         error);
         if (IsDir(paths_[i].mod)) CleanupSession(env, paths_[i], false);   // hash-checked leftovers of an online session
     }

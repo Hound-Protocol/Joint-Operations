@@ -40,7 +40,7 @@ CodeCheck CheckJoinCode(const std::string& text, std::uint64_t own_steam_id) {
     case Status::empty: return {false, ""};
     case Status::bad_prefix:
         if (StartsWithNoCase(compact, "MGS1"))
-            return {false, "That is a LAN code from an older version. Ask your partner for a code from Diamond Dogs Together."};
+            return {false, "That is a LAN code from an older version. Ask your partner for a code from Joint Operations."};
         return {false, "That doesn't look like a join code. A join code starts with MGS2-."};
     case Status::bad_char: return {false, "The code has a character that can't be in a join code. Copy it again."};
     case Status::bad_length:

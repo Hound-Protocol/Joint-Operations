@@ -1619,7 +1619,7 @@ void LauncherUi::PrepareScene(int index, MockModel& mock) {
         update.status = UpdateStatus::available;
         update.current_version = model_.version();
         update.latest_version = "v0.14.4";
-        update.release_title = "Diamond Dogs Together 0.14.4";
+        update.release_title = "Joint Operations 0.14.4";
         mock.set_mock_update_info(update);
         break;
     }
@@ -1666,7 +1666,7 @@ void LauncherUi::PrepareScene(int index, MockModel& mock) {
         UpdateInfo info;
         info.status = UpdateStatus::error;
         info.latest_version = "v0.14.4";
-        info.release_title = "Diamond Dogs Together 0.14.4";
+        info.release_title = "Joint Operations 0.14.4";
         info.download_url = "https://example.invalid/DiamondDogsTogether-0.14.4.zip";
         info.error = "The new version would not start, so your current version was kept. Try again later, or get the latest zip "
                      "from the release page.";
