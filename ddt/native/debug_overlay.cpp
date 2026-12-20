@@ -1452,6 +1452,7 @@ ImU32 HudColor(coop_hud::Tone tone, int alpha) noexcept {
 }
 // Outlined HUD text (the game's prompts are white with a dark edge).
 void HudText(ImDrawList* list, ImFont* font, float size, ImVec2 at, ImU32 color, const char* text) noexcept {
+    at = ImVec2(std::floor(at.x + 0.5f), std::floor(at.y + 0.5f));  // whole pixels keep glyph edges sharp
     const int alpha = static_cast<int>((color >> IM_COL32_A_SHIFT) & 0xFF);
     const ImU32 edge = IM_COL32(0, 0, 0, alpha * 3 / 4);
     const ImVec2 offsets[] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {1, 1}};
@@ -1689,6 +1690,7 @@ void MhPanel(ImDrawList* list, ImVec2 a, ImVec2 b, float u) noexcept {
     list->AddRect(a, b, IM_COL32(233, 236, 230, 115), r, 0, std::fmax(1.0f, u));
 }
 void MhText(ImDrawList* list, ImFont* font, float size, ImVec2 at, ImU32 color, const char* text, float wrap = 0.0f) noexcept {
+    at = ImVec2(std::floor(at.x + 0.5f), std::floor(at.y + 0.5f));  // whole pixels keep glyph edges sharp
     list->AddText(font, size, ImVec2(at.x + 1, at.y + 1), IM_COL32(0, 0, 0, 150), text, nullptr, wrap);
     list->AddText(font, size, at, color, text, nullptr, wrap);
 }
@@ -1703,6 +1705,8 @@ void LinearizeDrawData(ImDrawData* data) noexcept {
 }
 void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) noexcept {
     const float kk = display.y / 1080.0f, u = 0.8f * kk;
+    // Font sizes are whole pixels: a fractional size is resampled by the rasterizer and the text looks soft.
+    const auto px = [u](float v) noexcept { return std::fmax(1.0f, std::floor(v * u + 0.5f)); };
     ImFont* font = hud_font ? hud_font : ImGui::GetFont();
     const auto text_w = [&](float size, const char* t) noexcept { return font->CalcTextSizeA(size, FLT_MAX, 0.0f, t).x; };
     const float left = 48.0f * kk, top = 56.0f * kk;
@@ -1716,7 +1720,7 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
     };
     // "PRESS [H] TO TOGGLE MULTIHUD" above the SYNC panel; stays while the panels are hidden.
     {
-        const float s = 13.0f * u;
+        const float s = px(13.0f);
         const char* a = "PRESS ";
         const char* b = "H";
         const char* c = " TO TOGGLE MULTIHUD";
@@ -1737,7 +1741,7 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
         const ImVec2 a(left, top), b(left + w, top + head + rowh * f.sync_count + 8.0f * u);
         const int sync_from = lean_from();
         MhPanel(list, a, b, u);
-        const float ts = 18.0f * u;
+        const float ts = px(18.0f);
         const float tw = text_w(ts, "SYNC");
         const float tx = left + (w - tw) * 0.5f, ty = top + 9.0f * u + (23.0f * u - ts) * 0.5f;
         MhText(list, font, ts, ImVec2(tx, ty), IM_COL32(242, 193, 78, 240), "SYNC");
@@ -1746,7 +1750,7 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
             const float y = top + head + rowh * i;
             const coop_hud::SyncRow& r = f.sync[i];
             list->AddLine(ImVec2(left + 12.0f * u, y + rowh), ImVec2(b.x - 12.0f * u, y + rowh), IM_COL32(233, 236, 230, 23), 1.0f);
-            const float ls = 17.0f * u, vs = 15.0f * u;
+            const float ls = px(17.0f), vs = px(15.0f);
             MhText(list, font, ls, ImVec2(left + 12.0f * u, y + (rowh - ls) * 0.5f), r.dim ? MhColor(coop_hud::Tone::info, 235, true) : IM_COL32(233, 236, 230, 235), r.label);
             const float vw = text_w(vs, r.value);
             MhText(list, font, vs, ImVec2(b.x - 12.0f * u - vw, y + (rowh - vs) * 0.5f), MhColor(r.tone, 240, r.dim), r.value);
@@ -1764,11 +1768,11 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
         const float h = 8.0f * u + tabh + 7.0f * u + lines + detail + 9.0f * u;
         const int status_from = lean_from();
         MhPanel(list, ImVec2(px0, y), ImVec2(px1, y + h), u);
-        const float s = 15.0f * u;
+        const float s = px(15.0f);
         MhText(list, font, s, ImVec2(px0 + pad, y + 8.0f * u + (tabh - s) * 0.5f), IM_COL32(242, 193, 78, 240), "CO-OP");
         char role[24]{};
         StringCchPrintfA(role, ARRAYSIZE(role), "%s \xC2\xB7 %s", f.host ? "HOST" : "GUEST", f.mode == coop_hud::Mode::full ? "FULL" : "COMPACT");
-        const float rs = 12.0f * u;
+        const float rs = px(12.0f);
         MhText(list, font, rs, ImVec2(px1 - pad - text_w(rs, role), y + 8.0f * u + (tabh - rs) * 0.5f), MhColor(coop_hud::Tone::info, 235, true), role);
         list->AddLine(ImVec2(px0 + pad, y + 8.0f * u + tabh), ImVec2(px1 - pad, y + 8.0f * u + tabh), IM_COL32(242, 193, 78, 77), 1.0f);
         const float ly = y + 8.0f * u + tabh + 7.0f * u;
@@ -1782,7 +1786,7 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
     const int toasts_from = lean_from();
     const float toasts_top = y;
     for (unsigned i = 0; i < f.toast_count; ++i) {
-        const float ts = 17.0f * u, padx = 14.0f * u, wrap = pw - padx - 12.0f * u;
+        const float ts = px(17.0f), padx = 14.0f * u, wrap = pw - padx - 12.0f * u;
         const ImVec2 sz = font->CalcTextSizeA(ts, FLT_MAX, wrap, f.toasts[i]->text);
         const float h = 8.0f * u + sz.y + 9.0f * u;
         list->AddRectFilled(ImVec2(px0, y), ImVec2(px1, y + h), IM_COL32(10, 18, 20, 184), 6.0f * u);
@@ -1799,7 +1803,7 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
         const coop_chat::View& c = f.chat;
         const float cx = left, cy = 440.0f * kk, cw = 460.0f * u;
         const float name_w = 92.0f * u, text_x_off = 12.0f * u + 10.0f * u + name_w, wrap_w = cw - text_x_off - 12.0f * u;
-        const float ts = 19.0f * u, ns = 13.0f * u, ss = 12.0f * u, row_min = 28.0f * u;
+        const float ts = px(19.0f), ns = px(13.0f), ss = px(12.0f), row_min = 28.0f * u;
         const std::uint64_t now_ms = coop_chat::NowMs();
         const int chat_from = lean_from();
         const auto row_h = [&](const coop_chat::Message& m) noexcept {
@@ -1844,7 +1848,7 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
             list->AddLine(ImVec2(cx + 12.0f * u - 2.0f * u, cy + 9.0f * u + tabs + 3.0f * u), ImVec2(cx + 12.0f * u + tabw + 2.0f * u, cy + 9.0f * u + tabs + 3.0f * u), IM_COL32(242, 193, 78, 240), std::fmax(1.0f, 2.0f * u));
             char st[40]{};
             if (c.linked) StringCchPrintfA(st, ARRAYSIZE(st), "LINKED \xC2\xB7 %s", f.partner_name); else StringCchCopyA(st, ARRAYSIZE(st), "NOT LINKED");
-            const float sts = 14.0f * u;
+            const float sts = px(14.0f);
             MhText(list, font, sts, ImVec2(cx + cw - 12.0f * u - text_w(sts, st), cy + 11.0f * u), c.linked ? IM_COL32(160, 220, 160, 240) : IM_COL32(242, 193, 78, 240), st);
             float y0 = cy + head + filler * row_min;
             for (unsigned i = 0; i < c.shown; ++i) { draw_row(c.rows[i], cx, cw, y0, 245); y0 += row_h(c.rows[i]); }
@@ -1888,7 +1892,7 @@ void DrawHudLayer(const HudFrame& f, const ImVec2& display) noexcept {
     if (!list || !(display.x > 0.0f) || !(display.y > 0.0f)) return;
     const float scale = std::fmin(2.0f, std::fmax(0.8f, display.y / 1080.0f));
     ImFont* font = ImGui::GetFont();
-    const float size = font->LegacySize * std::fmax(1.0f, std::floor(scale + 0.25f)) * 0.85f;
+    const float size = std::floor(font->LegacySize * std::fmax(1.0f, std::floor(scale + 0.25f)) * 0.85f + 0.5f);  // whole pixels
     const float margin = 14.0f * scale, pad = 5.0f * scale;
     float y = margin;
     const auto right_text = [&](const char* text, ImU32 color, float wrap) noexcept {
