@@ -1726,6 +1726,9 @@ void DrawMultiHud(const HudFrame& f, ImDrawList* list, const ImVec2& display) no
         const char* c = " TO TOGGLE MULTIHUD";
         float x = left;
         const float y = 30.0f * kk;
+        // A faint dark plate keeps the hint readable over snow and sky (issue #369).
+        const float hint_w = text_w(s, a) + text_w(s, b) + 8.0f * u + text_w(s, c);
+        list->AddRectFilled(ImVec2(x - 7.0f * u, y - 4.0f * u), ImVec2(x + hint_w + 7.0f * u, y + s + 5.0f * u), IM_COL32(10, 18, 20, 125), 4.0f * u);
         MhText(list, font, s, ImVec2(x, y), IM_COL32(233, 236, 230, 215), a);
         x += text_w(s, a);
         const float bw = text_w(s, b) + 8.0f * u;
