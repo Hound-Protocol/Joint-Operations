@@ -30,9 +30,8 @@ using act::Category;
 using debug_menu::Snapshot;
 constexpr std::size_t kText = debug_menu::kCommandCapacity;
 constexpr float kRailWidth = 150.0f;
-// Same colours as the MultiHUD panels (debug_overlay.cpp), so the drawer matches the HUD.
-const ImVec4 kGreen(0.63f, 0.86f, 0.63f, 1.0f), kAmber(0.95f, 0.76f, 0.31f, 1.0f), kRed(0.94f, 0.47f, 0.43f, 1.0f),
-    kGrey(0.55f, 0.60f, 0.56f, 1.0f), kAccent(0.95f, 0.76f, 0.31f, 1.0f);
+const ImVec4 kGreen(0.40f, 0.85f, 0.45f, 1.0f), kAmber(0.98f, 0.75f, 0.25f, 1.0f), kRed(0.95f, 0.40f, 0.38f, 1.0f),
+    kGrey(0.62f, 0.62f, 0.66f, 1.0f), kAccent(0.25f, 0.50f, 0.85f, 1.0f);
 
 struct Ticket { const ActionDef* action{}; std::uint32_t id{}; double time{}; };
 struct Recent { const ActionDef* action{}; char command[kText]{}; };
@@ -42,7 +41,6 @@ struct State {
     Category category{Category::player};
     char search[49]{};
     bool focus_search{}, search_active{}, footer_expanded{}, reset_layout{}, worker{};
-    double opened_at{-1.0};  // ImGui time of the first drawn frame of this opening (drawer slide)
     float teleport[3]{}, yaw{}, step[3]{0, 0, 2};
     bool teleport_set{};
     int bookmark{}, payload{1};
@@ -1153,87 +1151,37 @@ void AutoRefresh(const Snapshot& s) noexcept {
     for (int i = 23; i > 0; --i) ui.tickets[i] = ui.tickets[i - 1];
     ui.tickets[0] = {&a, id, now};
 }
-// ---- Drawer: the F9 window hangs from the top edge and slides down when it opens. ----
-constexpr double kDrawerSeconds = 0.18;
-constexpr float kDrawerMaxWidth = 1040.0f, kDrawerToolsHeight = 620.0f, kDrawerPlayerHeight = 300.0f;
-// HUD plate and ink (website palette), square corners, hairline border.
-class DrawerStyle {
-public:
-    DrawerStyle() noexcept {
-        const ImVec4 plate(0.039f, 0.071f, 0.078f, 1.0f), ink(0.914f, 0.925f, 0.902f, 1.0f);
-        const ImVec4 line(ink.x, ink.y, ink.z, 0.45f), field(0.10f, 0.16f, 0.17f, 1.0f);
-        const struct { ImGuiCol id; ImVec4 color; } colors[] = {
-            {ImGuiCol_WindowBg, ImVec4(plate.x, plate.y, plate.z, 0.94f)}, {ImGuiCol_ChildBg, ImVec4(0.05f, 0.09f, 0.10f, 0.60f)},
-            {ImGuiCol_PopupBg, ImVec4(plate.x, plate.y, plate.z, 0.98f)}, {ImGuiCol_Border, line}, {ImGuiCol_Text, ink},
-            {ImGuiCol_TextDisabled, kGrey}, {ImGuiCol_FrameBg, field}, {ImGuiCol_FrameBgHovered, ImVec4(0.15f, 0.22f, 0.22f, 1.0f)},
-            {ImGuiCol_FrameBgActive, ImVec4(0.20f, 0.28f, 0.26f, 1.0f)}, {ImGuiCol_Button, ImVec4(0.12f, 0.19f, 0.20f, 1.0f)},
-            {ImGuiCol_ButtonHovered, ImVec4(kAmber.x, kAmber.y, kAmber.z, 0.30f)}, {ImGuiCol_ButtonActive, ImVec4(kAmber.x, kAmber.y, kAmber.z, 0.50f)},
-            {ImGuiCol_Header, ImVec4(kAmber.x, kAmber.y, kAmber.z, 0.22f)}, {ImGuiCol_HeaderHovered, ImVec4(kAmber.x, kAmber.y, kAmber.z, 0.34f)},
-            {ImGuiCol_HeaderActive, ImVec4(kAmber.x, kAmber.y, kAmber.z, 0.50f)}, {ImGuiCol_CheckMark, kAmber},
-            {ImGuiCol_SliderGrab, kAmber}, {ImGuiCol_SliderGrabActive, kAmber}, {ImGuiCol_Separator, ImVec4(ink.x, ink.y, ink.z, 0.30f)},
-            {ImGuiCol_ScrollbarBg, plate}, {ImGuiCol_ScrollbarGrab, ImVec4(0.30f, 0.35f, 0.33f, 1.0f)}};
-        for (const auto& c : colors) { ImGui::PushStyleColor(c.id, c.color); ++colors_; }
-        const ImGuiStyleVar flat[] = {ImGuiStyleVar_WindowRounding, ImGuiStyleVar_ChildRounding, ImGuiStyleVar_FrameRounding,
-                                      ImGuiStyleVar_PopupRounding, ImGuiStyleVar_GrabRounding, ImGuiStyleVar_ScrollbarRounding};
-        for (const ImGuiStyleVar v : flat) { ImGui::PushStyleVar(v, 0.0f); ++vars_; }
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f); ++vars_;
+} // namespace
+
+bool Draw(const Options& options) noexcept {
+    ui.worker = options.worker;
+    ui.drawn_count = 0;
+#ifdef MGS_DEBUG_OVERLAY_TESTING
+    shared_test = SharedSaveTest{};
+#endif
+    // Every menu frame, whichever page is shown (Partner / Co-op > Shared save).
+    TrackCountdown(save_handoff_state::Get(), GetTickCount64());
+    const auto s = debug_menu::GetSnapshot();
+    if (ui.confirm.action && Now() >= ui.confirm.expires) ui.confirm = {};
+    if (ui.press.active && ++ui.press.frames == 1) { ui.category = ui.press.action->category; ui.search[0] = 0; }
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    if (options.worker) {
+        ImGui::SetNextWindowPos(ImVec2(24, 24), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(900, 600), ImGuiCond_Always);
+    } else {
+        const ImGuiCond cond = ui.reset_layout ? ImGuiCond_Always : ImGuiCond_FirstUseEver;
+        const float w = display.x - 48 < 1040 ? display.x - 48 : 1040, h = display.y - 48 < 620 ? display.y - 48 : 620;
+        ImGui::SetNextWindowPos(ImVec2(24, 24), cond);
+        ImGui::SetNextWindowSize(ImVec2(w < 640 ? 640 : w, h < 420 ? 420 : h), cond);
+        ImGui::SetNextWindowSizeConstraints(ImVec2(640, 420), ImVec2(FLT_MAX, FLT_MAX));
+        ui.reset_layout = false;
     }
-    ~DrawerStyle() { ImGui::PopStyleVar(vars_); ImGui::PopStyleColor(colors_); }
-    DrawerStyle(const DrawerStyle&) = delete;
-    DrawerStyle& operator=(const DrawerStyle&) = delete;
-private:
-    int colors_{}, vars_{};
-};
-// Eased progress (0 hidden .. 1 fully down) of the opening slide.
-float DrawerSlide(double now) noexcept {
-    if (ui.opened_at < 0.0) ui.opened_at = now;
-    const float t = std::min(1.0f, static_cast<float>((now - ui.opened_at) / kDrawerSeconds));
-    const float u = 1.0f - t;
-    return 1.0f - u * u * u;
-}
-// Title row: name on the left, the close control on the right.
-void DrawerBar(bool tools, bool& close) noexcept {
-    ImGui::TextColored(kAmber, "JOINT OPERATIONS");
-    ImGui::SameLine(0.0f, 14.0f);
-    ImGui::TextColored(kGrey, "%s", tools ? "MULTIHUD + TOOLS" : "MULTIHUD");
-    const char* label = "CLOSE  F9";
-    ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::CalcTextSize(label).x - ImGui::GetStyle().FramePadding.x * 2.0f -
-                    ImGui::GetStyle().WindowPadding.x);
-    if (ImGui::SmallButton(label)) close = true;
-    ImGui::Separator();
-}
-// Player options: always available, no debug session needed.
-void PlayerPage(const Snapshot& s) noexcept {
-    ImGui::TextColored(kGrey, "YOUR HUD");
-    bool value = coop_hud::MultiHud();
-    if (ImGui::Checkbox("MultiHUD panels", &value)) coop_hud::SetMultiHud(value);
-    value = coop_hud::MultiHudVisible();
-    if (ImGui::Checkbox("Show the panels now (key H)", &value)) coop_hud::ToggleMultiHudVisible();
-    value = coop_hud::MultiHudLean();
-    if (ImGui::Checkbox("Lean layout (fewer rows)", &value)) coop_hud::SetMultiHudLean(value);
-    value = coop_hud::MultiHudChat();
-    if (ImGui::Checkbox("Chat panel", &value)) coop_hud::SetMultiHudChat(value);
-    ImGui::Separator();
-    ImGui::TextColored(kGrey, "SESSION");
-    const bool up = std::strcmp(s.link_state, "connected") == 0;
-    ImGui::TextColored(s.host ? kAccent : kAmber, "%s", s.host ? "HOST" : "GUEST");
-    if (up) Segment(kGreen, "| Link up %u ms %.1f%% loss", s.rtt_ms, s.loss_permille / 10.0f);
-    else Segment(kGrey, "| Link %s", LinkWord(s));
-    ImGui::Separator();
-    ImGui::TextColored(kGrey, "Debug tools are only offered in offline copied-save sessions.");
-}
-// One frame of the window: the drawer (player options, plus the tool pages in an offline session) or the fixed worker layout.
-bool DrawWindow(const Options& options, const Snapshot& s, bool tools, ImGuiWindowFlags flags, bool& visible) noexcept {
+    bool visible = true;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoCollapse;
     if (!ImGui::Begin("MGS Co-op Debug | F9", &visible, flags)) { ImGui::End(); return visible; }
     bool close = !visible;
     // Esc inside a focused search clears it (the field handles it); otherwise it closes the menu.
     if (!options.worker && ImGui::IsKeyPressed(ImGuiKey_Escape, false) && !ui.search_active) close = true;
-    if (!options.worker) DrawerBar(tools, close);
-    if (!tools) {
-        PlayerPage(s);
-        ImGui::End();
-        return !close;
-    }
     Keyboard();
     AutoRefresh(s);
     Header(s);
@@ -1261,44 +1209,7 @@ bool DrawWindow(const Options& options, const Snapshot& s, bool tools, ImGuiWind
     if (ui.press.active && ui.press.frames >= 3) NotDrawn();
     return !close;
 }
-} // namespace
-
-bool Draw(const Options& options) noexcept {
-    ui.worker = options.worker;
-    ui.drawn_count = 0;
-#ifdef MGS_DEBUG_OVERLAY_TESTING
-    shared_test = SharedSaveTest{};
-#endif
-    // Every menu frame, whichever page is shown (Partner / Co-op > Shared save).
-    TrackCountdown(save_handoff_state::Get(), GetTickCount64());
-    const auto s = debug_menu::GetSnapshot();
-    if (ui.confirm.action && Now() >= ui.confirm.expires) ui.confirm = {};
-    if (ui.press.active && ++ui.press.frames == 1) { ui.category = ui.press.action->category; ui.search[0] = 0; }
-    const ImVec2 display = ImGui::GetIO().DisplaySize;
-    const bool tools = debug_menu::Enabled();
-    if (options.worker) {
-        ImGui::SetNextWindowPos(ImVec2(24, 24), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(900, 600), ImGuiCond_Always);
-    } else {
-        // Drawer: centred, hung from the top edge, sliding down over kDrawerSeconds when it opens.
-        const float slide = DrawerSlide(Now());
-        const float w = std::max(640.0f, std::min(display.x - 48.0f, kDrawerMaxWidth));
-        const float h = std::max(tools ? 420.0f : 240.0f, std::min(display.y - 24.0f, tools ? kDrawerToolsHeight : kDrawerPlayerHeight));
-        ImGui::SetNextWindowPos(ImVec2(std::floor((display.x - w) * 0.5f), -h * (1.0f - slide)), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(w, h), ImGuiCond_Always);
-        ui.reset_layout = false;
-    }
-    bool visible = true;
-    ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoCollapse;
-    if (!options.worker) flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings;
-    if (!options.worker) {
-        const DrawerStyle style;
-        return DrawWindow(options, s, tools, flags, visible);
-    }
-    return DrawWindow(options, s, tools, flags, visible);
-}
-
-void OnClosed() noexcept { ui.focus_search = false; ui.search_active = false; ui.opened_at = -1.0; }
+void OnClosed() noexcept { ui.focus_search = false; ui.search_active = false; }
 void SelectCategory(Category value) noexcept { ui.category = value; ui.search[0] = 0; }
 Category CurrentCategory() noexcept { return ui.category; }
 std::size_t SetSearch(const char* text) noexcept {

@@ -230,12 +230,10 @@ bool Foreground() noexcept {
     return hwnd && GetForegroundWindow() == hwnd;
 #endif
 }
-// F9 opens the drawer whenever the HUD is on (player options); the debug tools inside it need an offline session.
-bool DrawerAvailable() noexcept { return debug_menu::Enabled() || coop_hud::Enabled(); }
 void F9(bool down) noexcept {
     if (worker_scenario::Requested()) return;
     const bool prior = f9_down.exchange(down, std::memory_order_acq_rel);
-    if (down && !prior && DrawerAvailable() && Foreground()) ChangeOpen(!open.load(std::memory_order_acquire));
+    if (down && !prior && debug_menu::Enabled() && Foreground()) ChangeOpen(!open.load(std::memory_order_acquire));
 }
 bool InputMessage(UINT id) noexcept {
     return (id >= WM_KEYFIRST && id <= WM_KEYLAST) ||
@@ -487,7 +485,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT id, WPARAM wp, LPARAM lp) noexcept {
     bool toggle_event = false;
     if ((id == WM_KEYDOWN || id == WM_SYSKEYDOWN || id == WM_KEYUP || id == WM_SYSKEYUP) && wp == VK_F9) {
         F9(id == WM_KEYDOWN || id == WM_SYSKEYDOWN);
-        toggle_event = DrawerAvailable() && Foreground();
+        toggle_event = debug_menu::Enabled() && Foreground();
     }
     // H shows or hides the MultiHUD panels (the first press of the key only, not a repeat; not with Ctrl/Alt, not in the F9 menu).
     if (id == WM_KEYDOWN && wp == 'H' && (lp & (1 << 30)) == 0 && coop_hud::MultiHud() && coop_hud::Enabled() && Foreground() &&
@@ -508,7 +506,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT id, WPARAM wp, LPARAM lp) noexcept {
                 last_keyboard_ms.store(GetTickCount64(), std::memory_order_relaxed);
             if (raw.header.dwType == RIM_TYPEKEYBOARD && raw.data.keyboard.VKey == VK_F9) {
                 F9((raw.data.keyboard.Flags & RI_KEY_BREAK) == 0);
-                toggle_event = DrawerAvailable() && Foreground();
+                toggle_event = debug_menu::Enabled() && Foreground();
             }
             if (CapturingInput()) {
                 if (raw.header.dwType == RIM_TYPEMOUSE) RawMouse(raw.data.mouse);
@@ -1955,10 +1953,10 @@ void DrawMenu() noexcept {
 }
 void Draw(UINT bb_w, UINT bb_h) noexcept {
     ImGui::SetCurrentContext(gui);
-    const bool now_open = open.load(std::memory_order_acquire) && DrawerAvailable();
+    const bool now_open = open.load(std::memory_order_acquire) && debug_menu::Enabled();
     if (!now_open && open.load(std::memory_order_relaxed)) ChangeOpen(false);
     if (now_open != was_open) {
-        if (!now_open) { RestoreClip(window.load(std::memory_order_acquire)); debug_menu_ui::OnClosed(); }
+        if (!now_open) RestoreClip(window.load(std::memory_order_acquire));
         ImGui::GetIO().ClearInputKeys();
         was_open = now_open;
     }
@@ -2305,7 +2303,7 @@ bool PostHeldClose() noexcept {
 
 bool CapturingInput() noexcept {
     if (worker_scenario::Requested()) return false;
-    if (!DrawerAvailable() || !Foreground()) return false;
+    if (!debug_menu::Enabled() || !Foreground()) return false;
     if (open.load(std::memory_order_acquire)) return true;
     if (!releasing.load(std::memory_order_acquire)) return false;
 #ifdef MGS_DEBUG_OVERLAY_TESTING
