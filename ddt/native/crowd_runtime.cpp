@@ -8,6 +8,7 @@ void CrowdRuntime::StartHost(const link::SessionConfig& link, const link::Sessio
     std::lock_guard<std::mutex> lock(mutex_);
     guest_.reset();
     host_ = std::make_unique<CrowdHost>(build);
+    for (auto& b : seen_) b = false;
     host_->Start(link, io, session_id, now_ms);
     role_ = Role::host;
     local_.reset();
@@ -100,6 +101,26 @@ RuntimeStatus CrowdRuntime::status() const {
 Role CrowdRuntime::role() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return role_;
+}
+
+std::size_t CrowdRuntime::PollPeerChanges(PeerChange* out, std::size_t max) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::size_t n = 0;
+    if (!host_ || !out) return 0;
+    const auto& hub = host_->hub();
+    for (unsigned g = 0; g < link::LinkHub::kGuests && n < max; ++g) {
+        const bool up = hub.used(g) && hub.state(g) == link::LinkState::connected;
+        if (up && (!seen_[g] || !SameEndpoint(seen_peer_[g], hub.peer(g)))) {
+            if (seen_[g] && n < max) out[n++] = PeerChange{seen_peer_[g], false};   // slot recycled to another endpoint
+            if (n >= max) break;
+            seen_[g] = true; seen_peer_[g] = hub.peer(g);
+            out[n++] = PeerChange{seen_peer_[g], true};
+        } else if (!up && seen_[g]) {
+            seen_[g] = false;
+            out[n++] = PeerChange{seen_peer_[g], false};
+        }
+    }
+    return n;
 }
 
 }  // namespace mgscoop::crowd

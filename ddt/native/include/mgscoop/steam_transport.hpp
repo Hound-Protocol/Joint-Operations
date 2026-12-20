@@ -277,6 +277,10 @@ public:
     // Host: the committed session peer (any thread; the accept policy takes it
     // on the transport thread).
     void set_peer(std::uint64_t id) noexcept;
+    // Host, crowd mode: further committed guests (any thread; applied on the transport thread like
+    // set_peer). The first guest stays set_peer(); the rest are crowd peers (SteamAcceptPolicy).
+    void add_crowd_peer(std::uint64_t id) noexcept;
+    void remove_crowd_peer(std::uint64_t id) noexcept;
     // Any thread.
     void set_accepting(bool accepting) noexcept { accepting_ = accepting ? 1 : 0; }
     bool accepting() const noexcept { return accepting_ != 0; }
@@ -330,6 +334,9 @@ private:
     PendingKnown known_pending_[16]{};
     unsigned known_count_ = 0;
     std::uint64_t pending_peer_ = 0;  // under known_lock_
+    struct PendingCrowd { std::uint64_t id; bool add; };
+    PendingCrowd crowd_pending_[32]{};  // under known_lock_
+    unsigned crowd_pending_count_ = 0;
     // Ids whose last accept (callback or poll) returned true (mark_live).
     static constexpr unsigned kLiveEntries = SteamAcceptPolicy::kKnownEntries + SteamAcceptPolicy::kMaxNonPeer + 2;
     std::uint64_t live_[kLiveEntries]{};

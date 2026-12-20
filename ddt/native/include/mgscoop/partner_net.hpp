@@ -33,6 +33,7 @@
 #include "mgscoop/pose_interp.hpp"
 #include "mgscoop/coop_hud.hpp"
 #include "mgscoop/steam_transport.hpp"
+#include "mgscoop/crowd_runtime.hpp"
 #include "mgscoop/udp_transport.hpp"
 
 namespace mgscoop::partner_net {
@@ -99,6 +100,9 @@ struct Config {
     std::uint64_t steam_peer = 0;             // guest: the host's SteamID64
     bool steam_wait = false;                  // guest: no host yet (invite / F9 paste arms it)
     bool accepting = true;                    // host: net_steam_accept (F9 toggles it)
+    // Crowd mode (Steam only): 3..16 players through crowd::CrowdRuntime instead of the two-player link.
+    // 0 = off, and then nothing below changes the two-player path.
+    std::uint32_t crowd_players = 0;
     lab::SteamResolveFn steam_resolve = nullptr;              // steam_online::Resolve
     void* steam_resolve_ctx = nullptr;
     // steam_cb::PopSessionRequest (host): 1251 through the Init wrapper and/or
@@ -119,6 +123,15 @@ struct Config {
 // Returns true while the transport runs.
 bool Start(const Config& config) noexcept;
 bool Running() noexcept;
+
+// ---- Crowd mode (Config::crowd_players >= 3, Steam only). All of these are no-ops / false when it is off.
+bool CrowdActive() noexcept;
+void CrowdPostLocal(const typed::PlayerState& state) noexcept;                 // game thread: this player's state
+// Game thread, every frame: body commands for the other players (out holds roster::kSlots entries).
+std::size_t CrowdFrame(float dt_s, const float (&local_pos)[3], const roster::Settings& settings,
+                       sync::PuppetCommand* out) noexcept;
+crowd::RuntimeStatus CrowdStatus() noexcept;
+std::uint32_t CrowdPlayers() noexcept;                                         // configured player count (0 = off)
 // Current mission (frame epoch). 0 drops every received transform.
 void SetEpoch(std::uint32_t epoch) noexcept;
 // Sends the local pose when the rate interval has elapsed (non-blocking):

@@ -1133,6 +1133,8 @@ struct LabConfig {
     std::uint64_t net_peer_steam = 0;
     bool net_steam_wait = false;
     bool net_steam_accept = true;
+    // Crowd mode (more than two players, Steam only; 0 = off, the two-player link is used). 3..16.
+    std::uint32_t crowd_players = 0;
     // Lab only: the hidden-worker Steam self-test (1 = in-process pair, 2 adds
     // the network-loopback pair). Play forces 0 (kPlayRefusedSteamSelftest).
     std::uint32_t steam_selftest = 0;

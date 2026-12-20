@@ -180,9 +180,62 @@ void part2_threads() {
     stop = true; transport.join(); for (auto& t : game) t.join();
     CHECK(host.rt.status().states_in > 50 && guests[1]->rt.status().rosters_in > 50 && thread_checks.load() > 100);
 }
+
+// Four players (the first live target): the Steam peer set must follow the hub exactly.
+void part_peers() {
+    Bus bus;
+    Node host; host.port = {kHostEp, &bus, 5}; host.ep = kHostEp;
+    host.rt.StartHost(LinkConfig(Endpoint{}), link::SessionIo{&host.port, &PortSend, &PortRandom}, kBuild, kSession, 1000);
+    std::vector<std::unique_ptr<Node>> guests;
+    for (unsigned i = 0; i < 4; ++i) {
+        auto g = std::make_unique<Node>(); g->port = {GuestEp(i), &bus, 100 + i}; g->ep = GuestEp(i);
+        guests.push_back(std::move(g));
+    }
+    std::uint64_t now = 1000;
+    bool up[4]{};
+    std::vector<crowd::CrowdRuntime::PeerChange> log;
+    auto step = [&]() {
+        now += 50;
+        host.rt.OnTimer(now);
+        for (unsigned i = 0; i < 4; ++i) if (up[i]) guests[i]->rt.OnTimer(now);
+        for (int round = 0; round < 6; ++round) {
+            auto wire = bus.Take(); if (wire.empty()) break;
+            for (auto& d : wire) {
+                if (SameEndpoint(d.to, kHostEp)) host.rt.OnDatagram(d.bytes.data(), d.bytes.size(), d.from, now);
+                else for (unsigned i = 0; i < 4; ++i) if (up[i] && SameEndpoint(d.to, guests[i]->ep)) guests[i]->rt.OnDatagram(d.bytes.data(), d.bytes.size(), d.from, now);
+            }
+        }
+        crowd::CrowdRuntime::PeerChange ch[8];
+        const auto n = host.rt.PollPeerChanges(ch, 8);
+        for (std::size_t k = 0; k < n; ++k) log.push_back(ch[k]);
+    };
+    auto start = [&](unsigned i) { up[i] = true; guests[i]->rt.StartGuest(LinkConfig(kHostEp), link::SessionIo{&guests[i]->port, &PortSend, &PortRandom}, kSession, now); };
+    auto joined = [&](unsigned i) { unsigned c = 0; for (auto& e : log) if (SameEndpoint(e.peer, guests[i]->ep) && e.joined) ++c; return c; };
+    auto left = [&](unsigned i) { unsigned c = 0; for (auto& e : log) if (SameEndpoint(e.peer, guests[i]->ep) && !e.joined) ++c; return c; };
+    for (unsigned i = 0; i < 3; ++i) start(i);
+    for (int k = 0; k < 200; ++k) step();
+    CHECK(joined(0) == 1 && joined(1) == 1 && joined(2) == 1 && joined(3) == 0);   // exactly one join each
+    CHECK(left(0) == 0 && left(1) == 0 && left(2) == 0);
+    CHECK(host.rt.status().guests_connected == 3);
+    // Guest 1 vanishes (no traffic): the hub notices, the change is reported once.
+    up[1] = false;
+    for (int k = 0; k < 800; ++k) step();                     // 40 s of silence
+    CHECK(left(1) == 1 && joined(1) == 1);
+    CHECK(left(0) == 0 && left(2) == 0);                      // the others are untouched
+    // A newcomer takes the freed seat.
+    start(3);
+    for (int k = 0; k < 300; ++k) step();
+    CHECK(joined(3) == 1 && left(3) == 0);
+    CHECK(host.rt.status().guests_connected == 3);
+    // No spurious changes once stable.
+    const auto before = log.size();
+    for (int k = 0; k < 100; ++k) step();
+    CHECK(log.size() == before);
+}
 }  // namespace
 
 int main() {
+    part_peers();
     part1();
     part2_threads();
     std::printf("%u crowd runtime checks passed\n", checks);

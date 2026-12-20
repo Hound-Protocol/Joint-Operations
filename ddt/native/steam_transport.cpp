@@ -569,6 +569,20 @@ void SteamTransport::set_peer(std::uint64_t id) noexcept {
     InterlockedExchange64(&peer_id_, static_cast<long long>(id));
 }
 
+void SteamTransport::add_crowd_peer(std::uint64_t id) noexcept {
+    if (config_.role == SteamRole::guest || !steam::is_individual_steamid(id)) return;
+    AcquireSRWLockExclusive(AsLock(known_lock_));
+    if (crowd_pending_count_ < 32) crowd_pending_[crowd_pending_count_++] = PendingCrowd{id, true};
+    ReleaseSRWLockExclusive(AsLock(known_lock_));
+}
+
+void SteamTransport::remove_crowd_peer(std::uint64_t id) noexcept {
+    if (config_.role == SteamRole::guest || !id) return;
+    AcquireSRWLockExclusive(AsLock(known_lock_));
+    if (crowd_pending_count_ < 32) crowd_pending_[crowd_pending_count_++] = PendingCrowd{id, false};
+    ReleaseSRWLockExclusive(AsLock(known_lock_));
+}
+
 void SteamTransport::add_known(std::uint64_t id, KnownKind kind) noexcept {
     if (!steam::is_individual_steamid(id)) return;
     AcquireSRWLockExclusive(AsLock(known_lock_));
@@ -774,7 +788,15 @@ void SteamTransport::accept_work(std::uint64_t now) noexcept {
     known_count_ = 0;
     const std::uint64_t new_peer = pending_peer_;
     pending_peer_ = 0;
+    PendingCrowd crowd[32]{};
+    const unsigned crowd_count = crowd_pending_count_;
+    for (unsigned i = 0; i < crowd_count; ++i) crowd[i] = crowd_pending_[i];
+    crowd_pending_count_ = 0;
     ReleaseSRWLockExclusive(AsLock(known_lock_));
+    for (unsigned i = 0; i < crowd_count; ++i) {
+        if (crowd[i].add) policy_.AddCrowdPeer(crowd[i].id, now);
+        else policy_.RemoveCrowdPeer(crowd[i].id);
+    }
     if (new_peer) {
         policy_.SetPeer(new_peer, now);
         logged_state_ = -1;  // log the new peer's route/state

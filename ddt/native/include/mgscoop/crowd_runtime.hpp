@@ -51,6 +51,11 @@ public:
     RuntimeStatus status() const;
     Role role() const;
 
+    // Host: the guests that connected or left since the last call (transport thread). Used to keep the
+    // Steam accept policy's peer set in step with the hub. Returns the number of changes written.
+    struct PeerChange { link::Endpoint peer; bool joined; };
+    std::size_t PollPeerChanges(PeerChange* out, std::size_t max);
+
 private:
     mutable std::mutex mutex_;
     Role role_ = Role::off;
@@ -58,6 +63,8 @@ private:
     std::unique_ptr<CrowdGuest> guest_;
     std::optional<typed::PlayerState> local_;
     bool local_fresh_ = false;
+    bool seen_[link::LinkHub::kGuests]{};
+    link::Endpoint seen_peer_[link::LinkHub::kGuests]{};
 };
 
 }  // namespace mgscoop::crowd

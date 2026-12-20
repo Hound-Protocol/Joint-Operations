@@ -111,6 +111,13 @@ bool g_stats_logged = false;
 
 // ---- Link v2 (docs/link-protocol.md). Lock order: receipt lock, g_tx_lock, g_lock.
 bool g_v2 = false;
+// Crowd mode (Config::crowd_players >= 3): the transport thread feeds this instead of g_session.
+crowd::CrowdRuntime g_crowd;
+volatile LONG g_crowd_on = 0;
+std::uint32_t g_crowd_players = 0;
+std::uint64_t g_crowd_primary = 0;         // transport thread: the guest handed to g_steam.set_peer
+std::uint64_t g_crowd_log_ms = 0;
+bool g_crowd_closed = false;
 SRWLOCK g_tx_lock = SRWLOCK_INIT;
 // Under g_tx_lock: the session, the reliable senders and the packer buffer.
 link::Session g_session;
@@ -1022,9 +1029,65 @@ void LinkDatagram(const std::uint8_t* data, std::size_t size, const lab::Endpoin
     }
 }
 
+// Starts the crowd instead of the two-player session (Steam only). The session config is the same one
+// g_session would get (role, psk, build, exact filter); only the object that consumes it differs.
+void StartCrowd(const link::SessionConfig& session, std::uint64_t now) noexcept {
+    const link::SessionIo io{nullptr, &LinkTransmit, &LinkRandom};
+    const std::string build(g_build, strnlen(g_build, link::kBuildSize));
+    const BuildIdentity identity{build, build, 1};
+    g_crowd_primary = 0;
+    g_crowd_closed = false;
+    if (g_config.host) g_crowd.StartHost(session, io, identity, kSession, now);
+    else g_crowd.StartGuest(session, io, kSession, now);
+    InterlockedExchange(&g_crowd_on, 1);
+    char line[160]{};
+    if (SUCCEEDED(StringCchPrintfA(line, ARRAYSIZE(line), "crowd=start; role=%s; players=%u\r\n", g_config.host ? "host" : "guest",
+                                   g_crowd_players)))
+        Log(line);
+}
+
+// Receive thread, every kLinkIdleMs, crowd mode: link timers + 20 Hz state, the Steam peer set, the lobby, a status line.
+void CrowdIdle(std::uint64_t now) noexcept {
+    g_crowd.OnTimer(now);
+    if (g_config.host) {
+        crowd::CrowdRuntime::PeerChange changes[8];
+        const std::size_t n = g_crowd.PollPeerChanges(changes, 8);
+        for (std::size_t i = 0; i < n; ++i) {
+            const std::uint64_t id = lab::SteamIdOf(changes[i].peer);
+            if (!id) continue;
+            if (changes[i].joined) {
+                if (!g_crowd_primary) { g_steam.set_peer(id); g_crowd_primary = id; }
+                else g_steam.add_crowd_peer(id);
+            } else {
+                if (id == g_crowd_primary) g_crowd_primary = 0;   // the policy retires it as the former peer
+                else g_steam.remove_crowd_peer(id);
+            }
+        }
+        // Close the lobby once everybody who is expected has connected; the seats are fixed from then on.
+        const auto st = g_crowd.status();
+        if (!g_crowd_closed && g_crowd_players >= 3 && st.guests_connected + 1 >= g_crowd_players) {
+            g_crowd_closed = g_crowd.HostCloseLobby(1, 1);
+            Log(g_crowd_closed ? "crowd=lobby_closed\r\n" : "crowd=lobby_close_failed\r\n");
+        }
+    }
+    if (now - g_crowd_log_ms >= 2000) {
+        g_crowd_log_ms = now;
+        const auto st = g_crowd.status();
+        char line[240]{};
+        if (SUCCEEDED(StringCchPrintfA(line, ARRAYSIZE(line),
+                "crowd=status; role=%s; connected=%u; guests=%u; players=%u; bodies=%u; slot=%d; rx_roster=%llu; tx_state=%llu; rx_state=%llu; tx_roster=%llu\r\n",
+                st.role == crowd::Role::host ? "host" : "guest", st.connected ? 1u : 0u, st.guests_connected, st.players,
+                st.bodies_realized, st.token ? int(st.token->slot) : -1, static_cast<unsigned long long>(st.rosters_in),
+                static_cast<unsigned long long>(st.states_out), static_cast<unsigned long long>(st.states_in),
+                static_cast<unsigned long long>(st.rosters_out))))
+            Log(line);
+    }
+}
+
 void OnDatagram(void*, const std::uint8_t* data, std::size_t size, const lab::Endpoint& from) noexcept {
     const DWORD error = GetLastError();
-    if (g_v2) LinkDatagram(data, size, from);
+    if (g_crowd_on) g_crowd.OnDatagram(data, size, from, NowMs());
+    else if (g_v2) LinkDatagram(data, size, from);
     else {
         std::uint64_t action_peer = 0;
         partner_actions::TrustedPeer(false,false,from,lab::Endpoint{g_config.peer_address,g_config.peer_port},action_peer);
@@ -1043,6 +1106,7 @@ void LinkIdle() noexcept {
     const std::uint64_t now = NowMs();
     if (g_use_steam) SteamFailedIdle();
     if (g_use_steam && !g_config.host) SteamGuestIdle(now);
+    if (g_crowd_on) { CrowdIdle(now); return; }
     AcquireSRWLockExclusive(&g_tx_lock);
     if (g_session.CanSendData()) {
         // Paced reliable traffic (<= kRetransmitBudgetBytes retransmitted per
@@ -1312,6 +1376,19 @@ void ArmSteamGuest(std::uint64_t host, const char (&secret)[link::kSecretChars],
     session.peer = lab::SteamEndpoint(host);
     for (std::size_t i = 0; i < link::kBuildSize; ++i) session.build[i] = g_build[i];
     link::DerivePsk(secret, session.psk);
+    g_crowd_players = g_config.crowd_players >= 3 && g_config.crowd_players <= 16 ? g_config.crowd_players : 0;
+    if (g_crowd_players) {
+        // Crowd guest armed from a code / invite: same session config, the crowd consumes it.
+        StartCrowd(session, now);
+        link::SecureZero(&session.psk, sizeof(session.psk));
+        g_steam.set_host(host);
+        InterlockedExchange64(&g_steam_host, static_cast<LONG64>(host));
+        InterlockedExchange(&g_steam_waiting, 0);
+        InterlockedExchange(&g_steam_end, 0);
+        InterlockedExchange(&g_peer_left, 0);
+        g_connecting_since_ms = 0;
+        return;
+    }
     AcquireSRWLockExclusive(&g_tx_lock);
     g_session.Start(session, link::SessionIo{nullptr, &LinkTransmit, &LinkRandom}, now);
     for (auto& tx : g_rel_tx) tx.Reset();
@@ -1520,9 +1597,14 @@ void StartSteamLink() noexcept {
         session.peer = g_config.host ? lab::Endpoint{} : lab::SteamEndpoint(g_config.steam_peer);
         for (std::size_t i = 0; i < link::kBuildSize; ++i) session.build[i] = g_build[i];
         link::DerivePsk(secret, session.psk);
-        AcquireSRWLockExclusive(&g_tx_lock);
-        g_session.Start(session, link::SessionIo{nullptr, &LinkTransmit, &LinkRandom}, now);
-        ReleaseSRWLockExclusive(&g_tx_lock);
+        g_crowd_players = g_config.crowd_players >= 3 && g_config.crowd_players <= 16 ? g_config.crowd_players : 0;
+        if (g_crowd_players) {
+            StartCrowd(session, now);        // crowd mode: g_session stays unstarted
+        } else {
+            AcquireSRWLockExclusive(&g_tx_lock);
+            g_session.Start(session, link::SessionIo{nullptr, &LinkTransmit, &LinkRandom}, now);
+            ReleaseSRWLockExclusive(&g_tx_lock);
+        }
         link::SecureZero(&session.psk, sizeof(session.psk));
         if (!g_config.host) InterlockedExchange64(&g_steam_host, static_cast<LONG64>(g_config.steam_peer));
     }
@@ -1618,6 +1700,15 @@ bool Start(const Config& config) noexcept {
 }
 
 bool Running() noexcept { return g_running != 0; }
+
+bool CrowdActive() noexcept { return g_crowd_on != 0; }
+std::uint32_t CrowdPlayers() noexcept { return g_crowd_on ? g_crowd_players : 0; }
+void CrowdPostLocal(const typed::PlayerState& state) noexcept { if (g_crowd_on) g_crowd.PostLocal(state); }
+std::size_t CrowdFrame(float dt_s, const float (&local_pos)[3], const roster::Settings& settings, sync::PuppetCommand* out) noexcept {
+    if (!g_crowd_on) return 0;
+    return g_crowd.Frame(NowMs(), dt_s, local_pos, settings, out);
+}
+crowd::RuntimeStatus CrowdStatus() noexcept { return g_crowd_on ? g_crowd.status() : crowd::RuntimeStatus{}; }
 
 bool ActionEventsCompiled() noexcept {
 #if defined(MGS_LOCAL_ACTION_EVENTS) && MGS_LOCAL_ACTION_EVENTS
@@ -2026,6 +2117,7 @@ bool DrainReliableAuthenticated(std::uint8_t channel,std::uint8_t* out,std::size
 
 void Shutdown() noexcept {
     if (InterlockedExchange(&g_shutdown, 1)) return;
+    if (InterlockedExchange(&g_crowd_on, 0)) g_crowd.Stop();   // crowd mode: stop routing, then drop the link state
     if (!g_use_steam) return;  // UDP: unchanged
     g_steam.request_shutdown();
     AcquireSRWLockExclusive(&g_secret_lock);

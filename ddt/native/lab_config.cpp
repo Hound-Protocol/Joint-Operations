@@ -1010,6 +1010,10 @@ bool ParseLabConfig(const char* text, std::size_t length, LabConfig& out, const 
             if (Equals(value, "on")) result.net_steam_accept = true;
             else if (Equals(value, "off")) result.net_steam_accept = false;
             else ok = false;
+        } else if (Equals(key, "crowd_players")) {
+            std::uint32_t n = 0;
+            ok = ParseRange(value, 0, 16, n) && n != 1 && n != 2;   // 0 = off; the two-player link is not a crowd
+            if (ok) result.crowd_players = n;
         } else if (Equals(key, "steam_selftest")) ok = ParseRange(value, 0, 2, result.steam_selftest);
         else if (Equals(key, "partner_native_profile")) ok = ParsePartnerNativeProfile(value.data, value.size, profile);
         else if (Equals(key, "partner_native_net")) {

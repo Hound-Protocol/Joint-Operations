@@ -1488,6 +1488,15 @@ int main() {
               "steam host: no UDP defaults applied");
         Check(!Lab(steamHost + "net_steam_accept=off\n").net_steam_accept, "net_steam_accept=off");
         Check(Lab(steamHost + "net_steam_accept=maybe\n").invalid_values == 1, "net_steam_accept invalid");
+        // Crowd mode: 0 (off) or 3..16; 1 and 2 are not a crowd, and the default is off.
+        Check(sHost.crowd_players == 0, "crowd_players defaults to off");
+        Check(Lab(steamHost + "crowd_players=4\n").crowd_players == 4 && Lab(steamHost + "crowd_players=4\n").invalid_values == 0, "crowd_players=4");
+        Check(Lab(steamHost + "crowd_players=16\n").crowd_players == 16, "crowd_players=16");
+        Check(Lab(steamHost + "crowd_players=0\n").crowd_players == 0 && Lab(steamHost + "crowd_players=0\n").invalid_values == 0, "crowd_players=0");
+        Check(Lab(steamHost + "crowd_players=2\n").invalid_values == 1 && Lab(steamHost + "crowd_players=2\n").crowd_players == 0, "crowd_players=2 refused");
+        Check(Lab(steamHost + "crowd_players=1\n").invalid_values == 1, "crowd_players=1 refused");
+        Check(Lab(steamHost + "crowd_players=17\n").invalid_values == 1 && Lab(steamHost + "crowd_players=17\n").crowd_players == 0, "crowd_players=17 refused");
+        Check(Lab(steamHost + "crowd_players=abc\n").invalid_values == 1, "crowd_players=abc refused");
         const auto hostPeer = Lab(steamHost + "net_peer_steam=76561198022222222\n");
         Check(hostPeer.play_refused == kPlayRefusedHostPeerSteam && hostPeer.net_peer_steam == 0 && hostPeer.invalid_values == 1 && hostPeer.net,
               "net_peer_steam on a host: ignored, 0x80000");

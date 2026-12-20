@@ -7606,6 +7606,7 @@ void InstallGameScriptObserver(void* base, std::size_t span, const wchar_t* dire
                             net.steam_peer = labc.net_peer_steam;
                             net.steam_wait = labc.net_steam_wait;
                             net.accepting = labc.net_steam_accept;
+                            net.crowd_players = labc.crowd_players;
                             net.steam_resolve = &mgscoop::steam_online::Resolve;
                             net.steam_requests = &mgscoop::steam_cb::PopSessionRequest;
                             net.steam_dispatch = static_cast<std::uint8_t>(labc.net_steam_dispatch);
