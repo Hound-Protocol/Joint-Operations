@@ -87,6 +87,8 @@
 #include "mgscoop/client_reset.hpp"
 #include "mgscoop/partner_receipt.hpp"
 #include "mgscoop/partner_player.hpp"
+#include "mgscoop/crowd_bodies.hpp"
+#include "mgscoop/puppet_apply.hpp"
 #include "partner_player_contract.hpp"
 #include "mgscoop/partner_missions.hpp"
 #include "mgscoop/partner_net.hpp"
@@ -648,7 +650,110 @@ const char* PartnerSetPolicy(void*, bool relax, std::uint8_t restore_value, bool
     return pp::SetPolicyRelax(partner_addresses, relax, restore_value, terminating, previous);
 }
 bool PartnerReadAnim(void*, const pp::State& state, pp::Anim& out) noexcept { return pp::ReadAnim(state, out); }
+// ---- Crowd mode (lab.ini crowd_players >= 3, Steam). Everything here is inert unless partner_net::CrowdActive().
+// Instance 1 stays with the partner driver (its pose comes from the crowd instead of the two-player link);
+// instances 2.. are armed, placed and parked by crowd_bodies::Armer through the same guarded writers.
+// When the partner driver is off (stage 0) the armer owns instance 1 as well.
+mgscoop::crowd_bodies::Armer crowd_armer{1};
+struct CrowdInstance1 {
+    bool valid = false;
+    float x = 0, y = 0, z = 0, yaw = 0;       // yaw in radians
+    std::uint8_t stance = 0, flags = 0;
+    std::uint64_t rx_ms = 0;
+} crowd_instance1;
+std::uint64_t crowd_last_tick_ms = 0;
+pp::Census4 crowd_census{};
+bool crowd_census_ok = false;
+bool crowd_expected_set = false;
+
+const char* CrowdOr(void*, std::uint32_t i) noexcept {
+    std::uint32_t a = 0, b = 0;
+    return pp::OrRealizeBits(partner_addresses, i, mission_terminating, a, b);
+}
+const char* CrowdClear(void*, std::uint32_t i) noexcept {
+    std::uint32_t a = 0, b = 0;
+    return pp::ClearRealizeBits(partner_addresses, i, mission_terminating, a, b);
+}
+const char* CrowdSlot(void*, std::uint32_t i, const float (&xyzw)[4]) noexcept {
+    return pp::WriteSlot(partner_addresses, i, mission_terminating, xyzw);
+}
+const char* CrowdApply(void*, const mgscoop::sync::PuppetCommand& command) noexcept {
+    return mgscoop::puppet::Apply(partner_addresses, command, mission_terminating);
+}
+// Realized (ids/pool) and parts loaded, from the read-only four-slot census (cached per tick).
+bool CrowdReady(void*, std::uint32_t i) noexcept {
+    if (i >= pp::kCensus4Slots || !crowd_census_ok || !crowd_census.arrays_ok) return false;
+    return crowd_census.ids[i] != 0xFFFF && crowd_census.pool[i] != 0xFF &&
+           crowd_census.parts[i] == mgscoop::partner_player_contract::parts_loaded_state;
+}
+void CrowdLog(void*, const char* line) noexcept { Log(line); }
+
+void CrowdBodiesTick() noexcept {
+    namespace pn = mgscoop::partner_net;
+    if (!pn::CrowdActive()) return;
+    const std::uint32_t players = pn::CrowdPlayers();
+    if (!crowd_expected_set) { pp::SetExpectedPlayerCount(players); crowd_expected_set = true; }
+    const std::uint64_t now = pn::NowMs();
+    pp::State state{};
+    if (pp::ReadState(partner_addresses, state) != pp::Refusal::none) return;   // not in a mission, or a guard failed: do nothing
+    crowd_census_ok = pp::ReadCensus4(partner_addresses, crowd_census) == pp::Refusal::none;
+    // This player's state goes out; the others' bodies come back.
+    mgscoop::typed::PlayerState local{};
+    float local_pos[3]{};
+    if (mgscoop::puppet::ReadLocal(partner_addresses, state, local)) {
+        pn::CrowdPostLocal(local);
+        local_pos[0] = local.position[0]; local_pos[1] = local.position[1]; local_pos[2] = local.position[2];
+    }
+    const float dt = crowd_last_tick_ms && now > crowd_last_tick_ms ? static_cast<float>(now - crowd_last_tick_ms) / 1000.0f : 0.016f;
+    crowd_last_tick_ms = now;
+    mgscoop::roster::Settings settings;
+    settings.body_cap = static_cast<std::uint8_t>(players > 16 ? 16 : players);
+    mgscoop::sync::PuppetCommand commands[mgscoop::roster::kSlots]{};
+    const std::size_t n = pn::CrowdFrame(dt, local_pos, settings, commands);
+    const bool driver_owns_1 = partner_driver.settings.stage != 0;
+    mgscoop::sync::PuppetCommand mine[mgscoop::roster::kSlots]{};
+    std::size_t mine_count = 0;
+    for (std::size_t k = 0; k < n; ++k) {
+        const auto& c = commands[k];
+        if (c.instance == 1 && driver_owns_1) {          // feed the driver's remote sample instead of writing the body
+            if (c.op == mgscoop::sync::PuppetOp::hide) crowd_instance1.valid = false;
+            else if (c.op != mgscoop::sync::PuppetOp::none) {
+                crowd_instance1.valid = true;
+                crowd_instance1.x = c.position[0]; crowd_instance1.y = c.position[1]; crowd_instance1.z = c.position[2];
+                crowd_instance1.yaw = static_cast<float>(c.yaw_turns) / 65536.0f * 6.28318530717958647692f;
+                crowd_instance1.stance = c.stance; crowd_instance1.flags = c.flags;
+                crowd_instance1.rx_ms = now;
+            }
+            continue;
+        }
+        mine[mine_count++] = c;
+    }
+    mgscoop::crowd_bodies::Ops ops;
+    ops.or_bits = &CrowdOr; ops.clear_bits = &CrowdClear; ops.write_slot = &CrowdSlot; ops.apply = &CrowdApply;
+    ops.ready = &CrowdReady; ops.log = &CrowdLog;
+    crowd_armer.Tick(ops, mine, mine_count, now);
+}
+void CrowdBodiesReset() noexcept {
+    crowd_armer.Reset();
+    crowd_instance1 = CrowdInstance1{};
+    crowd_last_tick_ms = 0;
+}
+
 mgscoop::pose::Sample PartnerSampleRemote(void*, std::uint32_t delay_ms) noexcept {
+    if (mgscoop::partner_net::CrowdActive()) {
+        mgscoop::pose::Sample s{};
+        const std::uint64_t now = mgscoop::partner_net::NowMs();
+        if (crowd_instance1.valid) {
+            const std::uint64_t age = now >= crowd_instance1.rx_ms ? now - crowd_instance1.rx_ms : 0;
+            s.valid = true;
+            s.x = crowd_instance1.x; s.y = crowd_instance1.y; s.z = crowd_instance1.z; s.yaw = crowd_instance1.yaw;
+            s.stance = crowd_instance1.stance; s.flags = crowd_instance1.flags;
+            s.age_ms = age > 0xFFFFFFFFull ? 0xFFFFFFFFu : static_cast<std::uint32_t>(age);
+            s.status = mgscoop::pose::StatusForAge(age);
+        }
+        (void)delay_ms;
+        return s;
+    }
     return mgscoop::partner_net::SampleRemote(delay_ms);
 }
 mgscoop::pose::RemoteFrame PartnerSampleRemoteWithTurns(void*, std::uint32_t delay_ms,
@@ -1568,6 +1673,7 @@ void PartnerMissionStart(std::uint32_t mission) noexcept {
     const std::uint32_t pack = partner_pack_refused.exchange(0);
     if (!partner_on) return;
     mgscoop::debug_menu::BeginMission(mission);
+    CrowdBodiesReset();   // new mission: the armer forgets every body (it writes nothing)
     pd::MissionStart(partner_driver, partner_hooks, mission);
     mgscoop::partner_net::ResetRemote();
     mgscoop::partner_net::SetEpoch(mission);
@@ -1596,6 +1702,7 @@ void PartnerMissionEnd() noexcept {
     if (!partner_on) return;
     mgscoop::debug_menu::EndMission();
     mgscoop::nametag_game::MissionEnd();
+    CrowdBodiesReset();
     pd::MissionEnd(partner_driver, partner_hooks);
     mgscoop::partner_net::ResetRemote();
     mgscoop::partner_net::SetEpoch(0);
@@ -1861,6 +1968,7 @@ const char* HandlePartnerTick(const char* buffer, std::size_t size) noexcept {
     if (!OnRuntimeThread()) return nullptr;
     // The window is closing: tear down once (PartnerCloseTeardown), then no more partner ticks.
     if (mgscoop::window_close::Quiet()) { PartnerCloseTeardown(); return nullptr; }
+    CrowdBodiesTick();   // inert unless crowd mode is on (lab.ini crowd_players)
     const std::uint64_t started_us = QpcMicros();
     const auto upper_body_epoch = partner_driver.mission.body_epoch;
     partner::Reply reply{};
