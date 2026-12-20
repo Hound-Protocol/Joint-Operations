@@ -2,6 +2,7 @@
 // 16-peer run with packet loss. Host-side only: no Steam, no game.
 #include "mgscoop/state_sync.hpp"
 
+#include <bitset>
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -192,7 +193,7 @@ void cap_and_markers() {
     CHECK(n == 3);
     std::uint16_t slots = 0; for (unsigned i = 0; i < n; ++i) slots |= 1u << cmd[i].slot;
     CHECK(slots == 0x000e);                                                  // the three nearest: slots 1,2,3
-    CHECK(__builtin_popcount(plan.marker_mask) == 12);                       // the rest are marker-only
+    CHECK(std::bitset<16>(plan.marker_mask).count() == 12);                       // the rest are marker-only
     // Raising the cap brings more bodies without disturbing the first three.
     plan = plan_for(pup, plan, 0, 8, me);
     n = pup.step(plan, 0, 1050, 0.05f, cmd);
