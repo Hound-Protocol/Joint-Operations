@@ -2511,7 +2511,7 @@ void TestHud() {
     for (const hud::Toast* t : toasts) {
         connected = connected || std::strcmp(t->text, "Connected to Snake_Fan (Steam relay).") == 0;
         ended = ended || std::strncmp(t->text, "The host's game did not answer.", 31) == 0;
-        version = version || std::strcmp(t->text, "Your partner runs Diamond Dogs Together 0.11.0+1234567; you run 0.12.0+f64a8e9. Both must use the same version.") == 0;
+        version = version || std::strcmp(t->text, "Your partner runs Joint Operations 0.11.0+1234567; you run 0.12.0+f64a8e9. Both must use the same version.") == 0;
     }
     Check(connected && ended && version, "toast sentences (coop_text)");
     model.Add("Connected to Snake_Fan (Steam relay).", hud::Tone::good, 12000);
@@ -2963,7 +2963,7 @@ void TestSaveHandoffHud() {
         {7, 99, "Snake_Fan", hud::Tone::warn, "Getting the host's save failed (unknown error). Nothing was changed."},
         {8, 0, "Snake_Fan", hud::Tone::info, "You kept your own save for this session."},
         {9, 0, "Snake_Fan", hud::Tone::warn,
-         "Host's save ready: quit MGSV (title menu > Exit) and Diamond Dogs Together starts it again on the host's save."},
+         "Host's save ready: quit MGSV (title menu > Exit) and Joint Operations starts it again on the host's save."},
         {10, 0, "Snake_Fan", hud::Tone::info,
          "You now play on the host's save. Tools > Share save > Restore previous brings your previous co-op save back."},
         // Online 2026-10-22 P3 / P6 (a = the host's mission; G11's b, the settle seconds, is 0 here).
@@ -2973,7 +2973,7 @@ void TestSaveHandoffHud() {
          "The host is in Mother Base or free roam: their save is checked there, then copied to you at the title screen and MGSV restarts "
          "once."},
         {12, 30010, "Snake_Fan", hud::Tone::info,
-         "The host's save is ready for you: go back to the title screen (or quit MGSV and join again in Diamond Dogs Together) to get it. "
+         "The host's save is ready for you: go back to the title screen (or quit MGSV and join again in Joint Operations) to get it. "
          "MGSV then restarts once on it."},
         {21, 0, "Snake_Fan", hud::Tone::info, "Sending your save to Snake_Fan so you both start in the same place."},
         {21, 0, "", hud::Tone::info, "Sending your save to your partner so you both start in the same place."},
@@ -3259,7 +3259,7 @@ void TestSaveHandoffHud() {
         {2, T::idle, 0, 0, 0, "Comparing your save with the host's; nothing to share yet."},
         {2, T::same, 0, 0, 0, "Your save matches the host's place; nothing to share."},
         {2, T::wait_host, 0, 0, 0, "Waiting for the host to reach Mother Base or free roam; their save is then copied to you."},
-        {2, T::wait_host, 0, 1, 0, "The host's save is ready: go back to the title screen (or quit MGSV and join again in Diamond Dogs Together) to get it."},
+        {2, T::wait_host, 0, 1, 0, "The host's save is ready: go back to the title screen (or quit MGSV and join again in Joint Operations) to get it."},
         {2, T::wait_host, 0, 2, 0, "The host's save is checked in their mission, then copied to you at the title screen."},
         {2, T::receiving, 42, 0, 0, "Receiving the host's save: 42% of 594 KB."},
         {2, T::receiving, 230, 0, 0, "Receiving the host's save: 100% of 594 KB."},
@@ -3268,7 +3268,7 @@ void TestSaveHandoffHud() {
          "Host's save ready: MGSV restarts in 7 s. Your current co-op save is kept aside (Tools > Share save > Restore previous)."},
         {2, T::countdown, 100, 0, 0, "Host's save ready: MGSV restarts now. Your current co-op save is kept aside (Tools > Share save > Restore previous)."},
         {2, T::exiting, 100, 0, 0,
-         "MGSV is closing to load the host's save; Diamond Dogs Together starts it again (not back within a minute? Press Play in Steam)."},
+         "MGSV is closing to load the host's save; Joint Operations starts it again (not back within a minute? Press Play in Steam)."},
         {2, T::kept, 0, 5, 0, "You kept your own save for this session."},
         {2, T::refused, 0, 2, 0, "The host's save cannot be shared: it is still in the story opening."},
         {2, T::failed, 0, 5, 0, "Getting the host's save failed: the connection dropped. Nothing was changed."},

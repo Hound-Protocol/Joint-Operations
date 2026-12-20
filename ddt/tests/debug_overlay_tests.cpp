@@ -2,6 +2,7 @@
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <dxgi.h>
+#include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
@@ -308,7 +309,7 @@ int main() {
             {2, T::receiving, true, "Receiving the host's save: 42% of 594 KB."},
             {2, T::staged, true, "Host's save received and checked (594 KB)."},
             {2, T::countdown, true, "Host's save ready: MGSV restarts in 10 s. Your current co-op save is kept aside (Tools > Share save > Restore previous)."},
-            {2, T::exiting, false, "MGSV is closing to load the host's save; Diamond Dogs Together starts it again (not back within a minute? Press Play in Steam)."},
+            {2, T::exiting, false, "MGSV is closing to load the host's save; Joint Operations starts it again (not back within a minute? Press Play in Steam)."},
             {2, T::kept, false, "You kept your own save for this session."},
             {2, T::refused, false, "The host's save cannot be shared: it continues into a mission co-op cannot join."},
             {2, T::failed, false, "Getting the host's save failed: the connection dropped. Nothing was changed."},

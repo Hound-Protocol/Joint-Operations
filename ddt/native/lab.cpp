@@ -10,16 +10,17 @@ int main() {
         std::cout << "MGS CO-OP development lab: in-process coordinator only; no game or Steam connection.\n";
         BuildIdentity build{"lab-executable", "lab-content", 1};
         Session session(1, build);
-        for (PeerId peer = 2; peer <= 4; ++peer) require(session.join(peer, build).result, Result::ok);
-        require(session.join(5, build).result, Result::full);
-        std::cout << "PASS: four members admitted; fifth member rejected.\n";
+        constexpr PeerId capacity = static_cast<PeerId>(max_players);
+        for (PeerId peer = 2; peer <= capacity; ++peer) require(session.join(peer, build).result, Result::ok);
+        require(session.join(capacity + 1, build).result, Result::full);
+        std::cout << "PASS: " << max_players << " members admitted; the next member rejected.\n";
         require(session.begin_load(1, 10010, 1), Result::ok);
         require(session.start_play(1), Result::not_ready);
-        for (PeerId peer = 1; peer <= 4; ++peer) require(session.mark_loaded(peer, 1), Result::ok);
+        for (PeerId peer = 1; peer <= capacity; ++peer) require(session.mark_loaded(peer, 1), Result::ok);
         require(session.start_play(1), Result::ok);
-        std::cout << "PASS: mission release waits for all four load acknowledgements.\n";
+        std::cout << "PASS: mission release waits for every member's load acknowledgement.\n";
         for (std::uint32_t tick = 1; tick <= 600; ++tick) {
-            for (PeerId peer = 1; peer <= 4; ++peer) {
+            for (PeerId peer = 1; peer <= capacity; ++peer) {
                 if (tick % 7 == 0) continue; // Deliberately dropped input; next input supersedes it.
                 const auto token = session.token_for(peer).value();
                 require(session.accept_input(peer, token, {1, tick, .25f, 0, 0}, 1000), Result::ok);
