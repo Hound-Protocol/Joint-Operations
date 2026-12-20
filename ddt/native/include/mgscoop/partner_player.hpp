@@ -137,26 +137,30 @@ Refusal ReadState(const Addresses& addresses, State& out) noexcept;
 // ids[index] != 0xFFFF and pool[index] != 0xFF (the 0x9CD160 / Warp guard).
 bool Realized(const State& state, std::uint32_t index) noexcept;
 
-// Four-slot census, Census4 (lab.ini debug_player_census=1; READ ONLY, 2026-12-19). What the player manager reports for
-// instance indices 0..3, whatever its count is (ReadState refuses unless count == 2). It reads the same P fields and
-// the same three per-instance arrays as ReadState, four entries instead of two. Entries at or above `count` may be
-// unallocated memory: they are INFERRED to be the same arrays at the same stride, not a verified layout. It writes
-// nothing. Online bit and sync stay refusals (hard rule 3).
-inline constexpr std::uint32_t kCensus4Slots = 4;
-struct Census4 {
+// Player census (lab.ini debug_player_census=1; READ ONLY). What the player manager reports for instance indices
+// 0..kPlayerCensusSlots-1, whatever its count is (ReadState refuses unless count == 2). It reads the same P fields and
+// the same three per-instance arrays as ReadState, up to 16 entries each (the allocator caps the total at 0x10). The
+// arrays' real length is not read, so entries at or above `count` may be unallocated memory: they are INFERRED to be the
+// same arrays at the same stride, not a verified layout. When 16 entries are not readable it falls back to 4
+// (`slots_read`). It writes nothing. Online bit and sync stay refusals (hard rule 3).
+inline constexpr std::uint32_t kPlayerCensusSlots = 16;
+inline constexpr std::uint32_t kPlayerCensusFallbackSlots = 4;
+struct PlayerCensus {
     std::uint32_t flags, count, realized_count, local;
     bool arrays_ok;
-    std::uint16_t ids[kCensus4Slots];
-    std::uint8_t pool[kCensus4Slots];
-    std::uint8_t parts[kCensus4Slots];
+    std::uint32_t slots_read;  // entries filled in ids/pool/parts: 16, 4 or 0
+    std::uint16_t ids[kPlayerCensusSlots];
+    std::uint8_t pool[kPlayerCensusSlots];
+    std::uint8_t parts[kPlayerCensusSlots];
     bool bits_ok;
     std::uint32_t q170, q194, q198;
 };
 // player_absent, vtable, online_bit, sync_present only (no count or local guard).
-Refusal ReadCensus4(const Addresses& addresses, Census4& out) noexcept;
-// "partner_census4=ok; count=..; realized=..; local=..; flags=0x..; ids=a,b,c,d; pool=..; parts=..; q170=0x..; ..".
-// Pure. Returns the length written, 0 when the buffer is too small. Unreadable arrays print as "?".
-std::size_t FormatCensus4(const Census4& census, char* out, std::size_t capacity) noexcept;
+Refusal ReadPlayerCensus(const Addresses& addresses, PlayerCensus& out) noexcept;
+// "partner_player_census=ok; count=..; realized=..; local=..; flags=0x..; ids=a,b,..; pool=..; parts=..; q170_194_198=..".
+// Lists `slots_read` entries per array. Pure. Returns the length written, 0 when the buffer is too small (a full
+// 16-slot line needs about 230 bytes). Unreadable arrays print as "?".
+std::size_t FormatPlayerCensus(const PlayerCensus& census, char* out, std::size_t capacity) noexcept;
 
 enum class WriteKind : std::uint8_t { set, restore };
 // Pure ordering of the mandatory guards for a write: the state refusal first,

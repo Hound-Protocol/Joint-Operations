@@ -464,7 +464,7 @@ bool ParseVehicleKey(Slice key, Slice value, LabConfig& result, bool& ok) noexce
         if (ok) result.debug_vehicle_door_given = true;
     }
     else if (Equals(key, "debug_player_census")) {
-        // Four-slot census (read only, lab only, default 0).
+        // Player census (read only, lab only, default 0).
         ok = ParseBool(value, result.debug_player_census);
     }
     else if (Equals(key, "debug_travel")) {

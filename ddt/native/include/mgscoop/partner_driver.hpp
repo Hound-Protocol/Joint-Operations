@@ -499,8 +499,8 @@ struct Hooks {
     // r1101 vanim review vanim-4: messages queued and not yet acknowledged on reliable channel `channel`
     // (partner_net::ReliableQueued). Null: never held back.
     unsigned (*reliable_queued)(void* context, std::uint8_t channel) noexcept = nullptr;
-    // Four-slot census (lab.ini debug_player_census=1; partner_player::ReadCensus): read only. Null: the census stays off.
-    partner_player::Refusal (*read_census4)(void* context, partner_player::Census4& out) noexcept = nullptr;
+    // Player census (lab.ini debug_player_census=1; partner_player::ReadCensus): read only. Null: the census stays off.
+    partner_player::Refusal (*read_player_census)(void* context, partner_player::PlayerCensus& out) noexcept = nullptr;
 };
 // M7 seated shots: the per-mission cap of the partner_seat_shot lines.
 inline constexpr unsigned kSeatShotLogCap = 300;
@@ -761,9 +761,9 @@ struct LogCap {
 
 // Per-mission state, reset at runtime_enter.
 struct Mission {
-    // Four-slot census lines (partner_census4=, change-only, kCensus4LogCap per mission) and the last line's hash.
-    std::uint32_t census4_hash = 0;
-    std::uint32_t census4_lines = 0;
+    // Player census lines (partner_player_census=, change-only, kPlayerCensusLogCap per mission) and the last line's hash.
+    std::uint32_t player_census_hash = 0;
+    std::uint32_t player_census_lines = 0;
     bool cfg_ready, stopped;
     std::uint32_t mission_code;
     // Free-roam safety latch: nearby fresh packets place the slot before

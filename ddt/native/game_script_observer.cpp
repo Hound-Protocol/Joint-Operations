@@ -632,8 +632,8 @@ bool EnsurePartnerSleepConfigured() noexcept {
 }
 void PartnerLog(void*, const char* line) noexcept { Log(line); }
 pp::Refusal PartnerReadState(void*, pp::State& out) noexcept { return pp::ReadState(partner_addresses, out); }
-// Four-slot census (lab.ini debug_player_census=1): the same addresses, read only, no count guard.
-pp::Refusal PartnerReadCensus4(void*, pp::Census4& out) noexcept { return pp::ReadCensus4(partner_addresses, out); }
+// Player census (lab.ini debug_player_census=1): the same addresses, read only, no count guard.
+pp::Refusal PartnerReadPlayerCensus(void*, pp::PlayerCensus& out) noexcept { return pp::ReadPlayerCensus(partner_addresses, out); }
 const char* PartnerOrBits(void*, bool terminating, std::uint32_t& q194, std::uint32_t& q198) noexcept {
     return pp::OrRealizeBits(partner_addresses, pd::InstanceOf(partner_driver), terminating, q194, q198);
 }
@@ -662,7 +662,7 @@ struct CrowdInstance1 {
     std::uint64_t rx_ms = 0;
 } crowd_instance1;
 std::uint64_t crowd_last_tick_ms = 0;
-pp::Census4 crowd_census{};
+pp::PlayerCensus crowd_census{};
 bool crowd_census_ok = false;
 bool crowd_expected_set = false;
 
@@ -680,9 +680,9 @@ const char* CrowdSlot(void*, std::uint32_t i, const float (&xyzw)[4]) noexcept {
 const char* CrowdApply(void*, const mgscoop::sync::PuppetCommand& command) noexcept {
     return mgscoop::puppet::Apply(partner_addresses, command, mission_terminating);
 }
-// Realized (ids/pool) and parts loaded, from the read-only four-slot census (cached per tick).
+// Realized (ids/pool) and parts loaded, from the read-only player census (cached per tick).
 bool CrowdReady(void*, std::uint32_t i) noexcept {
-    if (i >= pp::kCensus4Slots || !crowd_census_ok || !crowd_census.arrays_ok) return false;
+    if (i >= pp::kPlayerCensusSlots || !crowd_census_ok || !crowd_census.arrays_ok) return false;
     return crowd_census.ids[i] != 0xFFFF && crowd_census.pool[i] != 0xFF &&
            crowd_census.parts[i] == mgscoop::partner_player_contract::parts_loaded_state;
 }
@@ -696,7 +696,7 @@ void CrowdBodiesTick() noexcept {
     const std::uint64_t now = pn::NowMs();
     pp::State state{};
     if (pp::ReadState(partner_addresses, state) != pp::Refusal::none) return;   // not in a mission, or a guard failed: do nothing
-    crowd_census_ok = pp::ReadCensus4(partner_addresses, crowd_census) == pp::Refusal::none;
+    crowd_census_ok = pp::ReadPlayerCensus(partner_addresses, crowd_census) == pp::Refusal::none;
     // This player's state goes out; the others' bodies come back.
     mgscoop::typed::PlayerState local{};
     float local_pos[3]{};
@@ -1446,7 +1446,7 @@ constexpr pd::Hooks partner_hooks{nullptr, PartnerLog, PartnerReadState, Partner
     PartnerSeatShotOverride, PartnerRideSeatGetOff,
     PartnerPassCameraTurn, PartnerSeatFpvRead, PartnerSeatFpvWrite, PartnerSeatFpvPollers, PartnerSeatFpvOverride, PartnerMeleeHit,
     PartnerRideFollowRead, PartnerRideFollowWrite, PartnerRideGetInActive, PartnerRideGetInCut,
-    PartnerRideSteerRead, PartnerRideSteerWrite, PartnerReliableQueued, PartnerReadCensus4};
+    PartnerRideSteerRead, PartnerRideSteerWrite, PartnerReliableQueued, PartnerReadPlayerCensus};
 // The mission of the current partner epoch (link-status.json "mission").
 std::uint32_t partner_mission = 0;
 // World sync (docs/world-sync-protocol.md): configured at install only with

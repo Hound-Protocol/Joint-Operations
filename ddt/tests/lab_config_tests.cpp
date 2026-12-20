@@ -224,7 +224,7 @@ int main() {
                   std::strcmp(mgscoop::PartnerRideBoardName(PartnerRideBoard::passenger), "passenger") == 0,
               "board names");
     }
-    // Four-slot census (debug_player_census, docs/four-slot-census.md): off by default; a named 1 runs in the lab only.
+    // Player census (debug_player_census, docs/player-census.md): off by default; a named 1 runs in the lab only.
     {
         Check(!LabConfig{}.debug_player_census && !Lab("").debug_player_census, "the census key defaults off");
         const std::string gun = "enabled=1\nrole=host\nsave_dir=C:\\coop\\saves\nnet=1\nnet_bind=any\npartner=1\npartner_source=net\n"

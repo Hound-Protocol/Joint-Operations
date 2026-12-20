@@ -6,9 +6,12 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <strsafe.h>
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstring>
+#include <initializer_list>
+#include <iterator>
 #include "mgscoop/partner_player.hpp"
 #include "mgscoop/native_pose_window.hpp"
 #include "mgscoop/partner_equip_wire.hpp"
@@ -313,10 +316,11 @@ bool Realized(const State& state, std::uint32_t index) noexcept {
     return index < 2 && state.arrays_ok && state.ids[index] != 0xFFFF && state.pool[index] != 0xFF;
 }
 
-Refusal ReadCensus4(const Addresses& a, Census4& s) noexcept {
+Refusal ReadPlayerCensus(const Addresses& a, PlayerCensus& s) noexcept {
     const Preserve preserve;
-    s = Census4{};
-    for (std::uint32_t i = 0; i < kCensus4Slots; ++i) { s.ids[i] = 0xFFFF; s.pool[i] = 0xFF; }
+    s = PlayerCensus{};
+    std::fill(std::begin(s.ids), std::end(s.ids), std::uint16_t{0xFFFF});
+    std::fill(std::begin(s.pool), std::end(s.pool), std::uint8_t{0xFF});
     std::uintptr_t P = 0;
     if (!ReadValue(a.player_slot, P) || !P) return Refusal::player_absent;
     unsigned char p[kPBlock]{};
@@ -329,18 +333,27 @@ Refusal ReadCensus4(const Addresses& a, Census4& s) noexcept {
     if (!(s.flags & c::flag_valid)) return Refusal::player_absent;
     if (s.flags & c::flag_online) return Refusal::online_bit;
     if (Field<std::uintptr_t>(p, c::p_sync) != 0) return Refusal::sync_present;
-    // The same P+0x70/+0x78/+0x90 array pointers ReadDiagnostics uses, four entries each. Reads only.
+    // The same P+0x70/+0x78/+0x90 array pointers ReadDiagnostics uses. Reads only: 16 entries, else 4, else none.
     unsigned char pblock[c::p_parts + 8 - c::p_ids]{};
-    s.arrays_ok = ReadBlock(P + c::p_ids, pblock, sizeof(pblock));
-    if (s.arrays_ok) {
+    if (ReadBlock(P + c::p_ids, pblock, sizeof(pblock))) {
         const std::uintptr_t ids = Field<std::uintptr_t>(pblock, 0);
         const std::uintptr_t pool = Field<std::uintptr_t>(pblock, c::p_pool - c::p_ids);
         const std::uintptr_t parts = Field<std::uintptr_t>(pblock, c::p_parts - c::p_ids);
-        s.arrays_ok = ids && pool && parts && ReadBlock(ids, s.ids, sizeof(s.ids)) && ReadBlock(pool, s.pool, sizeof(s.pool)) &&
-                      ReadBlock(parts, s.parts, sizeof(s.parts));
+        if (ids && pool && parts) {
+            for (const std::uint32_t slots : {kPlayerCensusSlots, kPlayerCensusFallbackSlots}) {
+                if (ReadBlock(ids, s.ids, slots * sizeof(s.ids[0])) && ReadBlock(pool, s.pool, slots * sizeof(s.pool[0])) &&
+                    ReadBlock(parts, s.parts, slots * sizeof(s.parts[0]))) {
+                    s.arrays_ok = true;
+                    s.slots_read = slots;
+                    break;
+                }
+            }
+        }
     }
     if (!s.arrays_ok) {
-        for (std::uint32_t i = 0; i < kCensus4Slots; ++i) { s.ids[i] = 0xFFFF; s.pool[i] = 0xFF; s.parts[i] = 0; }
+        std::fill(std::begin(s.ids), std::end(s.ids), std::uint16_t{0xFFFF});
+        std::fill(std::begin(s.pool), std::end(s.pool), std::uint8_t{0xFF});
+        std::fill(std::begin(s.parts), std::end(s.parts), std::uint8_t{0});
     }
     // The realize bits, as ReadState reads them; optional here.
     const std::uintptr_t Q = Field<std::uintptr_t>(p, c::p_q);
@@ -871,17 +884,30 @@ std::size_t FormatReady(const State& s, char* out, std::size_t capacity) noexcep
     return std::strlen(out);
 }
 
-std::size_t FormatCensus4(const Census4& s, char* out, std::size_t capacity) noexcept {
+namespace {
+// "aaaa,bbbb,..." for n entries; false when the buffer is too small.
+template <typename T>
+bool JoinHex(char* out, std::size_t capacity, const T* values, std::uint32_t n, const char* format) noexcept {
+    std::size_t used = 0;
+    out[0] = 0;
+    for (std::uint32_t i = 0; i < n; ++i) {
+        char item[8]{};
+        if (FAILED(StringCchPrintfA(item, ARRAYSIZE(item), format, unsigned(values[i])))) return false;
+        if (FAILED(StringCchPrintfA(out + used, capacity - used, i ? ",%s" : "%s", item))) return false;
+        used += std::strlen(out + used);
+    }
+    return true;
+}
+}  // namespace
+
+std::size_t FormatPlayerCensus(const PlayerCensus& s, char* out, std::size_t capacity) noexcept {
     if (!out || !capacity) return 0;
     const Preserve preserve;
-    char ids[40]{}, pool[24]{}, parts[24]{}, bits[64]{};
+    char ids[kPlayerCensusSlots * 5 + 1]{}, pool[kPlayerCensusSlots * 3 + 1]{}, parts[kPlayerCensusSlots * 3 + 1]{}, bits[64]{};
     if (s.arrays_ok) {
-        if (FAILED(StringCchPrintfA(ids, ARRAYSIZE(ids), "%04x,%04x,%04x,%04x", unsigned(s.ids[0]), unsigned(s.ids[1]), unsigned(s.ids[2]),
-                                    unsigned(s.ids[3]))) ||
-            FAILED(StringCchPrintfA(pool, ARRAYSIZE(pool), "%02x,%02x,%02x,%02x", unsigned(s.pool[0]), unsigned(s.pool[1]), unsigned(s.pool[2]),
-                                    unsigned(s.pool[3]))) ||
-            FAILED(StringCchPrintfA(parts, ARRAYSIZE(parts), "%02x,%02x,%02x,%02x", unsigned(s.parts[0]), unsigned(s.parts[1]),
-                                    unsigned(s.parts[2]), unsigned(s.parts[3])))) {
+        const std::uint32_t n = s.slots_read < kPlayerCensusSlots ? s.slots_read : kPlayerCensusSlots;
+        if (!JoinHex(ids, sizeof(ids), s.ids, n, "%04x") || !JoinHex(pool, sizeof(pool), s.pool, n, "%02x") ||
+            !JoinHex(parts, sizeof(parts), s.parts, n, "%02x")) {
             out[0] = 0;
             return 0;
         }
@@ -893,7 +919,7 @@ std::size_t FormatCensus4(const Census4& s, char* out, std::size_t capacity) noe
     if (s.bits_ok) StringCchPrintfA(bits, ARRAYSIZE(bits), "0x%x,0x%x,0x%x", s.q170, s.q194, s.q198);
     else StringCchCopyA(bits, ARRAYSIZE(bits), "?");
     if (FAILED(StringCchPrintfA(out, capacity,
-            "partner_census4=ok; count=%u; realized=%u; local=%u; flags=0x%08x; ids=%s; pool=%s; parts=%s; q170_194_198=%s\r\n",
+            "partner_player_census=ok; count=%u; realized=%u; local=%u; flags=0x%08x; ids=%s; pool=%s; parts=%s; q170_194_198=%s\r\n",
             s.count, s.realized_count, s.local, s.flags, ids, pool, parts, bits))) {
         out[0] = 0;
         return 0;
