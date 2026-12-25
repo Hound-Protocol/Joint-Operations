@@ -6,8 +6,8 @@ How to use the Hound Protocol and Joint Operations names, logos and colors. The 
 ## The two brands
 | Brand | Colors | Mark |
 |---|---|---|
-| **Joint Operations** (the mod) | Orange and white | The emblem: three operatives in a ring of sixteen marks. Small sizes use the sixteen-mark diamond |
-| **Hound Protocol** (the team) | White, black and red | The hound in a black hexagon, with a red ring, eye and collar |
+| **Joint Operations** (the mod) | Orange and white | The badge: a shield with a compass star under two orange bands |
+| **Hound Protocol** (the team) | White, black and red | The hound's head in profile over a red slash |
 
 Files are in `joint-operations-web/site/assets/brand/`: full color, one color (`-mono`), light backgrounds (`-light`), lockups with the name, and 512 px avatars.
 

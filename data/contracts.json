@@ -5404,7 +5404,28 @@
     "OutlawMugen"
    ],
    "completed": "2026-12-19"
+  },
+  {
+   "id": "F219",
+   "title": "Redrawn logos on the website, launcher and icons",
+   "module": "web",
+   "difficulty": "easy",
+   "skills": "",
+   "depends": [],
+   "goal": "One clean version of both marks everywhere: no gaps in the star, a level jaw on the hound.",
+   "deliverable": "Site 2.6.10 with redrawn marks; launcher and Workbench icons, launcher art and the brand guide updated",
+   "acceptance": [],
+   "refs": [],
+   "kind": "work",
+   "agents": [
+    "Claude"
+   ],
+   "status": "done",
+   "by": [
+    "Forge77"
+   ],
+   "completed": "2026-12-25"
   }
  ],
- "updated": "2026-12-19"
+ "updated": "2026-12-25"
 }

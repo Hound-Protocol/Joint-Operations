@@ -247,6 +247,7 @@ Joint Operations has a playable Silver 1 (BETA) release. This file remains the p
 | F214 | Silver 1-G Hotfix v1 release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F215 | Silver 1-H release notes | docs | 🟢 Easy | — | done | Forge77 (with Claude) |
 | F216 | P1-11 candidate run record, 2026-12-19 | testing | 🟢 Easy | — | done | OutlawMugen (with Claude) |
+| F219 | Redrawn logos on the website, launcher and icons | web | 🟢 Easy | — | done | Forge77 (with Claude) |
 
 ## C01
 **Pin game build and set up Windows test rig**  
@@ -3004,3 +3005,12 @@ Module: testing · Difficulty: 🟢 Easy · Skills: writing,testing
 
 **Acceptance criteria**
 - Docs only. Records that the candidate is not accepted, that mission 30050 was not run, and that the refusal reason follows the PC, not the role. No exact counts or field values. Nothing in the game changes.
+
+## F219
+**Redrawn logos on the website, launcher and icons**  
+Module: web · Difficulty: 🟢 Easy · Skills: 
+
+**Goal.** One clean version of both marks everywhere: no gaps in the star, a level jaw on the hound.
+
+**Deliverable.** Site 2.6.10 with redrawn marks; launcher and Workbench icons, launcher art and the brand guide updated
+

@@ -7,6 +7,7 @@ import asyncio, base64, io, pathlib
 from playwright.async_api import async_playwright
 from PIL import Image
 S = str(pathlib.Path(__file__).resolve().parents[3] / "joint-operations-web" / "site" / "assets")
+JOC_MARK = base64.b64encode(pathlib.Path(f"{S}/brand/joint-operations-mark.svg").read_bytes()).decode()
 JOW = base64.b64encode(pathlib.Path(f"{S}/brand/joint-operations-mark-white.svg").read_bytes()).decode()
 MONO = base64.b64encode(open(f"{S}/fonts/share-tech-mono-regular.woff", "rb").read()).decode()
 CSS = f"@font-face{{font-family:Mono;src:url(data:font/woff;base64,{MONO}) format('woff')}}"
@@ -23,7 +24,7 @@ def base(inner):
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">{DEFS}
 <rect x="40" y="40" width="944" height="944" rx="120" fill="url(#bg)"/><rect x="40" y="40" width="944" height="944" rx="120" fill="url(#grid)"/>
 <rect x="42" y="42" width="940" height="940" rx="118" fill="none" stroke="{LINE}" stroke-width="6"/>{inner}</svg>"""
-A = base(f'<image href="data:image/svg+xml;base64,{JOW}" x="212" y="196" width="600" height="555" filter="url(#tint)" style="filter:url(#tint)"/>'
+A = base(f'<image href="data:image/svg+xml;base64,{JOC_MARK}" x="212" y="210" width="600" height="555"/>'
          + corners(130, 150, 30) + f'<rect x="300" y="826" width="424" height="26" fill="{JOC}"/>')
 B = base(corners(130, 150, 30) +
          f'<image href="data:image/svg+xml;base64,{JOW}" x="262" y="160" width="500" height="462" filter="url(#tint)"/>' +
