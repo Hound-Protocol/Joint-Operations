@@ -5,8 +5,9 @@
 <h1 align="center">MGSV: Joint Operations</h1>
 
 <p align="center">
-  <strong>Two-player online co-op for Metal Gear Solid V: The Phantom Pain.</strong><br>
-  Mother Base · Afghanistan free roam · Africa free roam · Silver 1-F (BETA)
+  <strong>Up to 16 players online co-op for Metal Gear Solid V: The Phantom Pain.</strong><br>
+  Currently playable with four players
+  Mother Base · Afghanistan free roam · Africa free roam (ALPHA)
 </p>
 
 <p align="center">
