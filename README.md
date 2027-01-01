@@ -3,6 +3,7 @@
 </p>
 
 <h1 align="center">MGSV: Joint Operations</h1>
+CAUTION : This code is now REDUNDANT. We have moved to private testing on our discord server. Join our discord to take part in alpha testing.
 
 <p align="center">
   <strong>Up to 16 players online co-op for Metal Gear Solid V: The Phantom Pain.</strong><br>
